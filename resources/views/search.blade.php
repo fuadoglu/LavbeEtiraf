@@ -7,23 +7,36 @@
 @endpush
 
 @section('content')
-    <section class="stack" aria-labelledby="search-title">
+    <section class="search-page" aria-labelledby="search-title">
         <h1 id="search-title">{{ __('lavbe.search_title') }}</h1>
-        <form method="post" action="{{ route('search', ['locale' => $lavbeLocale['segment']]) }}" class="form-field" data-search-form>
+        <form method="post" action="{{ route('search', ['locale' => $lavbeLocale['segment']]) }}" class="form-field search-form" role="search" aria-labelledby="search-title">
             @csrf
             <label for="feed-search">{{ __('lavbe.search_label') }}</label>
-            <input id="feed-search" type="search" name="q" value="" maxlength="{{ config('lavbe.limits.search_query') }}" autocomplete="off">
-            <button class="button" type="submit">{{ __('lavbe.search_submit') }}</button>
+            <input id="feed-search" type="search" name="q" value="{{ $query }}" maxlength="{{ config('lavbe.limits.search_query') }}" autocomplete="off" enterkeyhint="search" aria-describedby="search-hint" required>
+            <button class="button button-primary" type="submit"><x-icon name="search" class="icon-small" />{{ __('lavbe.search_submit') }}</button>
+            <p class="field-description" id="search-hint">{{ __('lavbe.search_hint') }}</p>
         </form>
-        @if($results)
+        @if($results !== null)
             @if($results->isEmpty())
-                <x-status>{{ __('lavbe.search_empty') }}</x-status>
+                <section class="search-empty" aria-labelledby="search-empty-title">
+                    <h2 id="search-empty-title">{{ __('lavbe.search_empty') }}</h2>
+                    <p>{{ __('lavbe.search_retry_hint') }}</p>
+                </section>
             @else
-                <div class="confession-feed feed-list"><x-feed-items :confessions="$results" /></div>
+                <p class="search-results-summary" id="search-results-summary">
+                    {{ __('lavbe.search_results') }} <strong>{{ $results->total() }}</strong>
+                </p>
+                <div class="confession-feed feed-list" role="region" aria-labelledby="search-results-summary"><x-feed-items :confessions="$results" /></div>
                 @if($results->hasPages())
                     <x-pagination :paginator="$results" method="post" :action="route('search', ['locale' => $lavbeLocale['segment']])" :fields="['q' => $query]" />
                 @endif
             @endif
+        @endif
+        @if($categories !== [])
+            <section class="search-topics" aria-labelledby="search-topics-title">
+                <h2 id="search-topics-title">{{ __('lavbe.topics_button') }}</h2>
+                <x-topic-links :categories="$categories" :current-locale="$lavbeLocale" :mark-all-as-current="false" />
+            </section>
         @endif
     </section>
 @endsection
