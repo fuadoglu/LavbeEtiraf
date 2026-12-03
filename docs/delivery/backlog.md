@@ -604,3 +604,5 @@ Heyət paneli oxucu saytının gündüz və gecə palitrasına uyğunlaşdırıl
 **Issue:** [#224](https://github.com/fuadoglu/LavbeEtiraf/issues/224). **Asılılıq:** LAV-099, LAV-105, LAV-106. **Qəbul:** UI-39.
 
 Razılıq bildirişi açıqkən yazı, axtarış, lent və footer üzərində klaviatura fokusunu görünən saxla. Aralıq ölçüdə başlığın naviqasiyasını, dil seçicisinin cari və fokus vəziyyətlərini, mobil əməliyyat sırasını və yazı formasının ilkin ölçüsünü Gavalı mürəkkəbi dizaynına uyğun cilala.
+
+Yazı, “Mənim”, cihaz etirafları və ayrıca şikayət forması üçün mövcud səhifə başlığı üslubunu ortaq tətbiq et.

@@ -138,8 +138,8 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 .form-field input, .form-field select, .form-field textarea { width: 100%; min-height: 2.9rem; padding: .6rem .7rem; border: 1px solid var(--edge); border-radius: .55rem; background: var(--surface); }
 .form-field textarea { min-height: 9rem; resize: vertical; }
 .write-page { display: grid; gap: 1.1rem; width: min(100%, 42rem); margin-inline: auto; }
-.write-heading h1, .write-page h1 { margin: 0; }
-.write-heading p, .write-page > p { margin: 0; color: var(--muted); }
+.write-page h1 { margin: 0; }
+.write-page > p { margin: 0; color: var(--muted); }
 .write-form { display: grid; gap: 1rem; padding: 1rem; border: 1px solid var(--line); border-radius: 1.25rem; background: var(--surface); }
 .topic-guide { padding: .7rem .8rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--hint); }
 .topic-guide summary { min-height: 2.75rem; align-content: center; color: var(--action); cursor: pointer; font-weight: 650; }
@@ -309,8 +309,7 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 }
 
 .feed-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .85rem; }
-.feed-heading h1, .write-heading h1, .confession-heading h1 { font: 700 clamp(1.9rem, 5vw, 2.7rem)/1.18 var(--font-body); letter-spacing: -.035em; text-wrap: balance; }
-.feed-heading p, .write-heading p { margin-block-start: .55rem; }
+.feed-heading h1, .confession-heading h1 { font: 700 clamp(1.9rem, 5vw, 2.7rem)/1.18 var(--font-body); letter-spacing: -.035em; text-wrap: balance; }
 .feed-controls .topic-panel { max-height: none; padding: .35rem; }
 .feed-controls .sort-panel { padding-block: .45rem; border-block: 1px solid var(--line); }
 .sort-link[aria-current="page"] { background: var(--action); color: var(--action-contrast); }
@@ -514,10 +513,8 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 .confession-feed .story-card-footer { margin-block-start: .7rem; padding-block-start: .6rem; }
 
 .write-page { max-width: 42rem; margin-inline: auto; }
-.write-heading { margin-block-end: .75rem; }
-.write-heading h1 { margin-block: 0 .35rem; }
-.write-heading .write-anonymous-note { display: flex; align-items: flex-start; gap: .45rem; margin: 0; color: var(--muted); font-size: .92rem; line-height: 1.45; }
-.write-anonymous-note .icon { flex-shrink: 0; margin-block-start: .12rem; color: var(--action); }
+.write-anonymous-note { display: flex; align-items: flex-start; gap: .45rem; }
+.write-anonymous-note .icon { flex-shrink: 0; margin-block-start: .3em; color: var(--action); }
 .write-form { gap: .9rem; padding: clamp(.85rem, 3vw, 1.5rem); }
 .write-form > .form-field:first-of-type textarea { min-height: 12rem; }
 .write-review-note { margin: 0; color: var(--muted); font-size: .86rem; line-height: 1.55; }

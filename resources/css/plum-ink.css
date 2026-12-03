@@ -74,7 +74,7 @@ body {
     text-decoration-color: var(--edge);
 }
 
-:is(.feed-heading h1, .write-heading h1, .confession-heading h1, .reading-page h1, .write-page > h1, .write-page > .page-heading h1, #search-title, #supported-title, .not-found h1) {
+:is(.feed-heading h1, .confession-heading h1, .reading-page h1, .write-page > h1, .write-page > .page-heading > h1, #search-title, #supported-title, .not-found h1) {
     max-width: 22ch;
     margin-block: 0;
     color: var(--brand-logo-color);
@@ -93,11 +93,15 @@ body {
 }
 
 .feed-heading p,
-.write-heading p {
+.write-page > .page-heading > p {
     max-width: 58ch;
     color: var(--muted);
     font-size: .96rem;
     line-height: 1.65;
+}
+
+.write-page > .page-heading {
+    margin-block-end: 0;
 }
 
 /* The desktop topic rail stays in place but reads as a quiet index. */
@@ -920,10 +924,6 @@ body {
     gap: .65rem;
 }
 
-.device-page > .page-heading {
-    margin-block-end: 0;
-}
-
 .device-empty {
     justify-items: start;
     padding: clamp(1rem, 4vw, 1.65rem);
@@ -976,7 +976,6 @@ body {
     color: var(--muted);
 }
 
-.write-page > .page-heading > div:has(> .button),
 .write-page > .page-heading > form {
     display: flex;
     flex-wrap: wrap;

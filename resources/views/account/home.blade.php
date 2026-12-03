@@ -1,6 +1,15 @@
 @extends('layouts.app')
 @section('title', __('account.my_title', ['app_name' => config('app.name')]))
-@section('content')<section class="write-page"><header class="page-heading"><div><h1>{{ __('account.my_title', ['app_name' => config('app.name')]) }}</h1><p>{{ __('account.my_intro') }}</p></div><form method="post" action="{{ route('account.logout', ['locale' => request()->route('locale')]) }}">@csrf<button class="button button-secondary">{{ __('account.logout') }}</button></form></header>
+@section('content')
+<section class="write-page">
+    <header class="page-heading">
+        <h1>{{ __('account.my_title', ['app_name' => config('app.name')]) }}</h1>
+        <p>{{ __('account.my_intro') }}</p>
+        <form method="post" action="{{ route('account.logout', ['locale' => request()->route('locale')]) }}">
+            @csrf
+            <button class="button button-secondary" type="submit">{{ __('account.logout') }}</button>
+        </form>
+    </header>
 @if(session('status'))<x-status tone="success">{{ session('status') }}</x-status>@endif
 <form class="write-form" method="post" action="{{ route('account.preferences', ['locale' => request()->route('locale')]) }}">@csrf @method('PUT')<h2>{{ __('account.preferences') }}</h2>
 <x-form-field :label="__('account.in_app', ['app_name' => config('app.name')])" name="in_app_notifications"><input type="hidden" name="in_app_notifications" value="0"><input id="in_app_notifications" type="checkbox" name="in_app_notifications" value="1" @checked($user->in_app_notifications)></x-form-field>
