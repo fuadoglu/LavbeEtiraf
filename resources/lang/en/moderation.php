@@ -44,7 +44,6 @@ return [
     'bulk_title' => 'Bulk confession publishing',
     'bulk_action' => 'Bulk publish',
     'bulk_intro' => 'Upload or paste a UTF-8 CSV. You can submit up to :limit confessions at a time.',
-    'bulk_optional_author' => 'Add author as the final column if the author name should be public.',
     'bulk_paste' => 'CSV text',
     'bulk_file' => 'CSV file',
     'bulk_attest' => 'I have reviewed these submissions against the adult participation rules.',

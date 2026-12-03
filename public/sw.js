@@ -1,13 +1,13 @@
 const CACHE_PREFIX = 'lavbe-static-';
-const CACHE_NAME = `${CACHE_PREFIX}v6`;
+const CACHE_NAME = `${CACHE_PREFIX}v7`;
 const OFFLINE_URL = '/offline.html';
-const OFFLINE_COPY_URL = '/offline-copy.json';
+const OFFLINE_ASSETS = ['/offline-copy.json', '/icons/lavbe-feather.svg', '/favicon.ico'];
 const HASHED_ASSET = /^\/build\/assets\/[A-Za-z0-9._-]+-[A-Za-z0-9_-]{8,}\.(?:css|js|woff2?|png|svg|webp)$/;
 
 self.addEventListener('install', (event) => {
     event.waitUntil(caches.open(CACHE_NAME).then(async (cache) => {
         await cache.add(OFFLINE_URL);
-        await cache.add(OFFLINE_COPY_URL);
+        await Promise.all(OFFLINE_ASSETS.map((path) => cache.add(path)));
     }));
     self.skipWaiting();
 });
@@ -31,8 +31,8 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    if (url.pathname === OFFLINE_COPY_URL) {
-        event.respondWith(caches.match(OFFLINE_COPY_URL).then((cached) => cached || fetch(request)));
+    if (OFFLINE_ASSETS.includes(url.pathname)) {
+        event.respondWith(caches.match(url.pathname).then((cached) => cached || fetch(request)));
         return;
     }
 

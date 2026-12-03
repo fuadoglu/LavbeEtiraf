@@ -18,6 +18,7 @@ function renderMenu(searchValues) {
     const menuListeners = {};
     const menu = {
         open: false,
+        contains(node) { return node === search || node === summary || options.includes(node); },
         addEventListener(name, callback) { (menuListeners[name] ??= []).push(callback); },
         querySelector(selector) { return selector === '[data-language-empty]' ? empty : summary; },
     };
@@ -80,4 +81,15 @@ test('Escape closes the language menu and returns focus to its trigger', () => {
     assert.equal(event.prevented, false);
     assert.equal(ui.menu.open, false);
     assert.equal(ui.summary.focused, 1);
+});
+
+test('the language menu closes when keyboard focus moves outside it', () => {
+    const ui = renderMenu(['English']);
+    ui.menu.open = true;
+    ui.menuListeners.focusout[0]({ relatedTarget: ui.options[0] });
+    assert.equal(ui.menu.open, true);
+    ui.menuListeners.focusout[0]({ relatedTarget: null });
+    assert.equal(ui.menu.open, true);
+    ui.menuListeners.focusout[0]({ relatedTarget: {} });
+    assert.equal(ui.menu.open, false);
 });

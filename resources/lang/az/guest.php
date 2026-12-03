@@ -33,6 +33,7 @@ return [
     'draft_save_label' => 'Qaralamanı bu cihazda 7 gün saxla',
     'draft_storage_note' => 'Ortaq cihazda bunu seçmə. Qaralamanı istənilən vaxt silə bilərsən.',
     'draft_clear' => 'Yazını və saxlanmış qaralamanı sil',
+    'draft_clear_short' => 'Qaralamanı sil',
     'draft_restore_legacy' => 'Əvvəlki qaralamanı bərpa et',
     'draft_conflict' => 'Başqa tab bu qaralamanı dəyişib. Davam etməzdən əvvəl səhifəni yenilə.',
     'write_rules' => 'paylaşım qaydalarını',

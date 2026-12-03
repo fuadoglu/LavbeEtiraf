@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', __('participation.comment_label').' · '.config('app.name'))
+@section('page-icon', 'message-circle')
 
 @push('head')
     <meta name="robots" content="noindex,nofollow">

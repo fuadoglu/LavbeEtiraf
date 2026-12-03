@@ -44,7 +44,6 @@ return [
     'bulk_title' => 'Publicera flera bekännelser',
     'bulk_action' => 'Publicera flera',
     'bulk_intro' => 'Ladda upp eller klistra in en UTF-8-CSV. Du kan lägga till högst :limit bekännelser åt gången.',
-    'bulk_optional_author' => 'Lägg till author sist om namnet ska visas offentligt.',
     'bulk_paste' => 'CSV-text',
     'bulk_file' => 'CSV-fil',
     'bulk_attest' => 'Jag har granskat bidragen mot reglerna för vuxna deltagare.',

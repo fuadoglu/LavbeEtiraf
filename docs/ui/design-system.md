@@ -31,7 +31,13 @@ Sistem rejimi ilkin seçimdir. Gündüz və Gecə brauzerdə yadda qalır. İlk 
 
 ## Komponentlər
 
+Sabit başlıq, alt naviqasiya və ilk razılıq bildirişinin ölçüləri klaviatura fokusu üçün görünən oxu sahəsini müəyyən edir. Link və forma idarəsi fokus alanda yerdə qalan görünən sahəyə gətirilir. Bu davranış bildirişin yanında olan idarələrə və ayrıca sürüşən dialoqlara tətbiq edilmir. 601–760 px enində başlıqdakı üç naviqasiya keçidi bərabər en alır və ikon mətndən yuxarıda görünür.
+
+Dil paneli açıq olduqda razılıq bildirişinin üstündə görünür. Cari dil ayrıca sərhədlə seçilir və fokus sətir daxilində görünür. Fokus paneldən çıxanda panel bağlanır. Dar ekranda etiraf əməliyyatlarının ikonları mətndən yuxarıda, dəstək sayı isə ürəyin yanında göstərilir. Əl ilə kopyalanan paylaşım linki əməliyyat sırasının altındakı tam enli sahədə görünür. Rəy bölməsinin başlığı digər oxu bölmələri ilə eyni serif pillədən istifadə edir. Mobil yazı formasında mətn sahəsinin ilkin hündürlüyü viewport-a uyğunlaşdırılır. İstifadəçi sahəni böyüdə və tam mətn həddinə qədər yaza bilər.
+
 Moderator iş sahəsi ictimai yazı formasının dar sütunundan ayrılır. Desktop-da solda sabit bölmə naviqasiyası, sağda geniş növbə və iki sütunlu məzmun/qərar sahəsi var; telefonda cari bölməni göstərən native açılan menyu və alt-alta formalar işləyir. Səlahiyyətlər axtarış və mövcud grant siyahısına ayrılır. Eyni Gavalı mürəkkəbi rəng tokenləri, serif başlıq, sans-serif idarə, fokus konturu və 44 px toxunma sahəsi saxlanır. Şəxsi moderator səthində oxucu razılığı banner-i və oxucu footer-i göstərilmir.
+
+Toplu yayımda CSV nümunəsini, sahə izahlarını və köçürülə bilən yazı promptunu açılan bələdçidə göstər. Dil və mövzu seçimi promptu həmin anda yeniləyir. Nümunə və ilkin prompt JavaScript olmadan da oxuna bilir.
 
 Heyət iş sahəsinin növbə səhifəsində təsdiq gözləyən etiraf, təcili şikayət, bütün açıq şikayət və etiraz sayı görünür. Göstəricilər yalnız hesabın icazəli dillərini əhatə edir. Başlıq axtarışı POST gövdəsində qalır. Dil, vəziyyət və iş təyinatı ortaq formadadır; dar ekranda forma açılan sahədədir ki, növbə siyahısı daha tez görünsün. Masthead yerli dil və tema idarəsini, menyu isə baxış, yayım və admin ayarlarını saxlayır.
 
@@ -48,10 +54,10 @@ Etiraf yazma bölməsi oxucu formasının eyni Blade hissəsini iş sahəsində 
 - Başlıq, mobil Oxu/Yaz/Mənim naviqasiyası, masaüstü naviqasiya, düymə, sahə, dialoq, mövzu seçimi, status, bildiriş, kart, skelet, səhifələmə və oflayn ekran.
 - Kart hiyerarxiyası: mövzu, unikallaşdırılmış başlıq, təsdiqlənmiş mətndən qısa parça, lazım olduqda Davamı gəldi. Skeleton eyni kart komponentinin geometriyasından istifadə edir.
 - 12 kateqoriyanın hər birinin mövzuya uyğun, unikal Lucide SVG-si var. İkon adın yanında həm kateqoriya naviqasiyasında, həm lent kartlarında göstərilir; ikon dekorativdir və mətn etiketi linkin əlçatan adını təmin edir. Yazı formasındakı açıla bilən mövzu bələdçisi adla yanaşı sərhəd izahını göstərir. Kateqoriyanın sabit açarları və ikon xəritəsi [lokalizasiya xəritəsində](../localization.md#kateqoriyaların-sabit-xəritəsi) saxlanır.
-- Ana lent lələk favicon-unu saxlayır. Kateqoriya lenti və etiraf səhifəsi həmin kateqoriyanın yerli Lucide SVG-sini və eyni SVG-dən hazırlanmış 32 × 32 px PNG variantını təqdim edir. Kateqoriyasız səhifələr lələk ikonundan istifadə edir.
-- Kateqoriya adları lentdə, seçicidə, kateqoriya başlığında və yazı bələdçisində normal şrift qalınlığındadır. Mövzu seçicisində “Hamısı” qalın yazılır. Cari seçim fon və rənglə göstərilir.
+- Sıralama parametrsiz ana lent və ayrıca ikonu olmayan səhifələr Lavbe lələyindən istifadə edir. Ana lentdə sıralama birbaşa seçildikdə brauzer tabında həmin seçimin ikonu görünür. Kateqoriya və etiraf səhifələri kateqoriya ikonunu paylaşır. Axtarış, yazı, dəstək, hesabın ayrıca bölmələri və moderasiya ekranlarında favicon mövcud bölmə ikonudur. Brauzerə yerli Lucide SVG-si və həmin vektordan alınmış 32 × 32 px PNG verilir. Ana ekrana əlavə etmə ikonu Lavbe lələyidir.
+- Kateqoriya adları lentdə, seçicidə və kateqoriya başlığında normal şrift qalınlığındadır. Mövzu seçicisində “Hamısı” qalın yazılır. Yazı formasındakı mövzu bələdçisində kateqoriya adı qalın, izah adi şriftlə göstərilir. Cari seçim fon və rənglə göstərilir.
 - Lucide ikonları yerli SVG dəsti kimi verilir. Yalnız istifadə olunan ikonları saxla, dəstin lisenziya bildirişlərini əlavə et. Etiketli ikonlar dekorativ sayılır, tək ikonlu düymənin əlçatan adı var. Bayraqlar eyni ölçüdə yerli yumru SVG-lərdir, dil etiketi yanında qalır.
-- Aşağıdan açılan panellər fokusun geri qaytarılmasını, Escape ilə bağlanmanı və klaviatura idarəsini dəstəkləyir. Təbii düymə və link semantikası qorunur. Azaldılmış hərəkətdə skelet və keçidlər sabitdir.
+- Dialoqlar fokusun geri qaytarılmasını, Escape ilə bağlanmanı və klaviatura idarəsini dəstəkləyir. Yazı formasındakı paylaşım qaydaları dialoqu ayrıca icma səhifəsi ilə eyni mətni göstərir və uzun mətn pəncərənin içində sürüşür. Təbii düymə və link semantikası qorunur. Azaldılmış hərəkətdə skelet və keçidlər sabitdir.
 - Görünüş və hərəkət istifadəçini həssas detal yazmağa sövq etmir. Reklam sahəsi heç bir sistem düyməsinə bənzəmir.
 
 Performans büdcəsi ilkin mobil oxu səhifəsi üçün sıxılmış birinci tərəf CSS ≤35 KB, JS ≤25 KB. Reklam və razılıq skriptləri ayrıca ölçülür.
@@ -78,9 +84,13 @@ Admin və moderator iş sahəsində formalar, giriş və MFA eyni ölçü qaydas
 
 404, dialoq, yüklənmə və footer mətnləri də cari locale ilə render olunur. Bu UI mətnləri 17 dilin cari runtime paketlərindən götürülüb. Məhsul sahibinin yekun dil baxışı 22 noyabr 2026-da tamamlanıb.
 
+Yazı formasında cihazda qaralama saxlama seçimi və “Qaralamanı sil” düyməsi yanaşıdır. Ortaq cihaz barədə qeyd onların altında göstərilir. Uzun etiketlər dar ekranda öz xanasında sətirə keçir.
+
 Saytın footer-i solda ürək vurğulu Lavbe wordmark-ını, sağda isə altı hüquqi/məlumat keçidini göstərir. 64rem-dən başlayaraq altı keçid eyni şəbəkə sırasındadır. 600 px-dən geniş aralıq ölçülərdə keçidlər üç sütun və iki sıraya bölünür. Operator məlumatı səhifəsi ayrıca URL-dən əlçatandır, footer-də göstərilmir. Əlçatan adlı naviqasiya, altxətli keçidlər, 44 px hündürlük, görünən fokus və cari səhifə üçün `aria-current="page"` saxlanır. Link mətnləri yığcam 0.75rem ölçüdədir. 600 px və aşağıda keçidlər wordmark-ın altında iki sütun və üç sıraya bölünür. Uzun tərcümə yalnız öz xanasında sətirə keçir; sabit mobil naviqasiya üçün alt boşluq qalır. 640px və daha qısa mobil görünüşdə ilk razılıq bildirişi viewport hündürlüyünün 45%-i ilə məhdudlaşır ki, footer keçidlərinə çatmaq mümkün olsun. Footer-də ayrıca slogan/signature sətri yoxdur.
 
 “Gavalı mürəkkəbi” saytın daimi və yeganə görünüşüdür. Mövcud səhifə skeletini, komponentləri və əməliyyatları saxlayır; səth, ölçü və tipoqrafiya ritmini müəyyən edir. Başlıqlar məhdud editorial ölçü pilləsindən istifadə edir, hekayə mətni rahat oxu enində qalır, desktop mövzu siyahısı yüngül indeks kimi görünür, sıralama tabları bərabər ölçüdə saxlanır. Etiraf, tövsiyə, rəy və forma səthlərində hover/fokus əks-əlaqəsi eyni gavalı vurğusundan istifadə edir. Kiçik ekran, klaviatura fokusu, gündüz/gecə rəng tokenləri və `prefers-reduced-motion` davranışı qorunur. Köhnə görünüş keçidi və cihaz preferensi yoxdur.
+
+“Etiraf yaz”, hesabın “Mənim” səhifəsi, cihazdakı etiraflar və ayrıca şikayət forması eyni `page-heading` quruluşundan istifadə edir. Başlıq və izah mətni eyni tipoqrafiya və sətir aralığına malikdir. Yazı səhifəsinin anonimlik ikonu izahın ilk sətrinə düzülür. “Mənim”də yazı və çıxış əməliyyatları izahın altındadır. Dörd keçid cari siyahını açır. Dar ekranda keçidlər iki sütuna düzülür. Oxunmamış bildiriş sayı naviqasiyada görünür. Bildiriş ayarları bildiriş siyahısından açılır.
 
 Mobil ana lentdə kateqoriyalar “Mövzular” açılan seçiminin arxasında qalır; açıldıqda sıralama tam enə keçir. Desktop-da kateqoriyalar yığcam sol sütunda görünür. Lent kartı hover-capable pointer üzərində sakit kölgə alır, klaviatura ilə linkə fokuslananda isə kart sərhədi fokus halqası ilə vurğulanır; reduced-motion seçimi qorunur.
 

@@ -6,6 +6,7 @@ use App\Models\Confession;
 use App\Models\ModeratorGrant;
 use App\Models\ModeratorMfa;
 use App\Models\User;
+use App\Support\Lavbe\LocaleRegistry;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -35,8 +36,10 @@ class ModerationCompletionTest extends TestCase
         ])->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
         $token = $preview->viewData('token');
         $this->assertDatabaseCount('confessions', 0);
-        $this->post('/az/moderation/bulk-write/publish', ['preview' => $token, 'intent' => 'edit'])
-            ->assertOk()->assertSee('Linha, 2');
+        $edited = $this->post('/az/moderation/bulk-write/publish', ['preview' => $token, 'intent' => 'edit'])
+            ->assertOk()->assertSee('Linha, 2')->viewData('csv');
+        $this->assertStringContainsString("\npt-br,family,", $edited);
+        $this->post('/az/moderation/bulk-write/preview', ['csv' => $edited, 'age_confirmed' => 1])->assertOk();
         $this->assertDatabaseCount('confessions', 0);
         $this->post('/az/moderation/bulk-write/publish', ['preview' => $token])->assertCreated();
         $this->post('/az/moderation/bulk-write/publish', ['preview' => $token])->assertOk();
@@ -48,6 +51,50 @@ class ModerationCompletionTest extends TestCase
         $story = Confession::query()->where('locale', 'pt-BR')->sole();
         $this->assertSame("Linha 1\nLinha, 2", $story->body);
         $this->get('/pt-br/confession/'.$story->public_id)->assertOk();
+    }
+
+    public function test_bulk_guide_shows_an_importable_example_for_the_staff_members_allowed_language(): void
+    {
+        $this->staff('pt-BR');
+        $response = $this->get('/az/moderation/bulk-write')->assertOk()
+            ->assertSee(__('bulk_guide.guide'))
+            ->assertSee('locale,category,title,body')
+            ->assertSee('pt-br · Português', false)
+            ->assertSee('dəqiq '.config('moderation.bulk.max_rows').' uydurma etiraf');
+
+        $document = new \DOMDocument;
+        @$document->loadHTML('<?xml encoding="UTF-8">'.$response->getContent());
+        $xpath = new \DOMXPath($document);
+        $example = $xpath->query('//pre[@data-csv-example]')->item(0)->textContent;
+        $this->assertSame(1, $xpath->query('//select[@data-bulk-locale]/option')->length);
+        $this->assertSame(12, $xpath->query('//select[@data-bulk-category]/option')->length);
+        $this->assertStringStartsWith("locale,category,title,body\npt-br,family,", $example);
+
+        $preview = $this->post('/az/moderation/bulk-write/preview', ['csv' => $example, 'age_confirmed' => 1])->assertOk();
+        $row = $preview->viewData('rows')[0];
+        $this->assertSame('pt-BR', $row['locale']);
+        $this->assertSame(__('bulk_guide.sample_body', [], 'pt-BR'), $row['body']);
+        $this->assertNull($row['author_display_name']);
+        $this->assertDatabaseCount('confessions', 0);
+    }
+
+    public function test_bulk_guide_is_localized_and_has_a_resolved_prompt_in_all_interfaces(): void
+    {
+        $this->staff();
+        foreach (app(LocaleRegistry::class)->all() as $locale) {
+            foreach (['guide', 'prompt', 'prompt_steps', 'sample_body', 'fields.author'] as $key) {
+                $this->assertTrue(app('translator')->hasForLocale('bulk_guide.'.$key, $locale['code']));
+            }
+            $response = $this->get('/'.$locale['segment'].'/moderation/bulk-write')->assertOk()
+                ->assertSee(__('bulk_guide.guide', [], $locale['code']));
+            $document = new \DOMDocument;
+            @$document->loadHTML('<?xml encoding="UTF-8">'.$response->getContent());
+            $xpath = new \DOMXPath($document);
+            $prompt = $xpath->query('//textarea[@data-bulk-prompt]')->item(0)->textContent;
+            $this->assertStringContainsString('locale,category,title,body', $prompt);
+            $this->assertStringContainsString($locale['native'], $prompt);
+            $this->assertStringNotContainsString('{locale}', $prompt);
+        }
     }
 
     public function test_bulk_rejects_invalid_or_disallowed_rows_and_rechecks_revoked_grants(): void

@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 const source = await readFile(new URL('../../resources/js/app.js', import.meta.url), 'utf8');
 
-function setup(initial = {}, scope = 'guest') {
+function setup(initial = {}, scope = 'guest', pageLanguage = 'az') {
     const stored = new Map(Object.entries(initial));
     const storage = {
         getItem: (key) => stored.get(key) ?? null,
@@ -13,7 +13,7 @@ function setup(initial = {}, scope = 'guest') {
         removeItem: (key) => stored.delete(key),
     };
     const nodes = {};
-    for (const key of ['optIn', 'clear', 'restore', 'conflict', 'body', 'title', 'contentLocale', 'form']) {
+    for (const key of ['optIn', 'clear', 'restore', 'conflict', 'body', 'title', 'contentLocale', 'form', 'languagePicker']) {
         nodes[key] = {
             value: '', checked: false, hidden: key === 'restore' || key === 'conflict',
             listeners: {}, addEventListener(name, callback) { this.listeners[name] = callback; },
@@ -26,14 +26,14 @@ function setup(initial = {}, scope = 'guest') {
             '[data-draft-restore]': nodes.restore, '[data-draft-conflict]': nodes.conflict,
         })[name] },
     })[selector];
-    nodes.form.dataset = { confessionDraft: scope };
-    nodes.contentLocale.value = 'az';
-    nodes.contentLocale.options = [{ value: 'az' }, { value: 'pt-BR' }];
+    nodes.form.dataset = { confessionDraft: scope, defaultContentLanguage: pageLanguage };
+    nodes.contentLocale.value = pageLanguage;
+    nodes.contentLocale.options = ['az', 'de', 'pt-BR'].map((value) => ({ value }));
     nodes.form.elements = { namedItem: (name) => ({ title: nodes.title, content_locale: nodes.contentLocale, idempotency_key: { value: 'test-key' } })[name] };
     nodes.body.closest = () => nodes.form;
     const document = {
         documentElement: {},
-        querySelector: (selector) => ({ '[data-character-count-input]': nodes.body })[selector] ?? null,
+        querySelector: (selector) => ({ '[data-character-count-input]': nodes.body, '.language-picker': nodes.languagePicker })[selector] ?? null,
         querySelectorAll: () => [], addEventListener() {},
     };
     vm.runInNewContext(source, { document, navigator: {}, window: {}, localStorage: storage,
@@ -93,10 +93,37 @@ test('an opted-in draft retains its content language across reload and resets it
     nodes.contentLocale.value = 'pt-BR';
     nodes.contentLocale.listeners.change();
 
-    const restored = setup(Object.fromEntries(stored));
+    const restored = setup(Object.fromEntries(stored), 'guest', 'de');
     assert.equal(restored.nodes.body.value, 'Um texto particular');
     assert.equal(restored.nodes.contentLocale.value, 'pt-BR');
     restored.nodes.clear.listeners.click();
-    assert.equal(restored.nodes.contentLocale.value, 'az');
+    assert.equal(restored.nodes.contentLocale.value, 'de');
     assert.equal(restored.stored.size, 0);
+});
+
+test('a draft using the default content language follows a language switch', () => {
+    const { nodes, stored } = setup();
+    nodes.body.value = 'Synthetic text';
+    nodes.title.value = 'Synthetic title';
+    nodes.optIn.checked = true;
+    nodes.optIn.listeners.change();
+
+    const restored = setup(Object.fromEntries(stored), 'guest', 'de');
+    assert.equal(restored.nodes.body.value, 'Synthetic text');
+    assert.equal(restored.nodes.title.value, 'Synthetic title');
+    assert.equal(restored.nodes.contentLocale.value, 'de');
+});
+
+test('a legacy draft matching the page language follows the next topbar language on navigation', () => {
+    const key = 'lavbe-confession-draft:guest';
+    const legacy = JSON.stringify({
+        version: 2, body: 'Synthetic text', title: '', contentLanguage: 'az', expiresAt: Date.now() + 86400000,
+        revision: 'legacy-revision', sourceTab: 'legacy-tab',
+    });
+    const { nodes, stored } = setup({ [key]: legacy });
+    nodes.languagePicker.listeners.submit();
+
+    const restored = setup(Object.fromEntries(stored), 'guest', 'de');
+    assert.equal(restored.nodes.body.value, 'Synthetic text');
+    assert.equal(restored.nodes.contentLocale.value, 'de');
 });

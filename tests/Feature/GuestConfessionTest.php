@@ -109,6 +109,20 @@ class GuestConfessionTest extends TestCase
         $this->get('/pt-br/write')->assertOk()->assertSee('Escreva um desabafo');
     }
 
+    public function test_write_rules_link_keeps_a_standalone_fallback_and_renders_the_same_copy_in_the_dialog(): void
+    {
+        foreach (['az' => 'az', 'pt-br' => 'pt-BR'] as $segment => $code) {
+            $copy = __('legal.community', [], $code);
+            $this->get('/'.$segment.'/write')->assertOk()
+                ->assertSee('data-dialog-open="community-rules-dialog"', false)
+                ->assertSee('id="community-rules-dialog"', false)
+                ->assertSee('/'.$segment.'/legal/community')
+                ->assertSee($copy['body'])
+                ->assertSee($copy['sections'][0]['heading']);
+            $this->get('/'.$segment.'/legal/community')->assertOk()->assertSee($copy['body'])->assertSee($copy['sections'][0]['heading']);
+        }
+    }
+
     public function test_remembered_device_uses_a_secure_http_only_cookie_only_when_selected(): void
     {
         config(['session.secure' => true]);

@@ -1,4 +1,5 @@
 @props(['title', 'intro'])
+@section('page-icon', 'shield-check')
 
 <section class="write-page moderation-auth" aria-labelledby="moderation-auth-title">
     <header class="moderation-auth-heading">

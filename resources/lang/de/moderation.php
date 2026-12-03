@@ -44,7 +44,6 @@ return [
     'bulk_title' => 'Geständnisse gesammelt veröffentlichen',
     'bulk_action' => 'CSV-Import',
     'bulk_intro' => 'Lade eine UTF-8-CSV hoch oder füge sie ein. Pro Vorgang sind bis zu :limit Geständnisse möglich.',
-    'bulk_optional_author' => 'Füge author als letzte Spalte hinzu, wenn der Name öffentlich sein soll.',
     'bulk_paste' => 'CSV-Text',
     'bulk_file' => 'CSV-Datei',
     'bulk_attest' => 'Ich habe die Beiträge anhand der Regeln für Erwachsene geprüft.',

@@ -33,6 +33,7 @@ return [
     'draft_save_label' => 'Zapisz szkic na tym urządzeniu na 7 dni',
     'draft_storage_note' => 'Nie wybieraj tej opcji na współdzielonym urządzeniu. Szkic możesz usunąć w każdej chwili.',
     'draft_clear' => 'Usuń tekst i zapisany szkic',
+    'draft_clear_short' => 'Usuń szkic',
     'draft_restore_legacy' => 'Przywróć wcześniejszy szkic',
     'draft_conflict' => 'Inna karta zmieniła ten szkic. Odśwież stronę, zanim przejdziesz dalej.',
     'write_rules' => 'zasady przesyłania treści',

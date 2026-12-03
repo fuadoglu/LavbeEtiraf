@@ -37,8 +37,98 @@
     }
 
     const root = document.documentElement;
+    const siteHeader = document.querySelector('.site-header');
+    if (siteHeader && window.requestAnimationFrame) {
+        const bottomBars = [
+            document.querySelector('.primary-nav'),
+            document.querySelector('.reader-consent-banner'),
+        ].filter(Boolean);
+        const focusClearance = 8;
+
+        function readingViewport() {
+            let bottom = root.clientHeight;
+            for (const bar of bottomBars) {
+                if (window.getComputedStyle(bar).position === 'fixed') {
+                    bottom = Math.min(bottom, bar.getBoundingClientRect().top);
+                }
+            }
+            return {
+                top: Math.max(0, siteHeader.getBoundingClientRect().bottom) + focusClearance,
+                bottom: bottom - focusClearance,
+            };
+        }
+
+        function updateReadingInsets() {
+            const { top, bottom } = readingViewport();
+            root.style.setProperty('--page-scroll-start', `${top}px`);
+            root.style.setProperty('--page-scroll-end', `${root.clientHeight - bottom}px`);
+        }
+
+        updateReadingInsets();
+        window.addEventListener('resize', updateReadingInsets);
+        if (window.ResizeObserver) {
+            const observer = new window.ResizeObserver(updateReadingInsets);
+            for (const element of [siteHeader, ...bottomBars]) observer.observe(element);
+        }
+
+        document.addEventListener('focusin', ({ target }) => {
+            if (!target.parentElement?.closest('main, .site-footer') || target.closest('dialog')) return;
+            window.requestAnimationFrame(() => {
+                if (document.activeElement !== target) return;
+                const { top, bottom } = readingViewport();
+                const space = bottom - top;
+                if (space <= 0) return;
+
+                const rect = target.getBoundingClientRect();
+                const visibleTop = Math.max(top, Math.min(rect.top, bottom - Math.min(rect.height, space)));
+                const distance = rect.top - visibleTop;
+                if (Math.abs(distance) >= 1) window.scrollBy({ top: distance, behavior: 'instant' });
+            });
+        });
+    }
+
     if (window.isSecureContext && 'serviceWorker' in navigator) {
         window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {}));
+    }
+
+    const bulkGuide = document.querySelector('[data-bulk-guide]');
+    const bulkOptions = bulkGuide?.querySelector('[data-bulk-options]');
+    if (bulkOptions) {
+        const locale = bulkOptions.querySelector('[data-bulk-locale]');
+        const category = bulkOptions.querySelector('[data-bulk-category]');
+        const description = bulkOptions.querySelector('[data-bulk-topic-description]');
+        const prompt = bulkGuide.querySelector('[data-bulk-prompt]');
+        const template = bulkGuide.querySelector('[data-bulk-prompt-template]').content.textContent;
+        const copy = bulkGuide.querySelector('[data-bulk-copy]');
+        const status = bulkGuide.querySelector('[data-bulk-copy-status]');
+
+        function updatePrompt() {
+            const language = locale.selectedOptions[0];
+            const topic = category.selectedOptions[0];
+            const values = {
+                locale: language.value, language: language.dataset.language,
+                category: topic.value, topic: topic.dataset.label, description: topic.dataset.description,
+            };
+            description.textContent = values.description;
+            prompt.value = template.replace(/\{(locale|language|category|topic|description)\}/g, (_, key) => values[key]);
+            status.textContent = '';
+        }
+
+        locale.addEventListener('change', updatePrompt);
+        category.addEventListener('change', updatePrompt);
+        copy.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(prompt.value);
+                status.textContent = copy.dataset.copied;
+            } catch {
+                prompt.focus();
+                prompt.select();
+                status.textContent = copy.dataset.manual;
+            }
+        });
+        updatePrompt();
+        bulkOptions.hidden = false;
+        copy.hidden = false;
     }
 
     const characterInput = document.querySelector('[data-character-count-input]');
@@ -61,7 +151,8 @@
         } else if (draftScope && draftForm) {
             const title = draftForm.elements.namedItem('title');
             const contentLanguage = draftForm.elements.namedItem('content_locale');
-            const defaultLanguage = contentLanguage?.value;
+            const defaultLanguage = draftForm.dataset.defaultContentLanguage;
+            let followsPageLanguage = contentLanguage?.value === defaultLanguage;
             const controls = draftForm.querySelector('[data-draft-controls]');
             const optIn = controls.querySelector('[data-draft-opt-in]');
             const clear = controls.querySelector('[data-draft-clear]');
@@ -82,10 +173,12 @@
                 if (emptyForm) {
                     characterInput.value = saved.body;
                     title.value = saved.title;
-                    if (contentLanguage && Array.from(contentLanguage.options).some((option) => option.value === saved.contentLanguage)) {
+                    if (contentLanguage && saved.followsPageLanguage !== true && Array.from(contentLanguage.options).some((option) => option.value === saved.contentLanguage)) {
                         contentLanguage.value = saved.contentLanguage;
                     }
                 }
+                followsPageLanguage = contentLanguage?.value === defaultLanguage
+                    && !(saved.followsPageLanguage === false && saved.contentLanguage === defaultLanguage);
             }
             const saveDraft = (submission = null) => {
                 try {
@@ -100,7 +193,7 @@
                     if (body.trim() || title.value.trim()) {
                         const revision = Math.random().toString(36).slice(2);
                         localStorage.setItem(draftKey, JSON.stringify({
-                            version: 2, body, title: title.value, contentLanguage: contentLanguage?.value, submission,
+                            version: 2, body, title: title.value, contentLanguage: contentLanguage?.value, followsPageLanguage, submission,
                             expiresAt: Date.now() + retention, sourceTab: tabId, revision,
                         }));
                         knownRevision = revision;
@@ -112,7 +205,14 @@
                     // Browser storage may be unavailable or full.
                 }
             };
-            contentLanguage?.addEventListener('change', () => saveDraft());
+            contentLanguage?.addEventListener('change', () => {
+                followsPageLanguage = contentLanguage.value === defaultLanguage;
+                saveDraft();
+            });
+            document.querySelector('.language-picker')?.addEventListener('submit', () => {
+                // Older drafts had no record of whether the language was chosen separately.
+                if (saved && typeof saved.followsPageLanguage !== 'boolean' && followsPageLanguage) saveDraft();
+            });
             optIn.addEventListener('change', () => {
                 if (optIn.checked) saveDraft();
                 else {
@@ -126,6 +226,7 @@
                 characterInput.value = '';
                 title.value = '';
                 if (contentLanguage) contentLanguage.value = defaultLanguage;
+                followsPageLanguage = true;
                 optIn.checked = false;
                 blocked = false;
                 conflict.hidden = true;
@@ -185,6 +286,9 @@
         });
         document.addEventListener('click', (event) => {
             if (!menu.contains(event.target)) menu.open = false;
+        });
+        menu.addEventListener('focusout', (event) => {
+            if (event.relatedTarget && !menu.contains(event.relatedTarget)) menu.open = false;
         });
         const options = [...document.querySelectorAll('[data-language-option]')];
         const noMatches = menu.querySelector('[data-language-empty]');
@@ -281,23 +385,29 @@
         const urlField = control?.querySelector('[data-share-url-field]');
         if (!status || !fallback || !urlField) return;
 
+        function finishShare(message = '') {
+            fallback.hidden = true;
+            status.textContent = message;
+        }
+
         button.addEventListener('click', async () => {
             const shareData = { title: button.dataset.shareTitle, url: button.dataset.shareUrl };
             try {
                 if (navigator.share) {
                     await navigator.share(shareData);
+                    finishShare();
                     return;
                 }
                 if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
                 await navigator.clipboard.writeText(shareData.url);
-                status.textContent = button.dataset.copiedLabel;
+                finishShare(button.dataset.copiedLabel);
                 return;
             } catch (error) {
                 if (error?.name === 'AbortError') return;
                 if (navigator.share && navigator.clipboard?.writeText) {
                     try {
                         await navigator.clipboard.writeText(shareData.url);
-                        status.textContent = button.dataset.copiedLabel;
+                        finishShare(button.dataset.copiedLabel);
                         return;
                     } catch {
                         // The selectable URL remains available below.

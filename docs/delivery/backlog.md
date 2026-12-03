@@ -561,7 +561,7 @@ Altı hüquqi/məlumat keçidi üçün masaüstündə altı, aralıq ölçüdə 
 
 **Issue:** [#210](https://github.com/fuadoglu/LavbeEtiraf/issues/210). **Asılılıq:** LAV-098. **Qəbul:** MOD-08, MOD-09, MOD-10.
 
-Müəllifə qərar və yeni versiya axını, moderasiya tarixçəsi, kateqoriya təyini, kanonik dil icazəsi və təkrar təsdiqə davamlı toplu CSV yayımı əlavə et.
+Müəllifə qərar və yeni versiya axını, moderasiya tarixçəsi, kateqoriya təyini, kanonik dil icazəsi və təkrar təsdiqə davamlı toplu CSV yayımı əlavə et. CSV nümunəsini, sahə izahlarını və hazır yazı promptunu idxal qaydasına uyğun göstər. Prompt hesabın icazəli dilini, kateqoriyanı və cari idxal limitini istifadə edir.
 
 ## LAV-101 · Heyət iş sahəsi və növbə təyinatı
 
@@ -598,3 +598,15 @@ Heyət paneli oxucu saytının gündüz və gecə palitrasına uyğunlaşdırıl
 **Issue:** [#222](https://github.com/fuadoglu/LavbeEtiraf/issues/222). **Asılılıq:** LAV-105. **Qəbul:** ACC-06, PWA-01, PWA-03, MOD-13, OPS-06, BAS-01.
 
 Şifrə bərpası köhnə hesab sessiyalarını ləğv edir. Yeni şifrələr qeydiyyat, bərpa və heyət hesabında eyni bayt həddinə tabedir. Qaralama qonaq, oxucu hesabı və heyət sahəsi üzrə ayrılır. Dil dəyişməsi və MFA yenilənməsi heyəti yoxlanmış GET ekranına qaytarır. Toplu formanın qayda keçidi altxətli, oflayn mətn isə URL-in dilindədir. Standart test fabrikinin ID-si ictimai marşruta uyğundur və CI PHP formatını yoxlayır. Məhdud təmizləmə və görünürlük jurnalı izolə bərpa ilə yoxlanır. Canlı SEO və faktiki saxlanma təsdiqləri əməliyyat sənədində izlənir.
+
+## LAV-107 · Yekun web və mobil UI cilası
+
+**Issue:** [#224](https://github.com/fuadoglu/LavbeEtiraf/issues/224). **Asılılıq:** LAV-099, LAV-105, LAV-106. **Qəbul:** UI-39.
+
+Razılıq bildirişi açıqkən yazı, axtarış, lent və footer üzərində klaviatura fokusunu görünən saxla. Aralıq ölçüdə başlığın naviqasiyasını, dil seçicisinin cari və fokus vəziyyətlərini, mobil əməliyyat sırasını və yazı formasının ilkin ölçüsünü Gavalı mürəkkəbi dizaynına uyğun cilala.
+
+Yazı, “Mənim”, cihaz etirafları və ayrıca şikayət forması üçün mövcud səhifə başlığı üslubunu ortaq tətbiq et.
+
+“Dəstəklədiklərim” siyahısı təkrar sorğudan sonra cari dəstək vəziyyətini göstərir. Qonaq eyni sessiyada hesaba daxil olduqdan sonra əvvəlki dəstəyini geri götürə bilir. Yazı formasındakı mövzu bələdçisində kateqoriya adları qalın göstərilir.
+
+Yazı formasında ilk seçim toxunuşunda sürüşmə mövqeyini qoru. Qaralama seçimlərini yanaşı göstər. Üst menyudan dil dəyişəndə məzmun dilinin standart seçimini yenilə və formadakı ayrıca dil seçimini qaralama ilə saxla. Paylaşım qaydalarını yazı forması içindən tam mətnli dialoqda aç. “Mənim”də etiraf, rəy, izləmə və bildiriş siyahılarına ayrıca keçid ver. FAV-01 üzrə brauzer tabı ikonunu səhifənin və ya aktiv bölmənin mövcud ikonuna uyğunlaşdır. Ana lentdə seçilmiş sıralama öz ikonunu göstərir. Sıralama parametrsiz ana səhifə və ikon təyin edilməyən səhifələr Lavbe lələyindən istifadə edir.

@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', __('participation.manage_comment').' · '.config('app.name'))
+@section('page-icon', 'message-circle')
 
 @section('content')
     <section class="write-page submission-result">

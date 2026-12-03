@@ -44,7 +44,6 @@ return [
     'bulk_title' => 'Zbiorcze publikowanie wyznań',
     'bulk_action' => 'Publikuj zbiorczo',
     'bulk_intro' => 'Prześlij lub wklej plik CSV w UTF-8. Jednorazowo możesz dodać do :limit wyznań.',
-    'bulk_optional_author' => 'Dodaj author jako ostatnią kolumnę, jeśli imię ma być publiczne.',
     'bulk_paste' => 'Tekst CSV',
     'bulk_file' => 'Plik CSV',
     'bulk_attest' => 'Sprawdzono zgodność tekstów z zasadami udziału osób dorosłych.',

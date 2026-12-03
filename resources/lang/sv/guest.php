@@ -33,6 +33,7 @@ return [
     'draft_save_label' => 'Spara utkastet på den här enheten i 7 dagar',
     'draft_storage_note' => 'Välj inte detta på en delad enhet. Du kan radera utkastet när som helst.',
     'draft_clear' => 'Radera texten och det sparade utkastet',
+    'draft_clear_short' => 'Radera utkastet',
     'draft_restore_legacy' => 'Återställ ett tidigare utkast',
     'draft_conflict' => 'En annan flik har ändrat utkastet. Läs in sidan igen innan du fortsätter.',
     'write_rules' => 'reglerna för inskickat innehåll',

@@ -67,6 +67,21 @@ test('navigation uses just the generic cached offline shell', async () => {
     assert.equal(worker.writes.length, 0);
 });
 
+test('the offline shell can load the Lavbe icon assets without a network connection', async () => {
+    const worker = setupWorker({ fetchImpl: async () => { throw new Error('offline'); } });
+    const installEvent = { waitUntil(promise) { this.promise = promise; } };
+    worker.listeners.get('install')(installEvent);
+    await installEvent.promise;
+
+    for (const path of ['/icons/lavbe-feather.svg', '/favicon.ico']) {
+        assert.ok(offlineHtml.includes(`href="${path}"`));
+        const response = await dispatchFetch(worker, {
+            url: `https://lavbe.example${path}`, method: 'GET', mode: 'no-cors',
+        });
+        assert.deepEqual(response, { offline: true });
+    }
+});
+
 test('offline shell uses the selected locale before browser language and updates document language', async () => {
     const script = offlineHtml.match(/<script>([\s\S]*?)<\/script>/)[1];
     const elements = {

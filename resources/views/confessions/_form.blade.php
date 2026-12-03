@@ -1,4 +1,4 @@
-        <form class="write-form confession-write-form" data-confession-draft="{{ \App\Support\Security\DraftScope::key(request()) }}" method="post" action="{{ $formAction }}">
+        <form class="write-form confession-write-form" data-confession-draft="{{ \App\Support\Security\DraftScope::key(request()) }}" data-default-content-language="{{ $lavbeLocale['code'] }}" method="post" action="{{ $formAction }}">
             @csrf
             <input type="hidden" name="idempotency_key" value="{{ $idempotencyKey }}">
 
@@ -53,21 +53,21 @@
             </section>
 
             <div class="draft-storage-controls" data-draft-controls data-draft-retention-ms="{{ (int) config('pwa.draft_retention_days') * 86400000 }}">
-                <label class="age-confirmation">
-                    <input type="checkbox" data-draft-opt-in>
-                    <span>{{ __('guest.draft_save_label') }}</span>
-                </label>
-                <p class="field-description">{{ __('guest.draft_storage_note') }}</p>
                 <div class="draft-storage-actions">
-                    <button class="button button-secondary" type="button" data-draft-clear>{{ __('guest.draft_clear') }}</button>
+                    <label class="age-confirmation">
+                        <input type="checkbox" data-draft-opt-in aria-describedby="draft-storage-note">
+                        <span>{{ __('guest.draft_save_label') }}</span>
+                    </label>
+                    <button class="button button-secondary" type="button" data-draft-clear title="{{ __('guest.draft_clear') }}">{{ __('guest.draft_clear_short') }}</button>
                 </div>
+                <p id="draft-storage-note" class="field-description">{{ __('guest.draft_storage_note') }}</p>
                 <p class="field-description" data-draft-conflict role="alert" hidden>{{ __('guest.draft_conflict') }}</p>
             </div>
 
             <div class="age-confirmation">
                 <input id="age_confirmed" type="checkbox" name="age_confirmed" value="1" required aria-labelledby="age-confirmation-label" @if(old('_form_errors.age_confirmed') || $errors->has('age_confirmed')) aria-invalid="true" aria-describedby="age-confirmation-error" @endif @if(old('_focus_field') === 'age_confirmed') autofocus @endif @checked(old('age_confirmed'))>
                 @php([$beforeRules, $afterRules] = explode(':rules', __('guest.write_age'), 2))
-                <span id="age-confirmation-label"><label for="age_confirmed">{{ $beforeRules }}</label><a class="write-rules-link" href="{{ route('legal.page', ['locale' => $lavbeLocale['segment'], 'page' => 'community']) }}">{{ __('guest.write_rules') }}</a><label for="age_confirmed">{{ $afterRules }}</label></span>
+                <span id="age-confirmation-label"><label for="age_confirmed">{{ $beforeRules }}</label><a class="write-rules-link" href="{{ route('legal.page', ['locale' => $lavbeLocale['segment'], 'page' => 'community']) }}" data-dialog-open="community-rules-dialog" aria-haspopup="dialog">{{ __('guest.write_rules') }}</a><label for="age_confirmed">{{ $afterRules }}</label></span>
             </div>
             @if(old('_form_errors.age_confirmed') || $errors->has('age_confirmed'))<p id="age-confirmation-error" class="field-description" role="alert">{{ old('_form_errors.age_confirmed') ?: $errors->first('age_confirmed') }}</p>@endif
 
@@ -81,3 +81,9 @@
             <p class="write-review-note">{{ __('guest.write_public_search_notice') }} @if(request()->routeIs('moderation.confessions.create')){{ __('moderation.staff_publish_notice') }}@else{{ __('guest.write_intro') }}@endif</p>
             <button class="button button-primary" type="submit">{{ request()->routeIs('moderation.confessions.create') ? __('moderation.staff_publish') : __('guest.write_submit') }}</button>
         </form>
+
+        @push('dialogs')
+            <x-dialog id="community-rules-dialog" :title="__('legal.community.title')">
+                @include('legal._copy', ['copy' => __('legal.community'), 'inDialog' => true])
+            </x-dialog>
+        @endpush

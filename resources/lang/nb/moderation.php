@@ -44,7 +44,6 @@ return [
     'bulk_title' => 'Publiser flere betroelser',
     'bulk_action' => 'Publiser flere',
     'bulk_intro' => 'Last opp eller lim inn en UTF-8-CSV. Du kan legge til opptil :limit betroelser om gangen.',
-    'bulk_optional_author' => 'Legg til author som siste kolonne hvis navnet skal vises offentlig.',
     'bulk_paste' => 'CSV-tekst',
     'bulk_file' => 'CSV-fil',
     'bulk_attest' => 'Jeg har gjennomgått bidragene etter reglene for voksne deltakere.',

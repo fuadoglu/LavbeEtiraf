@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', __('lavbe.search_title').' · '.config('app.name'))
+@section('page-icon', 'search')
 
 @push('head')
     <meta name="robots" content="noindex,nofollow">

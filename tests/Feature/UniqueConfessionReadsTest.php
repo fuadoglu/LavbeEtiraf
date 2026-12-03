@@ -257,18 +257,18 @@ class UniqueConfessionReadsTest extends TestCase
             $this->get('/az/topics/'.$category['key'])->assertOk()
                 ->assertSee('<link rel="icon" type="image/png" href="http://localhost/'.$png.'" sizes="32x32">', false)
                 ->assertSee('<link rel="icon" type="image/svg+xml" href="http://localhost/icons/lucide/'.$icon.'.svg" sizes="any">', false)
-                ->assertDontSee('rel="alternate icon"', false);
+                ->assertDontSee('href="http://localhost/icons/lavbe-feather.svg" sizes="any"', false);
 
             $confession = $this->publishedConfession($category['key']);
             $this->get('/az/confession/'.$confession->public_id)->assertOk()
                 ->assertSee('<link rel="icon" type="image/png" href="http://localhost/'.$png.'" sizes="32x32">', false)
                 ->assertSee('<link rel="icon" type="image/svg+xml" href="http://localhost/icons/lucide/'.$icon.'.svg" sizes="any">', false)
-                ->assertDontSee('rel="alternate icon"', false);
+                ->assertDontSee('href="http://localhost/icons/lavbe-feather.svg" sizes="any"', false);
         }
 
         $this->get('/az/')->assertOk()
             ->assertSee('icons/lavbe-feather.svg', false)
-            ->assertSee('favicon.ico', false);
+            ->assertSee('<link rel="icon" type="image/png" href="http://localhost/icons/lavbe-feather-192.png" sizes="192x192">', false);
     }
 
     private function publishedConfession(string $category = 'family'): Confession

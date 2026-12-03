@@ -13,6 +13,8 @@
 @section('title', $title.' · '.config('app.name'))
 @if($topic)
     @section('category-icon', $topic['icon'])
+@elseif(request()->query->has('sort'))
+    @section('page-icon', $sortIcons[$sort])
 @endif
 
 @push('head')

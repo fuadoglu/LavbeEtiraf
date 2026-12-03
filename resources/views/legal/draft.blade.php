@@ -9,13 +9,7 @@
 @section('content')
     <article class="reading-page" aria-labelledby="legal-title">
         <h1 id="legal-title">{{ $copy['title'] }}</h1>
-        <p>{{ $copy['body'] }}</p>
-        @foreach($copy['sections'] ?? [] as $section)
-            <section class="legal-section">
-                <h2>{{ $section['heading'] }}</h2>
-                <p>{{ $section['text'] }}</p>
-            </section>
-        @endforeach
+        @include('legal._copy', ['copy' => $copy])
         @if(request()->route('page') === 'cookies')
             <p>{{ __('consent.preference_cookie_notice', ['consent_days' => config('analytics.reader_consent_days')]) }}</p>
             @include('components.reader-consent-settings')

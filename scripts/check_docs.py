@@ -16,7 +16,7 @@ EXPECTED_CATEGORIES = tuple(
 )
 EXPECTED_WORK_IDS = {
     f"LAV-{number:03d}"
-    for group in (range(17), range(30, 73), range(77, 86), range(88, 107))
+    for group in (range(17), range(30, 73), range(77, 86), range(88, 108))
     for number in group
 }
 LINK = re.compile(r"!?\[[^\]\n]+\]\(([^)\s]+)\)")
@@ -271,7 +271,7 @@ def check_guest_translations(directory, catalog, report):
         "write_withdrawn", "write_republish_pending", "author_name_label", "author_name_hint",
         "validation_title_required", "device_title", "device_intro", "device_empty", "device_status", "device_forget", "device_forget_hint", "device_forgotten", "write_public_search_notice", "characters_remaining",
         "content_language", "content_language_hint", "content_language_invalid", "content_language_correction", "read_published", "revise_confession",
-        "draft_save_label", "draft_storage_note", "draft_clear", "draft_restore_legacy", "draft_conflict",
+        "draft_save_label", "draft_storage_note", "draft_clear", "draft_clear_short", "draft_restore_legacy", "draft_conflict",
     }
     for locale in catalog["locales"]:
         folder = locale["code"]

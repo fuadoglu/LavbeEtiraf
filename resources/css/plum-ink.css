@@ -26,6 +26,8 @@ body {
     min-height: 4.5rem;
 }
 
+.site-header:has(.language-menu[open]) { z-index: 9; }
+
 .header-actions .icon-button[aria-current="page"] {
     color: var(--action);
 }
@@ -36,19 +38,43 @@ body {
 }
 
 .language-picker {
-    max-block-size: min(65dvh, calc(100dvh - 5rem));
+    max-block-size: min(65dvh, calc(100dvh - 5rem - var(--page-scroll-end-fallback, 0px)));
     border-color: var(--edge);
+}
+
+.language-picker input {
+    min-block-size: 2.75rem;
+    background: var(--surface);
 }
 
 .language-options {
     scrollbar-gutter: stable;
+    scrollbar-color: var(--edge) transparent;
+}
+
+.language-options button {
+    min-block-size: 3.25rem;
+    padding: .5rem .6rem;
+    border: 1px solid transparent;
+}
+
+.language-options button[aria-current] {
+    border-color: var(--line);
+}
+
+.language-options button:focus-visible {
+    outline-offset: -2px;
+}
+
+.language-names {
+    line-height: 1.3;
 }
 
 .site-footer-navigation a {
     text-decoration-color: var(--edge);
 }
 
-:is(.feed-heading h1, .write-heading h1, .confession-heading h1, .reading-page h1, .write-page > h1, .write-page > .page-heading h1, #search-title, #supported-title, .not-found h1) {
+:is(.feed-heading h1, .confession-heading h1, .reading-page h1, .write-page > h1, .write-page > .page-heading > h1, #search-title, #supported-title, .not-found h1) {
     max-width: 22ch;
     margin-block: 0;
     color: var(--brand-logo-color);
@@ -67,11 +93,15 @@ body {
 }
 
 .feed-heading p,
-.write-heading p {
+.write-page > .page-heading > p {
     max-width: 58ch;
     color: var(--muted);
     font-size: .96rem;
     line-height: 1.65;
+}
+
+.write-page > .page-heading {
+    margin-block-end: 0;
 }
 
 /* The desktop topic rail stays in place but reads as a quiet index. */
@@ -310,6 +340,32 @@ body {
     border-radius: .65rem;
 }
 
+.confession-action-glyph { display: contents; }
+.confession-actions .support-count { order: 1; }
+
+@media (max-width: 560px) {
+    .confession-actions .button {
+        flex-direction: column;
+        gap: .3rem;
+        min-block-size: 3.85rem;
+        padding-block: .45rem;
+    }
+
+    .confession-action-glyph {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: .3rem;
+        min-inline-size: 0;
+        max-inline-size: 100%;
+    }
+
+    .confession-actions .support-count {
+        order: 0;
+        color: var(--muted);
+    }
+}
+
 .write-page > .write-form {
     gap: 1.1rem;
     padding: clamp(1rem, 3vw, 1.6rem) 0;
@@ -444,13 +500,17 @@ body {
 }
 
 .draft-storage-actions {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) fit-content(42%);
     gap: .55rem;
 }
 
 .draft-storage-actions .button {
     min-block-size: 2.75rem;
+    min-inline-size: 0;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .write-rules-link {
@@ -484,7 +544,11 @@ body {
     gap: .25rem 1rem;
 }
 
-.confession-comments-heading h2 { margin: 0; }
+.confession-comments-heading h2 {
+    margin: 0;
+    color: var(--brand-logo-color);
+    font: 600 clamp(1.35rem, 2.8vw, 1.65rem)/1.25 var(--editorial-serif);
+}
 
 .confession-comments-heading a {
     display: inline-flex;
@@ -588,6 +652,10 @@ body {
 }
 
 @media (max-width: 760px) {
+    .confession-write-form [data-character-count-input] {
+        block-size: clamp(10rem, 26dvh, 15rem);
+    }
+
     .feed-controls {
         gap: .45rem;
     }
@@ -833,6 +901,110 @@ body {
 .supported-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-start: .25rem; }
 .supported-actions .button { max-inline-size: 100%; text-align: center; }
 
+.account-page { gap: .85rem; }
+
+.account-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    justify-content: space-between;
+    gap: .5rem;
+}
+
+.account-sections {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .4rem;
+}
+
+.account-sections > a {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    min-block-size: 3rem;
+    padding: .5rem .65rem;
+    border: 1px solid var(--line);
+    border-radius: .65rem;
+    background: var(--surface);
+    color: var(--text);
+    font-size: .9rem;
+    line-height: 1.3;
+    text-decoration: none;
+}
+
+.account-sections > a:is(:hover, [aria-current="page"]) {
+    border-color: var(--edge);
+    background: var(--hint);
+    color: var(--action);
+}
+
+.account-sections > [aria-current="page"] { font-weight: 700; }
+
+.account-unread {
+    flex: none;
+    margin-inline-start: auto;
+    padding: .15rem .4rem;
+    border-radius: .5rem;
+    background: var(--hint);
+    color: var(--action);
+    font-size: .78rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.account-panel {
+    display: grid;
+    gap: .6rem;
+    min-inline-size: 0;
+}
+
+.account-preferences-link { justify-self: start; }
+
+.account-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    gap: .55rem .85rem;
+    padding: .8rem clamp(.8rem, 3vw, 1.15rem);
+    border: 1px solid var(--line);
+    border-radius: .75rem;
+    background: var(--surface);
+}
+
+.account-item-copy { display: grid; gap: .3rem; }
+
+.account-item :is(h2, p) { margin: 0; }
+
+.account-item h2 {
+    color: var(--brand-logo-color);
+    font: 600 1.2rem/1.35 var(--editorial-serif);
+}
+
+.account-item-copy a { color: inherit; }
+
+.account-item-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .35rem .55rem;
+    color: var(--muted);
+    font-size: .82rem;
+}
+
+.account-item-state {
+    padding: .15rem .45rem;
+    border-radius: .4rem;
+    background: var(--hint);
+    color: var(--action);
+}
+
+.account-empty { padding-block: 1.25rem; }
+
+@media (min-width: 601px) {
+    .account-sections { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .account-item:has(> .button, > form) { grid-template-columns: minmax(0, 1fr) auto; }
+}
+
 :is(.write-page, .device-confession-list) > .feed-card {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -858,10 +1030,6 @@ body {
 .device-confession-list {
     display: grid;
     gap: .65rem;
-}
-
-.device-page > .page-heading {
-    margin-block-end: 0;
 }
 
 .device-empty {
@@ -916,7 +1084,6 @@ body {
     color: var(--muted);
 }
 
-.write-page > .page-heading > div:has(> .button),
 .write-page > .page-heading > form {
     display: flex;
     flex-wrap: wrap;
@@ -1672,13 +1839,31 @@ body {
 .workspace-bulk-entry > p { margin: 0; color: var(--muted); }
 .workspace-csv-guide {
     display: grid;
-    gap: .45rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .7rem;
     padding: .8rem;
     border-radius: .75rem;
     background: var(--ink-wash);
     overflow-wrap: anywhere;
 }
-.workspace-csv-guide p { margin: 0; font-size: .85rem; }
+.workspace-csv-guide :is(p, h2, pre, dl, dd) { margin: 0; }
+.workspace-csv-guide :is(p, dl, pre, textarea) { font-size: .9rem; }
+.workspace-csv-example {
+    padding: .7rem;
+    border: 1px solid var(--line);
+    border-radius: .55rem;
+    background: var(--surface);
+    white-space: pre-wrap;
+}
+.workspace-csv-fields { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .35rem .65rem; }
+.workspace-csv-fields dd { color: var(--muted); }
+.workspace-bulk-prompt-options:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+.workspace-bulk-prompt { inline-size: 100%; }
+.workspace-csv-guide [data-bulk-copy][hidden] { display: none; }
+@media (min-width: 601px) {
+    .workspace-bulk-prompt-options:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .workspace-bulk-prompt-options > p { grid-column: 1 / -1; }
+}
 .workspace-published-links { display: grid; gap: .35rem; margin: 0; padding-inline-start: 1.3rem; }
 .workspace-published-links li { padding-block: .35rem; }
 .moderation-compose { display: grid; gap: var(--staff-form-gap); min-inline-size: 0; }

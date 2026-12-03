@@ -1,13 +1,127 @@
 @extends('layouts.app')
-@section('title', __('account.my_title', ['app_name' => config('app.name')]))
-@section('content')<section class="write-page"><header class="page-heading"><div><h1>{{ __('account.my_title', ['app_name' => config('app.name')]) }}</h1><p>{{ __('account.my_intro') }}</p></div><form method="post" action="{{ route('account.logout', ['locale' => request()->route('locale')]) }}">@csrf<button class="button button-secondary">{{ __('account.logout') }}</button></form></header>
-@if(session('status'))<x-status tone="success">{{ session('status') }}</x-status>@endif
-<form class="write-form" method="post" action="{{ route('account.preferences', ['locale' => request()->route('locale')]) }}">@csrf @method('PUT')<h2>{{ __('account.preferences') }}</h2>
-<x-form-field :label="__('account.in_app', ['app_name' => config('app.name')])" name="in_app_notifications"><input type="hidden" name="in_app_notifications" value="0"><input id="in_app_notifications" type="checkbox" name="in_app_notifications" value="1" @checked($user->in_app_notifications)></x-form-field>
-<x-form-field :label="__('account.email_notifications')" name="email_notifications"><input type="hidden" name="email_notifications" value="0"><input id="email_notifications" type="checkbox" name="email_notifications" value="1" @checked($user->email_notifications)></x-form-field>
-<button class="button button-primary" type="submit">{{ __('account.preferences_save') }}</button></form>
-<h2 id="my-confessions">{{ __('account.my_confessions') }}</h2>@forelse($confessions as $confession)<article class="feed-card"><p>{{ $confession->locale }} · {{ $confession->status }}</p><h3>{{ $confession->revisions->first()?->title ?: __('lavbe.untitled_confession') }}</h3><a href="{{ route('confessions.status', ['locale' => app(\App\Support\Lavbe\LocaleRegistry::class)->urlSegment($confession->locale), 'publicId' => $confession->public_id]) }}">{{ __('account.my_title', ['app_name' => config('app.name')]) }}</a>@if($confession->status === 'public')<a href="{{ route('confessions.public', ['locale' => app(\App\Support\Lavbe\LocaleRegistry::class)->urlSegment($confession->locale), 'publicId' => $confession->public_id]) }}">{{ __('account.open_confession') }}</a>@endif</article>@empty<p>{{ __('account.nothing_yet') }}</p>@endforelse<x-pagination :paginator="$confessions" :fragment="'my-confessions'" />
-<h2 id="my-comments">{{ __('account.my_comments') }}</h2>@forelse($comments as $comment)<article class="feed-card"><p>{{ $comment->confession->locale }} · {{ $comment->status }}</p><p>{{ $comment->revisions->first()?->body }}</p><a href="{{ route('participation.comment.status', ['locale' => app(\App\Support\Lavbe\LocaleRegistry::class)->urlSegment($comment->confession->locale), 'commentPublicId' => $comment->public_id]) }}">{{ __('account.my_comments') }}</a></article>@empty<p>{{ __('account.nothing_yet') }}</p>@endforelse<x-pagination :paginator="$comments" :fragment="'my-comments'" />
-<h2 id="my-follows">{{ __('account.my_follows') }}</h2>@forelse($follows as $follow)<article class="feed-card"><h3>{{ $follow->publicRevision->title ?: __('lavbe.untitled_confession') }}</h3><a href="{{ route('confessions.public', ['locale' => app(\App\Support\Lavbe\LocaleRegistry::class)->urlSegment($follow->locale), 'publicId' => $follow->public_id]) }}">{{ __('account.open_confession') }}</a><form method="post" action="{{ route('account.unfollow', ['locale' => request()->route('locale'), 'publicId' => $follow->public_id]) }}">@csrf @method('DELETE')<button class="button button-secondary">{{ __('account.unfollow') }}</button></form></article>@empty<p>{{ __('account.nothing_yet') }}</p>@endforelse<x-pagination :paginator="$follows" :fragment="'my-follows'" />
-<h2 id="my-notifications">{{ __('account.my_notifications') }}</h2>@forelse($notifications as $notification)<article class="feed-card"><p>{{ __('account.activity_available') }}</p><p>{{ $notification->created_at->format('Y-m-d H:i') }} · {{ $notification->read_at ? __('account.read') : __('account.unread') }}</p>@if(! $notification->read_at)<form method="post" action="{{ route('account.notifications.read', ['locale' => request()->route('locale'), 'notificationId' => $notification->id]) }}">@csrf<button class="button button-secondary">{{ __('account.mark_read') }}</button></form>@endif</article>@empty<p>{{ __('account.nothing_yet') }}</p>@endforelse<x-pagination :paginator="$notifications" :fragment="'my-notifications'" />
-</section>@endsection
+
+@section('title', __('navigation.mine').' · '.config('app.name'))
+
+@section('content')
+    @php
+        $locale = $lavbeLocale['segment'];
+        $locales = app(\App\Support\Lavbe\LocaleRegistry::class);
+        $sections = [
+            'confessions' => ['pen-line', __('account.my_confessions')],
+            'comments' => ['message-circle', __('account.my_comments')],
+            'follows' => ['book-open', __('account.my_follows')],
+            'notifications' => ['bell', __('account.my_notifications')],
+        ];
+        $sectionIcon = match (true) {
+            $section === 'preferences' => 'settings-2',
+            $section === 'confessions' && ! request()->has('section') => 'user-round',
+            default => $sections[$section][0],
+        };
+    @endphp
+    @section('page-icon', $sectionIcon)
+    <section class="write-page account-page" aria-labelledby="my-title">
+        <header class="page-heading">
+            <h1 id="my-title">{{ __('navigation.mine') }}</h1>
+            <p>{{ __('account.my_intro') }}</p>
+        </header>
+
+        <div class="account-toolbar">
+            <a class="button button-primary" href="{{ route('confessions.create', ['locale' => $locale]) }}"><x-icon name="pen-line" class="icon-small" />{{ __('guest.write_title') }}</a>
+            <form method="post" action="{{ route('account.logout', ['locale' => $locale]) }}">
+                @csrf
+                <button class="button button-secondary" type="submit">{{ __('account.logout') }}</button>
+            </form>
+        </div>
+
+        <nav class="account-sections" aria-label="{{ __('navigation.mine') }}">
+            @foreach($sections as $name => [$icon, $label])
+                <a id="account-section-{{ $name }}" href="{{ route('account.home', ['locale' => $locale, 'section' => $name]) }}" @if($section === $name) aria-current="page" @endif>
+                    <x-icon :name="$icon" class="icon-small" />
+                    <span>{{ $label }}</span>
+                    @if($name === 'notifications' && $unreadCount > 0)
+                        <span class="account-unread">{{ $unreadCount }}<span class="sr-only"> {{ __('account.unread') }}</span></span>
+                    @endif
+                </a>
+            @endforeach
+        </nav>
+
+        @if(session('status'))
+            <x-status tone="success">{{ session('status') }}</x-status>
+        @endif
+
+        @if($section === 'preferences')
+            <form class="write-form" method="post" action="{{ route('account.preferences', ['locale' => $locale]) }}" aria-labelledby="my-preferences">
+                @csrf
+                @method('PUT')
+                <h2 id="my-preferences">{{ __('account.preferences') }}</h2>
+                <x-form-field :label="__('account.in_app', ['app_name' => config('app.name')])" name="in_app_notifications">
+                    <input type="hidden" name="in_app_notifications" value="0">
+                    <input id="in_app_notifications" type="checkbox" name="in_app_notifications" value="1" @checked($user->in_app_notifications)>
+                </x-form-field>
+                <x-form-field :label="__('account.email_notifications')" name="email_notifications">
+                    <input type="hidden" name="email_notifications" value="0">
+                    <input id="email_notifications" type="checkbox" name="email_notifications" value="1" @checked($user->email_notifications)>
+                </x-form-field>
+                <button class="button button-primary" type="submit">{{ __('account.preferences_save') }}</button>
+            </form>
+        @else
+            <section class="account-panel" id="my-{{ $section }}" aria-labelledby="account-section-{{ $section }}">
+                @if($section === 'notifications')
+                    <a class="button button-secondary account-preferences-link" href="{{ route('account.home', ['locale' => $locale, 'section' => 'preferences']) }}"><x-icon name="settings-2" class="icon-small" />{{ __('account.preferences') }}</a>
+                @endif
+
+                @forelse($items as $item)
+                    <article class="feed-card account-item">
+                        @switch($section)
+                            @case('confessions')
+                                @php($segment = $locales->urlSegment($item->locale))
+                                <div class="account-item-copy">
+                                    <p class="account-item-meta"><span class="account-item-state">{{ __('state.'.$item->status) }}</span></p>
+                                    <h2><a lang="{{ $item->locale }}" href="{{ route('confessions.status', ['locale' => $segment, 'publicId' => $item->public_id]) }}">{{ $item->revisions->first()?->title ?: __('lavbe.untitled_confession') }}</a></h2>
+                                </div>
+                                @if($item->status === 'public')
+                                    <a class="button button-secondary" href="{{ route('confessions.public', ['locale' => $segment, 'publicId' => $item->public_id]) }}">{{ __('account.open_confession') }}</a>
+                                @endif
+                                @break
+                            @case('comments')
+                                <div class="account-item-copy">
+                                    <p class="account-item-meta"><span class="account-item-state">{{ __('state.'.$item->status) }}</span></p>
+                                    <p><a href="{{ route('participation.comment.status', ['locale' => $locales->urlSegment($item->confession->locale), 'commentPublicId' => $item->public_id]) }}">{{ \Illuminate\Support\Str::limit($item->revisions->first()?->body ?: __('account.my_comments'), (int) config('lavbe.seo_description_excerpt')) }}</a></p>
+                                </div>
+                                @break
+                            @case('follows')
+                                <h2><a lang="{{ $item->locale }}" href="{{ route('confessions.public', ['locale' => $locales->urlSegment($item->locale), 'publicId' => $item->public_id]) }}">{{ $item->publicRevision->title ?: __('lavbe.untitled_confession') }}</a></h2>
+                                <form method="post" action="{{ route('account.unfollow', ['locale' => $locale, 'publicId' => $item->public_id, 'follows_page' => $items->currentPage()]) }}">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button class="button button-secondary" type="submit">{{ __('account.unfollow') }}</button>
+                                </form>
+                                @break
+                            @case('notifications')
+                                <div class="account-item-copy">
+                                    <p>{{ __('account.activity_available') }}</p>
+                                    <p class="account-item-meta">
+                                        <time datetime="{{ $item->created_at->toIso8601String() }}">{{ $item->created_at->locale(app()->getLocale())->translatedFormat('j M Y · H:i') }}</time>
+                                        <span class="account-item-state">{{ __($item->read_at ? 'account.read' : 'account.unread') }}</span>
+                                    </p>
+                                </div>
+                                @if(! $item->read_at)
+                                    <form method="post" action="{{ route('account.notifications.read', ['locale' => $locale, 'notificationId' => $item->id, 'notifications_page' => $items->currentPage()]) }}">
+                                        @csrf
+                                        <button class="button button-secondary" type="submit">{{ __('account.mark_read') }}</button>
+                                    </form>
+                                @endif
+                                @break
+                        @endswitch
+                    </article>
+                @empty
+                    <div class="empty-state account-empty">
+                        <x-icon :name="$sections[$section][0]" />
+                        <p>{{ __('account.nothing_yet') }}</p>
+                    </div>
+                @endforelse
+                <x-pagination :paginator="$items" :fragment="'my-'.$section" />
+            </section>
+        @endif
+    </section>
+@endsection

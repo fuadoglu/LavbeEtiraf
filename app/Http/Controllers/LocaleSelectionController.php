@@ -75,6 +75,16 @@ class LocaleSelectionController extends Controller
                 $parameters['page'] = $query['page'];
             }
         }
+        if ($name === 'account.home' && ($section = AccountController::homeSection($query)) !== null) {
+            if ($section !== 'confessions' || isset($query['section'])) {
+                $parameters['section'] = $section;
+            }
+            $pageName = $section.'_page';
+            if ($section !== 'preferences' && is_string($query[$pageName] ?? null)
+                && filter_var($query[$pageName], FILTER_VALIDATE_INT, ['options' => ['min_range' => 2]]) !== false) {
+                $parameters[$pageName] = $query[$pageName];
+            }
+        }
 
         return route($name, $parameters, false);
     }

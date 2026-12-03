@@ -44,7 +44,6 @@ return [
     'bulk_title' => 'Toplu itiraf yayımlama',
     'bulk_action' => 'Toplu yayımla',
     'bulk_intro' => 'UTF-8 CSV dosyası yükle veya içeriğini yapıştır. Bir seferde en çok :limit itiraf ekleyebilirsin.',
-    'bulk_optional_author' => 'Yazar adı herkese açık olacaksa son sütun olarak author ekle.',
     'bulk_paste' => 'CSV metni',
     'bulk_file' => 'CSV dosyası',
     'bulk_attest' => 'Yazıların yetişkinlere yönelik katılım kurallarına uygunluğunu kontrol ettim.',

@@ -145,13 +145,18 @@ class ParticipationService
 
     public function hasSupport(Request $request, Confession $confession): bool
     {
-        $participantHash = $this->keyedHash('participation|'.$confession->id.'|'.$request->session()->getId());
-
         return ConfessionSupportReaction::query()
             ->where('confession_id', $confession->id)
-            ->where('participant_hash', $participantHash)
+            ->where('participant_hash', $this->supportHash($request, $confession))
             ->where('is_active', true)
             ->exists();
+    }
+
+    public function preserveSupportSession(Request $request, string $previousSessionId): void
+    {
+        if ($request->session()->has('lavbe_supported')) {
+            $request->session()->remember('lavbe_support_session', fn (): string => $previousSessionId);
+        }
     }
 
     /** @return array{confession: Confession, comment: ConfessionComment, recovery_code: string, owner_token: string} */
@@ -375,26 +380,26 @@ class ParticipationService
         }, (int) config('database.transaction_retries'));
     }
 
-    public function setSupport(Request $request, string $publicId, bool $active, string $idempotencyKey): Confession
+    public function setSupport(Request $request, string $publicId, bool $active, string $idempotencyKey): bool
     {
-        return DB::transaction(function () use ($request, $publicId, $active, $idempotencyKey): Confession {
+        return DB::transaction(function () use ($request, $publicId, $active, $idempotencyKey): bool {
             $confession = $this->lockPublicConfession($publicId);
-            $participant = $this->participant($request, $confession);
-            $commandHash = $this->commandHash('support', $confession->id, $participant->participant_hash, $idempotencyKey);
+            $participantHash = $this->supportHash($request, $confession);
+            $commandHash = $this->commandHash('support', $confession->id, $participantHash, $idempotencyKey);
             $fingerprint = $this->fingerprint([$confession->id, $active]);
             $existingCommand = DB::table('participation_idempotencies')->where('idempotency_hash', $commandHash)->first();
             if ($existingCommand) {
                 abort_unless(hash_equals((string) $existingCommand->payload_fingerprint, $fingerprint), 409);
 
-                return $confession;
+                return $this->hasSupport($request, $confession);
             }
 
-            $reaction = ConfessionSupportReaction::query()->where('confession_id', $confession->id)->where('participant_hash', $participant->participant_hash)->lockForUpdate()->first();
+            $reaction = ConfessionSupportReaction::query()->where('confession_id', $confession->id)->where('participant_hash', $participantHash)->lockForUpdate()->first();
             $wasActive = (bool) $reaction?->is_active;
             if (! $reaction) {
                 $reaction = ConfessionSupportReaction::query()->create([
                     'confession_id' => $confession->id,
-                    'participant_hash' => $participant->participant_hash,
+                    'participant_hash' => $participantHash,
                     'is_active' => $active,
                 ]);
             } else {
@@ -414,7 +419,7 @@ class ParticipationService
                 'created_at' => now(),
             ]);
 
-            return $confession;
+            return $active;
         }, (int) config('database.transaction_retries'));
     }
 
@@ -443,6 +448,13 @@ class ParticipationService
     private function participationHash(Request $request, Confession $confession): string
     {
         return $this->keyedHash('participation|'.$confession->id.'|'.$request->session()->getId());
+    }
+
+    private function supportHash(Request $request, Confession $confession): string
+    {
+        $session = $request->session();
+
+        return $this->keyedHash('participation|'.$confession->id.'|'.$session->get('lavbe_support_session', $session->getId()));
     }
 
     private function enqueue(Confession $confession, string $eventType, ?int $targetId): void

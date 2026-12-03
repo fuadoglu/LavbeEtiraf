@@ -123,10 +123,58 @@ class AccountWorkflowTest extends TestCase
         $confession->forceFill(['locale' => 'pt-BR'])->save();
         DB::table('confession_follows')->insert(['user_id' => $user->id, 'confession_id' => $confession->id, 'created_at' => now()]);
 
-        $this->actingAs($user)->get('/az/my')->assertOk()
+        $this->actingAs($user)->get('/az/my?section=follows')->assertOk()
             ->assertSee('/pt-br/confession/'.$confession->public_id, false)
             ->assertDontSee('/pt-BR/confession/'.$confession->public_id, false);
         $this->get('/pt-br/confession/'.$confession->public_id)->assertOk();
+    }
+
+    public function test_account_sections_load_separately_and_keep_their_page_during_a_language_change(): void
+    {
+        config(['lavbe.pagination.account' => 1]);
+        $user = User::factory()->create();
+        [$confession] = $this->ownedConfession(public: true);
+        $confession->ownership()->update(['user_id' => $user->id]);
+        [$comment] = $this->ownedComment($confession);
+        $comment->ownership()->update(['user_id' => $user->id]);
+        $first = Confession::factory()->create(['title' => 'Synthetic older follow']);
+        $second = Confession::factory()->create(['title' => 'Synthetic latest follow']);
+        $user->followedConfessions()->attach($first, ['created_at' => now()->subDay()]);
+        $user->followedConfessions()->attach($second, ['created_at' => now()]);
+
+        $this->actingAs($user)->get('/az/my')->assertOk()->assertSee($confession->title)
+            ->assertDontSee('Synthetic account-only response')->assertDontSee($second->title);
+        $this->get('/az/my?section=comments')->assertOk()->assertSee('Synthetic account-only response')
+            ->assertDontSee($confession->title);
+        $this->get('/az/my?section=follows')->assertOk()->assertSee($second->title)
+            ->assertDontSee($first->title)->assertSee('follows_page=2#my-follows', false);
+        $this->get('/az/my?follows_page=2')->assertOk()->assertSee($first->title)->assertDontSee($second->title);
+        $this->get('/az/my?confessions_page=1&follows_page=2#my-follows')->assertOk()->assertSee($first->title);
+        $this->get('/az/my?section=follows&follows_page=3')->assertNotFound();
+        $this->get('/az/my?section[]=preferences')->assertNotFound();
+        $this->post('/az/language', ['locale' => 'de', 'return_to' => '/az/my?section=follows&follows_page=2'])
+            ->assertRedirect('/de/my?section=follows&follows_page=2');
+
+        $this->delete('/az/my/follows/'.$first->public_id.'?follows_page=2')->assertRedirect('/az/my?section=follows');
+        $this->get('/az/my?section=follows')->assertOk()->assertSee($second->title)->assertDontSee($first->title);
+        $this->actingAs(User::factory()->create())->get('/az/my?section=comments')->assertOk()->assertDontSee('Synthetic account-only response');
+    }
+
+    public function test_notification_actions_and_preferences_return_to_their_own_section(): void
+    {
+        $user = User::factory()->create();
+        $notification = $user->accountNotifications()->create([
+            'event_key' => hash('sha256', 'synthetic-account-inbox-item'),
+            'event_type' => 'comment_activity',
+            'in_app' => true,
+        ]);
+        $this->actingAs($user)->get('/az/my?section=notifications')->assertOk()->assertSee(__('account.activity_available'))
+            ->assertSee(__('account.preferences'))->assertSee(__('account.mark_read'));
+        $this->post('/az/my/notifications/'.$notification->id.'/read')->assertRedirect('/az/my?section=notifications');
+        $this->assertNotNull($notification->fresh()->read_at);
+        $this->get('/az/my?section=notifications')->assertOk()->assertDontSee(__('account.mark_read'));
+        $this->put('/az/my/preferences', ['in_app_notifications' => '1', 'email_notifications' => '0'])
+            ->assertRedirect('/az/my?section=preferences');
     }
 
     public function test_account_validation_errors_are_linked_to_their_fields(): void

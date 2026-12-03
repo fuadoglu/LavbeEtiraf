@@ -33,6 +33,7 @@ return [
     'draft_save_label' => 'Bu taslağı bu cihazda 7 gün sakla',
     'draft_storage_note' => 'Paylaşılan bir cihazda bunu seçme. Taslağı istediğin zaman silebilirsin.',
     'draft_clear' => 'Metni ve kayıtlı taslağı sil',
+    'draft_clear_short' => 'Taslağı sil',
     'draft_restore_legacy' => 'Önceki taslağı geri yükle',
     'draft_conflict' => 'Başka bir sekme bu taslağı değiştirdi. Devam etmeden önce sayfayı yenile.',
     'write_rules' => 'gönderim kurallarını',

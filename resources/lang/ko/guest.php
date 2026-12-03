@@ -33,6 +33,7 @@ return [
     'draft_save_label' => '이 기기에 초안을 7일 동안 저장',
     'draft_storage_note' => '공용 기기에서는 선택하지 마세요. 초안은 언제든 삭제할 수 있습니다.',
     'draft_clear' => '글과 저장된 초안 삭제',
+    'draft_clear_short' => '초안 삭제',
     'draft_restore_legacy' => '이전 초안 복원',
     'draft_conflict' => '다른 탭에서 이 초안을 변경했습니다. 계속하기 전에 페이지를 새로고침하세요.',
     'write_rules' => '제출 규칙',

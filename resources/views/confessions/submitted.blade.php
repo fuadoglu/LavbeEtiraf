@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', __('guest.write_pending_title').' · '.config('app.name'))
+@section('page-icon', 'pen-line')
 
 @section('content')
     <section class="write-page submission-result" data-clear-confession-draft="{{ \App\Support\Security\DraftScope::key(request()) }}">
