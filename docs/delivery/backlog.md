@@ -544,3 +544,9 @@ Gecə səthlərində isti gavalı tonu, köməkçi kateqoriya və tövsiyə elem
 **Issue:** [#204](https://github.com/fuadoglu/LavbeEtiraf/issues/204). **Asılılıq:** LAV-043, LAV-093. **Qəbul:** UI-12, UI-21, UI-24.
 
 Lent, axtarış və dəstək kartlarında, eləcə də etiraf mətninin altında ortaq ikonlu statistika göstərilir. Əsas rəy sayı təsdiqlənmiş açıq rəyləri əhatə edir və rəy səhifələməsinin ümumi sayı ilə eynidir. Kartlarda sıfırlar gizlənir, etiraf detalında isə üç göstəricinin hamısı görünür.
+
+## LAV-099 · Çoxdilli footer düzülüşü
+
+**Issue:** [#208](https://github.com/fuadoglu/LavbeEtiraf/issues/208). **Asılılıq:** LAV-088. **Qəbul:** UI-33.
+
+Altı hüquqi/məlumat keçidi üçün masaüstündə altı, aralıq ölçüdə üç, mobildə iki sütun ayır. Tam tərcümələri, keçid sırasını və fokus davranışını saxla.
