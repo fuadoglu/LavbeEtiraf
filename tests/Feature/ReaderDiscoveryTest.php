@@ -37,6 +37,45 @@ class ReaderDiscoveryTest extends TestCase
         $this->get('/az/supported')->assertOk()->assertSee(__('participation.supported_empty'));
     }
 
+    public function test_replaying_an_old_support_request_keeps_the_newer_state_in_the_list(): void
+    {
+        $story = Confession::factory()->create(['title' => 'Synthetic replay support story']);
+        $url = '/az/confession/'.$story->public_id.'/support';
+        $support = ['action' => 'support', 'idempotency_key' => str_repeat('a', 32)];
+        $unsupport = ['action' => 'unsupport', 'idempotency_key' => str_repeat('b', 32)];
+
+        $this->post($url, $support)->assertRedirect();
+        $this->withCookie(config('session.cookie'), session()->getId());
+        $this->post($url, $unsupport)->assertRedirect();
+        $this->post($url, $support)->assertRedirect();
+        $this->get('/az/supported')->assertOk()->assertViewHas('confessions', fn ($confessions) => $confessions->isEmpty());
+        $this->assertSame(0, (int) $story->fresh()->support_count);
+
+        $this->post($url, ['action' => 'support', 'idempotency_key' => str_repeat('c', 32)])->assertRedirect();
+        $this->post($url, $unsupport)->assertRedirect();
+        $this->get('/az/supported')->assertOk()->assertSee($story->title);
+        $this->assertSame(1, (int) $story->fresh()->support_count);
+    }
+
+    public function test_reader_can_undo_guest_support_after_signing_in(): void
+    {
+        $story = Confession::factory()->create(['title' => 'Synthetic guest support story', 'locale' => 'en']);
+        $reader = User::factory()->create();
+        $storyUrl = '/en/confession/'.$story->public_id;
+        $sessionCookie = config('session.cookie');
+
+        $this->post($storyUrl.'/support', ['action' => 'support', 'idempotency_key' => str_repeat('a', 32)])->assertRedirect();
+        $this->withCookie($sessionCookie, session()->getId());
+        $this->post('/az/account/login', ['email' => $reader->email, 'password' => 'password'])->assertRedirect('/az/my');
+        $this->withCookie($sessionCookie, session()->getId());
+        $this->get('/az/supported')->assertOk()->assertSee($story->title)->assertSee($storyUrl);
+        $this->get($storyUrl)->assertOk()->assertSee('name="action" value="unsupport"', false);
+
+        $this->post($storyUrl.'/support', ['action' => 'unsupport', 'idempotency_key' => str_repeat('b', 32)])->assertRedirect();
+        $this->get('/az/supported')->assertOk()->assertDontSee($story->title);
+        $this->assertSame(0, (int) $story->fresh()->support_count);
+    }
+
     public function test_supported_list_pages_in_support_order_and_excludes_hidden_stories(): void
     {
         config(['lavbe.pagination.supported' => 1]);

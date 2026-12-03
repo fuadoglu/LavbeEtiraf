@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Support\Http\ResponseHeaders;
+use App\Support\Participation\ParticipationService;
 use App\Support\Security\AccountSessions;
 use App\Support\Security\NewPassword;
 use Illuminate\Auth\Events\PasswordReset;
@@ -42,7 +43,7 @@ class AccountAuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
         AccountSessions::bind($request);
-        $this->preserveGuestOwnership($previousSessionId, $request->session()->getId());
+        $this->preserveGuestOwnership($request, $previousSessionId);
         $user->sendEmailVerificationNotification();
 
         return redirect()->route('verification.notice', ['locale' => $locale]);
@@ -66,7 +67,7 @@ class AccountAuthController extends Controller
         }
         $request->session()->regenerate();
         AccountSessions::bind($request);
-        $this->preserveGuestOwnership($previousSessionId, $request->session()->getId());
+        $this->preserveGuestOwnership($request, $previousSessionId);
         $request->user()->forceFill(['preferred_locale' => $locale])->save();
 
         return $request->user()->hasVerifiedEmail()
@@ -155,8 +156,9 @@ class AccountAuthController extends Controller
             : back()->withErrors(['email' => __('account.reset_failed')])->onlyInput('email');
     }
 
-    private function preserveGuestOwnership(string $oldSessionId, string $newSessionId): void
+    private function preserveGuestOwnership(Request $request, string $oldSessionId): void
     {
+        $newSessionId = $request->session()->getId();
         if (hash_equals($oldSessionId, $newSessionId)) {
             return;
         }
@@ -166,5 +168,6 @@ class AccountAuthController extends Controller
             DB::table('confession_ownerships')->whereNull('user_id')->where('session_token_hash', $oldHash)->update(['session_token_hash' => $newHash]);
             DB::table('comment_ownerships')->whereNull('user_id')->where('session_token_hash', $oldHash)->update(['session_token_hash' => $newHash]);
         }, (int) config('database.transaction_retries'));
+        app(ParticipationService::class)->preserveSupportSession($request, $oldSessionId);
     }
 }

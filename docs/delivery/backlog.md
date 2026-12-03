@@ -606,3 +606,5 @@ Heyət paneli oxucu saytının gündüz və gecə palitrasına uyğunlaşdırıl
 Razılıq bildirişi açıqkən yazı, axtarış, lent və footer üzərində klaviatura fokusunu görünən saxla. Aralıq ölçüdə başlığın naviqasiyasını, dil seçicisinin cari və fokus vəziyyətlərini, mobil əməliyyat sırasını və yazı formasının ilkin ölçüsünü Gavalı mürəkkəbi dizaynına uyğun cilala.
 
 Yazı, “Mənim”, cihaz etirafları və ayrıca şikayət forması üçün mövcud səhifə başlığı üslubunu ortaq tətbiq et.
+
+“Dəstəklədiklərim” siyahısı təkrar sorğudan sonra cari dəstək vəziyyətini göstərir. Qonaq eyni sessiyada hesaba daxil olduqdan sonra əvvəlki dəstəyini geri götürə bilir. Yazı formasındakı mövzu bələdçisində kateqoriya adları qalın göstərilir.

@@ -157,10 +157,10 @@ class ParticipationController extends Controller
             'action' => ['required', 'in:support,unsupport'],
             'idempotency_key' => ['required', 'regex:/^[a-f0-9]{'.config('lavbe.limits.idempotency_key').'}$/'],
         ])->validate();
-        $participation->setSupport($request, $publicId, $data['action'] === 'support', $data['idempotency_key']);
+        $hasSupport = $participation->setSupport($request, $publicId, $data['action'] === 'support', $data['idempotency_key']);
         $ids = $request->session()->get('lavbe_supported', []);
         $ids = is_array($ids) ? $ids : [];
-        $ids = $data['action'] === 'support' ? [...$ids, $publicId] : array_values(array_diff($ids, [$publicId]));
+        $ids = $hasSupport ? [...$ids, $publicId] : array_values(array_diff($ids, [$publicId]));
         $request->session()->put('lavbe_supported', array_slice(array_values(array_unique($ids)), -(int) config('lavbe.limits.supported_session_items')));
 
         return redirect()->route('confessions.public', ['locale' => $locale, 'publicId' => $publicId]);
