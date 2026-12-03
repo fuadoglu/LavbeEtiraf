@@ -532,3 +532,9 @@ Nəticədə uyğun ifadənin ətrafındakı açıq mətn görünür. Vurğu HTML
 **Issue:** [#200](https://github.com/fuadoglu/LavbeEtiraf/issues/200). **Asılılıq:** LAV-088, LAV-094. **Qəbul:** UI-09, UI-28.
 
 Axtarış, dəstək və rejim ikonları eyni şəffaf fonu və ortaq hover/fokus üslubunu istifadə edir. Cari bölmə ikon rəngi və aria-current ilə seçilir. Gündüz və gecə rejimində mobil və masaüstü ölçülərində yoxlanır.
+
+## LAV-096 · Gecə rejimində isti gavalı səthlər
+
+**Issue:** [#202](https://github.com/fuadoglu/LavbeEtiraf/issues/202). **Asılılıq:** LAV-088. **Qəbul:** UI-20, UI-28.
+
+Gecə səthlərində isti gavalı tonu, köməkçi kateqoriya və tövsiyə elementlərində yumşaq vurğu istifadə olunur. Əsas düymə və aktiv seçimlərin rəngi qorunur. Dizayn sistemi, atlas və oflayn palitra uyğunlaşdırılır. Brauzerdə gecə rejiminin əsas səhifələri, kontrast və dar ekran yoxlanır.

@@ -19,8 +19,8 @@ return [
     ],
     'night' => [
         'page' => '#221a23',
-        'surface' => '#302531',
-        'surface_raised' => '#3b2d3c',
+        'surface' => '#352630',
+        'surface_raised' => '#422e39',
         'text' => '#fff0e8',
         'muted' => '#d6b8c5',
         'action' => '#ffb49f',
