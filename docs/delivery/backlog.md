@@ -508,3 +508,9 @@ Tövsiyələr etiraf əməliyyatlarından dərhal sonra göstərilir. Rəylər b
 **Issue:** [#192](https://github.com/fuadoglu/LavbeEtiraf/issues/192). **Asılılıq:** LAV-085, LAV-088. **Qəbul:** UI-14, UI-17, UI-28, UI-32.
 
 760 px-dək kateqoriya seçimini və üç bərabər sıralama tabını ayrıca tam enli cərgələrdə göstər. Aktiv kateqoriyanın adı və ikonu görünsün, uzun ad sətirə yayılsın. 601–760 px-də ilk razılıq bildirişi də məzmunu aşağı itələməsin. 390×844 px-də ilk kart y≤240 px-dən başlasın. 761 px-dən etibarən kateqoriya sütunu işləsin.
+
+## LAV-092 · Praktik axtarış səhifəsi
+
+**Issue:** [#194](https://github.com/fuadoglu/LavbeEtiraf/issues/194). **Asılılıq:** LAV-068, LAV-088. **Qəbul:** SEARCH-01, UI-28.
+
+İlk axtarışda qısa nümunələr və mövzu keçidləri göstər. Nəticədən sonra sorğu sahədə qalsın və nəticələrin ümumi sayı görünsün. Başlıq uyğunluqları mətn uyğunluqlarından əvvəl gəlsin, hər qrup yenidən köhnəyə sıralansın. Nəticəsiz vəziyyətdə qısa ipucu və mövzu keçidləri, POST səhifələmə, məxfilik və 17 dil qorunur.

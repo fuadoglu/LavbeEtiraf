@@ -391,6 +391,22 @@ class UiFoundationTest extends TestCase
         $this->post('/az/search', ['q' => ['not', 'a', 'string']])->assertUnprocessable();
     }
 
+    public function test_search_keeps_the_query_and_ranks_title_matches_first(): void
+    {
+        Confession::factory()->create(['locale' => 'az', 'title' => 'Dostluq haqqında', 'published_at' => now()->subDay()]);
+        Confession::factory()->create(['locale' => 'az', 'title' => 'Təzə etiraf', 'body' => 'Bu dostluq barədədir.']);
+
+        $this->get('/az/search')->assertOk()->assertSee('id="search-topics-title"', false);
+        $this->post('/az/search', ['q' => 'dostluq'])->assertOk()
+            ->assertSee('name="q" value="dostluq"', false)
+            ->assertSeeInOrder(['id="search-results-summary"', 'Dostluq haqqında', 'Təzə etiraf'], false)
+            ->assertDontSee('id="search-topics-title"', false);
+        $this->post('/az/search', ['q' => 'Nəticəsiz sintetik sorğu'])->assertOk()
+            ->assertSee('name="q" value="Nəticəsiz sintetik sorğu"', false)
+            ->assertSee(__('lavbe.search_retry_hint', [], 'az'))
+            ->assertSee('id="search-topics-title"', false);
+    }
+
     public function test_search_is_same_locale_posted_and_private_from_cache_and_referrers(): void
     {
         Confession::factory()->create(['locale' => 'az', 'title' => 'İstanbul işıqları']);
@@ -404,7 +420,9 @@ class UiFoundationTest extends TestCase
             ->assertHeader('X-Robots-Tag', 'noindex')
             ->assertHeader('Cache-Control', 'no-store, private')
             ->assertHeader('Referrer-Policy', 'no-referrer')
-            ->assertDontSee('value="İstanbul"', false);
+            ->assertSee('name="q" value="İstanbul"', false);
+        $this->get('/az/search?q=İstanbul')->assertOk()
+            ->assertDontSee('name="q" value="İstanbul"', false);
 
         $this->post('/ja/search', ['q' => '家族'])
             ->assertOk()

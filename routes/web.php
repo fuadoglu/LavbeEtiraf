@@ -211,11 +211,25 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
                 ->where(function ($builder) use ($pattern): void {
                     $builder->whereRaw("confessions.title LIKE ? ESCAPE '!'", [$pattern])
                         ->orWhereRaw("confessions.body LIKE ? ESCAPE '!'", [$pattern]);
-                })->paginate((int) config('feed.page_size'), ['*'], 'page', (int) $requestedPage);
+                })
+                ->reorder()
+                ->orderByRaw("CASE WHEN confessions.title LIKE ? ESCAPE '!' THEN 0 ELSE 1 END", [$pattern])
+                ->orderByDesc('confessions.published_at')
+                ->orderByDesc('confessions.id')
+                ->paginate((int) config('feed.page_size'), ['*'], 'page', (int) $requestedPage);
             abort_if($results->currentPage() > $results->lastPage(), 404);
         }
 
-        return response()->view('search', compact('query', 'results'))
+        $categories = [];
+        if ($results === null || $results->isEmpty()) {
+            $categories = array_map(fn (array $category): array => [
+                'key' => $category['key'],
+                'label' => $category['labels'][app()->getLocale()] ?? $category['labels']['en'],
+                'icon' => $category['icon'],
+            ], $locales->catalog()['categories']);
+        }
+
+        return response()->view('search', compact('query', 'results', 'categories'))
             ->header('X-Robots-Tag', ResponseHeaders::ROBOTS_NO_INDEX)
             ->header('Cache-Control', ResponseHeaders::CACHE_NO_STORE_PRIVATE)
             ->header('Referrer-Policy', ResponseHeaders::REFERRER_NO_REFERRER);

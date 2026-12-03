@@ -14,7 +14,7 @@ EXPECTED_LOCALES = tuple("en de fr nl sv nb da fi ja ko es it pt-BR pl tr az ru"
 EXPECTED_CATEGORIES = tuple(
     "relationships family friends money work identity grief education wellbeing everyday values life-changes".split()
 )
-EXPECTED_WORK_IDS = {f"LAV-{number:03d}" for number in range(17)} | {f"LAV-{number:03d}" for number in range(30, 73)} | {f"LAV-{number:03d}" for number in range(77, 86)} | {"LAV-088", "LAV-089", "LAV-090", "LAV-091"}
+EXPECTED_WORK_IDS = {f"LAV-{number:03d}" for number in range(17)} | {f"LAV-{number:03d}" for number in range(30, 73)} | {f"LAV-{number:03d}" for number in range(77, 86)} | {"LAV-088", "LAV-089", "LAV-090", "LAV-091", "LAV-092"}
 LINK = re.compile(r"!?\[[^\]\n]+\]\(([^)\s]+)\)")
 HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*#*\s*$", re.MULTILINE)
 ACCEPTANCE_ID = re.compile(r"\b(?:DOC|BAS|UI|LOC|OWN|MOD|SEO|ADV|PWA|OPS|CFG|DISC|PAG|FEED|SEARCH|DEMO|BRAND|TAX|CAT|READ|FAV|SHARE)-\d{2}\b")
@@ -231,7 +231,7 @@ def check_feed_translations(directory, catalog, report):
         "feed_title", "feed_subtitle", "sort_label", "topics_button", "sort_new", "sort_weekly", "sort_popular", "sort_popular_short", "sort_updates",
         "categories", "all_categories", "category_empty", "feed_empty", "feed_empty_description",
         "pagination", "previous", "next", "search_title", "search_label", "search_submit",
-        "search_empty", "retry", "refresh",
+        "search_empty", "search_hint", "search_results", "search_retry_hint", "retry", "refresh",
         "untitled_confession", "breadcrumb", "offline_title", "offline_body",
     }
     for locale in catalog["locales"]:
