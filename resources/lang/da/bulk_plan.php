@@ -4,6 +4,7 @@ return [
     'planned' => 'Planlæg en pakke med en skriveprompt',
     'direct' => 'Importér en eksisterende CSV',
     'plan' => 'Pakkeplan',
+    'refresh' => 'Opdatér planen',
     'languages' => 'Sprog',
     'topics' => 'Kategorier',
     'count' => 'Antal bekendelser',

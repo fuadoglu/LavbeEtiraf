@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Moderation\BulkConfessionPreview;
 use App\Support\Moderation\LocalMfaBypass;
 use App\Support\Moderation\StaffDestination;
 use Closure;
@@ -29,6 +30,9 @@ class RequireFreshModeratorMfa
             $request->session()->forget(['moderator.mfa_verified_at', 'moderator.mfa_user_id']);
             $action = ! $request->isMethodSafe();
             $locale = $request->route('locale');
+            if ($user && $request->routeIs('moderation.bulk.publish')) {
+                BulkConfessionPreview::remember($request, $locale);
+            }
             $request->session()->put(StaffDestination::SESSION_KEY, [
                 'url' => StaffDestination::url($request->route(), $locale, $request->query(), $action),
                 'user' => $user?->id,

@@ -4,6 +4,7 @@ return [
     'planned' => 'Zaplanuj pakiet za pomocą polecenia',
     'direct' => 'Importuj gotowy plik CSV',
     'plan' => 'Plan pakietu',
+    'refresh' => 'Zaktualizuj plan',
     'languages' => 'Języki',
     'topics' => 'Kategorie',
     'count' => 'Liczba wyznań',

@@ -4,6 +4,7 @@ return [
     'planned' => 'Preparar un lote con instrucciones',
     'direct' => 'Importar un CSV existente',
     'plan' => 'Plan del lote',
+    'refresh' => 'Actualizar el plan',
     'languages' => 'Idiomas',
     'topics' => 'Categorías',
     'count' => 'Número de confesiones',

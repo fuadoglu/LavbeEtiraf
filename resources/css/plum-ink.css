@@ -2101,9 +2101,7 @@ body {
     .moderation-menu[open] .moderation-menu-chevron { transform: rotate(180deg); }
 
     .moderation-navigation {
-        position: absolute;
-        inset-inline: 0;
-        inset-block-start: calc(100% + .35rem);
+        margin-block-start: .35rem;
         max-block-size: max(5rem, calc(100dvh - var(--staff-header-height) - 6.5rem));
         padding: .55rem;
         overflow-y: auto;
@@ -2114,6 +2112,13 @@ body {
         border-radius: var(--staff-panel-radius);
         background: var(--surface);
         box-shadow: var(--ink-panel-shadow);
+    }
+
+    .moderation-menu[data-moderation-enhanced] .moderation-navigation {
+        position: absolute;
+        inset-inline: 0;
+        inset-block-start: calc(100% + .35rem);
+        margin-block-start: 0;
     }
 
     .moderation-logout {

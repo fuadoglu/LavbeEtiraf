@@ -4,6 +4,7 @@ return [
     'planned' => 'Yazım istemiyle toplu içerik planla',
     'direct' => 'Hazır CSV dosyasını içe aktar',
     'plan' => 'Toplu içerik planı',
+    'refresh' => 'Planı güncelle',
     'languages' => 'Diller',
     'topics' => 'Kategoriler',
     'count' => 'İtiraf sayısı',

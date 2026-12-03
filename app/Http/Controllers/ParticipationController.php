@@ -102,7 +102,13 @@ class ParticipationController extends Controller
         ])->validate();
         $participation->setCommentReaction($request, $publicId, $commentPublicId, $data['action'] === 'react', $data['idempotency_key']);
 
-        return redirect()->to(route('confessions.public', ['locale' => $locale, 'publicId' => $publicId]).'#comment-'.$commentPublicId);
+        $context = array_intersect_key($request->query(), array_flip(['comments_page', 'continuations_page', 'reply_page']));
+        $thread = $request->query('thread');
+        if (is_string($thread) && preg_match('/^'.RoutePatterns::UUID_V4.'$/D', $thread) === 1) {
+            $context['thread'] = $thread;
+        }
+
+        return redirect()->to(route('confessions.public', ['locale' => $locale, 'publicId' => $publicId] + $context).'#comment-'.$commentPublicId);
     }
 
     public function continuation(Request $request, string $locale, string $publicId, ParticipationService $participation): Response

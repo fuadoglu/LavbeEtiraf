@@ -616,3 +616,9 @@ Yazı formasında ilk seçim toxunuşunda sürüşmə mövqeyini qoru. Qaralama 
 **Issue:** [#226](https://github.com/fuadoglu/LavbeEtiraf/issues/226). **Asılılıq:** LAV-100, LAV-107. **Qəbul:** MOD-09.
 
 Bir ümumi say seçilmiş dil və kateqoriyalara bölünür. Bölüşdürmə, uzunluq planı, prompt və CSV nümunəsi 17 dildə göstərilir. Server təsdiqdən əvvəl faktiki sətir sayını, hər cütün bölgüsünü, sahə qaydalarını və təkrarlanan mətnləri yoxlayır. Redaktəyə qayıdanda paket planı saxlanır. Əvvəlki birbaşa CSV idxalı öz sütunlarını və yayım qaydalarını saxlayır.
+
+## LAV-109 · P1–P3 audit tapıntılarının düzəlişi
+
+**Issue:** [#228](https://github.com/fuadoglu/LavbeEtiraf/issues/228). **Asılılıq:** LAV-108. **Qəbul:** MOD-01, MOD-09, MOD-13, LOC-07, OWN-05, DISC-01, SEARCH-01, READ-04.
+
+DB yazma xətası yalnız sabit mesaj və SQLSTATE ilə loglanır. MFA vaxtı bitəndə yoxlanmış toplu önbaxış ilkin müddət və aktiv dil icazələri ilə bərpa olunur. İlkin MFA girişində cəhd limiti tətbiq edilir. Moderatorun interfeys dili və məzmun icazəsi ayrı işləyir. Rəy reaksiyasından sonra cari səhifə və müzakirə, razılıq seçimindən sonra axtarış nəticələri qorunur. Dəstək düyməsinin görünən və əlçatan adları uyğunlaşdırılır. JavaScript yüklənməyəndə heyət paket planını serverdə yeniləyə bilir.

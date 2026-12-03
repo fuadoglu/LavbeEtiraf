@@ -8,7 +8,7 @@ use App\Models\User;
 use App\Support\Lavbe\BulkConfessionPlan;
 use App\Support\Lavbe\ConfessionSubmission;
 use App\Support\Lavbe\LocaleRegistry;
-use Illuminate\Contracts\Encryption\DecryptException;
+use App\Support\Moderation\BulkConfessionPreview;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -26,6 +26,16 @@ final class BulkConfessionController extends Controller
 
     public function create(Request $request, string $locale, LocaleRegistry $locales): Response
     {
+        $resume = BulkConfessionPreview::resume($request, $locale);
+        if ($resume !== null) {
+            if ($resume['batch'] === null) {
+                return $this->form($request, $locales, ['errorsList' => [__('moderation.bulk_invalid')]], 422);
+            }
+            $this->assertBatchLanguages($request, $locales, $resume['batch']['rows']);
+
+            return $this->showPreview($request, $locales, $resume['batch'], $resume['token']);
+        }
+
         return $this->form($request, $locales);
     }
 
@@ -34,7 +44,8 @@ final class BulkConfessionController extends Controller
         $allowed = $this->allowed($request, $locales);
         $allowedSegments = array_map($locales->urlSegment(...), $allowed);
         $categoryKeys = array_column($locales->catalog()['categories'], 'key');
-        $planned = $request->input('import_mode') === 'planned';
+        $refreshPlan = $request->input('intent') === 'plan';
+        $planned = $refreshPlan || $request->input('import_mode') === 'planned';
         $selection = $planned ? [
             'languages' => array_values(array_intersect($allowedSegments, $this->selectedCodes($request->input('languages')))),
             'topics' => array_values(array_intersect($categoryKeys, $this->selectedCodes($request->input('topics')))),
@@ -42,12 +53,12 @@ final class BulkConfessionController extends Controller
         ] : null;
         $state = ['importMode' => $planned ? 'planned' : 'direct', 'selection' => $selection];
 
-        $data = Validator::make($request->all(), [
+        $data = Validator::make($request->all(), ($refreshPlan ? [] : [
             'csv' => ['nullable', 'string', 'required_without:csv_file', 'prohibits:csv_file'],
             'csv_file' => ['nullable', 'file', 'required_without:csv', 'prohibits:csv', 'max:'.ceil(config('moderation.bulk.max_bytes') / 1024)],
             'age_confirmed' => ['accepted'],
             'import_mode' => ['sometimes', Rule::in(['direct', 'planned'])],
-        ] + ($planned ? [
+        ]) + ($planned ? [
             'languages' => ['required', 'array', 'list', 'max:'.count($allowedSegments)],
             'languages.*' => ['required', 'string', 'distinct:strict', Rule::in($allowedSegments)],
             'topics' => ['required', 'array', 'list', 'max:'.count($categoryKeys)],
@@ -67,6 +78,11 @@ final class BulkConfessionController extends Controller
                 'errorsList' => [__('bulk_plan.count_min', ['min' => count($selection['languages']) * count($selection['topics'])])],
                 'csv' => $this->pastedCsv($request),
             ], 422);
+        }
+        if ($refreshPlan) {
+            BulkConfessionPreview::discard($request);
+
+            return $this->form($request, $locales, $state + ['csv' => $this->pastedCsv($request)]);
         }
 
         $csv = $request->file('csv_file')?->get() ?? $request->input('csv');
@@ -89,30 +105,22 @@ final class BulkConfessionController extends Controller
             'plan' => $selection,
         ];
 
-        return $this->form($request, $locales, [
-            'rows' => $rows, 'pairs' => $pairs, 'token' => Crypt::encryptString(json_encode($batch, JSON_THROW_ON_ERROR)),
-        ]);
+        BulkConfessionPreview::discard($request);
+
+        return $this->showPreview($request, $locales, $batch, Crypt::encryptString(json_encode($batch, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)));
     }
 
     public function publish(Request $request, string $locale, LocaleRegistry $locales, ConfessionSubmission $submission): Response
     {
         $token = $request->input('preview');
-        try {
-            abort_unless(is_string($token) && strlen($token) <= 4 * (int) config('moderation.bulk.max_bytes'), 422);
-            $batch = json_decode(Crypt::decryptString($token), true, flags: JSON_THROW_ON_ERROR);
-        } catch (DecryptException|\JsonException) {
+        $batch = BulkConfessionPreview::read($token, (int) $request->user()->id);
+        if ($batch === null) {
             return $this->form($request, $locales, ['errorsList' => [__('moderation.bulk_invalid')]], 422);
         }
-        abort_unless(is_array($batch) && ($batch['actor'] ?? null) === $request->user()->id
-            && ($batch['expires'] ?? 0) >= now()->timestamp && Str::isUuid($batch['id'] ?? '')
-            && is_array($batch['rows'] ?? null) && count($batch['rows']) > 0, 422);
 
         $actor = $request->user();
         $selection = $batch['plan'] ?? null;
-        $allowed = $this->allowed($request, $locales);
-        foreach ($batch['rows'] as $row) {
-            abort_unless(in_array($row['locale'], $allowed, true), 404);
-        }
+        $this->assertBatchLanguages($request, $locales, $batch['rows']);
         if ($request->input('intent') === 'edit') {
             $csv = fopen('php://memory', 'r+');
             fputcsv($csv, $selection === null ? [...self::CSV_COLUMNS, self::AUTHOR_COLUMN] : self::CSV_COLUMNS, escape: '');
@@ -126,6 +134,7 @@ final class BulkConfessionController extends Controller
             rewind($csv);
             $content = stream_get_contents($csv);
             fclose($csv);
+            BulkConfessionPreview::discard($request);
 
             return $this->form($request, $locales, ['csv' => $content, 'importMode' => $selection === null ? 'direct' : 'planned', 'selection' => $selection]);
         }
@@ -160,21 +169,36 @@ final class BulkConfessionController extends Controller
 
                 report(new \RuntimeException('Bulk confession publication failed.'));
 
-                return $this->form($request, $locales, [
-                    'errorsList' => [__('moderation.bulk_unavailable')],
-                    'rows' => $batch['rows'],
-                    'pairs' => $selection === null ? [] : BulkConfessionPlan::pairs($selection['languages'], $selection['topics'], (int) $selection['total']),
-                    'token' => $token,
-                ], 503);
+                return $this->showPreview($request, $locales, $batch, $token, 503);
             }
         }
         $published = Confession::query()->public()->whereIn('submission_key_hash', $keys)->orderBy('id')
             ->get(['id', 'public_id', 'locale', 'title']);
+        BulkConfessionPreview::discard($request);
 
         return $this->form($request, $locales, [
             'published' => $published,
             'count' => count($keys),
         ], $replayed ? 200 : 201);
+    }
+
+    private function assertBatchLanguages(Request $request, LocaleRegistry $locales, array $rows): void
+    {
+        $allowed = $this->allowed($request, $locales);
+        foreach ($rows as $row) {
+            abort_unless(in_array($row['locale'], $allowed, true), 404);
+        }
+    }
+
+    private function showPreview(Request $request, LocaleRegistry $locales, array $batch, string $token, int $status = 200): Response
+    {
+        $selection = $batch['plan'] ?? null;
+
+        return $this->form($request, $locales, [
+            'rows' => $batch['rows'],
+            'pairs' => $selection === null ? [] : BulkConfessionPlan::pairs($selection['languages'], $selection['topics'], (int) $selection['total']),
+            'token' => $token,
+        ] + ($status === 503 ? ['errorsList' => [__('moderation.bulk_unavailable')]] : []), $status);
     }
 
     private function parse(string $csv, array $allowed, array $categories, LocaleRegistry $locales, bool $planned): array

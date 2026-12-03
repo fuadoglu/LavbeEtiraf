@@ -5,9 +5,6 @@
 @section('content')
     @php
         $locale = request()->route('locale');
-        $writerLocale = $isAdmin || $allowed->containsStrict(app()->getLocale())
-            ? $locale
-            : (app(\App\Support\Lavbe\LocaleRegistry::class)->resolveTag((string) $allowed->first())['segment'] ?? $locale);
         $measures = [
             ['review', 'state_review', 'book-open', 'moderation.queue', ['state' => 'review']],
             ['urgent', 'workspace_urgent', 'triangle-alert', 'moderation.reports', ['priority' => 'urgent']],
@@ -20,7 +17,7 @@
     <x-moderation-shell :title="__('moderation.queue_title')">
         <x-slot:actions>
             <a class="button button-secondary" href="{{ route('moderation.bulk.create', ['locale' => $locale]) }}"><x-icon name="layers" class="icon-small" />{{ __('moderation.bulk_action') }}</a>
-            <a class="button button-primary" href="{{ route('moderation.confessions.create', ['locale' => $writerLocale]) }}"><x-icon name="pen-line" class="icon-small" />{{ __('navigation.write') }}</a>
+            <a class="button button-primary" href="{{ route('moderation.confessions.create', ['locale' => $locale]) }}"><x-icon name="pen-line" class="icon-small" />{{ __('navigation.write') }}</a>
         </x-slot:actions>
 
         <nav class="workspace-metrics" aria-label="{{ __('moderation.workspace_review') }}">

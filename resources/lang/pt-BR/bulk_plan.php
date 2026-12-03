@@ -4,6 +4,7 @@ return [
     'planned' => 'Planejar um lote com um prompt',
     'direct' => 'Importar um CSV existente',
     'plan' => 'Plano do lote',
+    'refresh' => 'Atualizar plano',
     'languages' => 'Idiomas',
     'topics' => 'Categorias',
     'count' => 'Quantidade de relatos',

@@ -103,6 +103,32 @@ class UniqueConfessionReadsTest extends TestCase
         $this->assertDatabaseCount('confession_readers', 1);
     }
 
+    public function test_search_results_and_page_survive_both_reading_consent_choices(): void
+    {
+        config(['feed.page_size' => 1, 'analytics.unique_read_tracking_enabled' => true]);
+        Confession::factory()->create(['title' => 'Synthetic notice earlier', 'published_at' => now()->subDay()]);
+        Confession::factory()->create(['title' => 'Synthetic notice latest', 'published_at' => now()]);
+        $filters = ['q' => 'Synthetic notice', 'category' => 'family', 'page' => '2'];
+
+        $initial = $this->post('/az/search', $filters)->assertOk()->assertSee('Synthetic notice earlier');
+        $document = new \DOMDocument;
+        @$document->loadHTML('<?xml encoding="UTF-8">'.$initial->getContent());
+        $consentForm = new \DOMXPath($document);
+        $form = $consentForm->query('//form[@class="reader-consent-actions"]')->item(0);
+        $this->assertSame(route('search', ['locale' => 'az']), $form->getAttribute('action'));
+        foreach ($filters as $name => $value) {
+            $this->assertSame($value, $consentForm->query('input[@name="'.$name.'"]', $form)->item(0)->getAttribute('value'));
+        }
+        foreach (['decline' => 'declined', 'accept' => 'accepted'] as $choice => $stored) {
+            $this->post('/az/search', $filters + ['choice' => $choice])->assertOk()
+                ->assertSee('Synthetic notice earlier')->assertDontSee('Synthetic notice latest')
+                ->assertDontSee('class="reader-consent-banner"', false)
+                ->assertCookie(config('analytics.reader_consent_cookie_name'), $stored)
+                ->assertHeader('Cache-Control', 'no-store, private')->assertHeaderMissing('Location')
+                ->assertSessionMissing('_old_input');
+        }
+    }
+
     public function test_global_config_can_disable_tracking_even_after_consent(): void
     {
         config(['analytics.unique_read_tracking_enabled' => false]);

@@ -28,8 +28,12 @@ class AdminSiteWorkflowTest extends TestCase
     {
         $moderator = $this->staff('moderator', 'az');
         $this->actingAs($moderator)->withSession($this->freshMfaSession($moderator));
-        $this->get('/en/moderation/write')->assertNotFound();
+        $this->get('/en/moderation/write')->assertOk()->assertViewHas('defaultContentLocale', 'az');
         $this->post('/en/moderation/write', $this->story())->assertNotFound();
+        $this->post('/en/moderation/write', [
+            ...$this->story(), 'content_locale' => 'az', 'idempotency_key' => str_repeat('a', 43),
+        ])->assertCreated();
+        $this->assertSame($moderator->id, Confession::query()->where('locale', 'az')->sole()->ownership->user_id);
         $this->get('/az/moderation/settings')->assertNotFound();
 
         $admin = $this->staff('admin', '*');
@@ -38,7 +42,7 @@ class AdminSiteWorkflowTest extends TestCase
             $this->get('/'.$language['segment'].'/moderation/write')->assertOk();
         }
         $this->post('/en/moderation/write', $this->story())->assertCreated();
-        $confession = Confession::query()->sole();
+        $confession = Confession::query()->where('locale', 'en')->sole();
         $this->assertSame('public', $confession->status);
         $this->assertSame('en', $confession->locale);
         $this->assertSame($admin->id, $confession->ownership->user_id);

@@ -6,11 +6,6 @@
     $member = auth()->user();
     $grants = request()->attributes->get(\App\Http\Middleware\RequireModeratorAccount::GRANTS_ATTRIBUTE);
     $isAdmin = $grants->contains(fn ($grant) => $grant->role === 'admin' && $grant->locale === '*');
-    $writerLanguage = $grants->where('role', 'moderator')->pluck('locale');
-    $writerLocale = $locale;
-    if (! $isAdmin && ! $writerLanguage->containsStrict(app()->getLocale())) {
-        $writerLocale = app(\App\Support\Lavbe\LocaleRegistry::class)->resolveTag((string) $writerLanguage->first())['segment'] ?? $locale;
-    }
     $groups = [
         ['label' => __('moderation.workspace_review'), 'items' => [
             ['route' => 'moderation.queue', 'active' => ['moderation.queue', 'moderation.queue.search', 'moderation.show'], 'label' => __('moderation.queue_title'), 'icon' => 'book-open'],
@@ -19,7 +14,7 @@
             ['route' => 'moderation.appeals', 'active' => ['moderation.appeals', 'moderation.appeals.show'], 'label' => __('moderation.appeals_queue'), 'icon' => 'route'],
         ]],
         ['label' => __('moderation.workspace_publish'), 'items' => [
-            ['route' => 'moderation.confessions.create', 'active' => ['moderation.confessions.create', 'moderation.confessions.store'], 'label' => __('guest.write_title'), 'icon' => 'pen-line', 'locale' => $writerLocale],
+            ['route' => 'moderation.confessions.create', 'active' => ['moderation.confessions.create', 'moderation.confessions.store'], 'label' => __('guest.write_title'), 'icon' => 'pen-line'],
             ['route' => 'moderation.bulk.create', 'active' => ['moderation.bulk.create', 'moderation.bulk.preview', 'moderation.bulk.publish'], 'label' => __('moderation.bulk_title'), 'icon' => 'layers'],
         ]],
     ];
@@ -50,7 +45,11 @@
             <script>
                 {
                     const menu = document.currentScript.parentElement;
-                    if (window.matchMedia?.(menu.dataset.moderationMenu)?.matches) menu.open = false;
+                    const compact = window.matchMedia?.(menu.dataset.moderationMenu);
+                    if (compact) {
+                        menu.setAttribute('data-moderation-enhanced', '');
+                        if (compact.matches) menu.open = false;
+                    }
                 }
             </script>
             <nav class="moderation-navigation" aria-label="{{ __('moderation.workspace_navigation') }}">

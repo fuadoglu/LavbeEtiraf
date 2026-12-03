@@ -6,6 +6,7 @@ use App\Support\Analytics\UniqueReadCounter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class ReaderConsentController extends Controller
@@ -17,25 +18,29 @@ class ReaderConsentController extends Controller
             'return_to' => ['nullable', 'string', 'max:2048'],
         ]);
         $target = $this->destination($data['return_to'] ?? '', $locale);
-        $requestIsSecure = $request->isSecure() || (bool) config('session.secure');
+        $response = redirect($target, 303);
+        $this->applyChoice($request, $response, $data['choice']);
 
-        $response = redirect($target, 303)->withCookie(cookie(
+        return $response;
+    }
+
+    public function applyChoice(Request $request, Response $response, string $choice): void
+    {
+        $response->headers->setCookie(cookie(
             (string) config('analytics.reader_consent_cookie_name'),
-            $data['choice'] === 'accept' ? 'accepted' : 'declined',
+            $choice === 'accept' ? 'accepted' : 'declined',
             max(1, (int) config('analytics.reader_consent_days')) * 1440,
             '/',
             null,
-            $requestIsSecure,
+            $request->isSecure() || (bool) config('session.secure'),
             true,
             false,
             'lax',
         ));
 
-        if ($data['choice'] === 'decline') {
-            $response->withCookie(cookie()->forget(UniqueReadCounter::COOKIE_NAME, '/'));
+        if ($choice === 'decline') {
+            $response->headers->setCookie(cookie()->forget(UniqueReadCounter::COOKIE_NAME, '/'));
         }
-
-        return $response;
     }
 
     private function destination(string $returnTo, string $locale): string

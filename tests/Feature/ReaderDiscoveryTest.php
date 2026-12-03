@@ -30,7 +30,10 @@ class ReaderDiscoveryTest extends TestCase
         $story = Confession::factory()->create(['public_id' => (string) Str::uuid(), 'locale' => 'az', 'title' => 'Toggle support story']);
         $this->post('/az/confession/'.$story->public_id.'/support', ['action' => 'support', 'idempotency_key' => str_repeat('a', 32)])
             ->assertRedirect('/az/confession/'.$story->public_id);
+        $this->withCookie(config('session.cookie'), session()->getId());
         $this->get('/az/supported')->assertOk()->assertSee('Toggle support story');
+        $this->get('/az/confession/'.$story->public_id)->assertOk()
+            ->assertSee('aria-label="1 '.__('participation.unsupport').'"', false);
 
         $this->post('/az/confession/'.$story->public_id.'/support', ['action' => 'unsupport', 'idempotency_key' => str_repeat('b', 32)])
             ->assertRedirect('/az/confession/'.$story->public_id);

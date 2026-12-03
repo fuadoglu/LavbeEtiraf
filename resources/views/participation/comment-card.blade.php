@@ -4,6 +4,10 @@
     $replyError = $hasOldReply ? (old('_comment_body_error') ?: $errors->first('body')) : null;
     $hasOldResponse = old('response_comment_public_id') === $comment->public_id;
     $responseError = $hasOldResponse ? (old('_response_body_error') ?: $errors->first('body')) : null;
+    $reactionContext = array_intersect_key(request()->query(), array_flip(['comments_page', 'continuations_page', 'reply_page']));
+    if ($threadRoot) {
+        $reactionContext['thread'] = $threadRoot->public_id;
+    }
 @endphp
 <article id="comment-{{ $comment->public_id }}" class="participation-card comment-card{{ $nested ? ' comment-reply-card' : '' }}">
     <header class="comment-card-header">
@@ -12,7 +16,7 @@
     <div class="confession-body">{!! nl2br(e($comment->publicRevision->body)) !!}</div>
 
     <div class="comment-card-actions">
-        <form method="post" action="{{ route('confessions.comments.reaction', ['locale' => $localeRecord['segment'], 'publicId' => $confession->public_id, 'commentPublicId' => $comment->public_id]) }}">
+        <form method="post" action="{{ route('confessions.comments.reaction', ['locale' => $localeRecord['segment'], 'publicId' => $confession->public_id, 'commentPublicId' => $comment->public_id] + $reactionContext) }}">
             @csrf
             <input type="hidden" name="action" value="{{ $isReacted ? 'unreact' : 'react' }}">
             <input type="hidden" name="idempotency_key" value="{{ \App\Support\Security\IdempotencyKey::generate() }}">
