@@ -37,7 +37,7 @@ Dil paneli açıq olduqda razılıq bildirişinin üstündə görünür. Cari di
 
 Moderator iş sahəsi ictimai yazı formasının dar sütunundan ayrılır. Desktop-da solda sabit bölmə naviqasiyası, sağda geniş növbə və iki sütunlu məzmun/qərar sahəsi var; telefonda cari bölməni göstərən native açılan menyu və alt-alta formalar işləyir. Səlahiyyətlər axtarış və mövcud grant siyahısına ayrılır. Eyni Gavalı mürəkkəbi rəng tokenləri, serif başlıq, sans-serif idarə, fokus konturu və 44 px toxunma sahəsi saxlanır. Şəxsi moderator səthində oxucu razılığı banner-i və oxucu footer-i göstərilmir.
 
-Toplu yayımda CSV nümunəsini, sahə izahlarını və köçürülə bilən yazı promptunu açılan bələdçidə göstər. Dil və mövzu seçimi promptu həmin anda yeniləyir. Nümunə və ilkin prompt JavaScript olmadan da oxuna bilir.
+Toplu yayımda paket planı və hazır CSV idxalı eyni önbaxış formasından açılır. Planlayıcı çoxseçimli dil və kateqoriya siyahıları, sərbəst say xanası, bölgü cədvəlləri, köçürülə bilən prompt və CSV nümunəsi göstərir. Say və seçimlər dəyişəndə nəticələr dərhal yenilənir. İlkin plan, nümunə və prompt JavaScript olmadan oxuna bilir. Xətalı paketin sətrə və ya cütə aid səbəbləri göstərilir. Önbaxışda gözlənilən və faktiki bölgü birlikdə görünür.
 
 Heyət iş sahəsinin növbə səhifəsində təsdiq gözləyən etiraf, təcili şikayət, bütün açıq şikayət və etiraz sayı görünür. Göstəricilər yalnız hesabın icazəli dillərini əhatə edir. Başlıq axtarışı POST gövdəsində qalır. Dil, vəziyyət və iş təyinatı ortaq formadadır; dar ekranda forma açılan sahədədir ki, növbə siyahısı daha tez görünsün. Masthead yerli dil və tema idarəsini, menyu isə baxış, yayım və admin ayarlarını saxlayır.
 

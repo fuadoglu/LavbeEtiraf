@@ -1,6 +1,12 @@
 @extends('layouts.app')
 @section('title', __('moderation.bulk_title'))
 
+@if(! isset($published) && ! isset($rows))
+    @push('head')
+        @vite('resources/js/bulk-plan.js')
+    @endpush
+@endif
+
 @section('content')
     <x-moderation-shell :title="__('moderation.bulk_title')">
         @if(isset($errorsList))
@@ -21,6 +27,16 @@
                 <h2>{{ __('moderation.bulk_preview') }}</h2>
                 <span>{{ __('moderation.workspace_results', ['count' => count($rows)]) }}</span>
             </div>
+            @if(! empty($pairs))
+                <section class="workspace-csv-guide">
+                    @include('moderation._bulk-pair-table', [
+                        'pairRows' => $pairs,
+                        'verified' => true,
+                        'languageOptions' => $allowedLocales->mapWithKeys(fn ($language) => [$language['segment'] => ['name' => $language['native']]])->all(),
+                        'topicOptions' => collect($categories)->mapWithKeys(fn ($topic) => [$topic['key'] => ['name' => $topic['labels'][app()->getLocale()]]])->all(),
+                    ])
+                </section>
+            @endif
             <div class="moderation-list">
                 @foreach($rows as $row)
                     <article class="moderation-card">
@@ -42,13 +58,13 @@
         @else
             <section class="moderation-panel workspace-bulk-entry">
                 <p>{{ __('moderation.bulk_intro', ['limit' => config('moderation.bulk.max_rows')]) }}</p>
-                @include('moderation._bulk-guide')
                 <form class="moderation-decision-form" method="post" enctype="multipart/form-data" action="{{ route('moderation.bulk.preview', ['locale' => request()->route('locale')]) }}">
                     @csrf
+                    @include('moderation._bulk-guide')
                     <x-form-field name="csv" :label="__('moderation.bulk_paste')"><textarea id="csv" name="csv" rows="9" spellcheck="false">{{ $csv ?? '' }}</textarea></x-form-field>
                     <x-form-field name="csv_file" :label="__('moderation.bulk_file')"><input id="csv_file" name="csv_file" type="file" accept=".csv,text/csv,text/plain"></x-form-field>
                     <label class="age-confirmation"><input type="checkbox" name="age_confirmed" value="1" required><span>{{ __('moderation.bulk_attest') }} <a class="write-rules-link" href="{{ route('legal.page', ['locale' => request()->route('locale'), 'page' => 'community']) }}">{{ __('guest.write_rules') }}</a></span></label>
-                    <button class="button button-primary" type="submit">{{ __('moderation.bulk_preview') }}</button>
+                    <button class="button button-primary" type="submit" data-bulk-preview>{{ __('moderation.bulk_preview') }}</button>
                 </form>
             </section>
         @endif

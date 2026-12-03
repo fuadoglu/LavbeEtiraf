@@ -1,15 +1,15 @@
 <?php
 
 return [
-    'guide' => 'CSV örneği ve yazım istemi',
+    'guide' => 'CSV biçimi ve sütunlar',
     'example' => 'Kullanıma hazır CSV örneği',
     'format' => 'UTF-8 kullan ve alanları virgülle ayır. Virgül, çift tırnak veya satır sonu içeren alanları düz çift tırnakla çevrele. Alan içindeki düz çift tırnakları ikile.',
     'sample_title' => 'Babam iyi olduğunu söyleyince inanmıştım',
     'sample_body' => 'Pazar günü babam yine çaydanlığa uzandı. Eli titriyordu. "Ben koyarım" dedim. Aylarca nasıl olduğunu sormuştum ama cevabından korktuğum için yardım önerisinde bulunmadığımı o an fark ettim.',
     'prompt_title' => 'Kopyalamaya hazır istem',
-    'prompt_steps' => 'Dili ve kategoriyi seçip istemi kopyala. Oluşan CSV’yi aşağıdaki alana yapıştır ve önizlemeyi kontrol et.',
+    'prompt_steps' => 'Dilleri, kategorileri ve sayıyı seç. Dağılımı kontrol et, istemi kopyala ve çıkan CSV’yi aşağıdaki alana yapıştır.',
     'copy' => 'İstemi kopyala',
-    'copied' => 'İstem kopyalandı.',
+    'copied' => 'Metin kopyalandı.',
     'copy_manually' => 'Metin seçildi. Tarayıcının kopyalama komutunu kullan.',
     'fields' => [
         'locale' => 'Hesabına açık olan dil kodlarından birini aynen yaz. Örneğin Brezilya Portekizcesi için pt-br kullanılır.',
@@ -19,12 +19,20 @@ return [
         'author' => 'Herkese açık ad isteğe bağlıdır. :author_header başlığını kullan ve her satırda beşinci alanı bırak. Boş alan anonim olur. En fazla :author_limit karakter.',
     ],
     'prompt' => <<<'PROMPT'
-Lavbe için {language} dilinde tam :count kurgusal itiraf yaz. Her kayıtta dil kodu {locale}, kategori kodu {category} ({topic}) olsun. Kategorinin kapsamı — {description}
+Lavbe için birinci tekil şahısla tam :count kurmaca itiraf yaz. Aşağıdaki dil ve kategori eşleşmelerinin sayılarına, konu sınırlarına ve uzunluk dağılımına uy. Her dil için farklı hikâyeler kur.
+
+{pairs}
+
+{topics}
+
+{lengths}
 
 Her itirafı farklı bir yetişkinin ağzından yaz. Somut bir sahne, gündelik bir ayrıntı ve anlatıcının tam şimdi konuşmak istemesinin bir nedeni olsun. İlişkiler, rutinler ve konuşma biçimleri seçilen dilde doğal duyulsun. Yerel ayrıntıları kişiye ve duruma uyduğu yerde kullan. Bir dili konuşan herkesi aynı yaşam biçimine indirgeme.
 
+Her anlatıcının dile getirmekte zorlandığı somut bir gerçek olsun. Bunu bir hareketten, bilerek sustuğu bir andan veya beklemediği bir tepkiden göster. Kimi hemen konuya girsin, kimi kendine gülsün, kiminin öfkesi hâlâ dinmemiş olsun. Sonuçların bir kısmı açıkta kalabilir. Kısa itiraflara dolgu ekleme. Uzun metinlerde ayrıntılar olayı veya kararı açıklasın. Farklı uzunlukları kategorilere yay.
+
 Karakterlerin hayat koşullarını, sesini, duygularını, başlangıçları ve sonları çeşitlendir. Sakin, sıcak ya da mahcup edici anlara da yer ver. Başlığı hikâyenin içinden çıkar. Tık tuzağından, hazır kalıplardan, kelimesi kelimesine çeviriden ve zorlama derslerden kaçın. Gerçek kişi, tanıtıcı bilgi veya başka metin kullanma. 18+ topluluk kurallarına uy.
 
-Yalnızca ham UTF-8 CSV döndür. İlk satır tam olarak `:header`, devamı tam :count veri satırı olsun. Her satırda {locale} ve {category} kodlarını tekrarla. Başlık :title_limit, metin :body_limit karakteri geçmesin. Başlık ve metni düz çift tırnak içine al. İçerideki her düz çift tırnağı ikile. Her itiraf tek fiziksel satırda olsun. Markdown, açıklama, yazar alanı, boş satır ve numara ekleme. Satır sayısını, sütunları, sınırları ve tekrarları kontrol et.
+Yalnızca ham UTF-8 CSV döndür. İlk satır tam olarak `:header` olsun. Ardından belirtilen kodlarla tam :count veri satırı yaz. Başlık en fazla :title_limit, gövde :body_limit karakter olsun. İki alanı düz çift tırnakla çevrele ve içlerindeki düz çift tırnakları iki kez yaz. Her itiraf tek fiziksel satırda kalsın. Markdown, açıklama, numara, boş satır ve yazar alanı ekleme. Toplamı, eşleşme başına sayıyı, uzunlukları, dört sütunu ve tekrarlanan olay örgülerini kontrol et.
 PROMPT,
 ];

@@ -36,10 +36,12 @@ Dil üzrə icazəli heyət gözləyən etirafı, şikayəti və etirazı öz üz
 ```csv
 locale,category,title,body
 az,family,"Köhnə məktub","Bu nümunə yalnız formatı göstərir."
-pt-BR,friends,"Uma lembrança","Este exemplo serve apenas para mostrar o formato."
+pt-br,friends,"Uma lembrança","Este exemplo serve apenas para mostrar o formato."
 ```
 
 Hədlər və önbaxışın vaxtı `config/moderation.php`-dədir. Cari hədd 25 etirafdır. Önbaxışda mətn hələ dərc edilmir. Təsdiqdə hər sətir üçün aktiv dil icazəsi yenidən yoxlanır, sonra bütün toplu yayım eyni tranzaksiyada tamamlanır. Hər etiraf ayrıca sabit URL, açıq müəllif kodu, heyət hesabının sahibliyi, yayım auditi və discovery outbox qeydi alır. Eyni önbaxışın təkrar təsdiqi yeni yazı yaratmır. CSV faylı repoda və daimi yaddaşda saxlanmır. Admin jurnalında əməliyyat və toplu istinad saxlanır. Cari dil və backend qaydalarına uyğun olmayan sətirlər nömrə ilə göstərilir.
+
+Promptla paket hazırlayanda hər seçilmiş dil bütün seçilmiş kateqoriyalarla cütləşir. Ümumi say ən azı cütlərin sayı qədər olmalıdır. Qalıq sətirlər dil reyestri və kateqoriya kataloqunun sırası ilə ilk cütlərə verilir. Mətn uzunluğu bölgüsü bütün paket üçün redaksiya göstərişidir. Dörd və daha çox etirafda əvvəlcə hər aralığa bir sətir ayrılır, sonra qalan sətirlər çəkilərə və ən böyük qalığa görə bölünür. Dörd sütunlu format nümunəsi hər cüt üçün bir sətir göstərir. Tam paket üçün server say və bölgünü yoxlayır, eyni mətnə aid sətir nömrələrini göstərir və redaktədən sonra planı saxlayır. Kodların uyğunluğu avtomatik yoxlanır. Faktiki dil, hekayə və mövzu uyğunluğunu heyət önbaxışda oxuyur. Hazır CSV idxalı əvvəlki qayda ilə işləyir.
 
 ## Məzmun və spam
 

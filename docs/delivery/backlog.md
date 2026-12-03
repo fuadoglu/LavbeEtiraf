@@ -610,3 +610,9 @@ Yazı, “Mənim”, cihaz etirafları və ayrıca şikayət forması üçün m�
 “Dəstəklədiklərim” siyahısı təkrar sorğudan sonra cari dəstək vəziyyətini göstərir. Qonaq eyni sessiyada hesaba daxil olduqdan sonra əvvəlki dəstəyini geri götürə bilir. Yazı formasındakı mövzu bələdçisində kateqoriya adları qalın göstərilir.
 
 Yazı formasında ilk seçim toxunuşunda sürüşmə mövqeyini qoru. Qaralama seçimlərini yanaşı göstər. Üst menyudan dil dəyişəndə məzmun dilinin standart seçimini yenilə və formadakı ayrıca dil seçimini qaralama ilə saxla. Paylaşım qaydalarını yazı forması içindən tam mətnli dialoqda aç. “Mənim”də etiraf, rəy, izləmə və bildiriş siyahılarına ayrıca keçid ver. FAV-01 üzrə brauzer tabı ikonunu səhifənin və ya aktiv bölmənin mövcud ikonuna uyğunlaşdır. Ana lentdə seçilmiş sıralama öz ikonunu göstərir. Sıralama parametrsiz ana səhifə və ikon təyin edilməyən səhifələr Lavbe lələyindən istifadə edir.
+
+## LAV-108 · Çoxdilli toplu etiraf paketləri
+
+**Issue:** [#226](https://github.com/fuadoglu/LavbeEtiraf/issues/226). **Asılılıq:** LAV-100, LAV-107. **Qəbul:** MOD-09.
+
+Bir ümumi say seçilmiş dil və kateqoriyalara bölünür. Bölüşdürmə, uzunluq planı, prompt və CSV nümunəsi 17 dildə göstərilir. Server təsdiqdən əvvəl faktiki sətir sayını, hər cütün bölgüsünü, sahə qaydalarını və təkrarlanan mətnləri yoxlayır. Redaktəyə qayıdanda paket planı saxlanır. Əvvəlki birbaşa CSV idxalı öz sütunlarını və yayım qaydalarını saxlayır.
