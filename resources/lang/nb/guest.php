@@ -33,6 +33,7 @@ return [
     'draft_save_label' => 'Lagre utkastet på denne enheten i 7 dager',
     'draft_storage_note' => 'Ikke velg dette på en delt enhet. Du kan slette utkastet når som helst.',
     'draft_clear' => 'Slett teksten og det lagrede utkastet',
+    'draft_clear_short' => 'Slett utkastet',
     'draft_restore_legacy' => 'Gjenopprett et tidligere utkast',
     'draft_conflict' => 'En annen fane har endret utkastet. Last inn siden på nytt før du fortsetter.',
     'write_rules' => 'reglene for innsending',

@@ -29,10 +29,11 @@ function setup({ bannerPosition = 'fixed', bannerTop = 248 } = {}) {
     return {
         insets,
         scrolls,
-        focus(top, height, { dialog = false } = {}) {
+        focus(top, height, { dialog = false, landmark = false } = {}) {
             const target = {
                 getBoundingClientRect: () => ({ top, height }),
                 closest: (selector) => selector === 'dialog' ? dialog : true,
+                parentElement: { closest: () => landmark ? null : {} },
             };
             document.activeElement = target;
             listeners.get('focusin')({ target });
@@ -60,5 +61,11 @@ test('an inline banner and focus inside a dialog do not scroll the reading page'
     assert.equal(insets.get('--page-scroll-end'), '78px');
     focus(320, 48);
     focus(510, 48, { dialog: true });
+    assert.deepEqual(scrolls, []);
+});
+
+test('a pointer-induced focus on the main landmark does not scroll to its start', () => {
+    const { focus, scrolls } = setup();
+    focus(-1120, 1720, { landmark: true });
     assert.deepEqual(scrolls, []);
 });

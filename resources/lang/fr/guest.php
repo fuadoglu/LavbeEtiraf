@@ -33,6 +33,7 @@ return [
     'draft_save_label' => 'Enregistrer ce brouillon sur cet appareil pendant 7 jours',
     'draft_storage_note' => 'Ne choisis pas cette option sur un appareil partagé. Tu peux effacer le brouillon à tout moment.',
     'draft_clear' => 'Effacer le texte et le brouillon enregistré',
+    'draft_clear_short' => 'Supprimer le brouillon',
     'draft_restore_legacy' => 'Restaurer un ancien brouillon',
     'draft_conflict' => 'Un autre onglet a modifié ce brouillon. Recharge cette page avant de continuer.',
     'write_rules' => 'règles de publication',

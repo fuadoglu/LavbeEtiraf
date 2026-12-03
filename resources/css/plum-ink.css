@@ -500,13 +500,17 @@ body {
 }
 
 .draft-storage-actions {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) fit-content(42%);
     gap: .55rem;
 }
 
 .draft-storage-actions .button {
     min-block-size: 2.75rem;
+    min-inline-size: 0;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .write-rules-link {

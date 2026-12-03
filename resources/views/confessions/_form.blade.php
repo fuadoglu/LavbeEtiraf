@@ -1,4 +1,4 @@
-        <form class="write-form confession-write-form" data-confession-draft="{{ \App\Support\Security\DraftScope::key(request()) }}" method="post" action="{{ $formAction }}">
+        <form class="write-form confession-write-form" data-confession-draft="{{ \App\Support\Security\DraftScope::key(request()) }}" data-default-content-language="{{ $lavbeLocale['code'] }}" method="post" action="{{ $formAction }}">
             @csrf
             <input type="hidden" name="idempotency_key" value="{{ $idempotencyKey }}">
 
@@ -53,14 +53,14 @@
             </section>
 
             <div class="draft-storage-controls" data-draft-controls data-draft-retention-ms="{{ (int) config('pwa.draft_retention_days') * 86400000 }}">
-                <label class="age-confirmation">
-                    <input type="checkbox" data-draft-opt-in>
-                    <span>{{ __('guest.draft_save_label') }}</span>
-                </label>
-                <p class="field-description">{{ __('guest.draft_storage_note') }}</p>
                 <div class="draft-storage-actions">
-                    <button class="button button-secondary" type="button" data-draft-clear>{{ __('guest.draft_clear') }}</button>
+                    <label class="age-confirmation">
+                        <input type="checkbox" data-draft-opt-in aria-describedby="draft-storage-note">
+                        <span>{{ __('guest.draft_save_label') }}</span>
+                    </label>
+                    <button class="button button-secondary" type="button" data-draft-clear title="{{ __('guest.draft_clear') }}">{{ __('guest.draft_clear_short') }}</button>
                 </div>
+                <p id="draft-storage-note" class="field-description">{{ __('guest.draft_storage_note') }}</p>
                 <p class="field-description" data-draft-conflict role="alert" hidden>{{ __('guest.draft_conflict') }}</p>
             </div>
 

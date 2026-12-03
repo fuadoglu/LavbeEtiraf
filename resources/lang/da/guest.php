@@ -33,6 +33,7 @@ return [
     'draft_save_label' => 'Gem kladden på denne enhed i 7 dage',
     'draft_storage_note' => 'Vælg ikke dette på en delt enhed. Du kan slette kladden når som helst.',
     'draft_clear' => 'Slet teksten og den gemte kladde',
+    'draft_clear_short' => 'Slet kladden',
     'draft_restore_legacy' => 'Gendan en tidligere kladde',
     'draft_conflict' => 'En anden fane har ændret kladden. Genindlæs siden, før du fortsætter.',
     'write_rules' => 'reglerne for indsendelse',

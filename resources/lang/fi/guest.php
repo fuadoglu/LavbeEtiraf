@@ -33,6 +33,7 @@ return [
     'draft_save_label' => 'Tallenna luonnos tälle laitteelle 7 päiväksi',
     'draft_storage_note' => 'Älä valitse tätä yhteiskäyttöisellä laitteella. Voit poistaa luonnoksen milloin tahansa.',
     'draft_clear' => 'Poista teksti ja tallennettu luonnos',
+    'draft_clear_short' => 'Poista luonnos',
     'draft_restore_legacy' => 'Palauta aiempi luonnos',
     'draft_conflict' => 'Toinen välilehti on muuttanut tätä luonnosta. Päivitä sivu ennen jatkamista.',
     'write_rules' => 'lähetysohjeet',

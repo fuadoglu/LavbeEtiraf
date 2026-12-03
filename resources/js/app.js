@@ -72,7 +72,7 @@
         }
 
         document.addEventListener('focusin', ({ target }) => {
-            if (!target.closest('main, .site-footer') || target.closest('dialog')) return;
+            if (!target.parentElement?.closest('main, .site-footer') || target.closest('dialog')) return;
             window.requestAnimationFrame(() => {
                 if (document.activeElement !== target) return;
                 const { top, bottom } = readingViewport();
@@ -111,7 +111,8 @@
         } else if (draftScope && draftForm) {
             const title = draftForm.elements.namedItem('title');
             const contentLanguage = draftForm.elements.namedItem('content_locale');
-            const defaultLanguage = contentLanguage?.value;
+            const defaultLanguage = draftForm.dataset.defaultContentLanguage;
+            let followsPageLanguage = contentLanguage?.value === defaultLanguage;
             const controls = draftForm.querySelector('[data-draft-controls]');
             const optIn = controls.querySelector('[data-draft-opt-in]');
             const clear = controls.querySelector('[data-draft-clear]');
@@ -132,10 +133,12 @@
                 if (emptyForm) {
                     characterInput.value = saved.body;
                     title.value = saved.title;
-                    if (contentLanguage && Array.from(contentLanguage.options).some((option) => option.value === saved.contentLanguage)) {
+                    if (contentLanguage && saved.followsPageLanguage !== true && Array.from(contentLanguage.options).some((option) => option.value === saved.contentLanguage)) {
                         contentLanguage.value = saved.contentLanguage;
                     }
                 }
+                followsPageLanguage = contentLanguage?.value === defaultLanguage
+                    && !(saved.followsPageLanguage === false && saved.contentLanguage === defaultLanguage);
             }
             const saveDraft = (submission = null) => {
                 try {
@@ -150,7 +153,7 @@
                     if (body.trim() || title.value.trim()) {
                         const revision = Math.random().toString(36).slice(2);
                         localStorage.setItem(draftKey, JSON.stringify({
-                            version: 2, body, title: title.value, contentLanguage: contentLanguage?.value, submission,
+                            version: 2, body, title: title.value, contentLanguage: contentLanguage?.value, followsPageLanguage, submission,
                             expiresAt: Date.now() + retention, sourceTab: tabId, revision,
                         }));
                         knownRevision = revision;
@@ -162,7 +165,14 @@
                     // Browser storage may be unavailable or full.
                 }
             };
-            contentLanguage?.addEventListener('change', () => saveDraft());
+            contentLanguage?.addEventListener('change', () => {
+                followsPageLanguage = contentLanguage.value === defaultLanguage;
+                saveDraft();
+            });
+            document.querySelector('.language-picker')?.addEventListener('submit', () => {
+                // Older drafts had no record of whether the language was chosen separately.
+                if (saved && typeof saved.followsPageLanguage !== 'boolean' && followsPageLanguage) saveDraft();
+            });
             optIn.addEventListener('change', () => {
                 if (optIn.checked) saveDraft();
                 else {
@@ -176,6 +186,7 @@
                 characterInput.value = '';
                 title.value = '';
                 if (contentLanguage) contentLanguage.value = defaultLanguage;
+                followsPageLanguage = true;
                 optIn.checked = false;
                 blocked = false;
                 conflict.hidden = true;

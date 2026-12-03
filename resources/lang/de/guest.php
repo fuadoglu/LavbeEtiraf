@@ -33,6 +33,7 @@ return [
     'draft_save_label' => 'Diesen Entwurf 7 Tage auf diesem Gerät speichern',
     'draft_storage_note' => 'Auf einem gemeinsam genutzten Gerät nicht auswählen. Du kannst den Entwurf jederzeit löschen.',
     'draft_clear' => 'Text und gespeicherten Entwurf löschen',
+    'draft_clear_short' => 'Entwurf löschen',
     'draft_restore_legacy' => 'Früheren Entwurf wiederherstellen',
     'draft_conflict' => 'Ein anderer Tab hat diesen Entwurf geändert. Lade die Seite neu, bevor du fortfährst.',
     'write_rules' => 'Einreichungsregeln',

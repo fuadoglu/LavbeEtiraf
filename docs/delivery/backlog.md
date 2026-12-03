@@ -608,3 +608,5 @@ Razılıq bildirişi açıqkən yazı, axtarış, lent və footer üzərində kl
 Yazı, “Mənim”, cihaz etirafları və ayrıca şikayət forması üçün mövcud səhifə başlığı üslubunu ortaq tətbiq et.
 
 “Dəstəklədiklərim” siyahısı təkrar sorğudan sonra cari dəstək vəziyyətini göstərir. Qonaq eyni sessiyada hesaba daxil olduqdan sonra əvvəlki dəstəyini geri götürə bilir. Yazı formasındakı mövzu bələdçisində kateqoriya adları qalın göstərilir.
+
+Yazı formasında ilk seçim toxunuşunda sürüşmə mövqeyini qoru. Qaralama seçimlərini yanaşı göstər. Üst menyudan dil dəyişəndə məzmun dilinin standart seçimini yenilə və formadakı ayrıca dil seçimini qaralama ilə saxla.

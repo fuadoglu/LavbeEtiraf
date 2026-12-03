@@ -33,6 +33,7 @@ return [
     'draft_save_label' => 'Guardar este borrador en este dispositivo durante 7 días',
     'draft_storage_note' => 'No lo selecciones en un dispositivo compartido. Puedes borrar el borrador cuando quieras.',
     'draft_clear' => 'Borrar el texto y el borrador guardado',
+    'draft_clear_short' => 'Borrar borrador',
     'draft_restore_legacy' => 'Restaurar un borrador anterior',
     'draft_conflict' => 'Otra pestaña modificó este borrador. Recarga la página antes de continuar.',
     'write_rules' => 'normas de envío',

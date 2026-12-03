@@ -33,6 +33,7 @@ return [
     'draft_save_label' => 'Dit concept 7 dagen op dit apparaat bewaren',
     'draft_storage_note' => 'Kies dit niet op een gedeeld apparaat. Je kunt het concept altijd wissen.',
     'draft_clear' => 'Tekst en opgeslagen concept wissen',
+    'draft_clear_short' => 'Concept wissen',
     'draft_restore_legacy' => 'Een eerder concept herstellen',
     'draft_conflict' => 'Een ander tabblad heeft dit concept gewijzigd. Laad deze pagina opnieuw voordat je verdergaat.',
     'write_rules' => 'inzendregels',

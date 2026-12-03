@@ -33,6 +33,7 @@ return [
     'draft_save_label' => 'Save this draft on this device for 7 days',
     'draft_storage_note' => 'Do not select this on a shared device. You can erase the draft at any time.',
     'draft_clear' => 'Erase the text and saved draft',
+    'draft_clear_short' => 'Delete draft',
     'draft_restore_legacy' => 'Restore an earlier draft',
     'draft_conflict' => 'Another tab changed this draft. Reload this page before continuing.',
     'write_rules' => 'submission rules',

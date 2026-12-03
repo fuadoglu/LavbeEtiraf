@@ -33,6 +33,7 @@ return [
     'draft_save_label' => 'この端末に下書きを7日間保存する',
     'draft_storage_note' => '共用端末では選択しないでください。下書きはいつでも削除できます。',
     'draft_clear' => '文章と保存済みの下書きを削除',
+    'draft_clear_short' => '下書きを削除',
     'draft_restore_legacy' => '以前の下書きを復元',
     'draft_conflict' => '別のタブでこの下書きが変更されました。続ける前にページを再読み込みしてください。',
     'write_rules' => '投稿ルール',

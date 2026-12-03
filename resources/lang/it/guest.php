@@ -33,6 +33,7 @@ return [
     'draft_save_label' => 'Salva questa bozza su questo dispositivo per 7 giorni',
     'draft_storage_note' => 'Non selezionare questa opzione su un dispositivo condiviso. Puoi cancellare la bozza in qualsiasi momento.',
     'draft_clear' => 'Cancella il testo e la bozza salvata',
+    'draft_clear_short' => 'Elimina la bozza',
     'draft_restore_legacy' => 'Ripristina una bozza precedente',
     'draft_conflict' => 'Un’altra scheda ha modificato questa bozza. Ricarica la pagina prima di continuare.',
     'write_rules' => 'regole di invio',

@@ -33,6 +33,7 @@ return [
     'draft_save_label' => 'Salvar este rascunho neste dispositivo por 7 dias',
     'draft_storage_note' => 'Não selecione esta opção em um dispositivo compartilhado. Você pode apagar o rascunho a qualquer momento.',
     'draft_clear' => 'Apagar o texto e o rascunho salvo',
+    'draft_clear_short' => 'Apagar rascunho',
     'draft_restore_legacy' => 'Restaurar um rascunho anterior',
     'draft_conflict' => 'Outra aba alterou este rascunho. Recarregue a página antes de continuar.',
     'write_rules' => 'regras de envio',
