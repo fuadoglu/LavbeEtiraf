@@ -45,7 +45,10 @@ class ModeratorAuthController extends Controller
             return back()->withErrors(['email' => __('moderation.login_failed')])->onlyInput('email');
         }
         RateLimiter::clear($rateKey);
-        $request->session()->forget(['moderator.mfa_verified_at', 'moderator.mfa_user_id']);
+        $request->session()->forget([
+            'moderator.mfa_verified_at', 'moderator.mfa_user_id',
+            'moderator.profile_email_change', 'password_hash_web',
+        ]);
 
         if (LocalMfaBypass::enabled()) {
             return redirect()->route('moderation.queue', ['locale' => $locale]);

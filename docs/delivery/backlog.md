@@ -574,3 +574,9 @@ Bütün heyət ekranlarında sahə, seçim siyahısı, fayl girişi, checkbox v�
 **Issue:** [#216](https://github.com/fuadoglu/LavbeEtiraf/issues/216). **Asılılıq:** LAV-102. **Qəbul:** UI-29, UI-35, UI-36.
 
 Sol menyu, mobil naviqasiya, növbə göstəriciləri, siyahı kartları və qərar səthləri ortaq vizual iyerarxiyaya uyğunlaşdırılır.
+
+## LAV-104 · Admin hesabı və yığcam heyət menyusu
+
+**Issue:** [#218](https://github.com/fuadoglu/LavbeEtiraf/issues/218). **Asılılıq:** LAV-103. **Qəbul:** MOD-12, UI-37.
+
+Adminin öz hesabı üçün ad, giriş e-poçtu və şifrə idarəsi, həmçinin masaüstü heyət naviqasiyasının yığcamlaşdırılması.

@@ -40,7 +40,7 @@ class ModerationAdminController extends Controller
     public function audit(Request $request): Response
     {
         $type = $request->query('type', '');
-        $types = ['confession', 'comment', 'continuation', 'response', 'report_group', 'appeal', 'moderator_grant', 'site_setting', 'staff_bulk_import'];
+        $types = ['confession', 'comment', 'continuation', 'response', 'report_group', 'appeal', 'moderator_grant', 'site_setting', 'staff_bulk_import', 'staff_profile'];
         abort_unless($type === '' || in_array($type, $types, true), 404);
         $entries = ModerationAudit::query()->when($type !== '', fn ($query) => $query->where('target_type', $type))
             ->orderByDesc('created_at')->orderByDesc('id')
