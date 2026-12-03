@@ -110,8 +110,15 @@ class UniqueConfessionReadsTest extends TestCase
         Confession::factory()->create(['title' => 'Synthetic notice latest', 'published_at' => now()]);
         $filters = ['q' => 'Synthetic notice', 'category' => 'family', 'page' => '2'];
 
-        $this->post('/az/search', $filters)->assertOk()->assertSee('Synthetic notice earlier')
-            ->assertSee('class="reader-consent-actions"', false)->assertSee('name="page" value="2"', false);
+        $initial = $this->post('/az/search', $filters)->assertOk()->assertSee('Synthetic notice earlier');
+        $document = new \DOMDocument;
+        @$document->loadHTML('<?xml encoding="UTF-8">'.$initial->getContent());
+        $consentForm = new \DOMXPath($document);
+        $form = $consentForm->query('//form[@class="reader-consent-actions"]')->item(0);
+        $this->assertSame(route('search', ['locale' => 'az']), $form->getAttribute('action'));
+        foreach ($filters as $name => $value) {
+            $this->assertSame($value, $consentForm->query('input[@name="'.$name.'"]', $form)->item(0)->getAttribute('value'));
+        }
         foreach (['decline' => 'declined', 'accept' => 'accepted'] as $choice => $stored) {
             $this->post('/az/search', $filters + ['choice' => $choice])->assertOk()
                 ->assertSee('Synthetic notice earlier')->assertDontSee('Synthetic notice latest')

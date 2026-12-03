@@ -410,12 +410,19 @@
                     signal: request.signal,
                 });
                 if (!response.ok || response.redirected) throw new Error('Search response unavailable');
-                const nextPage = new DOMParser().parseFromString(await response.text(), 'text/html')
-                    .querySelector('[data-search-page]');
+                const nextDocument = new DOMParser().parseFromString(await response.text(), 'text/html');
+                const nextPage = nextDocument.querySelector('[data-search-page]');
                 if (request.signal.aborted) return;
                 if (!nextPage) throw new Error('Search content unavailable');
 
                 searchPage.replaceChildren(...nextPage.childNodes);
+                const currentBanner = document.querySelector('.reader-consent-banner');
+                const nextBanner = nextDocument.querySelector('.reader-consent-banner');
+                if (currentBanner && nextBanner) {
+                    currentBanner.replaceChildren(...nextBanner.childNodes);
+                } else if (currentBanner) {
+                    currentBanner.remove();
+                }
                 searchPage.removeAttribute('aria-busy');
                 const result = searchPage.querySelector('#search-results-summary, #search-empty-title')
                     ?? searchPage.querySelector('#feed-search');
