@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'feed_meta_description' => 'Læs anonyme betroelser på dansk på Lavbe. Find personlige fortællinger om forhold, familie, venskab og hverdagsliv.',
     'feed_title' => 'Bekendelsernes dal',
     'feed_subtitle' => 'Læs, hvad andre går og tumler med. Når du har lyst, er der også plads til din historie.',
     'sort_label' => 'Rækkefølge',
@@ -15,6 +16,7 @@ return [
     'category_empty' => 'Der er endnu ingen bekendelser om dette emne.',
     'feed_empty' => 'Der er endnu ikke udgivet bekendelser',
     'feed_empty_description' => 'Din historie kan blive den første her. Du er også velkommen til at kigge forbi senere.',
+    'pagination_page' => 'Side :page',
     'pagination' => 'Sidenavigation',
     'previous' => 'Forrige',
     'next' => 'Næste',

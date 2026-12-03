@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'feed_meta_description' => 'Lies anonyme Geständnisse auf Deutsch auf Lavbe. Entdecke persönliche Geschichten über Beziehungen, Familie, Freundschaft und Alltag.',
     'feed_title' => 'Tal der Geständnisse',
     'feed_subtitle' => 'Lies, was andere bewegt. Vielleicht möchtest du irgendwann auch deine Geschichte erzählen.',
     'sort_label' => 'Sortierung',
@@ -15,6 +16,7 @@ return [
     'category_empty' => 'Zu diesem Thema gibt es noch keine Geständnisse.',
     'feed_empty' => 'Noch keine Geständnisse veröffentlicht',
     'feed_empty_description' => 'Hier könnte deine Geschichte als Erste stehen. Du kannst auch später wieder vorbeischauen.',
+    'pagination_page' => 'Seite :page',
     'pagination' => 'Seitennavigation',
     'previous' => 'Zurück',
     'next' => 'Weiter',

@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'content_language' => '고백 글의 언어',
+    'content_language_hint' => '제목과 본문을 작성한 언어를 선택해 주세요.',
+    'content_language_invalid' => '목록에서 언어를 선택해 주세요.',
+    'content_language_correction' => '처음 공개할 때의 언어',
+    'read_published' => '공개된 고백 글 읽기',
     'write_anonymous' => '이름을 밝히지 않고 쓸 수 있어요.',
     'write_options' => '공개 설정',
     'write_title' => '고백 작성',

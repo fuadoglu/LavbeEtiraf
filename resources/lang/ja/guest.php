@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'content_language' => '告白文の言語',
+    'content_language_hint' => 'タイトルと本文を書くのに使った言語を選んでください。',
+    'content_language_invalid' => '一覧から言語を選んでください。',
+    'content_language_correction' => '初回公開時の言語',
+    'read_published' => '公開された告白を読む',
     'write_anonymous' => '名前を書かずに投稿できます。',
     'write_options' => '公開オプション',
     'write_title' => '告白を書く',

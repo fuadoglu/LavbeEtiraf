@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'content_language' => 'Taal van je verhaal',
+    'content_language_hint' => 'Kies de taal waarin je de titel en je verhaal hebt geschreven.',
+    'content_language_invalid' => 'Kies een taal uit de lijst.',
+    'content_language_correction' => 'Taal bij eerste publicatie',
+    'read_published' => 'Lees het gepubliceerde verhaal',
     'write_anonymous' => 'Je mag je naam voor jezelf houden.',
     'write_options' => 'Deelopties',
     'write_title' => 'Schrijf een bekentenis',

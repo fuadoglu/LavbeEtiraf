@@ -1,0 +1,140 @@
+"""Read-only release smoke test. Prints locale codes and check results, never story URLs or text."""
+
+import argparse
+import concurrent.futures
+import json
+import re
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as xml
+from html.parser import HTMLParser
+from pathlib import Path
+
+NS = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+CATALOG = Path(__file__).resolve().parents[1] / "spec" / "catalog.json"
+TIMEOUT = 15
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+class Page(HTMLParser):
+    def __init__(self, document):
+        super().__init__()
+        self.lang = None
+        self.canonical = []
+        self.meta = {}
+        self.has_story_body = False
+        self.feed(document)
+
+    def handle_starttag(self, tag, attrs):
+        attr = dict(attrs)
+        if tag == "html":
+            self.lang = attr.get("lang")
+        if tag == "link" and attr.get("rel") == "canonical":
+            self.canonical.append(attr.get("href"))
+        if tag == "meta":
+            key = attr.get("name") or attr.get("property")
+            if key:
+                self.meta.setdefault(key.lower(), []).append(attr.get("content") or "")
+        if tag == "div" and "confession-body" in (attr.get("class") or "").split():
+            self.has_story_body = True
+
+
+def fetch(url, label):
+    request = urllib.request.Request(url, headers={"User-Agent": "Lavbe release SEO verification"})
+    try:
+        with urllib.request.build_opener(NoRedirect).open(request, timeout=TIMEOUT) as response:
+            require(response.status == 200, f"{label} expected HTTP 200")
+            return response.read().decode("utf-8-sig"), response.headers
+    except urllib.error.HTTPError as exc:
+        raise ValueError(f"{label} HTTP {exc.code}") from None
+    except (OSError, UnicodeError):
+        raise ValueError(f"{label} unreadable") from None
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def sitemap(url, root, label):
+    body, headers = fetch(url, label)
+    require(headers.get_content_type() in {"application/xml", "text/xml"}, f"{label} wrong media type")
+    try:
+        tree = xml.fromstring(body)
+    except xml.ParseError:
+        raise ValueError(f"{label} invalid XML") from None
+    require(tree.tag == NS + root, f"{label} wrong XML root")
+    return tree
+
+
+def check_page(url, code, label):
+    body, headers = fetch(url, label)
+    require(headers.get_content_type() == "text/html", f"{label} wrong media type")
+    page = Page(body)
+    require(page.lang == code, f"{label} incorrect HTML language")
+    require(page.canonical == [url], f"{label} incorrect canonical")
+    robots = headers.get_all("X-Robots-Tag", []) + page.meta.get("robots", []) + page.meta.get("googlebot", [])
+    require(not re.search(r"\b(?:noindex|none)\b", " ".join(robots), re.I), f"{label} noindex present")
+    require(len(page.meta.get("description", [])) == 1 and page.meta["description"][0].strip(),
+            f"{label} missing or duplicate meta description")
+    return page
+
+
+def check_locale(origin, locale, index):
+    code = locale["code"]
+    segment = locale["segment"]
+    base = f"{origin}/{segment}"
+    try:
+        check_page(base, code, "feed")
+        child = f"{base}/sitemap-1.xml"
+        require(child in index, "first locale sitemap absent from sitemap index")
+        entries = sitemap(child, "urlset", "locale sitemap")
+        locations = [entry.findtext(NS + "loc") for entry in entries.findall(NS + "url")]
+        require(locations.count(base) == 1, "locale feed missing or duplicated in sitemap")
+        story_pattern = re.compile(re.escape(base) + r"/confession/[a-zA-Z0-9_-]+")
+        story = next((url for url in locations if url and story_pattern.fullmatch(url)), None)
+        require(story is not None, "locale sitemap contains no confession sample")
+        page = check_page(story, code, "confession sample")
+        require(page.has_story_body, "confession sample has no server-rendered body")
+        require(page.meta.get("og:url") == [story], "confession sample Open Graph URL mismatch")
+        return code, None
+    except ValueError as exc:
+        return code, str(exc)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("origin", help="canonical HTTPS origin (HTTP allowed for localhost smoke tests)")
+    args = parser.parse_args()
+    origin = args.origin.rstrip("/")
+    parsed = urllib.parse.urlsplit(origin)
+    if not parsed.hostname or parsed.username or parsed.path or parsed.query or parsed.fragment or (
+        parsed.scheme != "https" and not (parsed.scheme == "http" and parsed.hostname in {"localhost", "127.0.0.1"})
+    ):
+        parser.error("provide a canonical origin without a path")
+    locales = json.loads(CATALOG.read_text(encoding="utf-8"))["locales"]
+    try:
+        robots, _ = fetch(origin + "/robots.txt", "robots.txt")
+        require(f"Sitemap: {origin}/sitemap.xml" in robots.splitlines(), "robots.txt sitemap mismatch")
+        index = sitemap(origin + "/sitemap.xml", "sitemapindex", "sitemap index")
+        children = {entry.findtext(NS + "loc") for entry in index.findall(NS + "sitemap")}
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as executor:
+        results = list(executor.map(lambda locale: check_locale(origin, locale, children), locales))
+    for code, error in results:
+        print(f"{code}: {'OK' if error is None else error}")
+    passed = sum(error is None for _, error in results)
+    print(f"SEO locales passed: {passed}/{len(locales)}")
+    return int(passed != len(locales))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

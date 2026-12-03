@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
-@section('title', (($revision->title ?: mb_substr($revision->body, 0, config('lavbe.public_title_excerpt'), 'UTF-8')).' · '.config('app.name')))
+@php($storyTitle = $revision->title ?: (mb_substr($description, 0, (int) config('lavbe.public_title_excerpt'), 'UTF-8') ?: __('lavbe.untitled_confession')))
+@section('title', $storyTitle.' · '.config('app.name'))
 @if($category)
     @section('category-icon', $category['icon'])
 @endif
@@ -9,13 +10,7 @@
     @if(! $confession->reviews_open && ! $ownerCanParticipate)
         @include('components.public-analytics', ['pageType' => 'confession'])
     @endif
-    <link rel="canonical" href="{{ $canonical }}">
-    <meta name="description" content="{{ $description }}">
-    <meta property="og:type" content="article">
-    <meta property="og:title" content="{{ $revision->title ?: __('lavbe.feed_title') }}">
-    <meta property="og:description" content="{{ $description }}">
-    <meta property="og:url" content="{{ $canonical }}">
-    <meta property="og:locale" content="{{ str_replace('-', '_', $localeRecord['code']) }}">
+    <x-public-search-meta :canonical="$canonical" :title="$storyTitle" :description="$description" type="article" />
 @endpush
 
 @section('content')
@@ -29,7 +24,7 @@
         </nav>
         <div class="confession-reading-card">
         <header class="page-heading confession-heading">
-            <h1 id="confession-title">{{ $revision->title ?: __('lavbe.untitled_confession') }}</h1>
+            <h1 id="confession-title">{{ $storyTitle }}</h1>
             <p class="story-meta confession-author-meta"><span>{{ $revision->author_display_name ?: $confession->author_alias }}</span><span aria-hidden="true">·</span><time datetime="{{ $confession->published_at->toAtomString() }}" lang="{{ $localeRecord['code'] }}">{{ $confession->published_at->locale($localeRecord['code'])->translatedFormat('j F Y') }}</time></p>
         </header>
         <div class="confession-body">{!! nl2br(e($revision->body)) !!}</div>
@@ -71,7 +66,7 @@
         @endif
         <div class="confession-share" data-share-control>
             <button class="button button-secondary" type="button" data-share-button
-                data-share-title="{{ $revision->title ?: __('lavbe.untitled_confession') }}"
+                data-share-title="{{ $storyTitle }}"
                 data-share-url="{{ $canonical }}"
                 data-copied-label="{{ __('participation.share_copied') }}"
                 data-copy-hint="{{ __('participation.share_copy_hint') }}">

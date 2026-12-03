@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'feed_meta_description' => 'Lavbeで日本語の匿名の告白を読めます。恋愛や家族、友情、日々の暮らしについて、誰かが胸にしまっていた話に出会えます。',
     'feed_title' => '告白の谷',
     'feed_subtitle' => '誰かがそっと打ち明けた話を読んでみませんか。あなたも、話したくなったときにどうぞ。',
     'sort_label' => '表示順',
@@ -15,6 +16,7 @@ return [
     'category_empty' => 'このテーマの告白はまだありません。',
     'feed_empty' => '公開された告白はまだありません',
     'feed_empty_description' => 'ここにはまだ投稿がありません。最初の話を書いても、また後で読みに来ても大丈夫です。',
+    'pagination_page' => ':pageページ',
     'pagination' => 'ページ移動',
     'previous' => '前へ',
     'next' => '次へ',

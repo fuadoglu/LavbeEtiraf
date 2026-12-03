@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'content_language' => 'İtirafın dili',
+    'content_language_hint' => 'Başlığı ve metni hangi dilde yazdıysan o dili seç.',
+    'content_language_invalid' => 'Listeden bir dil seç.',
+    'content_language_correction' => 'İlk yayın dili',
+    'read_published' => 'Yayımlanan itirafı oku',
     'write_anonymous' => 'Adını vermeden yazabilirsin.',
     'write_options' => 'Paylaşım seçenekleri',
     'write_title' => 'İtiraf yaz',

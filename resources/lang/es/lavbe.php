@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'feed_meta_description' => 'Lee confesiones anónimas en español en Lavbe. Encuentra historias personales sobre relaciones, familia, amistad y vida cotidiana.',
     'feed_title' => 'Valle de las confesiones',
     'feed_subtitle' => 'Lee lo que otras personas llevan dentro. Si algún día te apetece contarlo, aquí también hay sitio para tu historia.',
     'sort_label' => 'Orden del feed',
@@ -15,6 +16,7 @@ return [
     'category_empty' => 'Todavía no hay confesiones sobre este tema.',
     'feed_empty' => 'Todavía no hay confesiones publicadas',
     'feed_empty_description' => 'La tuya podría ser la primera historia. También puedes volver otro día a leer.',
+    'pagination_page' => 'Página :page',
     'pagination' => 'Paginación',
     'previous' => 'Anterior',
     'next' => 'Siguiente',

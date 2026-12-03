@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'feed_meta_description' => 'Read anonymous confessions in English on Lavbe. Explore personal stories about relationships, family, friendship and everyday life.',
     'feed_title' => 'Confession Valley',
     'feed_subtitle' => 'Read what’s on someone else’s mind. When you’re ready, there’s room for your story too.',
     'sort_label' => 'Feed order',
@@ -15,6 +16,7 @@ return [
     'category_empty' => 'There are no confessions in this topic yet.',
     'feed_empty' => 'No published confessions yet',
     'feed_empty_description' => 'Yours could be the first story here. You’re welcome to come back and read anytime.',
+    'pagination_page' => 'Page :page',
     'pagination' => 'Pagination',
     'previous' => 'Previous',
     'next' => 'Next page',

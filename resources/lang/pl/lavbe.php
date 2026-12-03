@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'feed_meta_description' => 'Czytaj anonimowe wyznania po polsku na Lavbe. Poznaj osobiste historie o związkach, rodzinie, przyjaźni i codziennym życiu.',
     'feed_title' => 'Dolina wyznań',
     'feed_subtitle' => 'Przeczytaj, co innym leży na sercu. Kiedy zechcesz, możesz też opowiedzieć swoją historię.',
     'sort_label' => 'Kolejność wpisów',
@@ -15,6 +16,7 @@ return [
     'category_empty' => 'Nie ma jeszcze wyznań na ten temat.',
     'feed_empty' => 'Nie opublikowano jeszcze żadnych wyznań',
     'feed_empty_description' => 'Twoja historia może być tutaj pierwsza. Możesz też zajrzeć później i poczytać.',
+    'pagination_page' => 'Strona :page',
     'pagination' => 'Paginacja',
     'previous' => 'Poprzednia',
     'next' => 'Następna',

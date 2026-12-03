@@ -4,7 +4,7 @@ Bu sənəd ana və kateqoriya lentinin server, brauzer və botlar üçün vahid 
 
 ## Tək lent naviqasiyası
 
-Ana və kateqoriya lentləri ilkin HTML-də render olunur. Sonrakı səhifələr `?page=N` ilə adi nömrəli linklərdir; JavaScript söndürüləndə də işləyir. Hər səhifə `config/feed.php → page_size` həddində kart qaytarır. Səhifələmə cari locale, kateqoriya və sort sorğusunu saxlayır. `page=1` əsas URL-ə normallaşır, son səhifədən böyük nömrə 404 verir. Hər səhifə öz canonical URL-nə işarə edir; `new`-dən başqa sıralamalar və arxiv səhifələri `noindex,follow` olur.
+Ana və kateqoriya lentləri ilkin HTML-də render olunur. Sonrakı səhifələr `?page=N` ilə adi nömrəli linklərdir; JavaScript söndürüləndə də işləyir. Hər səhifə `config/feed.php → page_size` həddində kart qaytarır. Səhifələmə cari locale, kateqoriya və sort sorğusunu saxlayır. `page=1` əsas URL-ə normallaşır, son səhifədən böyük nömrə 404 verir. Standart `new` sırasının arxiv səhifələri öz canonical URL-i və səhifə nömrəli başlığı ilə indeksə açıqdır. Alternativ sıralamalar və SEO həddindən aşağı kateqoriyalar `noindex,follow` qalır. Nömrəli arxiv URL-ləri sitemap-ə əlavə olunmur.
 
 Lentdə cursor/fragment API-si və sonsuz yükləmə yoxdur. Beləliklə, HTML səhifələmə yeganə naviqasiya mənbəyidir və hər sorğu cari public scope-u yenidən yoxlayır. Nömrəli səhifələr müxtəlif vaxtlarda açılanda arxiv dəyişə bilər: yeni məzmun dərc edilə, köhnəsi gizlədilə bilər. Bu, sabit oxu snapshot-ı deyil, həmişə aktual ictimai lentdir.
 

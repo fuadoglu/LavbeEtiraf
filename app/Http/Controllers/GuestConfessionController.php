@@ -39,6 +39,7 @@ class GuestConfessionController extends Controller
                 'icon' => $item['icon'],
             ]),
             'idempotencyKey' => $this->randomToken(),
+            'contentLanguages' => $locales->all(),
         ]);
     }
 
@@ -156,6 +157,7 @@ class GuestConfessionController extends Controller
         }
 
         $categoryKeys = array_column($locales->catalog()['categories'], 'key');
+        $contentCodes = array_column($locales->all(), 'code');
         $validator = Validator::make($request->all(), [
             'title' => ['required', 'string', 'max:'.config('lavbe.limits.confession_title')],
             'author_display_name' => ['nullable', 'string', 'max:'.config('lavbe.limits.author_display_name')],
@@ -164,6 +166,7 @@ class GuestConfessionController extends Controller
                     $fail(__('guest.validation_body_max', ['limit' => config('lavbe.limits.confession_body')]));
                 }
             }],
+            'content_locale' => ['sometimes', 'required', 'string', Rule::in($contentCodes)],
             'category_key' => ['nullable', 'string', Rule::in($categoryKeys)],
             'response_expectation' => ['nullable', Rule::in(['share', 'similar', 'advice'])],
             'age_confirmed' => ['accepted'],
@@ -174,6 +177,7 @@ class GuestConfessionController extends Controller
             'age_confirmed.accepted' => __('guest.validation_age_required'),
             'title.required' => __('guest.validation_title_required'),
             'title.max' => __('guest.validation_title_max'),
+            'content_locale.*' => __('guest.content_language_invalid'),
             'category_key.in' => __('guest.validation_topic'),
             'response_expectation.in' => __('guest.validation_expectation'),
             'idempotency_key.required' => __('guest.validation_refresh'),
@@ -182,7 +186,7 @@ class GuestConfessionController extends Controller
         ]);
 
         if ($validator->fails()) {
-            $oldInput = $request->only(['title', 'author_display_name', 'body', 'category_key', 'response_expectation', 'age_confirmed', 'remember_device', 'idempotency_key']);
+            $oldInput = $request->only(['title', 'author_display_name', 'body', 'content_locale', 'category_key', 'response_expectation', 'age_confirmed', 'remember_device', 'idempotency_key']);
             $oldInput['_form_errors'] = array_map(static fn (array $messages): string => $messages[0] ?? '', $validator->errors()->messages());
             $oldInput['_focus_field'] = array_key_first($validator->errors()->messages());
 
@@ -191,6 +195,11 @@ class GuestConfessionController extends Controller
                 ->withInput($oldInput);
         }
         $data = $validator->validated();
+        $contentLocale = $data['content_locale'] ?? $locales->contentCode($locale);
+        if ($staffSubmission) {
+            abort_unless(ModeratorGrant::activeForLocale($request->user(), $contentLocale)->exists(), 404);
+        }
+
         $data['title'] = trim($data['title']);
         $data['author_display_name'] = isset($data['author_display_name']) ? trim($data['author_display_name']) : null;
         $data['body'] = trim($data['body']);
@@ -200,7 +209,7 @@ class GuestConfessionController extends Controller
         $deviceToken = $rememberDevice ? ($request->cookie('lavbe_device') ?: $this->deviceTokenForSubmission($data['idempotency_key'])) : null;
         $sessionTokenHash = $this->keyedHash($request->session()->getId());
         $fingerprint = $this->keyedHash(json_encode([
-            'locale' => app()->getLocale(),
+            'locale' => $contentLocale,
             'owner_user_id' => $accountOwnerId,
             'title' => $data['title'],
             'body' => $data['body'],
@@ -212,12 +221,12 @@ class GuestConfessionController extends Controller
 
         for ($aliasAttempt = 0; $aliasAttempt < 5; $aliasAttempt++) {
             try {
-                [$confession, $recoveryCode] = DB::transaction(function () use ($data, $idempotencyHash, $fingerprint, $deviceToken, $sessionTokenHash, $accountOwnerId, $staffSubmission, $request, $moderation): array {
+                [$confession, $recoveryCode] = DB::transaction(function () use ($data, $idempotencyHash, $fingerprint, $deviceToken, $sessionTokenHash, $accountOwnerId, $staffSubmission, $request, $moderation, $contentLocale): array {
                     $publicId = (string) Str::uuid();
                     $recoveryCode = $this->randomToken();
 
                     $confession = Confession::query()->create([
-                        'locale' => app()->getLocale(),
+                        'locale' => $contentLocale,
                         'status' => 'unpublished',
                         'title' => '',
                         'body' => '',

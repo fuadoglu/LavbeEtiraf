@@ -15,6 +15,7 @@ use App\Models\ModerationOutbox;
 use App\Models\ModeratorGrant;
 use App\Models\ParticipationOutbox;
 use App\Models\User;
+use App\Support\Lavbe\LocaleRegistry;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -36,6 +37,7 @@ class ModerationService
         string $idempotencyKey,
         bool $restoreReviewed,
         string $requestId,
+        ?string $contentLocale = null,
     ): array {
         abort_unless(in_array($decision, self::DECISIONS, true), 422);
         abort_unless(in_array($reasonCode, ['acceptable', 'privacy', 'harassment', 'threat', 'spam', 'explicit', 'legal', 'other'], true), 422);
@@ -49,10 +51,11 @@ class ModerationService
             'author_message' => $authorMessage,
             'internal_note' => $internalNote,
             'restore_reviewed' => $restoreReviewed,
+            ...($contentLocale === null ? [] : ['content_locale' => $contentLocale]),
         ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), (string) config('app.key'));
 
         try {
-            return DB::transaction(function () use ($actor, $confessionId, $revisionId, $expectedLockVersion, $decision, $reasonCode, $authorMessage, $internalNote, $idempotencyHash, $payloadFingerprint, $restoreReviewed, $requestId): array {
+            return DB::transaction(function () use ($actor, $confessionId, $revisionId, $expectedLockVersion, $decision, $reasonCode, $authorMessage, $internalNote, $idempotencyHash, $payloadFingerprint, $restoreReviewed, $requestId, $contentLocale): array {
                 $existing = ModerationAudit::query()->where('idempotency_hash', $idempotencyHash)->first();
                 if ($existing) {
                     abort_unless(hash_equals((string) $existing->idempotency_fingerprint, $payloadFingerprint), 409);
@@ -75,6 +78,16 @@ class ModerationService
                 abort_if(! $revision, 404);
 
                 $previousState = (string) $confession->status;
+                $previousLocale = $confession->locale;
+                $publicationGrant = $grant;
+                if ($contentLocale !== null) {
+                    abort_unless($decision === 'approve' && $previousState === 'unpublished'
+                        && ! $confession->ever_public && $confession->public_revision_id === null, 409);
+                    abort_unless(in_array($contentLocale, array_column(app(LocaleRegistry::class)->all(), 'code'), true), 422);
+                    $publicationGrant = ModeratorGrant::activeForLocale($actor, $contentLocale)->lockForUpdate()->first();
+                    abort_unless($publicationGrant, 404);
+                    $confession->locale = $contentLocale;
+                }
                 $previousPublicHash = $confession->public_revision_id
                     ? $this->revisionHash(ConfessionRevision::query()->find($confession->public_revision_id))
                     : null;
@@ -158,7 +171,14 @@ class ModerationService
 
                 ModerationAudit::query()->create([
                     'actor_user_id' => $actor->id,
-                    'grant_snapshot' => ['grant_id' => $grant->id, 'role' => $grant->role, 'locale' => $grant->locale],
+                    'grant_snapshot' => [
+                        'grant_id' => $grant->id, 'role' => $grant->role, 'locale' => $grant->locale,
+                        ...($previousLocale === $confession->locale ? [] : [
+                            'previous_content_locale' => $previousLocale,
+                            'new_content_locale' => $confession->locale,
+                            'publication_grant_id' => $publicationGrant->id,
+                        ]),
+                    ],
                     'target_type' => 'confession',
                     'target_key' => (string) $confession->id,
                     'target_public_id' => $confession->public_id,

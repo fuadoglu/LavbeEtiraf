@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'feed_meta_description' => 'Lees anonieme bekentenissen in het Nederlands op Lavbe. Ontdek persoonlijke verhalen over relaties, familie, vriendschap en het dagelijks leven.',
     'feed_title' => 'Vallei van bekentenissen',
     'feed_subtitle' => 'Lees wat anderen bezighoudt. Misschien wil je op een dag ook jouw verhaal kwijt.',
     'sort_label' => 'Volgorde',
@@ -15,6 +16,7 @@ return [
     'category_empty' => 'Er zijn nog geen bekentenissen over dit onderwerp.',
     'feed_empty' => 'Nog geen bekentenissen gepubliceerd',
     'feed_empty_description' => 'Jouw verhaal zou hier het eerste kunnen zijn. Je kunt ook later nog eens komen lezen.',
+    'pagination_page' => 'Pagina :page',
     'pagination' => 'Paginering',
     'previous' => 'Vorige',
     'next' => 'Volgende',

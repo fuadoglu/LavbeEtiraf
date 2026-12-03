@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'content_language' => 'Lingua della confessione',
+    'content_language_hint' => 'Scegli la lingua in cui hai scritto il titolo e il testo.',
+    'content_language_invalid' => 'Scegli una lingua dall’elenco.',
+    'content_language_correction' => 'Lingua della prima pubblicazione',
+    'read_published' => 'Leggi la confessione pubblicata',
     'write_anonymous' => 'Puoi scrivere senza dire come ti chiami.',
     'write_options' => 'Opzioni di condivisione',
     'write_title' => 'Scrivi una confessione',
