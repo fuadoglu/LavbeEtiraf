@@ -21,8 +21,6 @@ return [
     'row_count' => 'Antall',
     'plans_expected' => 'Forventet',
     'actual' => 'Funnet',
-    'editorial_example' => 'Redaksjonelt eksempel',
-    'editorial_note' => 'Disse oppdiktede fortellingene merkes som redaksjonelle eksempler ved publisering.',
     'row_error' => 'Rad :row — :reason',
     'columns_error' => 'CSV-filen må inneholde :count gyldige felt. Kontroller komma og doble anførselstegn.',
     'field_limit' => ':field kan ha høyst :limit tegn.',

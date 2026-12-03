@@ -21,8 +21,6 @@ return [
     'row_count' => 'Numero',
     'plans_expected' => 'Previste',
     'actual' => 'Presenti',
-    'editorial_example' => 'Esempio editoriale',
-    'editorial_note' => 'Questi racconti di fantasia saranno segnalati come esempi editoriali alla pubblicazione.',
     'row_error' => 'Riga :row — :reason',
     'columns_error' => 'Il CSV deve avere :count campi validi. Controlla virgole e virgolette doppie.',
     'field_limit' => ':field può contenere al massimo :limit caratteri.',

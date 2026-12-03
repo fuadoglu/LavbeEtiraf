@@ -21,8 +21,6 @@ return [
     'row_count' => 'Say',
     'plans_expected' => 'Gözlənilən',
     'actual' => 'Faktiki',
-    'editorial_example' => 'Redaksiya nümunəsi',
-    'editorial_note' => 'Bu paketdəki uydurma etiraflar yayımlandıqda redaksiya nümunəsi kimi göstəriləcək.',
     'row_error' => 'Sətir :row — :reason',
     'columns_error' => 'CSV-də :count düzgün sahə olmalıdır. Vergül və qoşa dırnaqları yoxla.',
     'field_limit' => ':field ən çox :limit simvol ola bilər.',

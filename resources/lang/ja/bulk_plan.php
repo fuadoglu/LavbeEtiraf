@@ -21,8 +21,6 @@ return [
     'row_count' => '件数',
     'plans_expected' => '予定',
     'actual' => '実際',
-    'editorial_example' => '編集部のサンプル',
-    'editorial_note' => 'これらの架空の投稿には、公開時に「編集部のサンプル」と表示されます。',
     'row_error' => ':row行目 — :reason',
     'columns_error' => 'CSVには有効な項目が:count個必要です。カンマと二重引用符を確認してください。',
     'field_limit' => ':fieldは:limit文字以内にしてください。',

@@ -142,7 +142,7 @@ final class BulkConfessionController extends Controller
                     }
                     foreach ($batch['rows'] as $index => $row) {
                         $submission->create($row, $row['locale'], $keys[$index], $this->hash(json_encode($row, JSON_THROW_ON_ERROR)),
-                            $this->hash($request->session()->getId()), $actor->id, null, $actor, $batch['id'], editorialExample: ($batch['plan'] ?? null) !== null);
+                            $this->hash($request->session()->getId()), $actor->id, null, $actor, $batch['id']);
                     }
                     ModerationAudit::query()->create([
                         'actor_user_id' => $actor->id, 'target_type' => 'staff_bulk_import', 'target_key' => $batch['id'],

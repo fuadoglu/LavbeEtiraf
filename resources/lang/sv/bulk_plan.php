@@ -21,8 +21,6 @@ return [
     'row_count' => 'Antal',
     'plans_expected' => 'Förväntat',
     'actual' => 'Inläst',
-    'editorial_example' => 'Redaktionellt exempel',
-    'editorial_note' => 'De fiktiva berättelserna märks som redaktionella exempel när de publiceras.',
     'row_error' => 'Rad :row — :reason',
     'columns_error' => 'CSV-filen måste innehålla :count giltiga fält. Kontrollera kommatecken och dubbla citattecken.',
     'field_limit' => ':field får innehålla högst :limit tecken.',

@@ -21,8 +21,6 @@ return [
     'row_count' => 'Count',
     'plans_expected' => 'Expected',
     'actual' => 'Actual',
-    'editorial_example' => 'Editorial example',
-    'editorial_note' => 'These fictional stories will be labeled as editorial examples when published.',
     'row_error' => 'Row :row — :reason',
     'columns_error' => 'CSV must contain :count valid fields. Check commas and double quotes.',
     'field_limit' => ':field can have at most :limit characters.',

@@ -35,7 +35,6 @@
                         'languageOptions' => $allowedLocales->mapWithKeys(fn ($language) => [$language['segment'] => ['name' => $language['native']]])->all(),
                         'topicOptions' => collect($categories)->mapWithKeys(fn ($topic) => [$topic['key'] => ['name' => $topic['labels'][app()->getLocale()]]])->all(),
                     ])
-                    <p class="field-description">{{ __('bulk_plan.editorial_note') }}</p>
                 </section>
             @endif
             <div class="moderation-list">

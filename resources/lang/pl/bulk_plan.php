@@ -21,8 +21,6 @@ return [
     'row_count' => 'Liczba',
     'plans_expected' => 'Oczekiwano',
     'actual' => 'Znaleziono',
-    'editorial_example' => 'Przykład redakcyjny',
-    'editorial_note' => 'Te fikcyjne historie zostaną oznaczone jako przykłady redakcyjne po publikacji.',
     'row_error' => 'Wiersz :row — :reason',
     'columns_error' => 'Wiersz CSV musi mieć :count poprawnych pól. Sprawdź przecinki i podwójne cudzysłowy.',
     'field_limit' => 'Pole :field może mieć najwyżej :limit znaków.',

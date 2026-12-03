@@ -21,8 +21,6 @@ return [
     'row_count' => 'Nombre',
     'plans_expected' => 'Attendu',
     'actual' => 'Reçu',
-    'editorial_example' => 'Exemple éditorial',
-    'editorial_note' => 'Ces récits fictifs seront signalés comme exemples éditoriaux lors de leur publication.',
     'row_error' => 'Ligne :row — :reason',
     'columns_error' => 'Le CSV doit contenir :count champs valides. Vérifiez les virgules et les guillemets droits.',
     'field_limit' => ':field ne peut dépasser :limit caractères.',

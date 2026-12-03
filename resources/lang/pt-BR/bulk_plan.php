@@ -21,8 +21,6 @@ return [
     'row_count' => 'Total',
     'plans_expected' => 'Esperadas',
     'actual' => 'Encontradas',
-    'editorial_example' => 'Exemplo editorial',
-    'editorial_note' => 'Esses relatos fictícios serão identificados como exemplos editoriais quando publicados.',
     'row_error' => 'Linha :row — :reason',
     'columns_error' => 'O CSV precisa ter :count campos válidos. Confira as vírgulas e as aspas duplas.',
     'field_limit' => ':field pode ter no máximo :limit caracteres.',

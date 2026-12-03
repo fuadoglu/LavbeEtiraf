@@ -21,8 +21,6 @@ return [
     'row_count' => 'Määrä',
     'plans_expected' => 'Odotettu',
     'actual' => 'Löytynyt',
-    'editorial_example' => 'Toimituksen esimerkki',
-    'editorial_note' => 'Nämä kuvitteelliset tarinat merkitään julkaistaessa toimituksen esimerkeiksi.',
     'row_error' => 'Rivi :row — :reason',
     'columns_error' => 'CSV-rivillä pitää olla :count kelvollista kenttää. Tarkista pilkut ja lainausmerkit.',
     'field_limit' => 'Kentässä :field voi olla enintään :limit merkkiä.',

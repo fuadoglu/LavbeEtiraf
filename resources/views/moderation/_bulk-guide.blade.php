@@ -126,7 +126,6 @@
             <p data-bulk-sample-note>{{ __('bulk_plan.sample_note', ['count' => $count]) }}</p>
             <pre class="workspace-csv-example" tabindex="0" data-csv-example><code>{{ $example }}</code></pre>
         </details>
-        <p class="field-description">{{ __('bulk_plan.editorial_note') }}</p>
     </div>
 </section>
 

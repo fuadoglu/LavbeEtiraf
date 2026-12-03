@@ -21,8 +21,6 @@ return [
     'row_count' => 'Sayı',
     'plans_expected' => 'Beklenen',
     'actual' => 'Bulunan',
-    'editorial_example' => 'Editoryal örnek',
-    'editorial_note' => 'Bu kurmaca hikâyeler yayımlandığında editoryal örnek olarak işaretlenir.',
     'row_error' => 'Satır :row — :reason',
     'columns_error' => 'CSV satırında :count geçerli alan olmalı. Virgülleri ve çift tırnakları kontrol et.',
     'field_limit' => ':field en fazla :limit karakter olabilir.',

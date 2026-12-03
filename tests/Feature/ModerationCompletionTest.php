@@ -50,7 +50,6 @@ class ModerationCompletionTest extends TestCase
         $this->assertSame(2, Confession::query()->distinct()->count('author_alias'));
         $story = Confession::query()->where('locale', 'pt-BR')->sole();
         $this->assertSame("Linha 1\nLinha, 2", $story->body);
-        $this->assertFalse($story->is_editorial_example);
         $this->get('/pt-br/confession/'.$story->public_id)->assertOk()->assertDontSee('Exemplo editorial');
     }
 
@@ -84,7 +83,7 @@ class ModerationCompletionTest extends TestCase
     {
         $this->staff();
         foreach (app(LocaleRegistry::class)->all() as $locale) {
-            foreach (['bulk_guide.guide', 'bulk_guide.prompt', 'bulk_plan.count_min', 'bulk_plan.editorial_example', 'bulk_plan.duplicate'] as $key) {
+            foreach (['bulk_guide.guide', 'bulk_guide.prompt', 'bulk_plan.count_min', 'bulk_plan.duplicate'] as $key) {
                 $this->assertTrue(app('translator')->hasForLocale($key, $locale['code']));
             }
             $response = $this->get('/'.$locale['segment'].'/moderation/bulk-write')->assertOk()
@@ -130,10 +129,10 @@ class ModerationCompletionTest extends TestCase
         $this->post('/az/moderation/bulk-write/preview', array_replace($data, ['csv' => $edited->viewData('csv')]))->assertOk();
         $this->post('/az/moderation/bulk-write/publish', ['preview' => $token])->assertCreated();
         $this->post('/az/moderation/bulk-write/publish', ['preview' => $token])->assertOk();
-        $this->assertSame(25, Confession::query()->where('is_editorial_example', true)->count());
+        $this->assertDatabaseCount('confessions', 25);
         $story = Confession::query()->where('locale', 'az')->firstOrFail();
-        $this->get('/az/confession/'.$story->public_id)->assertOk()->assertSee('Redaksiya nümunəsi');
-        $this->get('/az')->assertOk()->assertSee('Redaksiya nümunəsi');
+        $this->get('/az/confession/'.$story->public_id)->assertOk()->assertDontSee('Redaksiya nümunəsi');
+        $this->get('/az')->assertOk()->assertDontSee('Redaksiya nümunəsi');
     }
 
     public function test_planned_bulk_explains_bad_fields_duplicate_bodies_and_distribution_before_any_publication(): void

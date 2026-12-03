@@ -21,8 +21,6 @@ return [
     'row_count' => 'Anzahl',
     'plans_expected' => 'Erwartet',
     'actual' => 'Vorhanden',
-    'editorial_example' => 'Redaktionelles Beispiel',
-    'editorial_note' => 'Diese fiktiven Beiträge werden bei der Veröffentlichung als redaktionelle Beispiele gekennzeichnet.',
     'row_error' => 'Zeile :row — :reason',
     'columns_error' => 'Die CSV benötigt :count gültige Felder. Prüfe Kommas und doppelte Anführungszeichen.',
     'field_limit' => ':field darf höchstens :limit Zeichen enthalten.',

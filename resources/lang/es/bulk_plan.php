@@ -21,8 +21,6 @@ return [
     'row_count' => 'Cantidad',
     'plans_expected' => 'Previstas',
     'actual' => 'Recibidas',
-    'editorial_example' => 'Ejemplo editorial',
-    'editorial_note' => 'Estos relatos ficticios se identificarán como ejemplos editoriales al publicarse.',
     'row_error' => 'Fila :row — :reason',
     'columns_error' => 'El CSV debe tener :count campos válidos. Revisa las comas y las comillas dobles.',
     'field_limit' => ':field admite como máximo :limit caracteres.',

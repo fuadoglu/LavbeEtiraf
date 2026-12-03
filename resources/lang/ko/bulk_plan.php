@@ -21,8 +21,6 @@ return [
     'row_count' => '수량',
     'plans_expected' => '예정',
     'actual' => '실제',
-    'editorial_example' => '편집팀 예시',
-    'editorial_note' => '이 가상의 이야기들은 게시할 때 편집팀 예시로 표시됩니다.',
     'row_error' => ':row번째 행 — :reason',
     'columns_error' => 'CSV에는 유효한 필드가 :count개 있어야 합니다. 쉼표와 큰따옴표를 확인하세요.',
     'field_limit' => ':field에는 최대 :limit자까지 쓸 수 있습니다.',

@@ -615,4 +615,4 @@ Yazı formasında ilk seçim toxunuşunda sürüşmə mövqeyini qoru. Qaralama 
 
 **Issue:** [#226](https://github.com/fuadoglu/LavbeEtiraf/issues/226). **Asılılıq:** LAV-100, LAV-107. **Qəbul:** MOD-09.
 
-Bir ümumi say seçilmiş dil və kateqoriyalara bölünür. Bölüşdürmə, uzunluq planı, prompt və CSV nümunəsi 17 dildə göstərilir. Server təsdiqdən əvvəl faktiki sətir sayını, hər cütün bölgüsünü, sahə qaydalarını və təkrarlanan mətnləri yoxlayır. Redaktəyə qayıdanda paket planı saxlanır. Planla hazırlanmış etiraf oxucuya redaksiya nümunəsi kimi görünür. Əvvəlki birbaşa CSV idxalı öz sütunlarını və yayım qaydalarını saxlayır.
+Bir ümumi say seçilmiş dil və kateqoriyalara bölünür. Bölüşdürmə, uzunluq planı, prompt və CSV nümunəsi 17 dildə göstərilir. Server təsdiqdən əvvəl faktiki sətir sayını, hər cütün bölgüsünü, sahə qaydalarını və təkrarlanan mətnləri yoxlayır. Redaktəyə qayıdanda paket planı saxlanır. Əvvəlki birbaşa CSV idxalı öz sütunlarını və yayım qaydalarını saxlayır.

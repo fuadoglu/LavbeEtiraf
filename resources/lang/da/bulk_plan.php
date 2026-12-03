@@ -21,8 +21,6 @@ return [
     'row_count' => 'Antal',
     'plans_expected' => 'Forventet',
     'actual' => 'Fundet',
-    'editorial_example' => 'Redaktionelt eksempel',
-    'editorial_note' => 'De fiktive fortællinger mærkes som redaktionelle eksempler ved udgivelse.',
     'row_error' => 'Række :row — :reason',
     'columns_error' => 'CSV-filen skal have :count gyldige felter. Kontrollér kommaer og dobbelte anførselstegn.',
     'field_limit' => ':field må højst fylde :limit tegn.',

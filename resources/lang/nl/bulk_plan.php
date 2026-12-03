@@ -21,8 +21,6 @@ return [
     'row_count' => 'Aantal',
     'plans_expected' => 'Verwacht',
     'actual' => 'Aanwezig',
-    'editorial_example' => 'Redactioneel voorbeeld',
-    'editorial_note' => 'Deze fictieve verhalen krijgen het label ‘Redactioneel voorbeeld’ zodra je ze publiceert.',
     'row_error' => 'Rij :row — :reason',
     'columns_error' => 'De CSV moet :count geldige velden bevatten. Controleer komma’s en dubbele aanhalingstekens.',
     'field_limit' => ':field mag maximaal :limit tekens bevatten.',
