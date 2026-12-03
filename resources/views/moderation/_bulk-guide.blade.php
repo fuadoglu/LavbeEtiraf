@@ -99,6 +99,7 @@
     </div>
     <p id="bulk-limit" class="field-description">{{ $messages['limit'] }}</p>
     <p data-bulk-error role="status">{{ $minimum === 0 ? $messages['empty'] : ($withinLimit && $count < $minimum ? __('bulk_plan.count_min', ['min' => $minimum]) : (! $withinLimit ? $messages['limit'] : '')) }}</p>
+    <button class="button button-secondary" type="submit" name="intent" value="plan" formnovalidate data-bulk-refresh>{{ __('bulk_plan.refresh') }}</button>
 
     <div class="workspace-bulk-output" data-bulk-output @if($pairRows === []) hidden @endif>
         <div class="workspace-bulk-matrices">

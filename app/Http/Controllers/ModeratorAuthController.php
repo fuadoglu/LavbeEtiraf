@@ -91,10 +91,15 @@ class ModeratorAuthController extends Controller
     {
         $this->assertActiveAccount($request);
         $data = Validator::make($request->all(), ['code' => ['required', 'string', 'regex:/^\d{6}$/']])->validate();
+        $rateKey = $this->reserveMfaAttempt($request);
+        if ($rateKey === null) {
+            return back()->withErrors(['code' => __('moderation.too_many')]);
+        }
         $codes = $mfa->confirmEnrollment($request->user(), $data['code']);
         if ($codes === []) {
             return back()->withErrors(['code' => __('moderation.invalid_code')]);
         }
+        RateLimiter::clear($rateKey);
         $request->session()->regenerate();
         $this->markMfaFresh($request);
 
@@ -120,12 +125,10 @@ class ModeratorAuthController extends Controller
     {
         $this->assertActiveAccount($request);
         $data = Validator::make($request->all(), ['code' => ['required', 'string', 'min:'.config('lavbe.limits.moderator_code_min'), 'max:'.config('lavbe.limits.moderator_code'), 'regex:/^[A-Za-z0-9_-]+$/']])->validate();
-        $rateKey = 'moderator-mfa:'.hash_hmac('sha256', $request->user()->id.'|'.$request->ip(), (string) config('app.key'));
-        $limit = config('lavbe.rate_limits.actions.moderator_mfa');
-        if (RateLimiter::tooManyAttempts($rateKey, $limit['attempts'])) {
+        $rateKey = $this->reserveMfaAttempt($request);
+        if ($rateKey === null) {
             return back()->withErrors(['code' => __('moderation.too_many')]);
         }
-        RateLimiter::hit($rateKey, $limit['decay_seconds']);
 
         if (! $mfa->verify($request->user(), $data['code'])) {
             return back()->withErrors(['code' => __('moderation.invalid_code')]);
@@ -155,6 +158,17 @@ class ModeratorAuthController extends Controller
     {
         abort_unless($request->user() && $request->user()->email_verified_at, 404);
         abort_unless($request->user()->moderatorGrants()->where('is_active', true)->whereNull('revoked_at')->exists(), 404);
+    }
+
+    private function reserveMfaAttempt(Request $request): ?string
+    {
+        $key = 'moderator-mfa:'.hash_hmac('sha256', $request->user()->id.'|'.$request->ip(), (string) config('app.key'));
+        $limit = config('lavbe.rate_limits.actions.moderator_mfa');
+        if (RateLimiter::tooManyAttempts($key, $limit['attempts'])) {
+            return null;
+        }
+
+        return RateLimiter::hit($key, $limit['decay_seconds']) <= $limit['attempts'] ? $key : null;
     }
 
     private function markMfaFresh(Request $request): void

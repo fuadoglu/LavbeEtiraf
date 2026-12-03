@@ -4,6 +4,7 @@ return [
     'planned' => 'Plan a batch with a prompt',
     'direct' => 'Import existing CSV',
     'plan' => 'Batch plan',
+    'refresh' => 'Update plan',
     'languages' => 'Languages',
     'topics' => 'Categories',
     'count' => 'Number of stories',

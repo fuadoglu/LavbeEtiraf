@@ -4,6 +4,7 @@ return [
     'planned' => 'Prepara un lotto con un prompt',
     'direct' => 'Importa un CSV esistente',
     'plan' => 'Piano del lotto',
+    'refresh' => 'Aggiorna il piano',
     'languages' => 'Lingue',
     'topics' => 'Categorie',
     'count' => 'Numero di confessioni',

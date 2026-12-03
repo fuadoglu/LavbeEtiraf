@@ -4,6 +4,7 @@ return [
     'planned' => 'Suunnittele erä kirjoituskehotteella',
     'direct' => 'Tuo valmis CSV-tiedosto',
     'plan' => 'Erän suunnitelma',
+    'refresh' => 'Päivitä suunnitelma',
     'languages' => 'Kielet',
     'topics' => 'Kategoriat',
     'count' => 'Tunnustusten määrä',

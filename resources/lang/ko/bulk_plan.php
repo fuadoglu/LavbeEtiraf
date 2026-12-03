@@ -4,6 +4,7 @@ return [
     'planned' => '작성 프롬프트로 일괄 게시 준비',
     'direct' => '기존 CSV 가져오기',
     'plan' => '일괄 게시 계획',
+    'refresh' => '계획 업데이트',
     'languages' => '언어',
     'topics' => '카테고리',
     'count' => '고백 수',

@@ -4,6 +4,7 @@ return [
     'planned' => 'Paket mit Schreibprompt planen',
     'direct' => 'Vorhandene CSV importieren',
     'plan' => 'Paketplanung',
+    'refresh' => 'Plan aktualisieren',
     'languages' => 'Sprachen',
     'topics' => 'Kategorien',
     'count' => 'Anzahl der Geständnisse',

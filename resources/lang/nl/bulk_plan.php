@@ -4,6 +4,7 @@ return [
     'planned' => 'Een pakket plannen met een schrijfprompt',
     'direct' => 'Bestaand CSV-bestand importeren',
     'plan' => 'Pakketplan',
+    'refresh' => 'Plan bijwerken',
     'languages' => 'Talen',
     'topics' => 'Categorieën',
     'count' => 'Aantal bekentenissen',

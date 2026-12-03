@@ -83,7 +83,7 @@ class ModerationCompletionTest extends TestCase
     {
         $this->staff();
         foreach (app(LocaleRegistry::class)->all() as $locale) {
-            foreach (['bulk_guide.guide', 'bulk_guide.prompt', 'bulk_plan.count_min', 'bulk_plan.duplicate'] as $key) {
+            foreach (['bulk_guide.guide', 'bulk_guide.prompt', 'bulk_plan.count_min', 'bulk_plan.duplicate', 'bulk_plan.refresh'] as $key) {
                 $this->assertTrue(app('translator')->hasForLocale($key, $locale['code']));
             }
             $response = $this->get('/'.$locale['segment'].'/moderation/bulk-write')->assertOk()
@@ -96,6 +96,20 @@ class ModerationCompletionTest extends TestCase
             $this->assertStringContainsString($locale['native'], $prompt);
             $this->assertStringNotContainsString('{pairs}', $prompt);
         }
+    }
+
+    public function test_bulk_plan_can_be_refreshed_without_javascript_or_a_csv_upload(): void
+    {
+        $this->staff();
+        $this->get('/az/moderation/bulk-write')->assertOk()
+            ->assertSee('name="intent" value="plan" formnovalidate', false);
+        $response = $this->post('/az/moderation/bulk-write/preview', [
+            'intent' => 'plan', 'import_mode' => 'planned',
+            'languages' => ['az', 'en'], 'topics' => ['family', 'work'], 'total' => '6',
+        ])->assertOk()->assertSee('dəqiq 6 uydurma etiraf')
+            ->assertSee('en,family,')->assertSee('az,work,')->assertViewMissing('token');
+        $this->assertSame(['en', 'az'], $response->viewData('selection')['languages']);
+        $this->assertDatabaseCount('confessions', 0);
     }
 
     public function test_planned_bulk_preview_verifies_the_pairs_and_preserves_the_plan_through_edit_and_publish(): void

@@ -151,6 +151,7 @@ function initPlanner(guide) {
     });
 
     update();
+    guide.querySelector('[data-bulk-refresh]').hidden = true;
     quick.hidden = false;
     copyTools.hidden = false;
 }

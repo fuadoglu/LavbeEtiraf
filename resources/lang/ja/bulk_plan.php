@@ -4,6 +4,7 @@ return [
     'planned' => '指示文で一括投稿を準備',
     'direct' => '既存のCSVを取り込む',
     'plan' => '一括投稿の内訳',
+    'refresh' => '内訳を更新',
     'languages' => '言語',
     'topics' => 'カテゴリー',
     'count' => '投稿数',

@@ -1,4 +1,5 @@
-        <form class="write-form confession-write-form" data-confession-draft="{{ \App\Support\Security\DraftScope::key(request()) }}" data-default-content-language="{{ $lavbeLocale['code'] }}" method="post" action="{{ $formAction }}">
+        @php($defaultLanguage = $defaultContentLocale ?? $lavbeLocale['code'])
+        <form class="write-form confession-write-form" data-confession-draft="{{ \App\Support\Security\DraftScope::key(request()) }}" data-default-content-language="{{ $defaultLanguage }}" method="post" action="{{ $formAction }}">
             @csrf
             <input type="hidden" name="idempotency_key" value="{{ $idempotencyKey }}">
 
@@ -11,7 +12,7 @@
                 <input @if(old('_form_errors.title') || $errors->has('title')) aria-describedby="title-description" @endif @if(old('_focus_field') === 'title' || $errors->has('title')) autofocus @endif aria-invalid="{{ old('_form_errors.title') || $errors->has('title') ? 'true' : 'false' }}" type="text" id="title" name="title" required maxlength="{{ config('lavbe.limits.confession_title') }}" value="{{ old('title') }}" autocomplete="off">
             </x-form-field>
 
-            <x-content-language-select :languages="$contentLanguages" :default="$lavbeLocale['code']" />
+            <x-content-language-select :languages="$contentLanguages" :default="$defaultLanguage" />
 
             <x-form-field name="category_key" :label="__('guest.write_topic')">
                 <div class="write-select">

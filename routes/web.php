@@ -196,8 +196,10 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
             : $response;
     })->middleware(NormalizeFeedPage::class)->name('topic.show');
 
-    Route::match(['GET', 'POST'], '/search', function (string $locale, Request $request, LocaleRegistry $locales, FeedQuery $feed) {
+    Route::match(['GET', 'POST'], '/search', function (string $locale, Request $request, LocaleRegistry $locales, FeedQuery $feed, ReaderConsentController $readerConsent) {
         abort_unless($locales->bySegment($locale), 404);
+        $choice = $request->isMethod('post') ? $request->input('choice') : null;
+        abort_unless($choice === null || in_array($choice, ['accept', 'decline'], true), 422);
         $requestedPage = $request->input('page', 1);
         abort_unless((is_string($requestedPage) || is_int($requestedPage))
             && preg_match('/^[1-9][0-9]*$/D', (string) $requestedPage) === 1
@@ -231,10 +233,20 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
             'icon' => $topic['icon'],
         ], $locales->catalog()['categories']);
 
-        return response()->view('search', compact('query', 'results', 'categories', 'category'))
+        $readerConsentOverride = match ($choice) {
+            'accept' => 'accepted',
+            'decline' => 'declined',
+            default => null,
+        };
+        $response = response()->view('search', compact('query', 'results', 'categories', 'category', 'readerConsentOverride'))
             ->header('X-Robots-Tag', ResponseHeaders::ROBOTS_NO_INDEX)
             ->header('Cache-Control', ResponseHeaders::CACHE_NO_STORE_PRIVATE)
             ->header('Referrer-Policy', ResponseHeaders::REFERRER_NO_REFERRER);
+        if ($choice !== null) {
+            $readerConsent->applyChoice($request, $response, $choice);
+        }
+
+        return $response;
     })->name('search');
 
     Route::get('/write', [GuestConfessionController::class, 'create'])->middleware(PrivateResponseHeaders::class)->name('confessions.create');

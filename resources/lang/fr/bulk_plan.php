@@ -4,6 +4,7 @@ return [
     'planned' => 'Préparer un lot avec une consigne',
     'direct' => 'Importer un CSV existant',
     'plan' => 'Plan du lot',
+    'refresh' => 'Mettre à jour le plan',
     'languages' => 'Langues',
     'topics' => 'Catégories',
     'count' => 'Nombre de confessions',

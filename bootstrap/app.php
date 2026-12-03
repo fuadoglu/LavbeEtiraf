@@ -1,10 +1,12 @@
 <?php
 
 use App\Support\Lavbe\LocaleRegistry;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -19,6 +21,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn (Request $request) => route('account.home', ['locale' => $request->route('locale') ?? app(LocaleRegistry::class)->fallback()['segment']]));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->report(function (QueryException $exception): void {
+            $state = (string) ($exception->errorInfo[0] ?? '');
+            Log::error('A database operation failed.', [
+                'sqlstate' => preg_match('/^[A-Z0-9]{5}$/D', $state) === 1 ? $state : null,
+            ]);
+        })->stop();
         $exceptions->dontFlash('confirmation_code');
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),

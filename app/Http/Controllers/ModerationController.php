@@ -29,10 +29,15 @@ use Symfony\Component\HttpFoundation\Response;
 
 class ModerationController extends Controller
 {
-    public function createConfession(string $locale, LocaleRegistry $locales): Response|View
+    public function createConfession(Request $request, string $locale, LocaleRegistry $locales): Response|View
     {
         abort_unless($locales->bySegment($locale), 404);
-        $this->assertLocaleGrant(request(), $locales->contentCode($locale));
+        $contentLanguages = $this->contentLanguages($request, $locales);
+        abort_if($contentLanguages === [], 404);
+        $interfaceLanguage = $locales->contentCode($locale);
+        $defaultContentLocale = in_array($interfaceLanguage, array_column($contentLanguages, 'code'), true)
+            ? $interfaceLanguage
+            : $contentLanguages[0]['code'];
 
         return $this->privateView('moderation.create-confession', [
             'categories' => collect($locales->catalog()['categories'])->map(fn (array $item): array => [
@@ -41,7 +46,8 @@ class ModerationController extends Controller
                 'description' => $item['descriptions'][app()->getLocale()] ?? $item['descriptions']['en'],
                 'icon' => $item['icon'],
             ]),
-            'contentLanguages' => $this->contentLanguages(request(), $locales),
+            'contentLanguages' => $contentLanguages,
+            'defaultContentLocale' => $defaultContentLocale,
             'idempotencyKey' => rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '='),
         ]);
     }

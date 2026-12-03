@@ -4,6 +4,7 @@ return [
     'planned' => 'Promptla paket hazırla',
     'direct' => 'Hazır CSV idxal et',
     'plan' => 'Paketin planı',
+    'refresh' => 'Planı yenilə',
     'languages' => 'Dillər',
     'topics' => 'Kateqoriyalar',
     'count' => 'Etiraf sayı',

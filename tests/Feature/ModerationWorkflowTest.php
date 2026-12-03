@@ -137,6 +137,27 @@ class ModerationWorkflowTest extends TestCase
         $this->assertNotNull(ModeratorRecoveryCode::query()->where('user_id', $user->id)->whereNotNull('used_at')->first());
     }
 
+    public function test_initial_mfa_confirmation_shares_the_verification_attempt_limit(): void
+    {
+        config(['lavbe.rate_limits.actions.moderator_mfa.attempts' => 1]);
+        $user = $this->moderator('az', false);
+        $mfa = app(ModeratorMfaService::class);
+        $this->actingAs($user)->get('/az/moderation/mfa/enroll')->assertOk();
+        $secret = $mfa->decryptSecret($user->moderatorMfa()->value('pending_secret_ciphertext'));
+        $counter = intdiv(time(), (int) config('moderation.totp_period_seconds'));
+        $wrong = '000000';
+        while ($mfa->matchingCounter($secret, $wrong) !== null) {
+            $wrong = str_pad((string) ((int) $wrong + 1), 6, '0', STR_PAD_LEFT);
+        }
+
+        $this->post('/az/moderation/mfa/confirm', ['code' => $wrong])->assertSessionHasErrors(['code' => __('moderation.invalid_code')]);
+        $this->post('/az/moderation/mfa/confirm', ['code' => $mfa->codeForCounter($secret, $counter)])
+            ->assertSessionHasErrors(['code' => __('moderation.too_many')]);
+        $this->post('/az/moderation/mfa/verify', ['code' => $mfa->codeForCounter($secret, $counter)])
+            ->assertSessionHasErrors(['code' => __('moderation.too_many')]);
+        $this->assertNull($user->moderatorMfa()->value('confirmed_at'));
+    }
+
     public function test_mfa_renewal_returns_to_the_same_case_without_replaying_private_post_data(): void
     {
         $user = $this->moderator('az');
@@ -159,6 +180,70 @@ class ModerationWorkflowTest extends TestCase
             ->assertSessionHas('moderator.mfa_return.url', $path);
         $this->get('/az/moderation/mfa/challenge')->assertOk()->assertSee(__('moderation.mfa_retry_action'));
         $this->assertSame('pending', $revision->fresh()->status);
+    }
+
+    public function test_expired_mfa_restores_bulk_preview_without_publishing_it(): void
+    {
+        config(['cache.default' => 'database']);
+        $user = $this->moderator('az');
+        ModeratorGrant::query()->create(['user_id' => $user->id, 'role' => 'moderator', 'locale' => 'en', 'reason' => 'Synthetic']);
+        $mfa = app(ModeratorMfaService::class);
+        $secret = $mfa->decryptSecret($user->moderatorMfa()->value('secret_ciphertext'));
+        $preview = $this->actingAs($user)->withSession($this->freshMfaSession($user))
+            ->post('/az/moderation/bulk-write/preview', [
+                'csv' => "locale,category,title,body\naz,family,Synthetic batch,Pending test text",
+                'import_mode' => 'planned', 'languages' => ['az'], 'topics' => ['family'], 'total' => 1,
+                'age_confirmed' => 1,
+            ])->assertOk();
+        $token = $preview->viewData('token');
+
+        $this->withSession(['moderator.mfa_verified_at' => time() - 301])
+            ->post('/az/moderation/bulk-write/publish', ['preview' => $token])
+            ->assertStatus(303)->assertRedirect('/az/moderation/mfa/challenge');
+        $this->assertStringNotContainsString($token, serialize(session()->all()));
+        $this->assertStringNotContainsString('Pending test text', serialize(session()->all()));
+        $cached = DB::table('cache')->where('key', 'like', '%moderation:bulk-preview:%')->value('value');
+        $this->assertStringContainsString($token, $cached);
+        $this->assertStringNotContainsString('Pending test text', $cached);
+        $this->assertDatabaseCount('confessions', 0);
+        $this->post('/az/moderation/mfa/verify', ['code' => $mfa->codeForCounter($secret, intdiv(time(), 30))])
+            ->assertRedirect('/az/moderation/bulk-write');
+        $this->get('/az/moderation/bulk-write')->assertOk()->assertSee('Synthetic batch')->assertViewHas('token', $token);
+        $this->get('/az/moderation/bulk-write')->assertOk()->assertViewHas('token', $token);
+        $grant = $user->moderatorGrants()->where('locale', 'az')->firstOrFail();
+        $grant->update(['is_active' => false]);
+        $this->get('/az/moderation/bulk-write')->assertNotFound()->assertDontSee('Pending test text');
+        $grant->update(['is_active' => true]);
+        $other = $this->moderator('az');
+        $this->actingAs($other)->withSession($this->freshMfaSession($other))
+            ->get('/az/moderation/bulk-write')->assertOk()->assertViewMissing('token')->assertDontSee('Pending test text');
+        $this->actingAs($user)->withSession($this->freshMfaSession($user));
+        $this->assertDatabaseCount('confessions', 0);
+        $this->post('/az/moderation/bulk-write/publish', ['preview' => $token])->assertCreated();
+        $this->get('/az/moderation/bulk-write')->assertOk()->assertViewMissing('token');
+        $this->assertDatabaseCount('confessions', 1);
+        $this->assertFalse(DB::table('cache')->where('key', 'like', '%moderation:bulk-preview:%')->exists());
+    }
+
+    public function test_mfa_renewal_cannot_extend_the_original_bulk_preview_expiry(): void
+    {
+        $user = $this->moderator('az');
+        $mfa = app(ModeratorMfaService::class);
+        $secret = $mfa->decryptSecret($user->moderatorMfa()->value('secret_ciphertext'));
+        $preview = $this->actingAs($user)->withSession($this->freshMfaSession($user))
+            ->post('/az/moderation/bulk-write/preview', [
+                'csv' => "locale,category,title,body\naz,family,Expiring batch,Pending test text",
+                'age_confirmed' => 1,
+            ])->assertOk();
+        $token = $preview->viewData('token');
+        $this->withSession(['moderator.mfa_verified_at' => time() - 301])
+            ->post('/az/moderation/bulk-write/publish', ['preview' => $token])->assertStatus(303);
+        $this->travel((int) config('moderation.bulk.preview_minutes') + 1)->minutes();
+        $this->post('/az/moderation/mfa/verify', ['code' => $mfa->codeForCounter($secret, intdiv(time(), 30))])
+            ->assertRedirect('/az/moderation/bulk-write');
+        $this->get('/az/moderation/bulk-write')->assertUnprocessable()->assertViewMissing('token')->assertDontSee('Pending test text');
+        $this->post('/az/moderation/bulk-write/publish', ['preview' => $token])->assertUnprocessable();
+        $this->assertDatabaseCount('confessions', 0);
     }
 
     public function test_staff_locale_switch_keeps_safe_routes_and_filters(): void
@@ -284,7 +369,6 @@ class ModerationWorkflowTest extends TestCase
     public function test_moderator_write_language_switch_stays_on_the_private_composer(): void
     {
         $moderator = $this->moderator('az');
-        ModeratorGrant::query()->create(['user_id' => $moderator->id, 'role' => 'moderator', 'locale' => 'tr', 'reason' => 'synthetic second language grant']);
         $this->actingAs($moderator)->withSession($this->freshMfaSession($moderator))
             ->post('/az/language', ['locale' => 'tr', 'return_to' => '/az/moderation/write'])
             ->assertStatus(303)
@@ -293,6 +377,8 @@ class ModerationWorkflowTest extends TestCase
         $page = $this->get('/tr/moderation/write')->assertOk()
             ->assertSee('action="'.route('moderation.confessions.store', ['locale' => 'tr']).'"', false)
             ->assertSee('name="return_to" value="/tr/moderation/write"', false)
+            ->assertViewHas('defaultContentLocale', 'az')
+            ->assertViewHas('contentLanguages', fn ($languages) => array_column($languages, 'code') === ['az'])
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
         $this->assertStringContainsString('no-store', (string) $page->headers->get('Cache-Control'));
     }

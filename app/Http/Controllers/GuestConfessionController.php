@@ -148,9 +148,6 @@ class GuestConfessionController extends Controller
     {
         abort_unless($locales->bySegment($locale), 404);
         $staffSubmission = $request->routeIs('moderation.confessions.store');
-        if ($staffSubmission) {
-            abort_unless($request->user() && ModeratorGrant::activeForLocale($request->user(), $locales->contentCode($locale))->exists(), 404);
-        }
         if ($limited = $this->rateLimited($request, 'submission', 'guest_submission')) {
             return $limited;
         }
