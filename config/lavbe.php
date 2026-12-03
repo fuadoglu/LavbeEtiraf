@@ -61,6 +61,7 @@ return [
     'recommendation_pool_per_category' => 8,
     'recommendation_pool_cache_seconds' => 600,
     'recommendation_count' => 3,
+    'recommendation_session_story_limit' => 30,
     'recommendation_related_categories' => [
         'relationships' => ['family', 'friends', 'life-changes'],
         'family' => ['relationships', 'grief', 'life-changes'],
