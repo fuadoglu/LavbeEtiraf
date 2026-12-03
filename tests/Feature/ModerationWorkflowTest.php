@@ -202,6 +202,7 @@ class ModerationWorkflowTest extends TestCase
             'idempotency_key' => str_repeat('m', 43),
         ];
         $this->post('/az/moderation/write', array_merge($payload, ['title' => '']))->assertRedirect('/az/moderation/write')->assertSessionHasErrors('title');
+        $this->post('/az/moderation/write', [...$payload, 'content_locale' => 'tr'])->assertNotFound();
         $this->post('/az/moderation/write', $payload)->assertCreated()
             ->assertViewIs('moderation.confession-submitted')
             ->assertDontSee(__('guest.write_recovery_title'));
@@ -250,6 +251,39 @@ class ModerationWorkflowTest extends TestCase
             ->assertSee('name="return_to" value="/tr/moderation/write"', false)
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
         $this->assertStringContainsString('no-store', (string) $page->headers->get('Cache-Control'));
+    }
+
+    public function test_moderation_corrects_language_only_on_first_publication_and_with_both_grants(): void
+    {
+        $actor = $this->moderator('az');
+        $story = $this->pendingConfession('az');
+        $revision = $story->revisions()->firstOrFail();
+        $this->actingAs($actor)->withSession($this->freshMfaSession($actor));
+        $path = '/az/moderation/confessions/'.$story->id;
+        $payload = [...$this->decisionPayload($story, $revision, 'approve'), 'content_locale' => 'tr'];
+        $this->get($path)->assertOk()->assertDontSee('name="content_locale"', false);
+        $this->post($path.'/decision', $payload)->assertNotFound();
+        $this->assertSame('az', $story->fresh()->locale);
+        $this->assertDatabaseCount('moderation_outbox', 0);
+
+        ModeratorGrant::query()->create(['user_id' => $actor->id, 'role' => 'moderator', 'locale' => 'tr', 'reason' => 'synthetic second language grant']);
+        $this->get($path)->assertOk()->assertSee('name="content_locale"', false);
+        $this->post($path.'/decision', $payload)->assertRedirect('/az/moderation/');
+        $this->post($path.'/decision', $payload)->assertRedirect('/az/moderation/');
+        $this->assertSame('tr', $story->fresh()->locale);
+        $this->assertDatabaseCount('moderation_outbox', 1);
+        $this->assertDatabaseHas('moderation_outbox', ['event_type' => 'publish', 'locale' => 'tr']);
+        $audit = ModerationAudit::query()->sole();
+        $this->assertSame('az', $audit->grant_snapshot['previous_content_locale']);
+        $this->assertSame('tr', $audit->grant_snapshot['new_content_locale']);
+        $this->get('/az/confession/'.$story->public_id)->assertNotFound();
+        $this->get('/tr/confession/'.$story->public_id)->assertOk();
+        $this->assertStringContainsString('/tr/confession/'.$story->public_id, $this->get('/tr/sitemap-1.xml')->streamedContent());
+
+        $next = $story->revisions()->create(['revision' => 2, 'title' => 'Synthetic revision', 'body' => 'Synthetic change', 'category_key' => 'family', 'status' => 'pending']);
+        $this->post($path.'/decision', [...$this->decisionPayload($story->fresh(), $next, 'approve'), 'content_locale' => 'az'])->assertConflict();
+        $this->assertSame('tr', $story->fresh()->locale);
+        $this->assertSame('pending', $next->fresh()->status);
     }
 
     public function test_approval_publishes_only_the_selected_pending_revision_and_records_redacted_audit_and_outbox(): void

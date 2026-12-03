@@ -2,19 +2,23 @@
 
 @php
     $topic = $category ? app(App\Support\Lavbe\LocaleRegistry::class)->category($category) : null;
+    $languageCode = $lavbeLocale['code'];
+    $heading = $topic ? $topic['labels'][$languageCode] : __('lavbe.feed_title');
+    $description = $topic ? $topic['descriptions'][$languageCode] : __('lavbe.feed_meta_description');
+    $title = $heading.($confessions->currentPage() > 1 ? ' · '.__('lavbe.pagination_page', ['page' => $confessions->currentPage()]) : '');
     $sortLabels = config('lavbe.feed_orders');
     $sortIcons = ['new' => 'sparkles', 'weekly' => 'calendar-days', 'popular' => 'flame'];
 @endphp
 
-@section('title', ($topic ? ($topic['labels'][app()->getLocale()] ?? $topic['labels']['en']) : __('lavbe.feed_title')).' · '.config('app.name'))
+@section('title', $title.' · '.config('app.name'))
 @if($topic)
     @section('category-icon', $topic['icon'])
 @endif
 
 @push('head')
     @include('components.public-analytics', ['pageType' => $topic ? 'topic' : 'home'])
-    <link rel="canonical" href="{{ rtrim((string) config('app.url'), '/').$canonical }}">
-    @if($confessions->currentPage() > 1 || $sort !== 'new' || ! $categoryIndexable)<meta name="robots" content="noindex,follow">@endif
+    <x-public-search-meta :canonical="rtrim((string) config('app.url'), '/').$canonical" :title="$title" :description="$description" />
+    @if($sort !== 'new' || ! $categoryIndexable)<meta name="robots" content="noindex,follow">@endif
     @if($confessions->nextPageUrl())<link rel="next" href="{{ $confessions->nextPageUrl() }}">@endif
 @endpush
 
@@ -27,7 +31,7 @@
             <div class="feed-main">
                 <div class="page-heading feed-heading @if($confessions->isNotEmpty() && ! $topic) feed-heading--populated @endif">
                     <div>
-                        <h1 id="feed-title" @if($topic) class="category-title" @endif>{{ $topic ? ($topic['labels'][app()->getLocale()] ?? $topic['labels']['en']) : __('lavbe.feed_title') }}</h1>
+                        <h1 id="feed-title" @if($topic) class="category-title" @endif>{{ $heading }}</h1>
                         @if($confessions->isEmpty() || $topic)
                             <p>{{ $topic ? ($topic['descriptions'][app()->getLocale()] ?? $topic['descriptions']['en']) : __('lavbe.feed_subtitle') }}</p>
                         @endif

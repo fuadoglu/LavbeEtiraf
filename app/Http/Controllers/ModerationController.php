@@ -21,6 +21,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -38,6 +39,7 @@ class ModerationController extends Controller
                 'description' => $item['descriptions'][app()->getLocale()] ?? $item['descriptions']['en'],
                 'icon' => $item['icon'],
             ]),
+            'contentLanguages' => $this->contentLanguages(request(), $locales),
             'idempotencyKey' => rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '='),
         ]);
     }
@@ -111,10 +113,12 @@ class ModerationController extends Controller
             'label' => $item['labels'][app()->getLocale()] ?? $item['labels']['en'],
         ]);
 
-        return $this->privateView('moderation.show', compact('confession', 'revision', 'publicRevision', 'categories'));
+        $contentLanguages = $this->contentLanguages($request, $locales);
+
+        return $this->privateView('moderation.show', compact('confession', 'revision', 'publicRevision', 'categories', 'contentLanguages'));
     }
 
-    public function decide(Request $request, string $locale, int $confessionId, ModerationService $moderation): Response
+    public function decide(Request $request, string $locale, int $confessionId, ModerationService $moderation, LocaleRegistry $locales): Response
     {
         $confession = Confession::query()->find($confessionId);
         abort_if(! $confession, 404);
@@ -129,7 +133,8 @@ class ModerationController extends Controller
             'internal_note' => ['nullable', 'string', 'max:'.config('lavbe.limits.moderation_internal_note')],
             'idempotency_key' => ['required', 'string', 'regex:/^[a-f0-9]{'.config('lavbe.limits.idempotency_key').'}$/'],
             'restore_reviewed' => ['sometimes', 'accepted'],
-        ])->validate();
+            'content_locale' => ['exclude_unless:decision,approve', 'nullable', 'string', Rule::in(array_column($locales->all(), 'code'))],
+        ], ['content_locale.*' => __('guest.content_language_invalid')])->validate();
         if (in_array($data['decision'], ['request_changes', 'reject'], true) && trim((string) ($data['author_message'] ?? '')) === '') {
             return back()->withErrors(['author_message' => __('moderation.author_message_required')]);
         }
@@ -146,6 +151,7 @@ class ModerationController extends Controller
             $data['idempotency_key'],
             $request->boolean('restore_reviewed'),
             (string) ($request->header('X-Request-Id') ?: (string) Str::uuid()),
+            $data['content_locale'] ?? null,
         );
 
         return redirect()->route('moderation.queue', ['locale' => $locale])->with('status', __('moderation.decision_saved'));
@@ -307,6 +313,13 @@ class ModerationController extends Controller
         }
 
         return $grants->where('role', 'moderator')->pluck('locale')->unique()->values();
+    }
+
+    private function contentLanguages(Request $request, LocaleRegistry $locales): array
+    {
+        $allowed = $this->allowedLocales($request);
+
+        return array_values(array_filter($locales->all(), fn (array $entry): bool => $allowed->containsStrict($entry['code'])));
     }
 
     private function assertLocaleGrant(Request $request, string $targetLocale): void

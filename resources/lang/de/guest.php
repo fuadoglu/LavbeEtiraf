@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'content_language' => 'Sprache des Geständnisses',
+    'content_language_hint' => 'Wähle die Sprache, in der du Titel und Text geschrieben hast.',
+    'content_language_invalid' => 'Wähle eine Sprache aus der Liste.',
+    'content_language_correction' => 'Sprache bei der Erstveröffentlichung',
+    'read_published' => 'Veröffentlichtes Geständnis lesen',
     'write_anonymous' => 'Deinen Namen kannst du für dich behalten.',
     'write_options' => 'Weitere Optionen',
     'write_title' => 'Geständnis schreiben',

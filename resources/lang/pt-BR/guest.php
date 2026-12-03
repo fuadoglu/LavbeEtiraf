@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'content_language' => 'Idioma do relato',
+    'content_language_hint' => 'Escolha o idioma em que você escreveu o título e o texto.',
+    'content_language_invalid' => 'Escolha um idioma na lista.',
+    'content_language_correction' => 'Idioma da primeira publicação',
+    'read_published' => 'Ler o relato publicado',
     'write_anonymous' => 'Você pode escrever sem dizer seu nome.',
     'write_options' => 'Opções de compartilhamento',
     'write_title' => 'Escreva um desabafo',

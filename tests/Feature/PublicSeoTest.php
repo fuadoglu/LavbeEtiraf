@@ -29,7 +29,7 @@ class PublicSeoTest extends TestCase
         $response->assertSee('privacy &lt;script&gt;alert(1)&lt;/script&gt;', false);
         $response->assertDontSee('<script>alert(1)</script>', false);
         $response->assertDontSee('Pending private body');
-        $response->assertSee('og:locale" content="az"', false);
+        $response->assertSee('og:locale" content="az_AZ"', false);
         $this->assertStringContainsString('private', $response->headers->get('Cache-Control'));
         $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
     }
@@ -96,7 +96,22 @@ class PublicSeoTest extends TestCase
         $response = $this->get('/en/?page=2')->assertOk();
         $response->assertSee('<link rel="canonical" href="http://localhost/en?page=2">', false);
         $response->assertSee('page=1');
-        $response->assertSee('name="robots" content="noindex,follow"', false);
+        $response->assertDontSee('name="robots" content="noindex,follow"', false);
+        $response->assertSee('Page 2 ·', false);
+        $this->get('/en?sort=weekly')->assertOk()->assertSee('name="robots" content="noindex,follow"', false);
+        $this->get('/de/topics/family')->assertOk()->assertSee('name="robots" content="noindex,follow"', false);
+    }
+
+    public function test_description_uses_whole_sentences_from_the_public_revision(): void
+    {
+        config(['lavbe.seo_description_excerpt' => 75]);
+        $sentence = '友達にはまだ話せないことを、ここに書いておこうと思った。あの日のことをずっと覚えている。';
+        $story = $this->publishedConfession('ja', $sentence.str_repeat('思い出すたびに心が少し重くなる', 5));
+        $story->forceFill(['excerpt' => 'Stale projection from an earlier revision'])->save();
+
+        $this->get('/ja/confession/'.$story->public_id)->assertOk()
+            ->assertSee('name="description" content="'.$sentence.'"', false)
+            ->assertDontSee('Stale projection');
     }
 
     private function publishedConfession(string $locale, string $body): Confession

@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'content_language' => 'Fortællingens sprog',
+    'content_language_hint' => 'Vælg det sprog, du har skrevet overskriften og fortællingen på.',
+    'content_language_invalid' => 'Vælg et sprog på listen.',
+    'content_language_correction' => 'Sprog ved første udgivelse',
+    'read_published' => 'Læs den udgivne fortælling',
     'write_anonymous' => 'Du kan beholde dit navn for dig selv.',
     'write_options' => 'Delingsvalg',
     'write_title' => 'Skriv en bekendelse',

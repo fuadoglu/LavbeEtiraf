@@ -11,6 +11,8 @@
                 <input @if(old('_form_errors.title') || $errors->has('title')) aria-describedby="title-description" @endif @if(old('_focus_field') === 'title' || $errors->has('title')) autofocus @endif aria-invalid="{{ old('_form_errors.title') || $errors->has('title') ? 'true' : 'false' }}" type="text" id="title" name="title" required maxlength="{{ config('lavbe.limits.confession_title') }}" value="{{ old('title') }}" autocomplete="off">
             </x-form-field>
 
+            <x-content-language-select :languages="$contentLanguages" :default="$lavbeLocale['code']" />
+
             <x-form-field name="category_key" :label="__('guest.write_topic')">
                 <div class="write-select">
                     <select @if(old('_form_errors.category_key') || $errors->has('category_key')) aria-describedby="category_key-description" @endif aria-invalid="{{ old('_form_errors.category_key') || $errors->has('category_key') ? 'true' : 'false' }}" id="category_key" name="category_key">

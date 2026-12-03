@@ -19,6 +19,8 @@
             sessionStorage.removeItem(legacyDraftKey);
         } else if (draftForm) {
             const title = draftForm.elements.namedItem('title');
+            const contentLanguage = draftForm.elements.namedItem('content_locale');
+            const defaultLanguage = contentLanguage?.value;
             const controls = draftForm.querySelector('[data-draft-controls]');
             const optIn = controls.querySelector('[data-draft-opt-in]');
             const clear = controls.querySelector('[data-draft-clear]');
@@ -43,6 +45,9 @@
                 if (emptyForm) {
                     characterInput.value = saved.body;
                     title.value = saved.title;
+                    if (contentLanguage && Array.from(contentLanguage.options).some((option) => option.value === saved.contentLanguage)) {
+                        contentLanguage.value = saved.contentLanguage;
+                    }
                 }
             } else {
                 if (typeof legacy?.body === 'string' && typeof legacy.title === 'string' && emptyForm) {
@@ -70,7 +75,7 @@
                     if (body.trim() || title.value.trim()) {
                         const revision = Math.random().toString(36).slice(2);
                         localStorage.setItem(draftKey, JSON.stringify({
-                            version: 2, body, title: title.value, submission,
+                            version: 2, body, title: title.value, contentLanguage: contentLanguage?.value, submission,
                             expiresAt: Date.now() + retention, sourceTab: tabId, revision,
                         }));
                         knownRevision = revision;
@@ -82,6 +87,7 @@
                     // Browser storage may be unavailable or full.
                 }
             };
+            contentLanguage?.addEventListener('change', () => saveDraft());
             optIn.addEventListener('change', () => {
                 if (optIn.checked) saveDraft();
                 else {
@@ -95,6 +101,7 @@
                 sessionStorage.removeItem(pendingDraftKey);
                 characterInput.value = '';
                 title.value = '';
+                if (contentLanguage) contentLanguage.value = defaultLanguage;
                 optIn.checked = false;
                 blocked = false;
                 conflict.hidden = true;

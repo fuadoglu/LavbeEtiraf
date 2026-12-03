@@ -18,6 +18,14 @@ class AuditUserPathsTest extends TestCase
         foreach (app(LocaleRegistry::class)->all() as $locale) {
             $story = Confession::factory()->create(['locale' => $locale['code'], 'public_id' => (string) Str::uuid()]);
             $feed = $this->get('/'.$locale['segment'])->assertOk();
+            $this->assertTrue(app('translator')->hasForLocale('lavbe.feed_meta_description', $locale['code']));
+            $feed->assertSee('name="description" content="'.e(__('lavbe.feed_meta_description')).'"', false);
+            $topic = app(LocaleRegistry::class)->category('family');
+            $this->get('/'.$locale['segment'].'/topics/family')->assertOk()
+                ->assertSee('name="description" content="'.e($topic['descriptions'][$locale['code']]).'"', false);
+            $this->get('/'.$locale['segment'].'/write')->assertOk()
+                ->assertSee('name="content_locale"', false)
+                ->assertSee(__('guest.content_language'));
             $document = new \DOMDocument;
             @$document->loadHTML($feed->getContent());
             $links = (new \DOMXPath($document))->query('//h2[contains(@class,"story-title")]/a');
@@ -28,7 +36,11 @@ class AuditUserPathsTest extends TestCase
             $canonical = rtrim(config('app.url'), '/').$path;
             $this->get($path)->assertOk()
                 ->assertSee('<html lang="'.$locale['code'].'"', false)
-                ->assertSee('<link rel="canonical" href="'.$canonical.'">', false);
+                ->assertSee('<link rel="canonical" href="'.$canonical.'">', false)
+                ->assertSee('property="og:url" content="'.$canonical.'"', false)
+                ->assertSee('name="twitter:card" content="summary"', false)
+                ->assertSee('property="og:image" content="http://localhost/icons/lavbe-feather-512.png"', false)
+                ->assertDontSee('hreflang=', false);
             $this->get('/'.$locale['segment'].'/report/confession/'.$story->public_id)->assertOk();
             $xml = $this->get('/'.$locale['segment'].'/sitemap-1.xml')->assertOk()->streamedContent();
             $this->assertStringContainsString('<loc>'.$canonical.'</loc>', $xml);

@@ -13,7 +13,7 @@ function setup(initial = {}) {
         removeItem: (key) => stored.delete(key),
     };
     const nodes = {};
-    for (const key of ['optIn', 'clear', 'restore', 'conflict', 'body', 'title', 'form']) {
+    for (const key of ['optIn', 'clear', 'restore', 'conflict', 'body', 'title', 'contentLocale', 'form']) {
         nodes[key] = {
             value: '', checked: false, hidden: key === 'restore' || key === 'conflict',
             listeners: {}, addEventListener(name, callback) { this.listeners[name] = callback; },
@@ -26,7 +26,9 @@ function setup(initial = {}) {
             '[data-draft-restore]': nodes.restore, '[data-draft-conflict]': nodes.conflict,
         })[name] },
     })[selector];
-    nodes.form.elements = { namedItem: (name) => ({ title: nodes.title, idempotency_key: { value: 'test-key' } })[name] };
+    nodes.contentLocale.value = 'az';
+    nodes.contentLocale.options = [{ value: 'az' }, { value: 'pt-BR' }];
+    nodes.form.elements = { namedItem: (name) => ({ title: nodes.title, content_locale: nodes.contentLocale, idempotency_key: { value: 'test-key' } })[name] };
     nodes.body.closest = () => nodes.form;
     const document = {
         documentElement: {},
@@ -70,4 +72,20 @@ test('expired opted-in draft is erased', () => {
     const { nodes, stored } = setup({ 'lavbe-confession-draft': JSON.stringify({ version: 2, title: 'Expired', body: 'Expired', expiresAt: Date.now() - 1 }) });
     assert.equal(nodes.body.value, '');
     assert.equal(stored.size, 0);
+});
+
+test('an opted-in draft retains its content language across reload and resets it on clear', () => {
+    const { nodes, stored } = setup();
+    nodes.body.value = 'Um texto particular';
+    nodes.optIn.checked = true;
+    nodes.optIn.listeners.change();
+    nodes.contentLocale.value = 'pt-BR';
+    nodes.contentLocale.listeners.change();
+
+    const restored = setup(Object.fromEntries(stored));
+    assert.equal(restored.nodes.body.value, 'Um texto particular');
+    assert.equal(restored.nodes.contentLocale.value, 'pt-BR');
+    restored.nodes.clear.listeners.click();
+    assert.equal(restored.nodes.contentLocale.value, 'az');
+    assert.equal(restored.stored.size, 0);
 });

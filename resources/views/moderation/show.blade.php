@@ -57,6 +57,9 @@
                             <option value="terminal_delete" @selected(old('decision') === 'terminal_delete')>{{ __('moderation.terminal_delete') }}</option>
                         </select>
                     </x-form-field>
+                    @if($confession->status === 'unpublished' && !$confession->ever_public && $revision->status === 'pending' && count($contentLanguages) > 1)
+                        <x-content-language-select :languages="$contentLanguages" :default="$confession->locale" for-approval />
+                    @endif
                     @foreach(['revision_id', 'expected_lock_version', 'idempotency_key'] as $field)@error($field)<p role="alert">{{ $message }}</p>@enderror @endforeach
                     <button class="button button-primary" type="submit">{{ __('moderation.submit_decision') }}</button>
                 </form>

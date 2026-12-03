@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'feed_meta_description' => 'Les anonyme betroelser på norsk på Lavbe. Her finner du personlige historier om forhold, familie, vennskap og hverdagsliv.',
     'feed_title' => 'Bekjennelsesdalen',
     'feed_subtitle' => 'Les hva andre går og tenker på. Når du vil, er det plass til historien din også.',
     'sort_label' => 'Rekkefølge i strømmen',
@@ -15,6 +16,7 @@ return [
     'category_empty' => 'Det finnes ingen bekjennelser om dette temaet ennå.',
     'feed_empty' => 'Ingen bekjennelser er publisert ennå',
     'feed_empty_description' => 'Din historie kan bli den første her. Du er også velkommen tilbake for å lese senere.',
+    'pagination_page' => 'Side :page',
     'pagination' => 'Sidenavigasjon',
     'previous' => 'Forrige',
     'next' => 'Neste',

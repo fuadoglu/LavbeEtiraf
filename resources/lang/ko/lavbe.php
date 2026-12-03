@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'feed_meta_description' => 'Lavbe에서 한국어로 쓴 익명의 고백을 읽어 보세요. 연애, 가족, 우정, 일상에 관한 저마다의 이야기를 만날 수 있어요.',
     'feed_title' => '고백의 계곡',
     'feed_subtitle' => '다른 사람들은 어떤 마음으로 지내는지 읽어 보세요. 내 이야기도 꺼내고 싶을 때 편하게 들려주세요.',
     'sort_label' => '피드 정렬',
@@ -15,6 +16,7 @@ return [
     'category_empty' => '이 주제의 고백이 아직 없습니다.',
     'feed_empty' => '아직 공개된 고백이 없습니다',
     'feed_empty_description' => '아직 올라온 이야기가 없어요. 먼저 이야기를 들려주셔도 좋고, 나중에 다시 들러 주셔도 좋아요.',
+    'pagination_page' => ':page페이지',
     'pagination' => '페이지 이동',
     'previous' => '이전',
     'next' => '다음',

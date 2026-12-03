@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'content_language' => 'Confession language',
+    'content_language_hint' => 'Choose the language you used for the title and story.',
+    'content_language_invalid' => 'Choose a confession language from the list.',
+    'content_language_correction' => 'Language for first publication',
+    'read_published' => 'Read the published confession',
     'write_anonymous' => 'You can leave your name out.',
     'write_options' => 'Sharing options',
     'write_title' => 'Write a confession',

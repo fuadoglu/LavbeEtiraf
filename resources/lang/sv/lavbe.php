@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'feed_meta_description' => 'Läs anonyma bekännelser på svenska på Lavbe. Upptäck personliga berättelser om relationer, familj, vänskap och vardagsliv.',
     'feed_title' => 'Bekännelsedalen',
     'feed_subtitle' => 'Läs vad andra bär på. När du vill finns det plats för din berättelse också.',
     'sort_label' => 'Flödets ordning',
@@ -15,6 +16,7 @@ return [
     'category_empty' => 'Det finns inga bekännelser om det här ämnet ännu.',
     'feed_empty' => 'Inga bekännelser har publicerats ännu',
     'feed_empty_description' => 'Din berättelse kan bli den första här. Du är också välkommen tillbaka för att läsa senare.',
+    'pagination_page' => 'Sida :page',
     'pagination' => 'Sidnumrering',
     'previous' => 'Föregående',
     'next' => 'Nästa',

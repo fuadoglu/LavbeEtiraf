@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'feed_meta_description' => 'Lue nimettömiä tunnustuksia suomeksi Lavbessa. Löydät tarinoita ihmissuhteista, perheestä, ystävyydestä ja arjesta.',
     'feed_title' => 'Tunnustusten laakso',
     'feed_subtitle' => 'Lue, mitä muiden mielessä liikkuu. Täällä on tilaa myös sinun tarinallesi, kun haluat kertoa sen.',
     'sort_label' => 'Syötteen järjestys',
@@ -15,6 +16,7 @@ return [
     'category_empty' => 'Tästä aiheesta ei ole vielä tunnustuksia.',
     'feed_empty' => 'Tunnustuksia ei ole vielä julkaistu',
     'feed_empty_description' => 'Sinun tarinasi voisi olla täällä ensimmäinen. Voit myös palata myöhemmin lukemaan.',
+    'pagination_page' => 'Sivu :page',
     'pagination' => 'Sivunumerointi',
     'previous' => 'Edellinen',
     'next' => 'Seuraava',

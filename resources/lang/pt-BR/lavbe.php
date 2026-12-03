@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'feed_meta_description' => 'Leia desabafos anônimos em português do Brasil no Lavbe. Encontre histórias pessoais sobre relacionamentos, família, amizade e vida cotidiana.',
     'feed_title' => 'Vale das Confissões',
     'feed_subtitle' => 'Leia o que outras pessoas têm guardado para si. Quando der vontade, conte a sua história também.',
     'sort_label' => 'Ordem do feed',
@@ -15,6 +16,7 @@ return [
     'category_empty' => 'Ainda não há confissões sobre este tema.',
     'feed_empty' => 'Ainda não há confissões publicadas',
     'feed_empty_description' => 'Sua história pode ser a primeira por aqui. Se preferir, volte outra hora para ler.',
+    'pagination_page' => 'Página :page',
     'pagination' => 'Paginação',
     'previous' => 'Anterior',
     'next' => 'Próxima',

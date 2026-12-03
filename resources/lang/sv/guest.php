@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'content_language' => 'Berättelsens språk',
+    'content_language_hint' => 'Välj språket du skrev rubriken och berättelsen på.',
+    'content_language_invalid' => 'Välj ett språk i listan.',
+    'content_language_correction' => 'Språk vid första publiceringen',
+    'read_published' => 'Läs den publicerade berättelsen',
     'write_anonymous' => 'Du kan behålla ditt namn för dig själv.',
     'write_options' => 'Publiceringsval',
     'write_title' => 'Skriv en bekännelse',
