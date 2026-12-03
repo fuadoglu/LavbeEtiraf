@@ -28,6 +28,7 @@
             ['route' => 'moderation.audit', 'active' => ['moderation.audit'], 'label' => __('moderation.audit_title'), 'icon' => 'calendar-days'],
             ['route' => 'moderation.grants', 'active' => ['moderation.grants', 'moderation.grants.search'], 'label' => __('moderation.grant_title'), 'icon' => 'users-round'],
             ['route' => 'moderation.settings', 'active' => ['moderation.settings', 'moderation.settings.update'], 'label' => __('moderation.settings_title'), 'icon' => 'settings-2'],
+            ['route' => 'moderation.profile', 'active' => ['moderation.profile'], 'label' => __('moderation.profile_title'), 'icon' => 'user-round'],
         ]];
     }
     $currentSection = collect($groups)->flatMap(fn ($group) => $group['items'])->first(fn ($section) => in_array($route, $section['active'], true)) ?? $groups[0]['items'][0];

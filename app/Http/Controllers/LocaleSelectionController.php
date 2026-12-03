@@ -17,7 +17,7 @@ class LocaleSelectionController extends Controller
         'account.register', 'password.request', 'verification.notice',
         'moderation.login', 'moderation.queue', 'moderation.participation',
         'moderation.reports', 'moderation.appeals', 'moderation.grants',
-        'moderation.confessions.create',
+        'moderation.confessions.create', 'moderation.profile',
     ];
 
     public function __invoke(Request $request, string $locale, LocaleRegistry $locales): Response

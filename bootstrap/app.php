@@ -14,10 +14,11 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withCommands()
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->redirectGuestsTo(fn (Request $request) => route('account.login', ['locale' => $request->route('locale') ?? app(LocaleRegistry::class)->fallback()['segment']]));
+        $middleware->redirectGuestsTo(fn (Request $request) => route($request->routeIs('moderation.*') ? 'moderation.login' : 'account.login', ['locale' => $request->route('locale') ?? app(LocaleRegistry::class)->fallback()['segment']]));
         $middleware->redirectUsersTo(fn (Request $request) => route('account.home', ['locale' => $request->route('locale') ?? app(LocaleRegistry::class)->fallback()['segment']]));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->dontFlash('confirmation_code');
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
