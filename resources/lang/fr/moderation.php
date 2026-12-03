@@ -23,6 +23,7 @@ return [
     'workspace_enabled' => 'Activé',
     'workspace_disabled' => 'Désactivé',
     'bulk_title' => 'Publication groupée de confessions',
+    'bulk_action' => 'Publier par lot',
     'bulk_intro' => 'Importez ou collez un CSV UTF-8. Vous pouvez envoyer jusqu’à :limit confessions à la fois.',
     'bulk_optional_author' => 'Ajoutez author en dernière colonne pour afficher publiquement le nom.',
     'bulk_paste' => 'Texte CSV',
