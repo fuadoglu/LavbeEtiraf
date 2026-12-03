@@ -10,22 +10,22 @@ Header-də istifadəçinin verdiyi lələk və “Lavbe” söz nişanı birlikd
 
 | Rol | Gündüz | Gecə |
 |---|---|---|
-| Fon | `#F6E7D8` | `#24191A` |
-| Səth | `#FFF4E8` | `#332324` |
-| Yuxarı səth | `#FFF9F2` | `#402D2D` |
-| Əsas mətn | `#342321` | `#FFEBD8` |
-| Köməkçi mətn | `#6D4F45` | `#D6B4A1` |
-| Əsas düymə | `#803B48` | `#F1A788` |
-| Düymə yazısı | `#FFF8EF` | `#351B1B` |
-| Sahə sərhədi | `#9B7062` | `#AA796C` |
+| Fon | `#FBF3ED` | `#221A23` |
+| Səth | `#FFFAF7` | `#302531` |
+| Yuxarı səth | `#FFFDFB` | `#3B2D3C` |
+| Əsas mətn | `#32252d` | `#FFF0E8` |
+| Köməkçi mətn | `#69515D` | `#D6B8C5` |
+| Əsas düymə | `#873653` | `#FFB49F` |
+| Düymə yazısı | `#FFF9F6` | `#39202E` |
+| Sahə sərhədi | `#996E80` | `#B88A9E` |
 
-Gündüz isti krem və gavalı tonlarına, gecə isə şabalıdı fon və şaftalı vurğularına əsaslanır. Güclü rəng düymə, seçim və fokus kimi kiçik sahələrdə cəmlənir.
+Gündüz isti krem səthlərə, giləmeyvə rəngli düymələrə və gavalı başlıqlara əsaslanır. Gecə tünd gavalı səthlər, açıq mətn və şaftalı vurğuları istifadə olunur. Lentdə kartın səthi yüngül ton keçidi ilə seçilir. Fon, kart və sahə sərhədləri eyni palitradan gəlir.
 
 - Wilms və Oberfeld 62 iştirakçı ilə rəngin tonu, doyumluluğu və parlaqlığını ayrı ölçüblər. Daha doymuş və parlaq stimullar daha yüksək emosional oyanıqlıqla əlaqələnib. Sayt üçün buradan çıxarılan dizayn qərarı böyük oxu səthlərində rəngi yumşaq, əsas əməliyyatlarda isə daha aydın saxlamaqdır. [Təcrübə](https://doi.org/10.1007/s00426-017-0880-8)
 - 30 ölkədə 4 598 iştirakçı ilə aparılan tədqiqat ortaq rəng assosiasiyaları və dilə, coğrafiyaya görə fərqlər tapıb. 128 illik ədəbiyyatın sistematik icmalı assosiasiyanın konkret mühitdə hiss edilən emosiyaya birbaşa çevrilməsinin açıq sual olduğunu göstərir. İsti palitranın Lavbe oxucularında rahatlıq hissini artırması bu mənbələrlə ölçülməyib. [Ölkələrarası tədqiqat](https://www.psychologicalscience.org/journals/psychological-science/0956797620948810/) · [Sistematik icmal](https://doi.org/10.3758/s13423-024-02615-z)
 - Mətn kontrastı ayrıca ölçülür. Mətn üzərində xəta tapma təcrübələrində tünd mətnin açıq fonda oxunması daha yaxşı nəticə verib. Gündüz rejimi bu düzülüşdən, gecə isə tünd fonda yüksək kontrastlı açıq mətndən istifadə edir. [Buchner və Baumgartner](https://pubmed.ncbi.nlm.nih.gov/17510822/)
 
-Üç əsas səth üzrə ən aşağı nisbətlər gündüz və gecə üçün müvafiq olaraq belədir: əsas mətn 12.31:1 / 11.11:1, köməkçi mətn 6.07:1 / 6.68:1, sahə sərhədi 3.55:1 / 3.47:1. Əsas düymənin yazısı 7.56:1 / 8.02:1-dir. [WCAG 2.2 kontrast meyarları](https://www.w3.org/TR/WCAG22/#contrast-minimum)
+Üç əsas səth üzrə ən aşağı nisbətlər gündüz və gecə üçün müvafiq olaraq belədir: əsas mətn 13.31:1 / 11.61:1, köməkçi mətn 6.52:1 / 7.08:1, sahə sərhədi 3.91:1 / 4.41:1. Əsas düymənin yazısı gündüz 7.50:1, gecə 8.65:1-dir. [WCAG 2.2 kontrast meyarları](https://www.w3.org/TR/WCAG22/#contrast-minimum)
 
 Sistem rejimi ilkin seçimdir. Gündüz və Gecə brauzerdə yadda qalır. İlk görüntüdə uyğun rəng tətbiq edilir. Mətn kontrastı WCAG AA üzrə yoxlanır. Fokus göstəricisi və statusun yazısı rəngdən ayrıca görünür. Sistem şriftləri yerli yazı sisteminə uyğun seçilir. Mətn sahəsi 17–18 px, əsas toxunma sahələri ən az 44 × 44 px, oxu sütunu masaüstündə maksimum 42 rem. Kiçik ekranın minimum sınaq eni 320 CSS px-dir.
 

@@ -6,11 +6,19 @@
     --ink-story-feature-size: clamp(1.65rem, 2.7vw, 2.2rem);
     --ink-reading-size: clamp(1.1rem, 1.35vw, 1.22rem);
     --ink-measure: 67ch;
-    --ink-wash: color-mix(in srgb, var(--action) 5%, var(--surface));
+    --ink-wash: color-mix(in srgb, var(--action) 6%, var(--surface));
+    --ink-ambient: color-mix(in srgb, var(--brand-accent-color) 10%, var(--page));
+    --ink-panel-shadow: 0 2px 4px color-mix(in srgb, var(--text) 4%, transparent),
+        0 12px 32px -22px color-mix(in srgb, var(--text) 22%, transparent);
+}
+
+body {
+    background: radial-gradient(ellipse at 12% 0%, var(--ink-ambient), transparent 70%)
+        top center / 100% 34rem no-repeat var(--page);
 }
 
 :is(.site-header, .site-footer) {
-    background: var(--page);
+    background: color-mix(in srgb, var(--surface) 50%, var(--page));
     border-color: var(--line);
 }
 
@@ -125,7 +133,7 @@
 }
 
 .feed-controls .sort-link[aria-current="page"] {
-    border-color: var(--line);
+    border-color: color-mix(in srgb, var(--action) 34%, var(--surface));
     background: var(--hint);
     color: var(--action);
     box-shadow: none;
@@ -143,15 +151,15 @@
     min-inline-size: 0;
     padding: clamp(1.05rem, 2.5vw, 1.5rem) clamp(.8rem, 2.4vw, 1.3rem);
     border: 1px solid var(--line);
-    border-radius: .75rem;
-    background: color-mix(in srgb, var(--surface) 80%, var(--page));
-    box-shadow: none;
+    border-radius: 1rem;
+    background: linear-gradient(155deg, var(--surface-raised), var(--surface) 82%);
+    box-shadow: var(--ink-panel-shadow);
 }
 
 @media (hover: hover) {
     .confession-feed .story-card:hover:not(:focus-within) {
         border-color: color-mix(in srgb, var(--action) 35%, var(--line));
-        box-shadow: none;
+        box-shadow: var(--ink-panel-shadow), 0 0 0 1px color-mix(in srgb, var(--action) 10%, transparent);
     }
 }
 
@@ -314,6 +322,7 @@
     gap: .85rem;
     padding: clamp(.85rem, 2.5vw, 1.25rem);
     background: var(--ink-wash);
+    border-radius: 1rem;
 }
 
 .sharing-options > h2 {
@@ -502,7 +511,7 @@
     max-inline-size: 100%;
     border-color: var(--edge);
     border-radius: .6rem;
-    background: var(--surface);
+    background: var(--surface-raised);
 }
 
 .form-field :is(input:not([type="checkbox"]), select, textarea):focus-visible {
@@ -879,7 +888,8 @@
 }
 
 .reader-consent-banner {
-    box-shadow: 0 .35rem 1rem color-mix(in srgb, var(--text) 8%, transparent);
+    background: var(--surface-raised);
+    box-shadow: var(--ink-panel-shadow), 0 .35rem 1rem color-mix(in srgb, var(--text) 9%, transparent);
 }
 
 .reader-consent-copy h2 {
