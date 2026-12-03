@@ -48,7 +48,7 @@
                             @foreach(['privacy','harassment','threat','spam','explicit','legal','other'] as $reason)<option value="{{ $reason }}">{{ __('moderation.reason_'.$reason) }}</option>@endforeach
                         </select>
                     </x-form-field>
-                    <div class="moderation-decision-actions">
+                    <div class="moderation-actions moderation-decision-actions">
                         <button class="button button-secondary" name="decision" value="dismiss">{{ __('moderation.dismiss_report') }}</button>
                         <button class="button button-primary" name="decision" value="hide">{{ __('moderation.hide_reported_content') }}</button>
                     </div>

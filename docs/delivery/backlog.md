@@ -562,3 +562,9 @@ Müəllifə qərar və yeni versiya axını, moderasiya tarixçəsi, kateqoriya 
 **Issue:** [#212](https://github.com/fuadoglu/LavbeEtiraf/issues/212). **Asılılıq:** LAV-100. **Qəbul:** UI-34, MOD-11.
 
 Növbə göstəriciləri, birləşdirilmiş filtrlər, auditli iş götürmə, təhlükəli qərarların ayrıca təsdiqi və vahid responsiv heyət görünüşü.
+
+## LAV-102 · Vahid admin forma və düymə görünüşü
+
+**Issue:** [#214](https://github.com/fuadoglu/LavbeEtiraf/issues/214). **Asılılıq:** LAV-101. **Qəbul:** UI-29, UI-35.
+
+Bütün heyət ekranlarında sahə, seçim siyahısı, fayl girişi, checkbox və əməliyyatlar eyni ölçü, boşluq, fokus və xəta qaydasından istifadə edir. Panelin cari naviqasiyası və iş axınları qorunur.

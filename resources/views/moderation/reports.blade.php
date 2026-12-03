@@ -39,7 +39,7 @@
                     </div>
                     <div class="moderation-card-main">
                         <div><h2>{{ $group->confession->title ?: __('moderation.untitled') }}</h2><p>{{ __('moderation.report_count') }}: {{ $group->report_count }}</p></div>
-                        <a class="moderation-open" href="{{ route('moderation.reports.show', ['locale' => request()->route('locale'), 'groupId' => $group->id]) }}">{{ __('moderation.open_report') }} <x-icon name="arrow-left" class="icon-small" /></a>
+                        <a class="button button-secondary moderation-open" href="{{ route('moderation.reports.show', ['locale' => request()->route('locale'), 'groupId' => $group->id]) }}">{{ __('moderation.open_report') }} <x-icon name="arrow-left" class="icon-small" /></a>
                     </div>
                 </article>
             @empty

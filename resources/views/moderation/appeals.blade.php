@@ -29,7 +29,7 @@
                     </div>
                     <div class="moderation-card-main">
                         <h2>{{ $appeal->confession->title ?: __('moderation.untitled') }}</h2>
-                        <a class="moderation-open" href="{{ route('moderation.appeals.show', ['locale' => request()->route('locale'), 'appealId' => $appeal->id]) }}">{{ __('moderation.open_appeal') }} <x-icon name="arrow-left" class="icon-small" /></a>
+                        <a class="button button-secondary moderation-open" href="{{ route('moderation.appeals.show', ['locale' => request()->route('locale'), 'appealId' => $appeal->id]) }}">{{ __('moderation.open_appeal') }} <x-icon name="arrow-left" class="icon-small" /></a>
                     </div>
                 </article>
             @empty

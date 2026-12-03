@@ -79,7 +79,7 @@
                     @if($selectedState === 'review')
                         <span class="workspace-owner">{{ $item->staff_assignee_name ?? __('moderation.assignment_unassigned') }}</span>
                     @endif
-                    <a class="moderation-open" href="{{ route('moderation.show', ['locale' => $locale, 'confessionId' => $item->id, 'revision_id' => $item->revision_id]) }}">
+                    <a class="button button-secondary moderation-open" href="{{ route('moderation.show', ['locale' => $locale, 'confessionId' => $item->id, 'revision_id' => $item->revision_id]) }}">
                         {{ __('moderation.open_review') }} <x-icon name="arrow-left" class="icon-small" />
                     </a>
                 </article>
