@@ -134,11 +134,11 @@
         </section>
 
         @if($recommended->isNotEmpty())
-            <section class="participation-section" aria-labelledby="recommended-heading">
+            <section class="participation-section recommended-stories" aria-labelledby="recommended-heading">
                 <h2 id="recommended-heading">{{ __('participation.recommended_heading') }}</h2>
                 <ul class="recommended-story-list">
                     @foreach($recommended as $recommendation)
-                        <li><a class="recommended-story-link" href="{{ route('confessions.public', ['locale' => app(App\Support\Lavbe\LocaleRegistry::class)->urlSegment($recommendation->locale), 'publicId' => $recommendation->public_id]) }}">{{ $recommendation->title ?: __('lavbe.untitled_confession') }}</a></li>
+                        <li><a class="recommended-story-link" href="{{ route('confessions.public', ['locale' => $localeRecord['segment'], 'publicId' => $recommendation->public_id]) }}">{{ $recommendation->publicRevision->title ?: __('lavbe.untitled_confession') }}</a></li>
                     @endforeach
                 </ul>
             </section>
