@@ -7,11 +7,18 @@
         'response' => 'pending_author_responses', 'report_group' => 'reports_queue', 'appeal' => 'appeals_queue',
         'moderator_grant' => 'grant_title', 'site_setting' => 'settings_title', 'staff_bulk_import' => 'bulk_title',
     ];
+    $decisionLabels = [
+        'assignment_claim' => 'assignment_claim', 'assignment_release' => 'assignment_release',
+        'approve' => 'approve', 'request_changes' => 'request_changes', 'reject' => 'reject',
+        'hide' => 'hide', 'restore' => 'restore', 'terminal_delete' => 'terminal_delete',
+        'grant' => 'grant_title', 'revoke' => 'grant_revoke', 'update_settings' => 'settings_saved',
+        'bulk_publish' => 'bulk_title', 'ads_eligible' => 'ads_mark_eligible', 'ads_ineligible' => 'ads_mark_ineligible',
+    ];
 @endphp
 
 @section('content')
     <x-moderation-shell :title="__('moderation.audit_title')">
-        <form class="moderation-search" method="get" action="{{ route('moderation.audit', ['locale' => request()->route('locale')]) }}">
+        <form class="workspace-toolbar workspace-toolbar--cases" method="get" action="{{ route('moderation.audit', ['locale' => request()->route('locale')]) }}">
             <x-form-field :label="__('moderation.topic')" name="type">
                 <select id="type" name="type">
                     <option value="">—</option>
@@ -30,7 +37,7 @@
                         <span>{{ isset($typeLabels[$entry->target_type]) ? __('moderation.'.$typeLabels[$entry->target_type]) : $entry->target_type }}</span>
                         <span>#{{ $entry->target_key }}</span>
                     </div>
-                    <h2>{{ str_replace('_', ' ', $entry->decision) }}</h2>
+                    <h2>{{ isset($decisionLabels[$entry->decision]) ? __('moderation.'.$decisionLabels[$entry->decision]) : str_replace('_', ' ', $entry->decision) }}</h2>
                     <p>{{ $entry->previous_state ?: '—' }} → {{ $entry->new_state ?: '—' }}</p>
                     @if($entry->reason_code)<p>{{ __('moderation.reason_code') }} · {{ $entry->reason_code }}</p>@endif
                     @if($entry->actor_user_id)<p>{{ __('moderation.audit_actor') }} · #{{ $entry->actor_user_id }}</p>@endif

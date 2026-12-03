@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasStaffAssignee;
 use Database\Factories\ConfessionFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Confession extends Model
 {
     use HasFactory;
+    use HasStaffAssignee;
 
     protected static function newFactory(): ConfessionFactory
     {
@@ -53,6 +55,13 @@ class Confession extends Model
                 $revision->whereColumn('confession_revisions.confession_id', 'confessions.id')
                     ->where('confession_revisions.status', 'approved');
             });
+    }
+
+    public function canReviewRevision(ConfessionRevision $revision): bool
+    {
+        return $revision->status === 'pending'
+            && (in_array($this->status, ['unpublished', 'public'], true)
+                || ($this->status === 'withdrawn' && $this->republish_requested_at !== null));
     }
 
     public function canSubmitRevision(ConfessionRevision $latest): bool

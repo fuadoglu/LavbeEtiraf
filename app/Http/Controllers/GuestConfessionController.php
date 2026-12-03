@@ -373,7 +373,7 @@ class GuestConfessionController extends Controller
                 $revisionId = $confession->public_revision_id
                     ?: $confession->revisions()->where('status', 'pending')->orderByDesc('revision')->value('id');
                 $confession->revisions()->where('status', 'pending')->update(['status' => 'cancelled', 'updated_at' => now()]);
-                $confession->forceFill(['status' => 'withdrawn', 'republish_requested_at' => null]);
+                $confession->forceFill(['status' => 'withdrawn', 'republish_requested_at' => null, 'staff_assignee_id' => null]);
                 $eventType = 'withdraw';
                 $decision = 'owner_withdraw';
             } else {

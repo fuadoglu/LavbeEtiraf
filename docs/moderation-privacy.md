@@ -23,6 +23,10 @@ LAV-005 moderator panelində TOTP əsaslı MFA və birdəfəlik bərpa kodları 
 
 Panel və bütün moderator POST cavabları `private, no-store`, noindex və no-referrer başlıqları daşıyır. Moderatorun hər dili ayrıca aktiv grant tələb edir; aktiv `admin/*` bütün 17 dildə moderasiya və yazı icazəsi verir. Heyətin yeni etirafı mövcud approve audit və outbox yolu ilə birbaşa yayımlanır; qonaq yazısı pending qalır. TOTP son istifadə counter-i təkrar qəbul olunmur, MFA sessiya təsdiqi 5 dəqiqə qüvvədədir. Dərc, gizlətmə, bərpa və terminal silmə eyni tranzaksiyada versiya, audit və outbox qeydi yaradır. Outbox istehlakçısı görünürlük nəsilini yoxlamalıdır.
 
+## İş təyinatı
+
+Dil üzrə icazəli heyət gözləyən etirafı, şikayəti və etirazı öz üzərinə götürür və ya buraxır. Aktiv admin uyğun halda başqa heyət üzvünün təyinatını boşalda bilir. İş təyinatı koordinasiya üçündür və dil üzrə səlahiyyət yaratmır. Paralel götürmə ana etiraf və iş sətri üzrə kilidlə bir təyinata gətirir. Qərar veriləndə təyinat boşalır. Təyinat dəyişikliklərində iştirakçının ID-si audit olunur; yazı mətni, e-poçt və IP jurnala əlavə edilmir.
+
 ## Toplu heyət yayımı
 
 `/{locale}/moderation/bulk-write` aktiv heyət üçündür. Admin bütün dəstəklənən dillərdə, moderator isə yalnız ona verilmiş dillərdə CSV yükləyə və ya mətni yapışdıra bilər. UTF-8 faylında birinci sətir `locale,category,title,body` olmalıdır. Könüllü `author` sütunu yalnız açıq müəllif adı istənəndə əlavə olunur. Mövzu üçün sabit açar, dil üçün reyestrdəki dil kodu və ya URL seqmenti yazılır. Vergül və sətirsonu olan mətn CSV qaydasına uyğun dırnaq içində verilir.

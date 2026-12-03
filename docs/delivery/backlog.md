@@ -556,3 +556,9 @@ Məzmun dilini yazı formasında seç, zərurət olduqda ilk dərc qərarında d
 **Issue:** [#210](https://github.com/fuadoglu/LavbeEtiraf/issues/210). **Asılılıq:** LAV-098. **Qəbul:** MOD-08, MOD-09, MOD-10.
 
 Müəllifə qərar və yeni versiya axını, moderasiya tarixçəsi, kateqoriya təyini, kanonik dil icazəsi və təkrar təsdiqə davamlı toplu CSV yayımı əlavə et.
+
+## LAV-101 · Heyət iş sahəsi və növbə təyinatı
+
+**Issue:** [#212](https://github.com/fuadoglu/LavbeEtiraf/issues/212). **Asılılıq:** LAV-100. **Qəbul:** UI-34, MOD-11.
+
+Növbə göstəriciləri, birləşdirilmiş filtrlər, auditli iş götürmə, təhlükəli qərarların ayrıca təsdiqi və vahid responsiv heyət görünüşü.

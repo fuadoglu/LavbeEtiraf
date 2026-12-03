@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasStaffAssignee;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
 
 class ModerationAppeal extends Model
 {
+    use HasStaffAssignee;
+
     protected $fillable = [
         'target_type', 'target_id', 'confession_id', 'hide_audit_id', 'owner_hash', 'idempotency_hash',
         'payload_fingerprint', 'details', 'status', 'resolution', 'reviewed_by_user_id', 'resolution_audit_id',

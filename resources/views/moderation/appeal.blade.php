@@ -4,6 +4,9 @@
 
 @section('content')
     <x-moderation-shell :title="__('moderation.open_appeal')">
+        @if($appeal->status === 'pending')
+            <x-moderation-assignment :case="$appeal" kind="appeal" />
+        @endif
         <div class="moderation-detail-grid">
             <div class="moderation-content-column">
                 <article class="moderation-story">

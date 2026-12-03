@@ -9,6 +9,7 @@ use App\Http\Controllers\GuestConfessionController;
 use App\Http\Controllers\IndexNowKeyController;
 use App\Http\Controllers\LocaleSelectionController;
 use App\Http\Controllers\ModerationAdminController;
+use App\Http\Controllers\ModerationAssignmentController;
 use App\Http\Controllers\ModerationController;
 use App\Http\Controllers\ModeratorAuthController;
 use App\Http\Controllers\ParticipationController;
@@ -268,6 +269,8 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
     Route::prefix('/moderation')->middleware([PrivateResponseHeaders::class, RequireModeratorAccount::class, RequireFreshModeratorMfa::class])->group(function (): void {
         Route::get('/', [ModerationController::class, 'index'])->name('moderation.queue');
         Route::post('/search', [ModerationController::class, 'index'])->name('moderation.queue.search');
+        Route::post('/assignment/{kind}/{caseId}', [ModerationAssignmentController::class, 'update'])
+            ->whereIn('kind', ['confession', 'report_group', 'appeal'])->whereNumber('caseId')->name('moderation.assignment');
         Route::get('/write', [ModerationController::class, 'createConfession'])->name('moderation.confessions.create');
         Route::post('/write', [GuestConfessionController::class, 'store'])->name('moderation.confessions.store');
         Route::get('/bulk-write', [BulkConfessionController::class, 'create'])->name('moderation.bulk.create');

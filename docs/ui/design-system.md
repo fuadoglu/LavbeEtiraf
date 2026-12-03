@@ -33,6 +33,8 @@ Sistem rejimi ilkin seçimdir. Gündüz və Gecə brauzerdə yadda qalır. İlk 
 
 Moderator iş sahəsi ictimai yazı formasının dar sütunundan ayrılır. Desktop-da solda sabit bölmə naviqasiyası, sağda geniş növbə və iki sütunlu məzmun/qərar sahəsi var; telefonda cari bölməni göstərən native açılan menyu və alt-alta formalar işləyir. Səlahiyyətlər axtarış və mövcud grant siyahısına ayrılır. Eyni Gavalı mürəkkəbi rəng tokenləri, serif başlıq, sans-serif idarə, fokus konturu və 44 px toxunma sahəsi saxlanır. Şəxsi moderator səthində oxucu razılığı banner-i və oxucu footer-i göstərilmir.
 
+Heyət iş sahəsinin növbə səhifəsində təsdiq gözləyən etiraf, təcili şikayət, bütün açıq şikayət və etiraz sayı görünür. Göstəricilər yalnız hesabın icazəli dillərini əhatə edir. Başlıq axtarışı POST gövdəsində qalır. Dil, vəziyyət və iş təyinatı ortaq formadadır; dar ekranda forma açılan sahədədir ki, növbə siyahısı daha tez görünsün. Masthead yerli dil və tema idarəsini, menyu isə baxış, yayım və admin ayarlarını saxlayır.
+
 Etiraf yazma bölməsi oxucu formasının eyni Blade hissəsini iş sahəsində göstərir. Form panelin eninə uyğunlaşır və mətn sahəsi başlanğıcda görünür; səlahiyyətli heyətin göndərişi audit və outbox ilə birbaşa yayımlanır. Moderatora ayrıca mətn limitləri tətbiq olunmur.
 
 İlk ziyarətdə mobil oxunuş razılığı bildirişi alt naviqasiyanın üstündə sabit qalır. Mətn və iki seçim tam əlçatandır; kiçik hündürlükdə mətn bildirişin daxilində sürüşür. Bildiriş lentin ilk kartını aşağı itələmir və seçimdən sonra itir. 760 px-dək mövzu seçimi tam enli ayrıca cərgədədir. Sıralama onun altında üç bərabər sütunda görünür və seçilmiş uzun mövzu adı lazım olduqda yeni sətrə keçir. Uzun kateqoriya adı və tarix kartın yuxarısında eyni sətirdən başlayır.

@@ -4,6 +4,9 @@
 
 @section('content')
     <x-moderation-shell :title="__('moderation.open_report')">
+        @if($group->status === 'pending')
+            <x-moderation-assignment :case="$group" kind="report_group" />
+        @endif
         <div class="moderation-detail-grid">
             <div class="moderation-content-column">
                 <div class="moderation-card-meta">
