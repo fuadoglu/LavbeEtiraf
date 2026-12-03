@@ -48,7 +48,7 @@ Hər icra PR-ı tapıntı ID-si, qəbul ID-si, yoxlama əmri, mühit və nətic�
 - **A02.** Oxunuş razılığı POST əməliyyatı 303 ilə cari dilin səhifəsinə qayıdır. Lent üçün yalnız tanınan sıralama və etibarlı səhifə nömrəsi ötürülür. Başqa dillərə, kənar ünvanlara və yararsız parametrlərə qarşı regresiya sınağı var.
 - **A05 və A06.** Atlas kartı və skeleti eyni sətir hündürlüyünü istifadə edir. Ekran sənədi açıq seçimli 7 günlük qaralamanı və nömrəli HTML səhifələməsini göstərir.
 - **A07.** PHP 8.4/8.5, MySQL 8.4/MariaDB 10.6 kombinasiyaları CI-yə əlavə edildi. Mühitlər üzrə nəticə həmin PR-ın yoxlamalarında saxlanır. Köhnə istehsal sxemindən keçid və bərpa məşqi staging-də ayrıca qeydə alınır.
-- **A03.** Saxlanma siyasəti üçün operator sübutu açıqdır. İnkişaf ixracı və real silinmə yalnız təsdiqlənmiş məqsəd, müddət, aktiv şikayət/etiraz istisnası və bərpa qaydası ilə hazırlanır. Aşağıdakı cədvəl təsdiq və ilkin sınaq üçün iş siyahısıdır.
+- **A03.** LAV-106 məhdud tətbiq təmizləməsi, aktiv iş istisnası, quru sınaq və izolə bərpa üçün görünürlük jurnalını əlavə edir. Faktiki saxlanma siyasəti, təsdiqlənmiş müddətlər və hostinqdə bərpa sübutu operator qapısında qalır. Aşağıdakı cədvəl həmin təsdiq üçün iş siyahısıdır.
 
 | Məlumat qrupu | Təsdiq və yoxlama |
 |---|---|

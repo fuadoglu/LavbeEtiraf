@@ -5,6 +5,7 @@ namespace Database\Factories;
 use App\Models\Confession;
 use App\Support\Lavbe\AuthorAlias;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
 
 /** Test-only fixture factory; never registered with a production seeder. */
 class ConfessionFactory extends Factory
@@ -42,7 +43,7 @@ class ConfessionFactory extends Factory
             'title' => 'Sınaq hekayəsi',
             'body' => 'Bu, yalnız avtomatlaşdırılmış sınaq üçün uydurulmuş mətndir.',
             'excerpt' => 'Yalnız sınaq mətni.',
-            'public_id' => fake()->uuid(),
+            'public_id' => (string) Str::uuid(),
             'author_alias' => AuthorAlias::generate(),
             'published_at' => now(),
         ];

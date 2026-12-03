@@ -101,6 +101,7 @@ return [
     'recovery_body' => 'Hver kode kan brukes én gang. Oppbevar dem trygt. De vises ikke igjen.',
     'challenge_title' => 'Bekreft økten din',
     'challenge_body' => 'Skriv inn en gjeldende appkode eller en ubrukt gjenopprettingskode. Bekreftelsen gjelder i fem minutter.',
+    'mfa_retry_action' => 'Handlingen ble ikke sendt. Start den på nytt på den aktuelle siden etter bekreftelsen.',
     'verify' => 'Bekreft',
     'logout' => 'Logg ut',
     'queue_title' => 'Modereringskø',

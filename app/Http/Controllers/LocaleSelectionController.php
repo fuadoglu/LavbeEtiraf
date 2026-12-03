@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Support\Http\ResponseHeaders;
 use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Moderation\StaffDestination;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpFoundation\Response;
@@ -15,9 +16,7 @@ class LocaleSelectionController extends Controller
         'home', 'topic.show', 'search', 'confessions.create', 'confessions.supported',
         'confessions.device', 'legal.page', 'account.home', 'account.login',
         'account.register', 'password.request', 'verification.notice',
-        'moderation.login', 'moderation.queue', 'moderation.participation',
-        'moderation.reports', 'moderation.appeals', 'moderation.grants',
-        'moderation.confessions.create', 'moderation.profile',
+        'moderation.login',
     ];
 
     public function __invoke(Request $request, string $locale, LocaleRegistry $locales): Response
@@ -55,6 +54,10 @@ class LocaleSelectionController extends Controller
             return $fallback;
         }
         $name = $route->getName();
+        parse_str($parts['query'] ?? '', $query);
+        if ($staff = StaffDestination::url($route, $selected, $query)) {
+            return $staff;
+        }
         if (! in_array($name, self::RETURN_ROUTES, true)) {
             return $fallback;
         }
@@ -64,7 +67,6 @@ class LocaleSelectionController extends Controller
             return $fallback;
         }
         if (in_array($name, ['home', 'topic.show'], true)) {
-            parse_str($parts['query'] ?? '', $query);
             if (is_string($query['sort'] ?? null) && array_key_exists($query['sort'], config('lavbe.feed_orders'))) {
                 $parameters['sort'] = $query['sort'];
             }

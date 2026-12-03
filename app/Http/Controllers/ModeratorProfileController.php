@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\ModerationAudit;
 use App\Models\User;
+use App\Support\Security\AccountSessions;
+use App\Support\Security\NewPassword;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -52,15 +54,8 @@ class ModeratorProfileController extends Controller
     {
         $data = $request->validateWithBag('profilePassword', [
             'current_password' => ['required', 'string', 'max:'.config('lavbe.limits.moderator_password')],
-            'password' => [
-                'required', 'string', 'confirmed', 'not_regex:/\x00/',
-                'min:'.config('lavbe.limits.account_password_min'), 'max:'.config('lavbe.limits.account_password'),
-            ],
+            'password' => NewPassword::rules(),
         ], ['password.not_regex' => __('validation.regex')]);
-
-        if (config('hashing.driver') === 'bcrypt' && strlen($data['password']) > (int) config('moderation.profile.bcrypt_password_bytes')) {
-            throw ValidationException::withMessages(['password' => __('moderation.profile_password_long')])->errorBag('profilePassword');
-        }
 
         $this->changeCredentials($request, $data['current_password'], $data['password']);
 
@@ -229,10 +224,7 @@ class ModeratorProfileController extends Controller
 
     private function signOut(Request $request, string $locale, string $status): RedirectResponse
     {
-        if (config('session.driver') === 'database') {
-            DB::connection(config('session.connection'))->table(config('session.table'))
-                ->where('user_id', $request->user()->id)->delete();
-        }
+        AccountSessions::revokeStored($request->user());
         Auth::logoutCurrentDevice();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

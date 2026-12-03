@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Http\ResponseHeaders;
 use Closure;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Http\Request;
@@ -22,10 +23,10 @@ class PrivateResponseHeaders
             $handler->report($exception);
             $response = $handler->render($request, $exception);
         }
-        $response->headers->set('Cache-Control', \App\Support\Http\ResponseHeaders::CACHE_PRIVATE_NO_STORE);
+        $response->headers->set('Cache-Control', ResponseHeaders::CACHE_PRIVATE_NO_STORE);
         $response->headers->set('Pragma', 'no-cache');
-        $response->headers->set('X-Robots-Tag', \App\Support\Http\ResponseHeaders::ROBOTS_PRIVATE);
-        $response->headers->set('Referrer-Policy', \App\Support\Http\ResponseHeaders::REFERRER_NO_REFERRER);
+        $response->headers->set('X-Robots-Tag', ResponseHeaders::ROBOTS_PRIVATE);
+        $response->headers->set('Referrer-Policy', ResponseHeaders::REFERRER_NO_REFERRER);
 
         return $response;
     }

@@ -14,6 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withCommands()
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->authenticateSessions();
         $middleware->redirectGuestsTo(fn (Request $request) => route($request->routeIs('moderation.*') ? 'moderation.login' : 'account.login', ['locale' => $request->route('locale') ?? app(LocaleRegistry::class)->fallback()['segment']]));
         $middleware->redirectUsersTo(fn (Request $request) => route('account.home', ['locale' => $request->route('locale') ?? app(LocaleRegistry::class)->fallback()['segment']]));
     })

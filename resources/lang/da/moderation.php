@@ -101,6 +101,7 @@ return [
     'recovery_body' => 'Hver kode virker én gang. Gem dem sikkert. De vises ikke igen.',
     'challenge_title' => 'Bekræft din session',
     'challenge_body' => 'Indtast en aktuel appkode eller en ubrugt gendannelseskode. Bekræftelsen gælder i fem minutter.',
+    'mfa_retry_action' => 'Handlingen blev ikke sendt. Start den igen på den relevante side efter bekræftelsen.',
     'verify' => 'Bekræft',
     'logout' => 'Log ud',
     'queue_title' => 'Moderationskø',

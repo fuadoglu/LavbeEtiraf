@@ -101,6 +101,7 @@ return [
     'recovery_body' => 'Her kod bir kez kullanılabilir. Güvenli bir yerde sakla. Tekrar gösterilmeyecekler.',
     'challenge_title' => 'Oturumunu doğrula',
     'challenge_body' => 'Uygulamadaki güncel kodu veya kullanılmamış bir kurtarma kodunu gir. Doğrulama beş dakika geçerlidir.',
+    'mfa_retry_action' => 'İşlem gönderilmedi. Doğrulamanın ardından ilgili ekranda işlemi yeniden başlat.',
     'verify' => 'Doğrula',
     'logout' => 'Çıkış yap',
     'queue_title' => 'İnceleme sırası',

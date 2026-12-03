@@ -51,6 +51,16 @@ Backup məqsədi üçün ilkin RPO 24 saat, RTO 4 saatdır. Bunlar sınaqdan əv
 
 Altı oxucu səhifəsinin 17 dil üzrə məzmunu üçün [#159](https://github.com/fuadoglu/LavbeEtiraf/issues/159) və LegalDraftPageTest istinaddır. Hüquqi baxışda operatorun faktiki adı və işlək müraciət ünvanı, hostinq və poçt təminatçıları, məlumat ötürmələri, hər məqsəd üçün hüquqi əsas, saxlanma müddətləri və tətbiq olunan yurisdiksiyalar təsdiqlənməlidir. Bu faktlar və ya reklam/analitika konfiqurasiyası dəyişəndə müvafiq dil versiyalarını ictimai buraxılışdan əvvəl yeniləyin. İstinad: [Avropa Komissiyasının məlumat subyektlərinin müraciətlərinə dair izahı](https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/dealing-requests-individuals_en).
 
+## Moderasiya məlumatlarının saxlanması və bərpa sınağı
+
+Təsdiq edilmiş cədvəli mühit konfiqurasiyasına köçür. `LAVBE_RETAIN_REJECTED_DAYS` rədd edilmiş reviziyaların qeyri-ictimai mətninə, `LAVBE_RETAIN_RESOLVED_DAYS` bağlı şikayət və etirazların izah sahələrinə, `LAVBE_RETAIN_DELETED_PARTICIPATION_DAYS` daimi silinmiş etirafın bağlı iştirak məlumatlarına tətbiq olunur. Sıfır həmin qrupun təmizlənməsini söndürür. Müddətlər müvafiq olaraq baxış, həll və silinmə tarixindən hesablanır. Açıq şikayət və ya etirazı olan etirafın bütün qrupları avtomatik istisnadır. Təsdiqli cari reviziya, iş nömrələri, audit və təkrar etirazın qarşısını alan qeyd qorunur. Əlavə hüquqi saxlanma tələbi olan mühitdə operator uyğun qayda təsdiqlənənədək həmin təmizləmə qrupunu söndürür.
+
+`php artisan lavbe:prune-moderation-data` hər qrupun növbəti paketini sayır. Sintetik və ya səlahiyyətli izolə nüsxədə müddət sərhədini, saxlanan işləri və təkrar icranı yoxladıqdan sonra `--apply` ilə icra et. Cron üçün `LAVBE_RETENTION_SCHEDULED=true` ayrıca verilir. Hostinq logları, backup dövrü və tətbiqdə saxlanmayan spam siqnalları operatorun təsdiq etdiyi qaydada idarə olunur.
+
+1. Əsas bazada yazılar dayandırıldıqdan sonra `php artisan lavbe:visibility-journal` çıxışını məhdud girişli, backup-dan ayrı və bütövlüyü yoxlanan operator yaddaşına saxla. Fayl yalnız sabit ictimai identifikator, dil, görünürlük versiyası, vəziyyət və silinmə tarixini daşıyır. Operator faylını repoya və ya loglara əlavə etmə.
+2. Köhnə backup-ı şəbəkədən izolə olunmuş, yeni DB-də bərpa et. Bərpa prosesi üçün `APP_ENV=restore` qur. Əvvəl `php artisan lavbe:visibility-journal /private/path/visibility.jsonl` ilə tapılan fərqlərin sayını yoxla, sonra `--apply` ilə ən son məhdud görünürlük vəziyyətlərini tətbiq et. Təsdiq edilmiş qaydalara əsasən məzmun təmizləməsini yenidən işlə. Eyni jurnalı ikinci dəfə tətbiq etdikdə sıfır dəyişiklik gözlənir.
+3. Keçmişdə ictimai olmuş silinmiş etirafda 410, gizli və geri çəkilmiş etirafda 404 yoxla. Lent, daxili axtarış, önbaxış və XML-də həmin məzmun görünməməlidir. Faktiki jurnal vaxtını, backup tarixi, bərpa müddəti və həll edilmiş istisnaları ayrıca qeyd et.
+
 ## Çoxdilli SEO keçidi və canlı qəbul
 
 2026-12-03 auditində `lavbe.com` köhnə `/sitemaps/` strukturunu təqdim edirdi. İndeksdə 27 alt xəritə var idi və yoxlanmış xəritələrdə etiraf URL-i görünmədi. `nl`, `sv`, `nb`, `da`, `fi`, `pt-br` və `pl` yolları həmin auditdə 404 qaytardı. Keçid işi yalnız səlahiyyətli operatorun təsdiqlədiyi hosting və domenlə icra edilir.

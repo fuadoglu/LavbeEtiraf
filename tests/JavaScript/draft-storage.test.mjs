@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 const source = await readFile(new URL('../../resources/js/app.js', import.meta.url), 'utf8');
 
-function setup(initial = {}) {
+function setup(initial = {}, scope = 'guest') {
     const stored = new Map(Object.entries(initial));
     const storage = {
         getItem: (key) => stored.get(key) ?? null,
@@ -26,6 +26,7 @@ function setup(initial = {}) {
             '[data-draft-restore]': nodes.restore, '[data-draft-conflict]': nodes.conflict,
         })[name] },
     })[selector];
+    nodes.form.dataset = { confessionDraft: scope };
     nodes.contentLocale.value = 'az';
     nodes.contentLocale.options = [{ value: 'az' }, { value: 'pt-BR' }];
     nodes.form.elements = { namedItem: (name) => ({ title: nodes.title, content_locale: nodes.contentLocale, idempotency_key: { value: 'test-key' } })[name] };
@@ -48,7 +49,7 @@ test('draft remains private until the user opts in, then expires after seven day
     assert.equal(stored.size, 0);
     nodes.optIn.checked = true;
     nodes.optIn.listeners.change();
-    const draft = JSON.parse(stored.get('lavbe-confession-draft'));
+    const draft = JSON.parse(stored.get('lavbe-confession-draft:guest'));
     assert.equal(draft.body, 'A private sentence');
     assert.ok(draft.expiresAt > Date.now() + 6 * 86400000);
     nodes.clear.listeners.click();
@@ -56,22 +57,32 @@ test('draft remains private until the user opts in, then expires after seven day
     assert.equal(nodes.body.value, '');
 });
 
-test('old automatically saved draft is offered once without displaying its contents', () => {
+test('an unscoped legacy draft is erased without displaying or offering it', () => {
     const { nodes, stored } = setup({ 'lavbe-confession-draft': JSON.stringify({ title: 'Old title', body: 'Old body' }) });
     assert.equal(nodes.body.value, '');
     assert.equal(nodes.title.value, '');
-    assert.equal(nodes.restore.hidden, false);
+    assert.equal(nodes.restore.hidden, true);
     assert.equal(stored.size, 0);
-    nodes.restore.listeners.click();
-    assert.equal(nodes.body.value, 'Old body');
-    assert.equal(nodes.optIn.checked, true);
-    assert.equal(JSON.parse(stored.get('lavbe-confession-draft')).version, 2);
+    assert.equal(nodes.optIn.checked, false);
 });
 
 test('expired opted-in draft is erased', () => {
-    const { nodes, stored } = setup({ 'lavbe-confession-draft': JSON.stringify({ version: 2, title: 'Expired', body: 'Expired', expiresAt: Date.now() - 1 }) });
+    const { nodes, stored } = setup({ 'lavbe-confession-draft:guest': JSON.stringify({ version: 2, title: 'Expired', body: 'Expired', expiresAt: Date.now() - 1 }) });
     assert.equal(nodes.body.value, '');
     assert.equal(stored.size, 0);
+});
+
+test('staff drafts restore only in their own account and role scope', () => {
+    const { nodes, stored } = setup({}, 'staff-first');
+    nodes.body.value = 'Synthetic staff draft';
+    nodes.title.value = 'Synthetic title';
+    nodes.optIn.checked = true;
+    nodes.optIn.listeners.change();
+    const initial = Object.fromEntries(stored);
+    assert.equal(setup(initial, 'staff-first').nodes.title.value, 'Synthetic title');
+    assert.equal(setup(initial, 'staff-second').nodes.title.value, '');
+    assert.equal(setup(initial, 'account-first').nodes.title.value, '');
+    assert.equal(setup(initial).nodes.title.value, '');
 });
 
 test('an opted-in draft retains its content language across reload and resets it on clear', () => {

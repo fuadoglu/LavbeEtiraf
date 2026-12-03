@@ -200,7 +200,7 @@ class ModeratorProfileTest extends TestCase
 
         $this->post('/az/moderation/login', ['email' => $second->email, 'password' => self::OLD_PASSWORD])
             ->assertRedirect('/az/moderation/mfa/challenge')
-            ->assertSessionMissing('password_hash_web')
+            ->assertSessionHas('password_hash_web', Auth::guard('web')->hashPasswordForCookie($second->getAuthPassword()))
             ->assertSessionMissing('moderator.mfa_verified_at');
         $this->get('/az/moderation/mfa/challenge')->assertOk();
         $this->assertAuthenticatedAs($second);

@@ -101,6 +101,7 @@ return [
     'recovery_body' => 'Iedere code werkt één keer. Bewaar ze veilig. Ze worden niet opnieuw getoond.',
     'challenge_title' => 'Je sessie verifiëren',
     'challenge_body' => 'Vul een actuele appcode of een ongebruikte herstelcode in. De verificatie geldt vijf minuten.',
+    'mfa_retry_action' => 'De actie is niet verzonden. Start deze na verificatie opnieuw op het bijbehorende scherm.',
     'verify' => 'Verifiëren',
     'logout' => 'Uitloggen',
     'queue_title' => 'Moderatiewachtrij',

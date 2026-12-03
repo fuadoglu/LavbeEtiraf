@@ -4,7 +4,7 @@
 
 @section('content')
     <x-moderation-shell :title="__('moderation.staff_published')">
-        <section class="moderation-compose submission-result" data-clear-confession-draft>
+        <section class="moderation-compose submission-result" data-clear-confession-draft="{{ \App\Support\Security\DraftScope::key(request()) }}">
             <p>{{ __('moderation.staff_published_body') }}</p>
             <p class="submission-alias">{{ $confession->author_alias }}</p>
             <div class="moderation-actions">

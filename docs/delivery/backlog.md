@@ -586,3 +586,9 @@ Adminin öz hesabı üçün ad, giriş e-poçtu və şifrə idarəsi, həmçinin
 **Issue:** [#220](https://github.com/fuadoglu/LavbeEtiraf/issues/220). **Asılılıq:** LAV-104. **Qəbul:** UI-37, UI-38.
 
 Heyət paneli oxucu saytının gündüz və gecə palitrasına uyğunlaşdırılır. Masaüstü və mobil eyni naviqasiya ağacından istifadə edir; heyət menyusu aktiv grant məlumatını sorğudan təkrar oxumur.
+
+## LAV-106 · Layihə auditinin P1 və P2 düzəlişləri
+
+**Issue:** [#222](https://github.com/fuadoglu/LavbeEtiraf/issues/222). **Asılılıq:** LAV-105. **Qəbul:** ACC-06, PWA-01, PWA-03, MOD-13, OPS-06, BAS-01.
+
+Şifrə bərpası köhnə hesab sessiyalarını ləğv edir. Yeni şifrələr qeydiyyat, bərpa və heyət hesabında eyni bayt həddinə tabedir. Qaralama qonaq, oxucu hesabı və heyət sahəsi üzrə ayrılır. Dil dəyişməsi və MFA yenilənməsi heyəti yoxlanmış GET ekranına qaytarır. Toplu formanın qayda keçidi altxətli, oflayn mətn isə URL-in dilindədir. Standart test fabrikinin ID-si ictimai marşruta uyğundur və CI PHP formatını yoxlayır. Məhdud təmizləmə və görünürlük jurnalı izolə bərpa ilə yoxlanır. Canlı SEO və faktiki saxlanma təsdiqləri əməliyyat sənədində izlənir.

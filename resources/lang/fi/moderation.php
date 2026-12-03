@@ -101,6 +101,7 @@ return [
     'recovery_body' => 'Jokainen koodi toimii kerran. Säilytä koodit turvassa. Niitä ei näytetä uudelleen.',
     'challenge_title' => 'Vahvista istunto',
     'challenge_body' => 'Anna sovelluksen tämänhetkinen koodi tai käyttämätön palautuskoodi. Vahvistus on voimassa viisi minuuttia.',
+    'mfa_retry_action' => 'Toimintoa ei lähetetty. Aloita se vahvistuksen jälkeen uudelleen kyseisellä sivulla.',
     'verify' => 'Vahvista',
     'logout' => 'Kirjaudu ulos',
     'queue_title' => 'Tarkistusjono',

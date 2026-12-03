@@ -137,6 +137,50 @@ class ModerationWorkflowTest extends TestCase
         $this->assertNotNull(ModeratorRecoveryCode::query()->where('user_id', $user->id)->whereNotNull('used_at')->first());
     }
 
+    public function test_mfa_renewal_returns_to_the_same_case_without_replaying_private_post_data(): void
+    {
+        $user = $this->moderator('az');
+        $confession = $this->pendingConfession('az');
+        $revision = $confession->revisions()->firstOrFail();
+        $path = '/az/moderation/confessions/'.$confession->id;
+        $mfa = app(ModeratorMfaService::class);
+        $secret = $mfa->decryptSecret($user->moderatorMfa()->value('secret_ciphertext'));
+        $code = $mfa->codeForCounter($secret, intdiv(time(), 30));
+        $this->actingAs($user)->get($path.'?revision_id='.$revision->id.'&unexpected=private')
+            ->assertRedirect('/az/moderation/mfa/challenge');
+        $this->post('/az/moderation/mfa/verify', ['code' => $code])
+            ->assertRedirect($path.'?revision_id='.$revision->id)
+            ->assertSessionMissing('moderator.mfa_return');
+
+        $this->withSession(['moderator.mfa_verified_at' => time() - 301])
+            ->post($path.'/decision', $this->decisionPayload($confession, $revision, 'approve') + ['internal_note' => 'Synthetic private data'])
+            ->assertStatus(303)->assertRedirect('/az/moderation/mfa/challenge')
+            ->assertSessionMissing('_old_input')
+            ->assertSessionHas('moderator.mfa_return.url', $path);
+        $this->get('/az/moderation/mfa/challenge')->assertOk()->assertSee(__('moderation.mfa_retry_action'));
+        $this->assertSame('pending', $revision->fresh()->status);
+    }
+
+    public function test_staff_locale_switch_keeps_safe_routes_and_filters(): void
+    {
+        $user = $this->moderator('*');
+        $confession = $this->pendingConfession('az');
+        $revision = $confession->revisions()->firstOrFail();
+        $this->actingAs($user)->withSession($this->freshMfaSession($user));
+        foreach ([
+            '/moderation/settings' => '/moderation/settings',
+            '/moderation/bulk-write' => '/moderation/bulk-write',
+            '/moderation/audit?type=confession&unknown=private' => '/moderation/audit?type=confession',
+            '/moderation/reports?state=resolved&priority=legal' => '/moderation/reports?state=resolved&priority=legal',
+            '/moderation/confessions/'.$confession->id.'?revision_id='.$revision->id => '/moderation/confessions/'.$confession->id.'?revision_id='.$revision->id,
+            '/moderation/settings/update' => '',
+            '/moderation/audit?type[]=confession&page=0' => '/moderation/audit',
+        ] as $origin => $destination) {
+            $this->post('/az/language', ['locale' => 'de', 'return_to' => '/az'.$origin])
+                ->assertStatus(303)->assertRedirect('/de'.$destination);
+        }
+    }
+
     public function test_totp_step_cannot_be_replayed(): void
     {
         $service = app(ModeratorMfaService::class);

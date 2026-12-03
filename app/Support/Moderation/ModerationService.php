@@ -162,26 +162,7 @@ class ModerationService
                     $eventType = 'restore';
                 } else {
                     abort_unless(in_array($confession->status, ['unpublished', 'public', 'withdrawn', 'hidden'], true), 409);
-                    $confession->forceFill([
-                        'status' => 'deleted',
-                        'title' => '',
-                        'body' => '',
-                        'excerpt' => null,
-                        'category_key' => null,
-                        'response_expectation' => null,
-                        'public_revision_id' => null,
-                        'published_at' => null,
-                        'public_updated_at' => null,
-                        'unique_read_count' => 0,
-                        'submission_key_hash' => null,
-                        'payload_fingerprint' => null,
-                        'author_alias' => null,
-                        'deleted_at' => now(),
-                        'republish_requested_at' => null,
-                    ]);
-                    DB::table('confession_ownerships')->where('confession_id', $confession->id)->delete();
-                    DB::table('confession_readers')->where('confession_id', $confession->id)->delete();
-                    DB::table('confession_revisions')->where('confession_id', $confession->id)->delete();
+                    ConfessionErasure::scrub($confession, now());
                     $eventType = 'terminal_delete';
                 }
 

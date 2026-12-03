@@ -101,6 +101,7 @@ return [
     'recovery_body' => 'Each code works once. Store them privately. They will not be shown again.',
     'challenge_title' => 'Verify your moderator session',
     'challenge_body' => 'Enter a current authenticator code or one unused recovery code. Verification lasts five minutes.',
+    'mfa_retry_action' => 'The action was not submitted. After verification, start it again on the corresponding screen.',
     'verify' => 'Verify',
     'logout' => 'Sign out',
     'queue_title' => 'Moderation queue',

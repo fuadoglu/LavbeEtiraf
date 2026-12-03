@@ -101,6 +101,7 @@ return [
     'recovery_body' => 'Cada código funciona uma vez. Guarde-os com segurança. Eles não serão exibidos novamente.',
     'challenge_title' => 'Verificar sua sessão',
     'challenge_body' => 'Digite o código atual do aplicativo ou um código de recuperação ainda não usado. A verificação vale por cinco minutos.',
+    'mfa_retry_action' => 'A ação não foi enviada. Após a verificação, inicie-a novamente na tela correspondente.',
     'verify' => 'Verificar',
     'logout' => 'Sair',
     'queue_title' => 'Fila de moderação',
