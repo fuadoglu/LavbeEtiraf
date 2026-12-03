@@ -490,3 +490,9 @@ Gavalı mürəkkəbi skeletini saxlayaraq naməlum locale URL-sinin razılıq ak
 **Issue:** [#186](https://github.com/fuadoglu/LavbeEtiraf/issues/186). **Asılılıq:** LAV-072, LAV-085. **Qəbul:** UI-20, UI-28.
 
 Gündüz krem və giləmeyvə, gecə gavalı və şaftalı tonları tətbiq edilir. Lent kartının səthi, aktiv seçim, forma sahələri və razılıq bildirişinin sərhədləri eyni palitradan gəlir. Oflayn qabıq və atlas rəngləri yenilənir. Sübut üçün işlək brauzer görünüşündə hər rejim, dar ekran, kontrast və standart testlər yoxlanır.
+
+## LAV-089 · Mövzuya yaxın tövsiyələr və mətn keçidləri
+
+**Issue:** [#188](https://github.com/fuadoglu/LavbeEtiraf/issues/188). **Asılılıq:** LAV-072. **Qəbul:** DISC-01, DISC-02, UI-28.
+
+Kateqoriyaların yaxınlığına əsasən eyni dildə müxtəlif etirafları seç. Yer varsa fərqli bir mövzu təklif et, yeni etiraflara dəstək sıralaması ilə yanaşı hovuzda yer ver. Hovuz dil üzrə keşlənir, public revision hər sorğuda yenidən yoxlanır. Yalnız başlıq adi, altxətli mətn keçidi kimi görünür. Regresiya sınağı yaxın kateqoriyaların sırasını, kəşf yerini və gizlədilmiş namizədin çıxarılmasını yoxlayır.

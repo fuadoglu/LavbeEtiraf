@@ -145,6 +145,31 @@ class ReaderDiscoveryTest extends TestCase
         $this->assertSame(1, $xpath->query('./form[contains(@class, "follow-action")]/button', $actions)->length);
     }
 
+    public function test_recommendations_put_related_categories_first_and_keep_a_discovery_slot(): void
+    {
+        $story = Confession::factory()->create(['public_id' => (string) Str::uuid(), 'locale' => 'az', 'category_key' => 'family']);
+        $titles = [
+            'relationships' => 'Yaxın mövzu A',
+            'grief' => 'Yaxın mövzu B',
+            'life-changes' => 'Yaxın mövzu C',
+            'work' => 'Kəşf mövzusu',
+        ];
+        foreach ($titles as $category => $title) {
+            Confession::factory()->create(['public_id' => (string) Str::uuid(), 'locale' => 'az', 'category_key' => $category, 'title' => $title]);
+        }
+
+        $response = $this->get('/az/confession/'.$story->public_id)->assertOk();
+        $document = new \DOMDocument;
+        @$document->loadHTML('<?xml encoding="UTF-8">'.$response->getContent());
+        $links = (new \DOMXPath($document))->query('//section[@aria-labelledby="recommended-heading"]//a');
+
+        $this->assertSame(3, $links->length);
+        $this->assertContains(trim($links->item(0)->textContent), array_slice($titles, 0, 3));
+        $this->assertContains(trim($links->item(1)->textContent), array_slice($titles, 0, 3));
+        $this->assertNotSame($links->item(0)->textContent, $links->item(1)->textContent);
+        $this->assertSame($titles['work'], trim($links->item(2)->textContent));
+    }
+
     public function test_recommendation_pool_is_cached_but_hidden_candidates_are_rechecked(): void
     {
         config(['cache.default' => 'array']);
