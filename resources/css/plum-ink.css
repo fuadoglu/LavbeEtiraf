@@ -147,6 +147,19 @@ body {
     color: var(--text);
 }
 
+:root[data-theme="night"] {
+    --ink-secondary-accent: color-mix(in srgb, var(--action) 45%, var(--muted));
+}
+
+:root[data-theme="night"] :is(
+    .confession-feed .story-topic,
+    .feed-topic-trigger-icon,
+    .topic-chip:not([aria-current]) .topic-chip-icon,
+    .recommended-story-link:not(:hover, :focus-visible)
+) {
+    color: var(--ink-secondary-accent);
+}
+
 .confession-feed {
     gap: .65rem;
 }
