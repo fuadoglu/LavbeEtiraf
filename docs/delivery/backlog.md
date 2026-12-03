@@ -598,3 +598,9 @@ Heyət paneli oxucu saytının gündüz və gecə palitrasına uyğunlaşdırıl
 **Issue:** [#222](https://github.com/fuadoglu/LavbeEtiraf/issues/222). **Asılılıq:** LAV-105. **Qəbul:** ACC-06, PWA-01, PWA-03, MOD-13, OPS-06, BAS-01.
 
 Şifrə bərpası köhnə hesab sessiyalarını ləğv edir. Yeni şifrələr qeydiyyat, bərpa və heyət hesabında eyni bayt həddinə tabedir. Qaralama qonaq, oxucu hesabı və heyət sahəsi üzrə ayrılır. Dil dəyişməsi və MFA yenilənməsi heyəti yoxlanmış GET ekranına qaytarır. Toplu formanın qayda keçidi altxətli, oflayn mətn isə URL-in dilindədir. Standart test fabrikinin ID-si ictimai marşruta uyğundur və CI PHP formatını yoxlayır. Məhdud təmizləmə və görünürlük jurnalı izolə bərpa ilə yoxlanır. Canlı SEO və faktiki saxlanma təsdiqləri əməliyyat sənədində izlənir.
+
+## LAV-107 · Yekun web və mobil UI cilası
+
+**Issue:** [#224](https://github.com/fuadoglu/LavbeEtiraf/issues/224). **Asılılıq:** LAV-099, LAV-105, LAV-106. **Qəbul:** UI-39.
+
+Razılıq bildirişi açıqkən yazı, axtarış, lent və footer üzərində klaviatura fokusunu görünən saxla. Aralıq ölçüdə başlığın naviqasiyasını, dil seçicisinin cari və fokus vəziyyətlərini, mobil əməliyyat sırasını və yazı formasının ilkin ölçüsünü Gavalı mürəkkəbi dizaynına uyğun cilala.

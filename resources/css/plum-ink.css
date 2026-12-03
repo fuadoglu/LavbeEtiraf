@@ -26,6 +26,8 @@ body {
     min-height: 4.5rem;
 }
 
+.site-header:has(.language-menu[open]) { z-index: 9; }
+
 .header-actions .icon-button[aria-current="page"] {
     color: var(--action);
 }
@@ -36,12 +38,36 @@ body {
 }
 
 .language-picker {
-    max-block-size: min(65dvh, calc(100dvh - 5rem));
+    max-block-size: min(65dvh, calc(100dvh - 5rem - var(--page-scroll-end-fallback, 0px)));
     border-color: var(--edge);
+}
+
+.language-picker input {
+    min-block-size: 2.75rem;
+    background: var(--surface);
 }
 
 .language-options {
     scrollbar-gutter: stable;
+    scrollbar-color: var(--edge) transparent;
+}
+
+.language-options button {
+    min-block-size: 3.25rem;
+    padding: .5rem .6rem;
+    border: 1px solid transparent;
+}
+
+.language-options button[aria-current] {
+    border-color: var(--line);
+}
+
+.language-options button:focus-visible {
+    outline-offset: -2px;
+}
+
+.language-names {
+    line-height: 1.3;
 }
 
 .site-footer-navigation a {
@@ -310,6 +336,32 @@ body {
     border-radius: .65rem;
 }
 
+.confession-action-glyph { display: contents; }
+.confession-actions .support-count { order: 1; }
+
+@media (max-width: 560px) {
+    .confession-actions .button {
+        flex-direction: column;
+        gap: .3rem;
+        min-block-size: 3.85rem;
+        padding-block: .45rem;
+    }
+
+    .confession-action-glyph {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: .3rem;
+        min-inline-size: 0;
+        max-inline-size: 100%;
+    }
+
+    .confession-actions .support-count {
+        order: 0;
+        color: var(--muted);
+    }
+}
+
 .write-page > .write-form {
     gap: 1.1rem;
     padding: clamp(1rem, 3vw, 1.6rem) 0;
@@ -484,7 +536,11 @@ body {
     gap: .25rem 1rem;
 }
 
-.confession-comments-heading h2 { margin: 0; }
+.confession-comments-heading h2 {
+    margin: 0;
+    color: var(--brand-logo-color);
+    font: 600 clamp(1.35rem, 2.8vw, 1.65rem)/1.25 var(--editorial-serif);
+}
 
 .confession-comments-heading a {
     display: inline-flex;
@@ -588,6 +644,10 @@ body {
 }
 
 @media (max-width: 760px) {
+    .confession-write-form [data-character-count-input] {
+        block-size: clamp(10rem, 26dvh, 15rem);
+    }
+
     .feed-controls {
         gap: .45rem;
     }

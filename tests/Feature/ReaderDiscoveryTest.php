@@ -130,8 +130,9 @@ class ReaderDiscoveryTest extends TestCase
             if ($attempt === 0) {
                 $actions = $xpath->query('//div[contains(concat(" ", normalize-space(@class), " "), " confession-actions ")]')->item(0);
                 $this->assertNotNull($actions);
-                $this->assertSame(3, $xpath->query('./form[contains(@class, "support-action")] | ./div[@data-share-control] | ./a[contains(@class, "confession-report-button")]', $actions)->length);
-                $this->assertSame(1, $xpath->query('./form[contains(@class, "support-action")]/button/span[@class="support-count"]', $actions)->length);
+                $this->assertSame(3, $xpath->query('./form[contains(@class, "support-action")] | ./button[@data-share-button] | ./a[contains(@class, "confession-report-button")]', $actions)->length);
+                $this->assertSame(1, $xpath->query('./form[contains(@class, "support-action")]/button//span[@class="support-count"]', $actions)->length);
+                $this->assertSame(1, $xpath->query('./following-sibling::label[@data-share-fallback]', $actions)->length);
                 $this->assertSame(0, $xpath->query('./a[contains(@href, "/account/login")]', $actions)->length);
                 $this->assertSame(0, $xpath->query('//div[@class="confession-report-links"]')->length);
                 $optionsDialog = $xpath->query('//dialog[@id="confession-report-options-dialog"]')->item(0);
@@ -156,7 +157,7 @@ class ReaderDiscoveryTest extends TestCase
         $xpath = new \DOMXPath($document);
         $actions = $xpath->query('//div[contains(concat(" ", normalize-space(@class), " "), " confession-actions ")]')->item(0);
         $this->assertNotNull($actions);
-        $this->assertSame(4, $xpath->query('./form[contains(@class, "support-action")] | ./form[contains(@class, "follow-action")] | ./div[@data-share-control] | ./a[contains(@class, "confession-report-button")]', $actions)->length);
+        $this->assertSame(4, $xpath->query('./form[contains(@class, "support-action")] | ./form[contains(@class, "follow-action")] | ./button[@data-share-button] | ./a[contains(@class, "confession-report-button")]', $actions)->length);
         $this->assertSame(1, $xpath->query('./form[contains(@class, "follow-action")]/button', $actions)->length);
     }
 

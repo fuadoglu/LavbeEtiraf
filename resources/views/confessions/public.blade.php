@@ -54,34 +54,41 @@
         @endif
 
         @php($canFollow = auth()->check() && auth()->user()->hasVerifiedEmail())
-        <div class="confession-actions @if($canFollow) has-follow-action @endif">
-        <form method="post" action="{{ route('confessions.support', ['locale' => $localeRecord['segment'], 'publicId' => $confession->public_id]) }}" class="participation-action support-action">
-            @csrf
-            <input type="hidden" name="action" value="{{ $hasSupported ? 'unsupport' : 'support' }}">
-            <input type="hidden" name="idempotency_key" value="{{ \App\Support\Security\IdempotencyKey::generate() }}">
-            <button class="button button-secondary" aria-label="{{ __($hasSupported ? 'participation.unsupport' : 'participation.support') }} {{ number_format((int) $confession->support_count) }}" aria-pressed="{{ $hasSupported ? 'true' : 'false' }}" type="submit"><x-icon name="heart" class="icon-small" /><span>{{ __($hasSupported ? 'participation.unsupport' : 'participation.support') }}</span> <span class="support-count" aria-hidden="true">{{ number_format((int) $confession->support_count) }}</span></button>
-        </form>
-        @if($canFollow)
-            <form method="post" action="{{ route('account.follow', ['locale' => $localeRecord['segment'], 'publicId' => $confession->public_id]) }}" class="participation-action follow-action">@csrf<button class="button button-secondary" type="submit"><x-icon name="bell" class="icon-small" /><span>{{ __('account.follow') }}</span></button></form>
-        @endif
-        <div class="confession-share" data-share-control>
-            <button class="button button-secondary" type="button" data-share-button
-                data-share-title="{{ $storyTitle }}"
-                data-share-url="{{ $canonical }}"
-                data-copied-label="{{ __('participation.share_copied') }}"
-                data-copy-hint="{{ __('participation.share_copy_hint') }}">
-                <x-icon name="share-2" class="icon-small" />{{ __('participation.share_confession') }}
-            </button>
+        <div class="confession-controls" data-share-control>
+            <div class="confession-actions @if($canFollow) has-follow-action @endif">
+                <form method="post" action="{{ route('confessions.support', ['locale' => $localeRecord['segment'], 'publicId' => $confession->public_id]) }}" class="participation-action support-action">
+                    @csrf
+                    <input type="hidden" name="action" value="{{ $hasSupported ? 'unsupport' : 'support' }}">
+                    <input type="hidden" name="idempotency_key" value="{{ \App\Support\Security\IdempotencyKey::generate() }}">
+                    <button class="button button-secondary" aria-label="{{ __($hasSupported ? 'participation.unsupport' : 'participation.support') }} {{ number_format((int) $confession->support_count) }}" aria-pressed="{{ $hasSupported ? 'true' : 'false' }}" type="submit">
+                        <span class="confession-action-glyph" aria-hidden="true">
+                            <x-icon name="heart" class="icon-small" />
+                            <span class="support-count">{{ number_format((int) $confession->support_count) }}</span>
+                        </span>
+                        <span>{{ __($hasSupported ? 'participation.unsupport' : 'participation.support') }}</span>
+                    </button>
+                </form>
+                @if($canFollow)
+                    <form method="post" action="{{ route('account.follow', ['locale' => $localeRecord['segment'], 'publicId' => $confession->public_id]) }}" class="participation-action follow-action">@csrf<button class="button button-secondary" type="submit"><x-icon name="bell" class="icon-small" /><span>{{ __('account.follow') }}</span></button></form>
+                @endif
+                <button class="button button-secondary" type="button" data-share-button
+                    data-share-title="{{ $storyTitle }}"
+                    data-share-url="{{ $canonical }}"
+                    data-copied-label="{{ __('participation.share_copied') }}"
+                    data-copy-hint="{{ __('participation.share_copy_hint') }}">
+                    <x-icon name="share-2" class="icon-small" /><span>{{ __('participation.share_confession') }}</span>
+                </button>
+                <a class="button button-secondary confession-report-button" href="{{ route('reports.create', ['locale' => $localeRecord['segment'], 'type' => 'confession', 'targetPublicId' => $confession->public_id]) }}" data-dialog-open="confession-report-options-dialog"><x-icon name="triangle-alert" class="icon-small" /><span>{{ __('reports.report_action') }}</span></a>
+            </div>
             <span class="muted" data-share-status role="status" aria-live="polite"></span>
             <label class="share-fallback" data-share-fallback hidden>
                 <span>{{ __('participation.share_copy_hint') }}</span>
                 <input type="url" readonly value="{{ $canonical }}" data-share-url-field>
             </label>
-            <noscript><label class="share-fallback"><span>{{ __('participation.share_copy_hint') }}</span><input type="url" readonly value="{{ $canonical }}"></label></noscript>
-        </div>
-        <a class="button button-secondary confession-report-button" href="{{ route('reports.create', ['locale' => $localeRecord['segment'], 'type' => 'confession', 'targetPublicId' => $confession->public_id]) }}" data-dialog-open="confession-report-options-dialog"><x-icon name="triangle-alert" class="icon-small" /><span>{{ __('reports.report_action') }}</span></a>
-        <noscript><div class="report-nojs-links"><a href="{{ route('reports.create', ['locale' => $localeRecord['segment'], 'type' => 'confession', 'targetPublicId' => $confession->public_id]) }}">{{ __('reports.community_title') }}</a><a href="{{ route('reports.legal.create', ['locale' => $localeRecord['segment'], 'type' => 'confession', 'targetPublicId' => $confession->public_id]) }}">{{ __('reports.legal_title') }}</a></div></noscript>
-
+            <noscript>
+                <label class="share-fallback"><span>{{ __('participation.share_copy_hint') }}</span><input type="url" readonly value="{{ $canonical }}"></label>
+                <div class="report-nojs-links"><a href="{{ route('reports.create', ['locale' => $localeRecord['segment'], 'type' => 'confession', 'targetPublicId' => $confession->public_id]) }}">{{ __('reports.community_title') }}</a><a href="{{ route('reports.legal.create', ['locale' => $localeRecord['segment'], 'type' => 'confession', 'targetPublicId' => $confession->public_id]) }}">{{ __('reports.legal_title') }}</a></div>
+            </noscript>
         </div>
 
         @if($recommended->isNotEmpty())

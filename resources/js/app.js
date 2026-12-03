@@ -37,6 +37,56 @@
     }
 
     const root = document.documentElement;
+    const siteHeader = document.querySelector('.site-header');
+    if (siteHeader && window.requestAnimationFrame) {
+        const bottomBars = [
+            document.querySelector('.primary-nav'),
+            document.querySelector('.reader-consent-banner'),
+        ].filter(Boolean);
+        const focusClearance = 8;
+
+        function readingViewport() {
+            let bottom = root.clientHeight;
+            for (const bar of bottomBars) {
+                if (window.getComputedStyle(bar).position === 'fixed') {
+                    bottom = Math.min(bottom, bar.getBoundingClientRect().top);
+                }
+            }
+            return {
+                top: Math.max(0, siteHeader.getBoundingClientRect().bottom) + focusClearance,
+                bottom: bottom - focusClearance,
+            };
+        }
+
+        function updateReadingInsets() {
+            const { top, bottom } = readingViewport();
+            root.style.setProperty('--page-scroll-start', `${top}px`);
+            root.style.setProperty('--page-scroll-end', `${root.clientHeight - bottom}px`);
+        }
+
+        updateReadingInsets();
+        window.addEventListener('resize', updateReadingInsets);
+        if (window.ResizeObserver) {
+            const observer = new window.ResizeObserver(updateReadingInsets);
+            for (const element of [siteHeader, ...bottomBars]) observer.observe(element);
+        }
+
+        document.addEventListener('focusin', ({ target }) => {
+            if (!target.closest('main, .site-footer') || target.closest('dialog')) return;
+            window.requestAnimationFrame(() => {
+                if (document.activeElement !== target) return;
+                const { top, bottom } = readingViewport();
+                const space = bottom - top;
+                if (space <= 0) return;
+
+                const rect = target.getBoundingClientRect();
+                const visibleTop = Math.max(top, Math.min(rect.top, bottom - Math.min(rect.height, space)));
+                const distance = rect.top - visibleTop;
+                if (Math.abs(distance) >= 1) window.scrollBy({ top: distance, behavior: 'instant' });
+            });
+        });
+    }
+
     if (window.isSecureContext && 'serviceWorker' in navigator) {
         window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {}));
     }
@@ -186,6 +236,9 @@
         document.addEventListener('click', (event) => {
             if (!menu.contains(event.target)) menu.open = false;
         });
+        menu.addEventListener('focusout', (event) => {
+            if (event.relatedTarget && !menu.contains(event.relatedTarget)) menu.open = false;
+        });
         const options = [...document.querySelectorAll('[data-language-option]')];
         const noMatches = menu.querySelector('[data-language-empty]');
         function filterLanguages() {
@@ -281,23 +334,29 @@
         const urlField = control?.querySelector('[data-share-url-field]');
         if (!status || !fallback || !urlField) return;
 
+        function finishShare(message = '') {
+            fallback.hidden = true;
+            status.textContent = message;
+        }
+
         button.addEventListener('click', async () => {
             const shareData = { title: button.dataset.shareTitle, url: button.dataset.shareUrl };
             try {
                 if (navigator.share) {
                     await navigator.share(shareData);
+                    finishShare();
                     return;
                 }
                 if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
                 await navigator.clipboard.writeText(shareData.url);
-                status.textContent = button.dataset.copiedLabel;
+                finishShare(button.dataset.copiedLabel);
                 return;
             } catch (error) {
                 if (error?.name === 'AbortError') return;
                 if (navigator.share && navigator.clipboard?.writeText) {
                     try {
                         await navigator.clipboard.writeText(shareData.url);
-                        status.textContent = button.dataset.copiedLabel;
+                        finishShare(button.dataset.copiedLabel);
                         return;
                     } catch {
                         // The selectable URL remains available below.

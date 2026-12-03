@@ -31,6 +31,10 @@ Sistem rejimi ilkin seçimdir. Gündüz və Gecə brauzerdə yadda qalır. İlk 
 
 ## Komponentlər
 
+Sabit başlıq, alt naviqasiya və ilk razılıq bildirişinin ölçüləri klaviatura fokusu üçün görünən oxu sahəsini müəyyən edir. Link və forma idarəsi fokus alanda yerdə qalan görünən sahəyə gətirilir. Bu davranış bildirişin yanında olan idarələrə və ayrıca sürüşən dialoqlara tətbiq edilmir. 601–760 px enində başlıqdakı üç naviqasiya keçidi bərabər en alır və ikon mətndən yuxarıda görünür.
+
+Dil paneli açıq olduqda razılıq bildirişinin üstündə görünür. Cari dil ayrıca sərhədlə seçilir və fokus sətir daxilində görünür. Fokus paneldən çıxanda panel bağlanır. Dar ekranda etiraf əməliyyatlarının ikonları mətndən yuxarıda, dəstək sayı isə ürəyin yanında göstərilir. Əl ilə kopyalanan paylaşım linki əməliyyat sırasının altındakı tam enli sahədə görünür. Rəy bölməsinin başlığı digər oxu bölmələri ilə eyni serif pillədən istifadə edir. Mobil yazı formasında mətn sahəsinin ilkin hündürlüyü viewport-a uyğunlaşdırılır. İstifadəçi sahəni böyüdə və tam mətn həddinə qədər yaza bilər.
+
 Moderator iş sahəsi ictimai yazı formasının dar sütunundan ayrılır. Desktop-da solda sabit bölmə naviqasiyası, sağda geniş növbə və iki sütunlu məzmun/qərar sahəsi var; telefonda cari bölməni göstərən native açılan menyu və alt-alta formalar işləyir. Səlahiyyətlər axtarış və mövcud grant siyahısına ayrılır. Eyni Gavalı mürəkkəbi rəng tokenləri, serif başlıq, sans-serif idarə, fokus konturu və 44 px toxunma sahəsi saxlanır. Şəxsi moderator səthində oxucu razılığı banner-i və oxucu footer-i göstərilmir.
 
 Heyət iş sahəsinin növbə səhifəsində təsdiq gözləyən etiraf, təcili şikayət, bütün açıq şikayət və etiraz sayı görünür. Göstəricilər yalnız hesabın icazəli dillərini əhatə edir. Başlıq axtarışı POST gövdəsində qalır. Dil, vəziyyət və iş təyinatı ortaq formadadır; dar ekranda forma açılan sahədədir ki, növbə siyahısı daha tez görünsün. Masthead yerli dil və tema idarəsini, menyu isə baxış, yayım və admin ayarlarını saxlayır.
