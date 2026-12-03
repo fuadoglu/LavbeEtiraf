@@ -73,13 +73,16 @@ class UiFoundationTest extends TestCase
 
     public function test_feed_tab_favicons_preserve_the_home_and_category_icons(): void
     {
-        foreach (['az', 'pt-br'] as $locale) {
+        foreach (array_column(app(LocaleRegistry::class)->all(), 'segment') as $locale) {
+            $this->post('/az/language', ['locale' => $locale, 'return_to' => '/az'])->assertRedirect('/'.$locale);
             $this->get('/'.$locale)->assertOk()->assertSeeInOrder([
                 '<link rel="icon" type="image/png" href="http://localhost/icons/lavbe-feather-192.png" sizes="192x192">',
                 '<link rel="icon" type="image/svg+xml" href="http://localhost/icons/lavbe-feather.svg" sizes="any">',
             ], false)->assertDontSee('icons/page-favicons/', false);
 
             foreach (['new' => 'sparkles', 'weekly' => 'calendar-days', 'popular' => 'flame'] as $sort => $icon) {
+                $this->post('/az/language', ['locale' => $locale, 'return_to' => '/az?sort='.$sort])
+                    ->assertRedirect('/'.$locale.'?sort='.$sort);
                 $this->assertPageFavicon($this->get('/'.$locale.'?sort='.$sort)->assertOk(), $icon);
                 $this->get('/'.$locale.'/topics/family?sort='.$sort)->assertOk()
                     ->assertSee('<link rel="icon" type="image/svg+xml" href="http://localhost/icons/lucide/house.svg" sizes="any">', false)
