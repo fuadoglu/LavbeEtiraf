@@ -89,8 +89,24 @@
 
         </div>
 
+        @if($recommended->isNotEmpty())
+            <section class="participation-section recommended-stories" aria-labelledby="recommended-heading">
+                <h2 id="recommended-heading">{{ __('participation.recommended_heading') }}</h2>
+                <ul class="recommended-story-list">
+                    @foreach($recommended as $recommendation)
+                        <li><a class="recommended-story-link" href="{{ route('confessions.public', ['locale' => $localeRecord['segment'], 'publicId' => $recommendation->public_id]) }}">{{ $recommendation->publicRevision->title ?: __('lavbe.untitled_confession') }}</a></li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
+
         <section class="participation-section confession-comments" aria-labelledby="comments-heading" id="comments">
-            <h2 id="comments-heading">{{ __('participation.comments_heading') }}</h2>
+            <div class="confession-comments-heading">
+                <h2 id="comments-heading">{{ __('participation.comments_heading') }}</h2>
+                @if($confession->reviews_open)
+                    <a href="#comment-body-new">{{ __('participation.comment_label') }}</a>
+                @endif
+            </div>
             @forelse($comments as $comment)
                 @include('participation.comment-card', ['comment' => $comment, 'allowReply' => true, 'nested' => false, 'confession' => $confession, 'localeRecord' => $localeRecord, 'ownerCanParticipate' => $ownerCanParticipate, 'commentsOpen' => $confession->reviews_open, 'ownedCommentIds' => $ownedCommentIds, 'reactedCommentIds' => $reactedCommentIds])
                 @if($threadRoot?->id === $comment->id && $threadReplies)
@@ -132,17 +148,6 @@
                 <p class="muted">{{ __('participation.comments_closed') }}</p>
             @endif
         </section>
-
-        @if($recommended->isNotEmpty())
-            <section class="participation-section recommended-stories" aria-labelledby="recommended-heading">
-                <h2 id="recommended-heading">{{ __('participation.recommended_heading') }}</h2>
-                <ul class="recommended-story-list">
-                    @foreach($recommended as $recommendation)
-                        <li><a class="recommended-story-link" href="{{ route('confessions.public', ['locale' => $localeRecord['segment'], 'publicId' => $recommendation->public_id]) }}">{{ $recommendation->publicRevision->title ?: __('lavbe.untitled_confession') }}</a></li>
-                    @endforeach
-                </ul>
-            </section>
-        @endif
 
         @if($ownerCanParticipate)
             <section class="participation-section" aria-labelledby="owner-continuation-heading">

@@ -48,7 +48,6 @@ class PublicConfessionController extends Controller
         $revision = $confession->publicRevision;
         $description = $confession->excerpt ?: mb_substr(trim(preg_replace('/\s+/u', ' ', $revision->body) ?? ''), 0, (int) config('lavbe.seo_description_excerpt'), 'UTF-8');
         $category = $locales->category((string) $revision->category_key);
-        $recommended = $recommendations->for($confession, (string) $revision->category_key);
         $threadPublicId = $request->query('thread');
         $threadRoot = is_string($threadPublicId) && preg_match('/^'.RoutePatterns::UUID_V4.'$/D', $threadPublicId)
             ? ConfessionComment::query()->publicApproved()->where('confession_id', $confession->id)
@@ -116,6 +115,7 @@ class PublicConfessionController extends Controller
         $ownerCanParticipate = app(GuestConfessionController::class)->canManage($request, $confession);
         $hasSupported = $participation->hasSupport($request, $confession);
         $readerCookie = $readCounter->record($request, $confession);
+        $recommended = $recommendations->for($request, $confession, (string) $revision->category_key);
 
         $response = response()->view('confessions.public', compact('confession', 'revision', 'canonical', 'description', 'category', 'localeRecord', 'comments', 'continuations', 'ownerCanParticipate', 'hasSupported', 'ownedCommentIds', 'recommended', 'threadRoot', 'threadPublicId', 'threadReplies', 'reactedCommentIds'))
             ->header('Cache-Control', ResponseHeaders::CACHE_PRIVATE_NO_STORE)

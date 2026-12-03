@@ -465,6 +465,25 @@ body {
     gap: 1.2rem;
 }
 
+.confession-comments-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .25rem 1rem;
+}
+
+.confession-comments-heading h2 { margin: 0; }
+
+.confession-comments-heading a {
+    display: inline-flex;
+    min-block-size: 2.75rem;
+    align-items: center;
+    text-decoration: underline;
+}
+
+#comment-body-new { scroll-margin-block-start: 1rem; }
+
 .recommended-stories {
     gap: .35rem;
 }

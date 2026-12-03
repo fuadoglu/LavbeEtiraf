@@ -496,3 +496,9 @@ Gündüz krem və giləmeyvə, gecə gavalı və şaftalı tonları tətbiq edil
 **Issue:** [#188](https://github.com/fuadoglu/LavbeEtiraf/issues/188). **Asılılıq:** LAV-072. **Qəbul:** DISC-01, DISC-02, UI-28.
 
 Kateqoriyaların yaxınlığına əsasən eyni dildə müxtəlif etirafları seç. Yer varsa fərqli bir mövzu təklif et, yeni etiraflara dəstək sıralaması ilə yanaşı hovuzda yer ver. Hovuz dil üzrə keşlənir, public revision hər sorğuda yenidən yoxlanır. Yalnız başlıq adi, altxətli mətn keçidi kimi görünür. Regresiya sınağı yaxın kateqoriyaların sırasını, kəşf yerini və gizlədilmiş namizədin çıxarılmasını yoxlayır.
+
+## LAV-090 · Davamlı oxu və tövsiyələrin yeri
+
+**Issue:** [#190](https://github.com/fuadoglu/LavbeEtiraf/issues/190). **Asılılıq:** LAV-089. **Qəbul:** DISC-01, DISC-02, UI-28.
+
+Tövsiyələr etiraf əməliyyatlarından dərhal sonra göstərilir. Rəylər başlığındakı mətn keçidi birbaşa rəy sahəsinə aparır. Cari sessiyada uyğun oxunmamış seçimlər sırasını qoruyur, oxunmuşlar yalnız seçim çatışmırsa istifadə olunur. Hovuzun kateqoriya müxtəlifliyi, açıq revision yoxlaması və məhdud sessiya yaddaşı qorunur. Eyni kateqoriyada ortaq başlıq sözləri olan namizədə üstünlük verilir.

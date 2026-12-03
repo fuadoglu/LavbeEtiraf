@@ -67,10 +67,9 @@ class ReaderDiscoveryTest extends TestCase
         Confession::factory()->create(['public_id' => (string) Str::uuid(), 'locale' => 'en', 'category_key' => 'education', 'title' => 'EN synthetic recommendation']);
 
         $eligible = $workStories->concat([$moneyStory, $valuesStory])->keyBy('public_id');
-        $observedWorkTitles = collect();
         $observedOrders = collect();
 
-        for ($attempt = 0; $attempt < 30; $attempt++) {
+        for ($attempt = 0; $attempt < 2; $attempt++) {
             $response = $this->get('/az/confession/'.$story->public_id);
             $response->assertOk()
                 ->assertSee('Nigar Məmmədova')
@@ -127,12 +126,12 @@ class ReaderDiscoveryTest extends TestCase
                 $this->assertStringContainsString('grid-auto-rows: 1fr', $css);
                 $this->assertStringContainsString('min-height: 3rem; height: 100%', $css);
             }
-            $observedWorkTitles = $observedWorkTitles->merge($titles->filter(fn (string $title) => str_contains($title, 'work story')));
             $observedOrders->push($titles->implode('|'));
         }
 
-        $this->assertGreaterThan(1, $observedWorkTitles->unique()->count(), 'Recommendations should vary among candidates in the same category.');
-        $this->assertGreaterThan(1, $observedOrders->unique()->count(), 'Recommendation category order should be shuffled between requests.');
+        $this->assertCount(1, $observedOrders->unique(), 'Recommendations stay stable in the same session.');
+        $this->assertLessThan(strpos($response->getContent(), 'id="comments"'), strpos($response->getContent(), 'id="recommended-heading"'));
+        $response->assertSee('href="#comment-body-new"', false);
 
         $reader = User::factory()->create(['email_verified_at' => now()]);
         $response = $this->actingAs($reader)->get('/az/confession/'.$story->public_id)->assertOk()->assertSee(__('account.follow'));
@@ -168,6 +167,35 @@ class ReaderDiscoveryTest extends TestCase
         $this->assertContains(trim($links->item(1)->textContent), array_slice($titles, 0, 3));
         $this->assertNotSame($links->item(0)->textContent, $links->item(1)->textContent);
         $this->assertSame($titles['work'], trim($links->item(2)->textContent));
+    }
+
+    public function test_recommendations_prefer_matching_titles_and_replace_only_the_read_story(): void
+    {
+        $source = Confession::factory()->create([
+            'public_id' => (string) Str::uuid(), 'locale' => 'az', 'category_key' => 'family', 'title' => 'Köhnə məktub',
+        ]);
+        $matching = Confession::factory()->create([
+            'public_id' => (string) Str::uuid(), 'locale' => 'az', 'category_key' => 'relationships', 'title' => 'Məktub tapdım',
+        ]);
+        $alternative = Confession::factory()->create([
+            'public_id' => (string) Str::uuid(), 'locale' => 'az', 'category_key' => 'relationships', 'title' => 'İlk görüş',
+        ]);
+        foreach (['grief', 'work'] as $category) {
+            Confession::factory()->create(['public_id' => (string) Str::uuid(), 'locale' => 'az', 'category_key' => $category]);
+        }
+
+        $path = '/az/confession/'.$source->public_id;
+        $this->get($path)->assertOk()->assertSee($matching->title)->assertDontSee($alternative->title);
+        $saved = session('confession_recommendations')[$source->id];
+
+        $this->get('/az/confession/'.$matching->public_id)->assertOk();
+        $this->get($path)->assertOk()->assertSee($alternative->title)->assertDontSee($matching->title);
+        $new = session('confession_recommendations')[$source->id];
+
+        $this->assertSame(array_values(array_diff($saved, [$matching->id])), array_slice($new, 0, 2));
+        $this->assertSame($alternative->id, $new[2]);
+        $this->get($path)->assertOk();
+        $this->assertSame($new, session('confession_recommendations')[$source->id]);
     }
 
     public function test_recommendation_pool_is_cached_but_hidden_candidates_are_rechecked(): void
