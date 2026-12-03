@@ -23,6 +23,7 @@
 | OPS-01 | Yüklə, cron dayanması və qayıtması | Açıq oxu və yazı işləyir, cron üst-üstə düşmür, outbox təkrar göndərişdən qorunur |
 | OPS-02 | Silmədən əvvəlki backup, bərpa və reklamlı sürət | Silinmiş mətn geri açılmır, rollback sənədlidir, reklamlı və reklamsız mobil performans ayrıca qeydə alınır |
 | DOC-01 | Sənədləşmə və qəsdən səhv edilmiş kontrakt | Təmiz sənədlər keçir, çeşidlənmiş yanlış dil və kateqoriya, naməlum qəbul ID və qırılmış placeholder rədd edilir |
+| DOC-02 | Buraxılışdan əvvəl repo yoxlaması | README cari quraşdırma və buraxılış qaydalarına aparır, mərhələ sübutları backlog-da tapılır. Git lokal mühit və SQLite fayllarını nəzərə almır, kökdəki `.env.example` repoda qalır. Təmiz checkout lock fayllarından yığılır və GitHub məxfi təhlükəsizlik bildirişi qəbul edir. |
 | UI-04 | Mobil və masaüstü atlas müqayisəsi | Əsas ekranlar və qırılma vəziyyətləri atlasda var, wireframe-a uyğun gündüz/gecə, fokus və düymə ardıcıllığı ölçülür |
 | LOC-03 | 17 paketdə kateqoriya, görünüş və sahib baxışı | 204 kateqoriya adı və 204 izah, bütün paket açarları yoxlanır; sahibin dil baxışı qeydə alınır, real cihaz vizual sınağı ayrıca qeyd olunur |
 | OWN-03 | Eyni etiraf üzrə paralel bərpa və hesab transferi | Eyni köhnə bərpa kodu ilə yarışda bir qalib olur, köhnə sirr ləğv olunur, əlaqəsiz etiraf və rəyə giriş verilmir |

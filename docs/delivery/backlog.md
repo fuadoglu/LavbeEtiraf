@@ -51,11 +51,15 @@ Sahiblik/münaqişə, lent, reklam/razılıq, 17 dil və 12 kateqoriya reyestri,
 
 Laravel 13, minimum PHP 8.4, Blade, nümunə mühit faylı, Composer lock və MySQL ailəsi ilə smoke test. `public/` entry point, health və lokaldan quraşdırma əmrləri. CI sənəd və tətbiq sınağını işlədir. **Sübut:** təmiz checkout logu və CI yoxlaması.
 
+**Tarixi yoxlama qeydi.** 2026-11-19 macOS development mühitində PHP 8.4.10, Composer 2.8.10 və MariaDB 12.1.2 ilə işlədildi. Təmiz Laravel install-dan Composer lock `laravel/framework` v13.43.0 versiyasını seçdi. `php artisan migrate --force` keçdi; MySQL smoke testi 1 test/3 assertion, Laravel suite 3 test/7 assertion, `/up` sorğusu HTTP 200 qaytardı. `python3 scripts/check_docs.py` 15 sənəd və 27 qəbul ID-sini yoxladı, unittest 7 test keçirdi, atlas yoxlaması 18 ekran/180 UI kombinasiyasını yoxladı. Təmiz GitHub Actions [Application run](https://github.com/fuadoglu/LavbeEtiraf/actions/runs/44426405266) MySQL 8.4 migration, Laravel suite və smoke testini, [Documentation run](https://github.com/fuadoglu/LavbeEtiraf/actions/runs/44426405252) isə sənəd workflow-unu keçirdi.
+
 ## LAV-002 · Dizayn sistemi və ekran komponentləri
 
 **Asılılıq:** LAV-000, LAV-001. **Qəbul:** UI-01, UI-04.
 
 Ortaq Blade başlığı, naviqasiya, forma, status, kart, mövzu paneli, skeleton, modal və sistem ekranları. Gündüz/gecə, fokus, azaldılmış hərəkət və yerli Lucide aktivləri. **Sübut:** wireframe-a uyğun mobil/masaüstü müqayisə və klaviatura sınağı.
+
+**Tarixi yoxlama qeydi.** 2026-11-19: `npm ci --ignore-scripts && npm run build` keçdi; CSS bundle 15.27 KB, JavaScript 1.02 KB oldu. `composer test` 7 test/21 assertion, `composer test:mysql` 1 test/3 assertion keçdi. Mobil IAB və masaüstü Chrome-da ana görünüş, gündüz/gecə, kateqoriya və 404 yoxlandı; admin mock/modal mobil preview-da Escape ilə bağlandı və fokus açan düyməyə qayıtdı. Chrome 159-da 320 CSS px viewport-da ana və Ailə səhifəsinin `documentWidth`/`bodyWidth` ölçüləri 320px oldu; üfüqi səhifə daşması yox idi, tema dəyişməsi işlədi, kateqoriya keçidinin toxunma hündürlüyü 44px idi. Klaviaturada 8 Tab addımından sonra fokus Dostlar keçidinə çatdı və mövzu paneli onu görünən etmək üçün 38px sürüşdü. `scripts/check_wireframes_browser.py` Playwright/Chromium 159 ilə 320, 390 və 1366px enlərində 270 atlas vəziyyəti/rejim kombinasiyasını yoxladı. Admin mock yalnız `local`/`testing` mühitində açılır və sintetik məlumat göstərir. Bu nəticələr lokal baxışdır; iOS Safari, Android Chrome və standalone cihaz sınaqları LAV-012-də qalır.
 
 ## LAV-003 · Dil reyestri, ana səhifə və lent
 
@@ -103,11 +107,15 @@ Ayrı rəy formu, rəyə birbaşa cavab, müəllif cavabı, eyni hekayədə dava
 
 **Hazırkı sübut:** SQLite feature suite comment privacy/recovery, rəy bağlama, support idempotency və geri götürmə, continuation, author response və comment-hide cascade-ni yoxlayır. MariaDB lokal ayrılmış test bazasında bütün migration-lar və MySQL qrupundakı 6 test/74 assertion, o cümlədən close-review/submit və parent-hide/comment-publish prosesslərarası yarışları keçir.
 
+**Tarixi yoxlama qeydi.** 2026-11-19: `composer test` 44 test/367 assertion keçdi; LAV-007 feature ssenariləri comment pending məxfiliyi və bərpası, eyni-sessiya idempotent replay, rəyin bağlanması, support-un təkrarsız aktivləşməsi və geri götürülməsi, müəllif davamı/cavabı, moderator təsdiqi, outbox idempotency və rəy gizlədiləndə cavabın gizlənməsini yoxladı. `vendor/bin/pint` keçdi. `npm run build` keçdi (CSS 17.04 KB, JS 2.47 KB). `python3 scripts/check_docs.py` 15 sənəd/27 qəbul ID-si, Python unittest 9 test keçdi. Ayrılmış lokal MariaDB `lavbe_lav007_test` bazasında təmiz migrations və `composer test:mysql` 6 test/74 assertion keçdi, o cümlədən paralel rəy bağlama/göndəriş və parent hide/comment publish yarışları. Lokalda `/up` HTTP 200; detail-də iştirakçıya görə dəyişən HTML `private, no-store`. [Documentation CI](https://github.com/fuadoglu/LavbeEtiraf/actions/runs/44495634801) və [Laravel/MySQL CI](https://github.com/fuadoglu/LavbeEtiraf/actions/runs/44495634850) keçdi.
+
 ## LAV-008 · Şikayət, təcili baxış və etiraz
 
 **Asılılıq:** LAV-005, LAV-007. **Qəbul:** MOD-02, MOD-04.
 
 Etiraf/rəy üçün fərqli şikayət hədəfi, hədəf+kanal üzrə birləşən şikayət qrupu, reporter və eyni fakt üzrə tək göndəriş; yeni fakt həmin qrupa əlavə olunur və bağlanmış işi açır, səbəblər, təhdid üçün server hesablı təcili prioritet və ayrıca hüquqi bildiriş növbəsi. Kütləvi şikayət məzmunu avtomatik gizlətmir. Moderator dili/MFA yoxlaması ilə şikayət kontekstini görür və səbəbli dismiss/hide qərarı verir; audit və görünürlük eyni tranzaksiyadadır. Gizlədilən etiraf və rəy sahibi həmin hide auditinə yalnız bir dəfə etiraz edə, moderator isə etirazı uphold/restore edə bilər; uyğun başqa təsdiqlənmiş moderator olduqda ilkin qərar verən şəxs yenidən baxmır. İzahlar şifrələnir, reporter identity HMAC olur, xam IP/session/token auditə düşmür. Hüquqi səbəblər ayrıca növbəyə düşür; hüquqi operator/SLA faktı burada təsdiqlənmir. **Sübut:** SQLite feature suite 4 test/49 assertion ilə hədəf və kanal ayrımını, hesab üzrə deduplikanı, təhdid prioritetini, şifrəli izahı, məzmunun dəyişməməsini, təzə MFA/dil grant-ını, dismiss/hide auditini və sahibə bağlı tək etiraz/bərpanı yoxlayır. Ayrılmış MariaDB-də təmiz migration və `composer test:mysql` 7 test/85 assertion keçdi; prosesslərarası eyni hesab şikayəti bir göndəriş/group count yaradır.
+
+**Tarixi yoxlama qeydi.** 2026-11-19: LAV-008 feature suite 4 test/49 assertion keçdi. `composer test` 48 test/416 assertion keçdi. Təmiz migrations ayrılmış MariaDB `lavbe_lav008_test` bazasında uğurla tətbiq olundu; `composer test:mysql` 7 test/85 assertion keçdi, o cümlədən eyni hesabdan paralel report göndərişi bir submission və qrup sayında bir artım yaradır. UI mətnləri az/en paketlərindədir; qalan 15 dil LAV-010-da tamamlanır. Brauzer cihaz sınağı, hüquqi operator/SLA və production server/provider aktivləşdirməsi buraxılış qapılarındadır.
 
 ## LAV-009 · Hesab, Mənim və bildirişlər
 
@@ -116,6 +124,8 @@ Etiraf/rəy üçün fərqli şikayət hədəfi, hədəf+kanal üzrə birləşən
 Təsdiqli e-poçt qeydiyyatı, giriş/parol bərpası, şəxsi Mənim bölməsi, sübutla qonaq etiraf və rəy sahiblik transferi, account-only izləmə, tətbiqdaxili seçimlər və e-poçt üçün ayrıca opt-in. Mövcud participation outbox qısa scheduler komandası ilə idempotent hesab bildirişinə çevrilir; mail mətnində yalnız ümumi fəaliyyət bildirişi və şəxsi bölməyə keçid var. **Sübut:** e-poçt təsdiqi və hesablararası izolyasiya, exact-target sahiblik, duplicate outbox, opt-in mail payload məxfiliyi, şəxsi cavab `no-store`; MySQL-də paralel eyni-hesaba transfer.
 
 **Yerli yoxlama:** `composer test` 52 test/482 assertion; təmiz MariaDB `lavbe_lav009_test` migration və `composer test:mysql` 8 test/97 assertion; Pint, docs validatoru, 9 Python test, 18 ekran/180 UI atlas vəziyyəti və frontend build keçdi. Production mail relay qoşulu deyil. Merge-dən sonra GitHub PR checks qalır.
+
+**Tarixi yoxlama qeydi.** 2026-11-19: LAV-009 feature suite 4 test/66 assertion, `composer test` 52 test/482 assertion keçdi. Təmiz ayrılmış MariaDB `lavbe_lav009_test` bazasında migration-lar tətbiq edildi və `composer test:mysql` 8 test/97 assertion keçdi, o cümlədən paralel eyni-hesab sahiblik iddiası. `vendor/bin/pint`, docs validatoru (15 sənəd/27 qəbul ID-si), Python unittest (9), UI atlası (18 ekran/180 vəziyyət) və `npm run build` keçdi. Lokal tətbiq `127.0.0.1:8000`-də `/az/` və `/az/account/login` üçün HTTP 200 qaytarır; `/up` route-u framework-un Laravel health nümunəsini qaytardığı üçün lokal smoke nəticəsi kimi istifadə edilmir. Production e-poçt provider-i qoşulmayıb; fake transport və testlər e-poçtu yoxlayır.
 
 ## LAV-010 · 17 dil paketi və sahib baxışı
 
@@ -622,3 +632,9 @@ Bir ümumi say seçilmiş dil və kateqoriyalara bölünür. Bölüşdürmə, uz
 **Issue:** [#228](https://github.com/fuadoglu/LavbeEtiraf/issues/228). **Asılılıq:** LAV-108. **Qəbul:** MOD-01, MOD-09, MOD-13, LOC-07, OWN-05, DISC-01, SEARCH-01, READ-04.
 
 DB yazma xətası yalnız sabit mesaj və SQLSTATE ilə loglanır. MFA vaxtı bitəndə yoxlanmış toplu önbaxış ilkin müddət və aktiv dil icazələri ilə bərpa olunur. İlkin MFA girişində cəhd limiti tətbiq edilir. Moderatorun interfeys dili və məzmun icazəsi ayrı işləyir. Rəy reaksiyasından sonra cari səhifə və müzakirə, razılıq seçimindən sonra axtarış nəticələri qorunur. Dəstək düyməsinin görünən və əlçatan adları uyğunlaşdırılır. JavaScript yüklənməyəndə heyət paket planını serverdə yeniləyə bilir.
+
+## LAV-110 · Buraxılışdan əvvəl GitHub reposunun təmizlənməsi
+
+**Issue:** [#230](https://github.com/fuadoglu/LavbeEtiraf/issues/230). **Asılılıq:** LAV-109. **Qəbul:** DOC-02, BAS-01.
+
+README-də cari quraşdırma, yoxlama və buraxılış qaydaları saxlanır. Tarixi sınaq sübutları aid olduğu işin altında qalır. Artıq işə qoşulmayan şrift və frontend asılılıqları çıxarılır. Git lokal mühit və SQLite fayllarını nəzərə almır. GitHub məxfi təhlükəsizlik bildirişini və birləşdirilmiş branch-lərin avtomatik təmizlənməsini dəstəkləyir. `main` tarixçəsi force-push və silinmədən qorunur. Keçmiş branch-ləri yalnız birləşmə və cari Git istinadları təsdiqlənəndə təmizlə. **Sübut** təmiz checkout, asılılıq auditləri, Git ignore yoxlaması, GitHub ayarları və CI.
