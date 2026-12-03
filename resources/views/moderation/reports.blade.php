@@ -29,21 +29,21 @@
         </div>
         <div class="moderation-list">
             @forelse($items as $group)
-                <article class="moderation-card">
-                    <div class="moderation-card-meta">
+                <x-moderation-case :title="$group->confession->title ?: __('moderation.untitled')">
+                    <x-slot:meta>
                         <span class="moderation-pill moderation-pill--{{ $group->priority }}">{{ __('moderation.priority_'.$group->priority) }}</span>
                         <span>{{ __('moderation.report_channel_'.$group->channel) }}</span>
                         <span>{{ strtoupper($group->confession->locale) }}</span>
                         <time datetime="{{ $group->first_reported_at->toAtomString() }}">{{ $group->first_reported_at->translatedFormat('d M Y H:i') }}</time>
-                        @if($state === 'pending')<span class="workspace-owner">{{ $group->staffAssignee?->name ?? __('moderation.assignment_unassigned') }}</span>@endif
-                    </div>
-                    <div class="moderation-card-main">
-                        <div><h2>{{ $group->confession->title ?: __('moderation.untitled') }}</h2><p>{{ __('moderation.report_count') }}: {{ $group->report_count }}</p></div>
-                        <a class="button button-secondary moderation-open" href="{{ route('moderation.reports.show', ['locale' => request()->route('locale'), 'groupId' => $group->id]) }}">{{ __('moderation.open_report') }} <x-icon name="arrow-left" class="icon-small" /></a>
-                    </div>
-                </article>
+                        @if($state === 'pending')<span class="workspace-owner"><x-icon name="user-round" class="icon-small" />{{ $group->staffAssignee?->name ?? __('moderation.assignment_unassigned') }}</span>@endif
+                    </x-slot:meta>
+                    <p>{{ __('moderation.report_count') }}: {{ $group->report_count }}</p>
+                    <x-slot:action>
+                        <a class="button button-secondary moderation-open" href="{{ route('moderation.reports.show', ['locale' => request()->route('locale'), 'groupId' => $group->id]) }}">{{ __('moderation.open_report_action') }} <x-icon name="arrow-left" class="icon-small" /></a>
+                    </x-slot:action>
+                </x-moderation-case>
             @empty
-                <div class="moderation-empty"><x-icon name="circle-check" /><p>{{ __('moderation.reports_empty') }}</p></div>
+                <x-moderation-empty>{{ __('moderation.reports_empty') }}</x-moderation-empty>
             @endforelse
         </div>
         <x-pagination :paginator="$items" />

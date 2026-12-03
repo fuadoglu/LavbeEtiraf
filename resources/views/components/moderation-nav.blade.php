@@ -7,7 +7,8 @@
             @foreach($group['items'] as $item)
                 <li>
                     <a href="{{ route($item['route'], ['locale' => $item['locale'] ?? $locale]) }}" @if(in_array($current, $item['active'], true)) aria-current="page" @endif>
-                        <x-icon :name="$item['icon']" class="icon-small" /><span>{{ $item['label'] }}</span>
+                        <span class="workspace-nav-icon"><x-icon :name="$item['icon']" class="icon-small" /></span>
+                        <span class="workspace-nav-label">{{ $item['label'] }}</span>
                     </a>
                 </li>
             @endforeach

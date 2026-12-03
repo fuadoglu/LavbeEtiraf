@@ -58,7 +58,7 @@
                         @endif
                     </article>
                 @empty
-                    <p class="muted">—</p>
+                    <x-moderation-empty compact>{{ __('moderation.workspace_empty') }}</x-moderation-empty>
                 @endforelse
                 <x-pagination :paginator="$set['items']" :fragment="$heading" />
             </section>
@@ -102,7 +102,7 @@
                         </form>
                     </article>
                 @empty
-                    <p class="muted">—</p>
+                    <x-moderation-empty compact>{{ __('moderation.workspace_empty') }}</x-moderation-empty>
                 @endforelse
                 <x-pagination :paginator="$set['items']" :fragment="$heading" />
             </section>

@@ -153,6 +153,7 @@ return [
     'reports_empty' => 'Aucun signalement en attente dans vos langues.',
     'appeals_empty' => 'Aucun recours en attente dans vos langues.',
     'open_report' => 'Examiner les signalements regroupés',
+    'open_report_action' => 'Voir les signalements',
     'open_appeal' => 'Examiner le recours',
     'report_priority' => 'Priorité',
     'report_count' => 'Signalements',

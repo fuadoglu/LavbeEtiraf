@@ -153,6 +153,7 @@ return [
     'reports_empty' => 'Geen openstaande meldingen in jouw talen.',
     'appeals_empty' => 'Geen openstaande bezwaren in jouw talen.',
     'open_report' => 'Meldingen over hetzelfde item bekijken',
+    'open_report_action' => 'Meldingen bekijken',
     'open_appeal' => 'Bezwaar beoordelen',
     'report_priority' => 'Prioriteit',
     'report_count' => 'Meldingen',

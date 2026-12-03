@@ -153,6 +153,7 @@ return [
     'reports_empty' => '担当言語に未処理の報告はありません。',
     'appeals_empty' => '担当言語に未処理の再審査依頼はありません。',
     'open_report' => '同じ対象への報告を確認',
+    'open_report_action' => '報告を確認',
     'open_appeal' => '再審査依頼を確認',
     'report_priority' => '優先度',
     'report_count' => '報告',

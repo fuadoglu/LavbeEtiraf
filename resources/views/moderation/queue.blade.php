@@ -26,7 +26,9 @@
         <nav class="workspace-metrics" aria-label="{{ __('moderation.workspace_review') }}">
             @foreach($measures as [$key, $label, $icon, $route, $params])
                 <a href="{{ route($route, ['locale' => $locale] + $params) }}" @class(['workspace-metric', 'workspace-metric--urgent' => $key === 'urgent' && $counts[$key] > 0])>
-                    <x-icon :name="$icon" /><strong>{{ $counts[$key] }}</strong><span>{{ __('moderation.'.$label) }}</span>
+                    <span class="workspace-metric-icon"><x-icon :name="$icon" /></span>
+                    <strong>{{ $counts[$key] }}</strong>
+                    <span class="workspace-metric-label">{{ __('moderation.'.$label) }}</span>
                 </a>
             @endforeach
         </nav>
@@ -67,24 +69,23 @@
         <div class="moderation-list">
             @forelse($items as $item)
                 @php($category = $item->category_key ? app(\App\Support\Lavbe\LocaleRegistry::class)->category($item->category_key) : null)
-                <article class="moderation-card workspace-queue-row">
-                    <div>
-                        <div class="moderation-card-meta">
-                            <span class="moderation-pill">{{ $languageNames[$item->locale] ?? $item->locale }}</span>
-                            <span>{{ $category['labels'][app()->getLocale()] ?? '—' }}</span>
-                            <time datetime="{{ $item->created_at }}">{{ \Illuminate\Support\Carbon::parse($item->created_at)->translatedFormat('d M Y') }}</time>
-                        </div>
-                        <h2>{{ $item->title ?: __('moderation.untitled') }}</h2>
-                    </div>
-                    @if($selectedState === 'review')
-                        <span class="workspace-owner">{{ $item->staff_assignee_name ?? __('moderation.assignment_unassigned') }}</span>
-                    @endif
-                    <a class="button button-secondary moderation-open" href="{{ route('moderation.show', ['locale' => $locale, 'confessionId' => $item->id, 'revision_id' => $item->revision_id]) }}">
-                        {{ __('moderation.open_review') }} <x-icon name="arrow-left" class="icon-small" />
-                    </a>
-                </article>
+                <x-moderation-case class="workspace-queue-row" :title="$item->title ?: __('moderation.untitled')">
+                    <x-slot:meta>
+                        <span class="moderation-pill">{{ $languageNames[$item->locale] ?? $item->locale }}</span>
+                        <span>{{ $category['labels'][app()->getLocale()] ?? '—' }}</span>
+                        <time datetime="{{ $item->created_at }}">{{ \Illuminate\Support\Carbon::parse($item->created_at)->translatedFormat('d M Y') }}</time>
+                        @if($selectedState === 'review')
+                            <span class="workspace-owner"><x-icon name="user-round" class="icon-small" />{{ $item->staff_assignee_name ?? __('moderation.assignment_unassigned') }}</span>
+                        @endif
+                    </x-slot:meta>
+                    <x-slot:action>
+                        <a class="button button-secondary moderation-open" href="{{ route('moderation.show', ['locale' => $locale, 'confessionId' => $item->id, 'revision_id' => $item->revision_id]) }}">
+                            {{ __('moderation.open_review') }} <x-icon name="arrow-left" class="icon-small" />
+                        </a>
+                    </x-slot:action>
+                </x-moderation-case>
             @empty
-                <div class="moderation-empty"><x-icon name="circle-check" /><p>{{ __('moderation.workspace_empty') }}</p></div>
+                <x-moderation-empty>{{ __('moderation.workspace_empty') }}</x-moderation-empty>
             @endforelse
         </div>
         @if(request()->routeIs('moderation.queue.search'))

@@ -153,6 +153,7 @@ return [
     'reports_empty' => '담당 언어에 처리할 신고가 없어요.',
     'appeals_empty' => '담당 언어에 처리할 이의 신청이 없어요.',
     'open_report' => '같은 내용에 대한 신고 검토',
+    'open_report_action' => '신고 검토',
     'open_appeal' => '이의 신청 검토',
     'report_priority' => '우선순위',
     'report_count' => '신고',

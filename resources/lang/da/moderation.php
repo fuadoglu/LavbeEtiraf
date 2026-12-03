@@ -153,6 +153,7 @@ return [
     'reports_empty' => 'Ingen afventende anmeldelser på dine sprog.',
     'appeals_empty' => 'Ingen afventende klager på dine sprog.',
     'open_report' => 'Gennemgå de samlede anmeldelser',
+    'open_report_action' => 'Se anmeldelser',
     'open_appeal' => 'Gennemgå klagen',
     'report_priority' => 'Prioritet',
     'report_count' => 'Anmeldelser',

@@ -9,6 +9,22 @@
         compact.addEventListener?.('change', syncFilterDisclosure);
     }
 
+    const moderationMenu = document.querySelector('[data-moderation-menu]');
+    if (moderationMenu) {
+        moderationMenu.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape' || !moderationMenu.open || event.defaultPrevented) return;
+
+            event.preventDefault();
+            moderationMenu.open = false;
+            moderationMenu.querySelector('summary').focus();
+        });
+        document.addEventListener('click', (event) => {
+            if (moderationMenu.open && !moderationMenu.contains(event.target)) {
+                moderationMenu.open = false;
+            }
+        });
+    }
+
     const root = document.documentElement;
     if (window.isSecureContext && 'serviceWorker' in navigator) {
         window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {}));

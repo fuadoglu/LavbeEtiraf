@@ -25,7 +25,7 @@
     ];
     if ($isAdmin) {
         $groups[] = ['label' => __('moderation.workspace_admin'), 'items' => [
-            ['route' => 'moderation.audit', 'active' => ['moderation.audit'], 'label' => __('moderation.audit_title'), 'icon' => 'book-open'],
+            ['route' => 'moderation.audit', 'active' => ['moderation.audit'], 'label' => __('moderation.audit_title'), 'icon' => 'calendar-days'],
             ['route' => 'moderation.grants', 'active' => ['moderation.grants', 'moderation.grants.search'], 'label' => __('moderation.grant_title'), 'icon' => 'users-round'],
             ['route' => 'moderation.settings', 'active' => ['moderation.settings', 'moderation.settings.update'], 'label' => __('moderation.settings_title'), 'icon' => 'settings-2'],
         ]];
@@ -36,14 +36,18 @@
 <div class="moderation-workspace">
     <aside class="moderation-sidebar">
         <div class="workspace-account">
-            <span class="workspace-account-icon"><x-icon :name="$isAdmin ? 'settings-2' : 'users-round'" /></span>
+            <span class="workspace-account-icon"><x-icon :name="$isAdmin ? 'shield-check' : 'users-round'" /></span>
             <div><strong>{{ $member->name }}</strong><span>{{ __($isAdmin ? 'moderation.grant_admin' : 'moderation.grant_moderator') }}</span></div>
         </div>
         <nav class="moderation-navigation" aria-label="{{ __('moderation.workspace_navigation') }}">
             <x-moderation-nav :groups="$groups" :current="$route" :locale="$locale" />
         </nav>
-        <details class="moderation-mobile-nav">
-            <summary><x-icon :name="$currentSection['icon']" class="icon-small" /><span>{{ $currentSection['label'] }}</span><x-icon name="chevron-down" class="icon-small" /></summary>
+        <details class="moderation-mobile-nav" data-moderation-menu>
+            <summary>
+                <span class="workspace-nav-icon"><x-icon :name="$currentSection['icon']" class="icon-small" /></span>
+                <span class="workspace-nav-label">{{ $currentSection['label'] }}</span>
+                <x-icon name="chevron-down" class="icon-small moderation-menu-chevron" />
+            </summary>
             <nav aria-label="{{ __('moderation.workspace_navigation') }}">
                 <x-moderation-nav :groups="$groups" :current="$route" :locale="$locale" />
             </nav>
@@ -54,6 +58,7 @@
         </form>
     </aside>
     <section class="moderation-main" aria-labelledby="moderation-page-title">
+        @isset($back)<div class="moderation-back">{{ $back }}</div>@endisset
         <header class="moderation-heading">
             <h1 id="moderation-page-title">{{ $title }}</h1>
             @isset($actions)<div class="moderation-actions workspace-heading-actions">{{ $actions }}</div>@endisset

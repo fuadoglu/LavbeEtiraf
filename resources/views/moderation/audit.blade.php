@@ -31,19 +31,21 @@
         </form>
         <div class="moderation-list">
             @forelse($entries as $entry)
-                <article class="moderation-card">
+                <article class="moderation-card moderation-audit-entry">
                     <div class="moderation-card-meta">
                         <time datetime="{{ $entry->created_at->toAtomString() }}">{{ $entry->created_at->translatedFormat('d M Y H:i') }}</time>
                         <span>{{ isset($typeLabels[$entry->target_type]) ? __('moderation.'.$typeLabels[$entry->target_type]) : $entry->target_type }}</span>
                         <span>#{{ $entry->target_key }}</span>
                     </div>
                     <h2>{{ isset($decisionLabels[$entry->decision]) ? __('moderation.'.$decisionLabels[$entry->decision]) : str_replace('_', ' ', $entry->decision) }}</h2>
-                    <p>{{ $entry->previous_state ?: '—' }} → {{ $entry->new_state ?: '—' }}</p>
-                    @if($entry->reason_code)<p>{{ __('moderation.reason_code') }} · {{ $entry->reason_code }}</p>@endif
-                    @if($entry->actor_user_id)<p>{{ __('moderation.audit_actor') }} · #{{ $entry->actor_user_id }}</p>@endif
+                    <dl class="moderation-facts">
+                        <div><dt>{{ __('moderation.state') }}</dt><dd>{{ $entry->previous_state ?: '—' }} → {{ $entry->new_state ?: '—' }}</dd></div>
+                        @if($entry->reason_code)<div><dt>{{ __('moderation.reason_code') }}</dt><dd>{{ $entry->reason_code }}</dd></div>@endif
+                        @if($entry->actor_user_id)<div><dt>{{ __('moderation.audit_actor') }}</dt><dd>#{{ $entry->actor_user_id }}</dd></div>@endif
+                    </dl>
                 </article>
             @empty
-                <p>—</p>
+                <x-moderation-empty>{{ __('moderation.workspace_empty') }}</x-moderation-empty>
             @endforelse
         </div>
         <x-pagination :paginator="$entries" />

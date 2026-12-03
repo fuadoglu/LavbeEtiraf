@@ -153,6 +153,7 @@ return [
     'reports_empty' => 'Baxdığın dillərdə gözləyən şikayət yoxdur.',
     'appeals_empty' => 'Baxdığın dillərdə gözləyən etiraz yoxdur.',
     'open_report' => 'Şikayət qrupuna bax',
+    'open_report_action' => 'Şikayətə bax',
     'open_appeal' => 'Etiraza bax',
     'report_priority' => 'Vaciblik dərəcəsi',
     'report_count' => 'Şikayət sayı',

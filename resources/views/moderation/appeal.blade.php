@@ -4,6 +4,9 @@
 
 @section('content')
     <x-moderation-shell :title="__('moderation.open_appeal')">
+        <x-slot:back>
+            <a href="{{ route('moderation.appeals', ['locale' => request()->route('locale')]) }}"><x-icon name="arrow-left" class="icon-small" />{{ __('moderation.appeals_queue') }}</a>
+        </x-slot:back>
         @if($appeal->status === 'pending')
             <x-moderation-assignment :case="$appeal" kind="appeal" />
         @endif
@@ -39,6 +42,8 @@
                         <button class="button button-primary" name="decision" value="restore">{{ __('moderation.restore_appealed_content') }}</button>
                     </div>
                 </form>
+                @else
+                    <x-status>{{ __('moderation.state_closed') }}</x-status>
                 @endif
             </section>
         </div>

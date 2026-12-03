@@ -153,6 +153,7 @@ return [
     'reports_empty' => 'Keine offenen Meldungen in deinen Sprachen.',
     'appeals_empty' => 'Keine offenen Einsprüche in deinen Sprachen.',
     'open_report' => 'Zusammengehörige Meldungen prüfen',
+    'open_report_action' => 'Meldungen prüfen',
     'open_appeal' => 'Einspruch prüfen',
     'report_priority' => 'Priorität',
     'report_count' => 'Meldungen',

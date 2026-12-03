@@ -21,19 +21,18 @@
         </div>
         <div class="moderation-list">
             @forelse($items as $appeal)
-                <article class="moderation-card">
-                    <div class="moderation-card-meta">
+                <x-moderation-case :title="$appeal->confession->title ?: __('moderation.untitled')">
+                    <x-slot:meta>
                         <span class="moderation-pill">{{ strtoupper($appeal->confession->locale) }}</span>
                         <time datetime="{{ $appeal->created_at->toAtomString() }}">{{ $appeal->created_at->translatedFormat('d M Y H:i') }}</time>
-                        @if($state === 'pending')<span class="workspace-owner">{{ $appeal->staffAssignee?->name ?? __('moderation.assignment_unassigned') }}</span>@endif
-                    </div>
-                    <div class="moderation-card-main">
-                        <h2>{{ $appeal->confession->title ?: __('moderation.untitled') }}</h2>
+                        @if($state === 'pending')<span class="workspace-owner"><x-icon name="user-round" class="icon-small" />{{ $appeal->staffAssignee?->name ?? __('moderation.assignment_unassigned') }}</span>@endif
+                    </x-slot:meta>
+                    <x-slot:action>
                         <a class="button button-secondary moderation-open" href="{{ route('moderation.appeals.show', ['locale' => request()->route('locale'), 'appealId' => $appeal->id]) }}">{{ __('moderation.open_appeal') }} <x-icon name="arrow-left" class="icon-small" /></a>
-                    </div>
-                </article>
+                    </x-slot:action>
+                </x-moderation-case>
             @empty
-                <div class="moderation-empty"><x-icon name="circle-check" /><p>{{ __('moderation.appeals_empty') }}</p></div>
+                <x-moderation-empty>{{ __('moderation.appeals_empty') }}</x-moderation-empty>
             @endforelse
         </div>
         <x-pagination :paginator="$items" />

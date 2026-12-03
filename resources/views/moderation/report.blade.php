@@ -4,6 +4,9 @@
 
 @section('content')
     <x-moderation-shell :title="__('moderation.open_report')">
+        <x-slot:back>
+            <a href="{{ route('moderation.reports', ['locale' => request()->route('locale')]) }}"><x-icon name="arrow-left" class="icon-small" />{{ __('moderation.reports_queue') }}</a>
+        </x-slot:back>
         @if($group->status === 'pending')
             <x-moderation-assignment :case="$group" kind="report_group" />
         @endif
@@ -53,6 +56,8 @@
                         <button class="button button-primary" name="decision" value="hide">{{ __('moderation.hide_reported_content') }}</button>
                     </div>
                 </form>
+                @else
+                    <x-status>{{ __('moderation.state_closed') }}</x-status>
                 @endif
             </section>
         </div>

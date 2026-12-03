@@ -153,6 +153,7 @@ return [
     'reports_empty' => 'Ingen ventende rapporter på språkene dine.',
     'appeals_empty' => 'Ingen ventende klager på språkene dine.',
     'open_report' => 'Vurder rapportene samlet',
+    'open_report_action' => 'Se rapporter',
     'open_appeal' => 'Vurder klagen',
     'report_priority' => 'Prioritet',
     'report_count' => 'Rapporter',
