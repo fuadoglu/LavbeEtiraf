@@ -12,7 +12,13 @@
             'follows' => ['book-open', __('account.my_follows')],
             'notifications' => ['bell', __('account.my_notifications')],
         ];
+        $sectionIcon = match (true) {
+            $section === 'preferences' => 'settings-2',
+            $section === 'confessions' && ! request()->has('section') => 'user-round',
+            default => $sections[$section][0],
+        };
     @endphp
+    @section('page-icon', $sectionIcon)
     <section class="write-page account-page" aria-labelledby="my-title">
         <header class="page-heading">
             <h1 id="my-title">{{ __('navigation.mine') }}</h1>

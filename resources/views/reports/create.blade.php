@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', __("reports.{$channel}_title").' · '.config('app.name'))
+@section('page-icon', $channel === 'legal' ? 'triangle-alert' : 'message-circle')
 
 @section('content')
     <section class="write-page">

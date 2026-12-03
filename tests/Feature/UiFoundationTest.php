@@ -4,15 +4,83 @@ namespace Tests\Feature;
 
 use App\Models\Confession;
 use App\Models\ConfessionContinuation;
+use App\Models\User;
 use App\Support\Lavbe\LocaleRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 class UiFoundationTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_page_favicons_follow_reader_navigation_and_keep_the_brand_fallback(): void
+    {
+        $story = Confession::factory()->create();
+        foreach ([
+            '/az/search' => 'search',
+            '/de/write' => 'pen-line',
+            '/pt-br/supported' => 'heart',
+            '/az/my/device' => 'user-round',
+            '/az/account/login' => 'user-round',
+            '/az/confession/'.$story->public_id.'/comment' => 'message-circle',
+            '/az/report/confession/'.$story->public_id => 'message-circle',
+            '/az/legal/report/confession/'.$story->public_id => 'triangle-alert',
+            '/az/moderation/login' => 'shield-check',
+        ] as $path => $icon) {
+            $this->assertPageFavicon($this->get($path)->assertOk(), $icon);
+        }
+
+        foreach (['/az/', '/de/legal/community', '/az/account/register'] as $path) {
+            $this->get($path)->assertOk()
+                ->assertSee('href="http://localhost/icons/lavbe-feather.svg" sizes="any"', false)
+                ->assertSee('href="http://localhost/favicon.ico"', false)
+                ->assertDontSee('icons/page-favicons/', false);
+        }
+        $this->get('/az/an-unknown-page')->assertNotFound()->assertSee('icons/lavbe-feather.svg', false);
+    }
+
+    public function test_favicons_follow_active_account_and_moderation_sections(): void
+    {
+        $admin = User::factory()->create();
+        $admin->moderatorGrants()->create(['role' => 'admin', 'locale' => '*', 'is_active' => true, 'reason' => 'Synthetic favicon test']);
+        $admin->moderatorMfa()->create(['confirmed_at' => now()]);
+        $this->actingAs($admin)->withSession(['moderator.mfa_verified_at' => time(), 'moderator.mfa_user_id' => $admin->id]);
+
+        foreach ([
+            '/az/my' => 'user-round',
+            '/az/my?section=confessions' => 'pen-line',
+            '/az/my?section=comments' => 'message-circle',
+            '/az/my?section=follows' => 'book-open',
+            '/az/my?section=notifications' => 'bell',
+            '/az/my?section=preferences' => 'settings-2',
+            '/az/moderation' => 'book-open',
+            '/az/moderation/participation' => 'message-circle',
+            '/az/moderation/reports' => 'triangle-alert',
+            '/az/moderation/appeals' => 'route',
+            '/az/moderation/write' => 'pen-line',
+            '/az/moderation/bulk-write' => 'layers',
+            '/az/moderation/audit' => 'calendar-days',
+            '/az/moderation/grants' => 'users-round',
+            '/az/moderation/settings' => 'settings-2',
+            '/az/moderation/profile' => 'user-round',
+        ] as $path => $icon) {
+            $this->assertPageFavicon($this->get($path)->assertOk(), $icon);
+        }
+    }
+
+    private function assertPageFavicon(TestResponse $response, string $icon): void
+    {
+        $png = 'icons/page-favicons/'.$icon.'.png';
+        $this->assertSame([32, 32, IMAGETYPE_PNG], array_slice(getimagesize(public_path($png)), 0, 3));
+        $this->assertFileExists(public_path('icons/lucide/'.$icon.'.svg'));
+        $response->assertSee('<link rel="icon" type="image/png" href="http://localhost/'.$png.'" sizes="32x32">', false)
+            ->assertSee('<link rel="icon" type="image/svg+xml" href="http://localhost/icons/lucide/'.$icon.'.svg" sizes="any">', false)
+            ->assertDontSee('rel="alternate icon"', false)
+            ->assertSee('rel="apple-touch-icon" href="http://localhost/icons/lavbe-feather-192.png"', false);
+    }
 
     public function test_populated_feed_hides_the_intro_and_uses_compact_topic_and_sort_controls(): void
     {

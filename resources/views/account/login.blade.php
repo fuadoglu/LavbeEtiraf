@@ -1,5 +1,6 @@
 @extends('layouts.app')
 @section('title', __('account.login_title'))
+@section('page-icon', 'user-round')
 @section('content')<section class="write-page"><h1>{{ __('account.login_title') }}</h1>@if(session('status'))<x-status tone="success">{{ session('status') }}</x-status>@endif
 <form class="write-form" method="post" action="{{ route('account.login.store', ['locale' => request()->route('locale')]) }}">@csrf
 <x-form-field :label="__('account.email')" name="email"><input id="email" type="email" name="email" maxlength="{{ config('lavbe.limits.account_email') }}" value="{{ old('email') }}" autocomplete="username" required aria-invalid="{{ $errors->has('email') ? 'true' : 'false' }}" @if($errors->has('email')) aria-describedby="email-description" @endif></x-form-field>

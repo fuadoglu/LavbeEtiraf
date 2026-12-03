@@ -18,7 +18,7 @@ Lavbe anonim, mətn əsaslı etiraf və dəstək platformasıdır. Açılışda 
 
 Header dil seçicisi desktop-da cari locale-in bayrağını və tam native adını göstərir, locale kodunu göstərmir; mobil ölçüdə yalnız bayraq görünür, native ad screen reader-lər üçün əlçatan qalır. Açılan menyuda native və ingiliscə adlar saxlanır.
 
-Header-də istifadəçinin təqdim etdiyi tam vektor logo göstərilir. Onun lələk konturu ayrıca SVG favicon-u və ICO fallback-u kimi işləyir; logo rəngləri CSS dəyişənləri ilə dəyişdirilir.
+Header-də istifadəçinin təqdim etdiyi tam vektor logo göstərilir. Ana səhifə və ayrıca ikonu olmayan səhifələr lələk favicon-undan istifadə edir. Qalan səhifələrdə brauzer tabı həmin bölmənin ikonunu göstərir. Logo rəngləri CSS dəyişənləri ilə idarə olunur.
 
 | Ekran | Əsas əməliyyat və nəticə |
 |---|---|

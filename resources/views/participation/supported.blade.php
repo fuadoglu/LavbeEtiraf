@@ -1,5 +1,6 @@
 @extends('layouts.app')
 @section('title', __('participation.supported_heading').' · '.config('app.name'))
+@section('page-icon', 'heart')
 @push('head')<meta name="robots" content="noindex,nofollow">@endpush
 @section('content')
 <section class="supported-page" aria-labelledby="supported-title">

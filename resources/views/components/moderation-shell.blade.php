@@ -33,6 +33,7 @@
     }
     $currentSection = collect($groups)->flatMap(fn ($group) => $group['items'])->first(fn ($section) => in_array($route, $section['active'], true)) ?? $groups[0]['items'][0];
 @endphp
+@section('page-icon', $currentSection['icon'])
 
 <div class="moderation-workspace">
     <aside class="moderation-sidebar">

@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', __('guest.device_title').' · '.config('app.name'))
+@section('page-icon', 'user-round')
 
 @section('content')
     <section class="write-page device-page" aria-labelledby="device-title">

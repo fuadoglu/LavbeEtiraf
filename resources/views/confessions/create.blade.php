@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', __('guest.write_title').' · '.config('app.name'))
+@section('page-icon', 'pen-line')
 
 @section('content')
     <section class="write-page">
