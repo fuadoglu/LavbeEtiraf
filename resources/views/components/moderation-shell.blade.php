@@ -45,7 +45,11 @@
             <script>
                 {
                     const menu = document.currentScript.parentElement;
-                    if (window.matchMedia?.(menu.dataset.moderationMenu)?.matches) menu.open = false;
+                    const compact = window.matchMedia?.(menu.dataset.moderationMenu);
+                    if (compact) {
+                        menu.setAttribute('data-moderation-enhanced', '');
+                        if (compact.matches) menu.open = false;
+                    }
                 }
             </script>
             <nav class="moderation-navigation" aria-label="{{ __('moderation.workspace_navigation') }}">
