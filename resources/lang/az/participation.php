@@ -35,6 +35,7 @@ return [
     'withdraw_comment' => 'Rəyimi sil',
     'recover_comment' => 'Rəyimə girişi bərpa et',
     'supported_heading' => 'Dəstəklədiklərim',
+    'supported_hint' => 'Etirafın altındakı dəstək düyməsindən istifadə et. Dəstəklədiyin etirafları bu sessiyada burada yenidən aça bilərsən.',
     'supported_empty' => 'Hələ dəstəklədiyin etiraf yoxdur.',
     'recommended_heading' => 'Başqa etirafları oxu',
     'share_confession' => 'Etirafı paylaş',

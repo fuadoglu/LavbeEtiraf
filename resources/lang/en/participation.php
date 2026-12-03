@@ -35,6 +35,7 @@ return [
     'withdraw_comment' => 'Remove my response',
     'recover_comment' => 'Recover access to my response',
     'supported_heading' => 'Stories I supported',
+    'supported_hint' => 'Support a story using the heart below it. You can find it here again during this session.',
     'supported_empty' => 'You have not supported any stories yet.',
     'recommended_heading' => 'Recommended stories',
     'share_confession' => 'Share this story',

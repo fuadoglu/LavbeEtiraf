@@ -35,6 +35,7 @@ return [
     'withdraw_comment' => 'コメントを取り下げる',
     'recover_comment' => '自分のコメントへのアクセスを復旧',
     'supported_heading' => '応援した告白',
+    'supported_hint' => '投稿の下にあるハートで応援できます。応援した投稿は、このセッション中にここから読み返せます。',
     'supported_empty' => 'まだ応援した告白はありません。',
     'recommended_heading' => 'おすすめの告白',
     'share_confession' => 'この告白を共有',

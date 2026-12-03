@@ -35,6 +35,7 @@ return [
     'withdraw_comment' => 'Mijn reactie verwijderen',
     'recover_comment' => 'Toegang tot mijn reactie herstellen',
     'supported_heading' => 'Gesteunde verhalen',
+    'supported_hint' => 'Gebruik het hartje onder een verhaal om het te steunen. Tijdens deze sessie vind je het hier terug.',
     'supported_empty' => 'Je hebt nog geen verhalen gesteund.',
     'recommended_heading' => 'Aanbevolen verhalen',
     'share_confession' => 'Deel dit verhaal',

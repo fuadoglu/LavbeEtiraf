@@ -35,6 +35,7 @@ return [
     'withdraw_comment' => 'Poista vastaukseni',
     'recover_comment' => 'Palauta pääsy vastaukseeni',
     'supported_heading' => 'Tukemani tunnustukset',
+    'supported_hint' => 'Osoita tukea tarinan alla olevalla sydämellä. Löydät tarinan täältä uudelleen tämän istunnon aikana.',
     'supported_empty' => 'Et ole vielä tukenut tunnustuksia.',
     'recommended_heading' => 'Suositellut tunnustukset',
     'share_confession' => 'Jaa tämä tarina',

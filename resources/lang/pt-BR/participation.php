@@ -35,6 +35,7 @@ return [
     'withdraw_comment' => 'Retirar meu comentário',
     'recover_comment' => 'Recuperar o acesso ao meu comentário',
     'supported_heading' => 'Desabafos apoiados',
+    'supported_hint' => 'Use o coração abaixo de um relato para mostrar seu apoio. Você pode reencontrá-lo aqui durante esta sessão.',
     'supported_empty' => 'Você ainda não apoiou nenhum desabafo.',
     'recommended_heading' => 'Desabafos recomendados',
     'share_confession' => 'Compartilhar este relato',

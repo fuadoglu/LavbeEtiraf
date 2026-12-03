@@ -35,6 +35,7 @@ return [
     'withdraw_comment' => '내 댓글 내리기',
     'recover_comment' => '내 댓글 접근 권한 복구',
     'supported_heading' => '응원한 고백',
+    'supported_hint' => '이야기 아래의 하트를 눌러 응원해 보세요. 이번 방문 중에는 이곳에서 응원한 이야기를 다시 열 수 있어요.',
     'supported_empty' => '아직 응원한 고백이 없습니다.',
     'recommended_heading' => '추천 고백',
     'share_confession' => '이 고백 공유하기',

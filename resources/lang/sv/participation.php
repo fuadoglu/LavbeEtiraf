@@ -35,6 +35,7 @@ return [
     'withdraw_comment' => 'Ta bort mitt svar',
     'recover_comment' => 'Återställ åtkomsten till mitt svar',
     'supported_heading' => 'Bekännelser jag stöttat',
+    'supported_hint' => 'Använd hjärtat under en berättelse för att visa stöd. Då kan du hitta den här igen under sessionen.',
     'supported_empty' => 'Du har inte stöttat några bekännelser ännu.',
     'recommended_heading' => 'Rekommenderade bekännelser',
     'share_confession' => 'Dela berättelsen',

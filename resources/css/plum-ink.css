@@ -44,7 +44,7 @@ body {
     text-decoration-color: var(--edge);
 }
 
-:is(.feed-heading h1, .write-heading h1, .confession-heading h1, .reading-page h1, .write-page > h1, .write-page > .page-heading h1, #search-title, .not-found h1) {
+:is(.feed-heading h1, .write-heading h1, .confession-heading h1, .reading-page h1, .write-page > h1, .write-page > .page-heading h1, #search-title, #supported-title, .not-found h1) {
     max-width: 22ch;
     margin-block: 0;
     color: var(--brand-logo-color);
@@ -683,7 +683,7 @@ body {
     color: var(--brand-logo-color);
 }
 
-.search-page {
+:is(.search-page, .supported-page) {
     display: grid;
     gap: 1.15rem;
 }
@@ -720,6 +720,7 @@ body {
 .search-topics .topic-panel {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
     align-items: stretch;
     gap: .4rem;
     max-block-size: none;
@@ -729,7 +730,10 @@ body {
 }
 
 .search-topics .topic-chip {
-    justify-content: flex-start;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-content: stretch;
+    min-inline-size: 0;
     border-radius: .65rem;
     padding-inline: .55rem;
     text-align: start;
@@ -737,12 +741,49 @@ body {
     overflow-wrap: anywhere;
 }
 
-.search-topics .topic-chip-icon { flex-shrink: 0; color: var(--action); }
-.search-topics .topic-chip[aria-current] { background: var(--hint); color: var(--text); }
+.search-topics .topic-chip-label { min-inline-size: 0; }
+.search-topics .topic-chip-icon { color: var(--action); }
 
 @media (min-width: 601px) {
     .search-topics .topic-panel { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+.supported-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem .85rem;
+}
+
+.supported-count {
+    padding: .2rem .65rem;
+    border-radius: 999px;
+    background: var(--hint);
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+}
+
+.supported-empty {
+    display: grid;
+    justify-items: start;
+    gap: .65rem;
+    padding: clamp(1rem, 4vw, 1.6rem);
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    background: var(--surface);
+    box-shadow: var(--ink-panel-shadow);
+}
+
+.supported-empty h2 {
+    margin: 0;
+    color: var(--brand-logo-color);
+    font: 600 1.25rem/1.3 var(--editorial-serif);
+}
+
+.supported-empty p { margin: 0; color: var(--muted); }
+.supported-empty .empty-mark { color: var(--action); }
+.supported-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-start: .25rem; }
+.supported-actions .button { max-inline-size: 100%; text-align: center; }
 
 :is(.write-page, .device-confession-list) > .feed-card {
     display: grid;

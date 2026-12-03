@@ -37,6 +37,22 @@ class ReaderDiscoveryTest extends TestCase
         $this->get('/az/supported')->assertOk()->assertSee(__('participation.supported_empty'));
     }
 
+    public function test_supported_list_pages_in_support_order_and_excludes_hidden_stories(): void
+    {
+        config(['lavbe.pagination.supported' => 1]);
+        $newer = Confession::factory()->create(['title' => 'Synthetic first support', 'published_at' => now()]);
+        $older = Confession::factory()->create(['title' => 'Synthetic latest support', 'published_at' => now()->subDay()]);
+        $hidden = Confession::factory()->create(['title' => 'Synthetic hidden support', 'status' => 'hidden']);
+
+        $this->withSession(['lavbe_supported' => [$newer->public_id, $older->public_id, $hidden->public_id]]);
+        $this->get('/az/supported')->assertOk()->assertSee($older->title)
+            ->assertDontSee($newer->title)->assertDontSee($hidden->title)
+            ->assertHeader('Cache-Control', 'max-age=0, no-store, private');
+        $this->get('/az/supported?page=2')->assertOk()->assertSee($newer->title)
+            ->assertDontSee($older->title);
+        $this->get('/az/supported?page=3')->assertNotFound();
+    }
+
     public function test_share_control_copy_is_available_in_all_supported_locales(): void
     {
         foreach (['en', 'de', 'fr', 'nl', 'sv', 'nb', 'da', 'fi', 'ja', 'ko', 'es', 'it', 'pt-BR', 'pl', 'tr', 'az', 'ru'] as $locale) {
