@@ -37,7 +37,7 @@ Heyət iş sahəsinin növbə səhifəsində təsdiq gözləyən etiraf, təcili
 
 Sol menyuda hesab və rol kartı, qrup ayırıcıları, ikonlu keçidlər və cari bölmənin ayrıca nişanı var. Hündürlüyü məhdud masaüstü pəncərədə menyunun keçid hissəsi sürüşür və çıxış düyməsi görünür. Mobil menyu eyni qrupları və keçidləri göstərir. Escape menyunu bağlayıb fokusu açan idarəyə qaytarır. Növbə, şikayət və etiraz kartları ortaq Blade komponentindən gəlir. Əməliyyat kartın sonunda, aid məlumatlar başlığın üstündədir. Baxış detalında geri keçid, qərar kartında aydın bölmə başlığı, giriş və MFA ekranlarında isə ortaq başlıq bloku var.
 
-Masaüstündə siçanla idarə olunan görünüşdə yan menyunun keçidləri 2.35 rem hündürlükdədir. Hesab kartı, qrup ayırıcıları və çıxış hissəsinin boşluqları eyni sıxlığa uyğundur. Mobil menyu və iri toxunma hədəfləri eyni quruluşu saxlayır. Hesabım bölməsində ad, e-poçt və şifrə üçün ayrı formalar var; şifrə və kod validasiyası aid sahədə görünür.
+Masaüstündə siçanla idarə olunan görünüşdə yan menyunun keçidləri 2.35 rem hündürlükdədir. Hesab kartı, qrup ayırıcıları və çıxış hissəsinin boşluqları eyni sıxlığa uyğundur. Bölmə başlıqları və menyu keçidləri eyni şrift ölçüsündən istifadə edir. Başlıqlar qalın, keçidlər isə adi çəkidədir. Aktiv keçidi fon, sərhəd və ikon göstərir. Mobil menyu və iri toxunma hədəfləri eyni quruluşu saxlayır. Hesabım bölməsində ad, e-poçt və şifrə üçün ayrı formalar var; şifrə və kod validasiyası aid sahədə görünür.
 
 Etiraf yazma bölməsi oxucu formasının eyni Blade hissəsini iş sahəsində göstərir. Form panelin eninə uyğunlaşır və mətn sahəsi başlanğıcda görünür; səlahiyyətli heyətin göndərişi audit və outbox ilə birbaşa yayımlanır. Moderatora ayrıca mətn limitləri tətbiq olunmur.
 
