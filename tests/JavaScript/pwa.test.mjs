@@ -53,7 +53,7 @@ function dispatchFetch(worker, request) {
     return responsePromise;
 }
 
-test('navigation preserves the requested locale in the generic offline fallback', async () => {
+test('navigation uses just the generic cached offline shell', async () => {
     const worker = setupWorker({ fetchImpl: async () => { throw new Error('offline'); } });
     const installEvent = { waitUntil(promise) { this.promise = promise; } };
     worker.listeners.get('install')(installEvent);
@@ -63,7 +63,7 @@ test('navigation preserves the requested locale in the generic offline fallback'
         url: 'https://lavbe.example/az/my', method: 'GET', mode: 'navigate',
     });
     assert.deepEqual(response, { offline: true });
-    assert.equal(worker.matches.at(-1), 'https://lavbe.example/offline.html?locale=az');
+    assert.equal(worker.matches.at(-1), '/offline.html');
     assert.equal(worker.writes.length, 0);
 });
 
@@ -82,7 +82,7 @@ test('offline shell uses the selected locale before browser language and updates
     vm.runInNewContext(script, {
         document,
         fetch: async () => ({ ok: true, json: async () => offlineCatalog }),
-        location: { search: '?locale=ru', reload() {} },
+        location: { pathname: '/ru/write', search: '?locale=en', reload() {} },
         navigator: { languages: ['en-US'], language: 'en-US' },
         URLSearchParams,
     });
@@ -109,7 +109,7 @@ test('offline shell keeps readable fallback copy and a working retry when locale
     vm.runInNewContext(script, {
         document,
         fetch: async () => { throw new Error('offline copy unavailable'); },
-        location: { search: '?locale=ru', reload() { reloaded = true; } },
+        location: { pathname: '/ru/write', search: '', reload() { reloaded = true; } },
         navigator: { languages: ['en-US'], language: 'en-US' },
         URLSearchParams,
     });

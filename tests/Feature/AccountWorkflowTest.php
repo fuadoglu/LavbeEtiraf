@@ -16,6 +16,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
@@ -197,6 +198,57 @@ class AccountWorkflowTest extends TestCase
         $this->post('/az/account/login', ['email' => $user->email, 'password' => 'updated-long-passphrase'])
             ->assertRedirect('/az/my');
         $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_password_reset_revokes_stored_and_previously_authenticated_sessions(): void
+    {
+        config(['session.driver' => 'database']);
+        $user = User::factory()->create();
+        $other = User::factory()->create();
+        $rememberBefore = $user->getRememberToken();
+        $oldHash = Auth::guard('web')->hashPasswordForCookie($user->getAuthPassword());
+        foreach (['first-browser' => $user, 'other-browser' => $other] as $id => $owner) {
+            DB::table('sessions')->insert(['id' => $id, 'user_id' => $owner->id, 'payload' => '', 'last_activity' => now()->timestamp]);
+        }
+        $this->post('/az/account/password/reset', [
+            'email' => $user->email,
+            'token' => app('auth.password.broker')->createToken($user),
+            'password' => 'synthetic-new-passphrase',
+            'password_confirmation' => 'synthetic-new-passphrase',
+        ])->assertRedirect('/az/account/login');
+
+        $this->assertDatabaseMissing('sessions', ['id' => 'first-browser']);
+        $this->assertDatabaseHas('sessions', ['id' => 'other-browser']);
+        $user->refresh();
+        $this->assertNotSame($rememberBefore, $user->getRememberToken());
+        $this->actingAs($user)->withSession(['password_hash_web' => $oldHash])
+            ->get('/az/my')->assertRedirect('/az/account/login');
+        $this->assertGuest();
+        $this->post('/az/account/login', ['email' => $user->email, 'password' => 'synthetic-new-passphrase'])
+            ->assertRedirect('/az/my')->assertSessionHas('password_hash_web', Auth::guard('web')->hashPasswordForCookie($user->getAuthPassword()));
+    }
+
+    public function test_registration_and_reset_agree_on_the_bcrypt_byte_boundary(): void
+    {
+        Notification::fake();
+        $accepted = str_repeat('ə', 36);
+        $oversize = $accepted.'a';
+        $new = ['name' => 'Synthetic reader', 'email' => 'synthetic-limit@example.test'];
+        $this->post('/az/account/register', $new + ['password' => $oversize, 'password_confirmation' => $oversize])
+            ->assertSessionHasErrors('password');
+        $this->assertDatabaseMissing('users', ['email' => $new['email']]);
+
+        $user = User::factory()->create();
+        $reset = ['email' => $user->email, 'token' => app('auth.password.broker')->createToken($user)];
+        $this->post('/az/account/password/reset', $reset + ['password' => $oversize, 'password_confirmation' => $oversize])
+            ->assertSessionHasErrors('password');
+        $this->post('/az/account/password/reset', $reset + ['password' => $accepted, 'password_confirmation' => $accepted])
+            ->assertRedirect('/az/account/login');
+        $this->assertTrue(Hash::check($accepted, $user->fresh()->getAuthPassword()));
+
+        $this->post('/az/account/register', $new + ['password' => $accepted, 'password_confirmation' => $accepted])
+            ->assertRedirect('/az/account/email/verify');
+        $this->assertTrue(Hash::check($accepted, User::query()->where('email', $new['email'])->firstOrFail()->getAuthPassword()));
     }
 
     public function test_guest_confession_and_comment_claims_require_exact_owner_proof_and_isolate_accounts(): void

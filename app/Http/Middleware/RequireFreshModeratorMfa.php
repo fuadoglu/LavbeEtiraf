@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Support\Moderation\LocalMfaBypass;
+use App\Support\Moderation\StaffDestination;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -26,8 +27,16 @@ class RequireFreshModeratorMfa
             || $verifiedAt <= 0
             || time() - $verifiedAt > $freshFor) {
             $request->session()->forget(['moderator.mfa_verified_at', 'moderator.mfa_user_id']);
+            $action = ! $request->isMethodSafe();
+            $locale = $request->route('locale');
+            $request->session()->put(StaffDestination::SESSION_KEY, [
+                'url' => StaffDestination::url($request->route(), $locale, $request->query(), $action),
+                'user' => $user?->id,
+                'locale' => $locale,
+                'action' => $action,
+            ]);
 
-            return redirect()->route('moderation.mfa.challenge', ['locale' => $request->route('locale')]);
+            return redirect()->route('moderation.mfa.challenge', ['locale' => $locale], $action ? 303 : 302);
         }
 
         return $next($request);

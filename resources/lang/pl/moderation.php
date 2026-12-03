@@ -101,6 +101,7 @@ return [
     'recovery_body' => 'Każdy kod działa raz. Przechowuj je bezpiecznie. Nie pojawią się ponownie.',
     'challenge_title' => 'Potwierdź sesję',
     'challenge_body' => 'Podaj aktualny kod z aplikacji lub niewykorzystany kod odzyskiwania. Weryfikacja jest ważna pięć minut.',
+    'mfa_retry_action' => 'Operacja nie została przesłana. Po weryfikacji rozpocznij ją ponownie na odpowiednim ekranie.',
     'verify' => 'Potwierdź',
     'logout' => 'Wyloguj się',
     'queue_title' => 'Kolejka moderacji',

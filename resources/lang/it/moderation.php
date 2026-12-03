@@ -101,6 +101,7 @@ return [
     'recovery_body' => 'Ogni codice funziona una volta sola. Conservali al sicuro. Non verranno mostrati di nuovo.',
     'challenge_title' => 'Verifica la sessione',
     'challenge_body' => 'Inserisci un codice attuale dell’app o un codice di recupero inutilizzato. La verifica dura cinque minuti.',
+    'mfa_retry_action' => 'L’operazione non è stata inviata. Dopo la verifica, avviala di nuovo nella schermata corrispondente.',
     'verify' => 'Verifica',
     'logout' => 'Esci',
     'queue_title' => 'Coda di moderazione',

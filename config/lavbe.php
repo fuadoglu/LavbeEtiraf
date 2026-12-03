@@ -27,6 +27,7 @@ return [
         'account_email' => 254,
         'account_password_min' => 12,
         'account_password' => 200,
+        'bcrypt_password_bytes' => 72,
         'moderator_email' => 255,
         'moderator_password' => 255,
         'moderator_code_min' => 6,

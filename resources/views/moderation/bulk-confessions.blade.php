@@ -55,7 +55,7 @@
                     @csrf
                     <x-form-field name="csv" :label="__('moderation.bulk_paste')"><textarea id="csv" name="csv" rows="9" spellcheck="false">{{ $csv ?? '' }}</textarea></x-form-field>
                     <x-form-field name="csv_file" :label="__('moderation.bulk_file')"><input id="csv_file" name="csv_file" type="file" accept=".csv,text/csv,text/plain"></x-form-field>
-                    <label class="age-confirmation"><input type="checkbox" name="age_confirmed" value="1" required><span>{{ __('moderation.bulk_attest') }} <a href="{{ route('legal.page', ['locale' => request()->route('locale'), 'page' => 'community']) }}">{{ __('guest.write_rules') }}</a></span></label>
+                    <label class="age-confirmation"><input type="checkbox" name="age_confirmed" value="1" required><span>{{ __('moderation.bulk_attest') }} <a class="write-rules-link" href="{{ route('legal.page', ['locale' => request()->route('locale'), 'page' => 'community']) }}">{{ __('guest.write_rules') }}</a></span></label>
                     <button class="button button-primary" type="submit">{{ __('moderation.bulk_preview') }}</button>
                 </form>
             </section>

@@ -1,4 +1,4 @@
-        <form class="write-form confession-write-form" data-confession-draft method="post" action="{{ $formAction }}">
+        <form class="write-form confession-write-form" data-confession-draft="{{ \App\Support\Security\DraftScope::key(request()) }}" method="post" action="{{ $formAction }}">
             @csrf
             <input type="hidden" name="idempotency_key" value="{{ $idempotencyKey }}">
 
@@ -60,7 +60,6 @@
                 <p class="field-description">{{ __('guest.draft_storage_note') }}</p>
                 <div class="draft-storage-actions">
                     <button class="button button-secondary" type="button" data-draft-clear>{{ __('guest.draft_clear') }}</button>
-                    <button class="button button-secondary" type="button" data-draft-restore hidden>{{ __('guest.draft_restore_legacy') }}</button>
                 </div>
                 <p class="field-description" data-draft-conflict role="alert" hidden>{{ __('guest.draft_conflict') }}</p>
             </div>

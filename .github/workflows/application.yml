@@ -69,6 +69,8 @@ jobs:
         run: composer install --no-interaction --prefer-dist --no-progress
       - name: Audit locked PHP dependencies
         run: composer audit --locked --no-interaction
+      - name: Check PHP formatting
+        run: vendor/bin/pint --test
       - name: Build static frontend assets
         run: npm ci --ignore-scripts --no-audit && npm run build
       - name: Test frontend recovery behavior

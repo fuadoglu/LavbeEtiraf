@@ -4,6 +4,9 @@
 
 @section('content')
     <x-moderation-auth :title="__('moderation.challenge_title')" :intro="__('moderation.challenge_body')">
+        @if($retryAction)
+            <x-status tone="warning">{{ __('moderation.mfa_retry_action') }}</x-status>
+        @endif
         <form method="post" action="{{ route('moderation.mfa.verify', ['locale' => request()->route('locale')]) }}">
             @csrf
             <x-form-field :label="__('moderation.verify_code')" name="code"><input @if($errors->has('code')) aria-describedby="code-description" @endif aria-invalid="{{ $errors->has('code') ? 'true' : 'false' }}" id="code" type="text" name="code" autocomplete="one-time-code" required></x-form-field>

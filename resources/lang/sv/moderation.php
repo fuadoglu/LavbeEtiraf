@@ -101,6 +101,7 @@ return [
     'recovery_body' => 'Varje kod kan användas en gång. Förvara dem säkert. De visas inte igen.',
     'challenge_title' => 'Verifiera sessionen',
     'challenge_body' => 'Ange en aktuell appkod eller en oanvänd återställningskod. Verifieringen gäller i fem minuter.',
+    'mfa_retry_action' => 'Åtgärden skickades inte. Starta den igen på motsvarande sida efter verifieringen.',
     'verify' => 'Verifiera',
     'logout' => 'Logga ut',
     'queue_title' => 'Granskningskö',

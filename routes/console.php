@@ -14,6 +14,8 @@ Schedule::command('lavbe:deliver-notifications')->everyMinute()->withoutOverlapp
 Schedule::command('lavbe:indexnow')->everyMinute()->withoutOverlapping();
 Schedule::command('lavbe:prune-expired-cache')->daily()->withoutOverlapping();
 Schedule::command('lavbe:prune-confession-readers')->dailyAt(config('analytics.unique_read_cleanup_schedule'))->withoutOverlapping();
+Schedule::command('lavbe:prune-moderation-data --apply')->daily()
+    ->when(fn (): bool => (bool) config('retention.scheduled'))->withoutOverlapping();
 
 Artisan::command('lavbe:prune-confession-readers {--batches=}', function (): int {
     $retentionDays = max(1, (int) config('analytics.unique_read_retention_days'));

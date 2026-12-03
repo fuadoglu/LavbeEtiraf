@@ -101,6 +101,7 @@ return [
     'recovery_body' => 'Jeder Code gilt einmal. Bewahre die Codes sicher auf. Sie werden nicht erneut angezeigt.',
     'challenge_title' => 'Identität bestätigen',
     'challenge_body' => 'Gib einen aktuellen App-Code oder einen unbenutzten Wiederherstellungscode ein. Die Bestätigung gilt fünf Minuten.',
+    'mfa_retry_action' => 'Die Aktion wurde nicht ausgeführt. Starten Sie sie nach der Bestätigung auf der entsprechenden Seite erneut.',
     'verify' => 'Bestätigen',
     'logout' => 'Abmelden',
     'queue_title' => 'Warteschlange',
