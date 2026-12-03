@@ -14,10 +14,14 @@ EXPECTED_LOCALES = tuple("en de fr nl sv nb da fi ja ko es it pt-BR pl tr az ru"
 EXPECTED_CATEGORIES = tuple(
     "relationships family friends money work identity grief education wellbeing everyday values life-changes".split()
 )
-EXPECTED_WORK_IDS = {f"LAV-{number:03d}" for number in range(17)} | {f"LAV-{number:03d}" for number in range(30, 73)} | {f"LAV-{number:03d}" for number in range(77, 86)} | {"LAV-088", "LAV-089", "LAV-090", "LAV-091", "LAV-092", "LAV-093", "LAV-094", "LAV-095", "LAV-096", "LAV-097", "LAV-098", "LAV-100", "LAV-101", "LAV-102", "LAV-103", "LAV-104", "LAV-105", "LAV-106"}
+EXPECTED_WORK_IDS = {
+    f"LAV-{number:03d}"
+    for group in (range(17), range(30, 73), range(77, 86), range(88, 107))
+    for number in group
+}
 LINK = re.compile(r"!?\[[^\]\n]+\]\(([^)\s]+)\)")
 HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*#*\s*$", re.MULTILINE)
-ACCEPTANCE_ID = re.compile(r"\b(?:DOC|BAS|UI|LOC|OWN|MOD|SEO|ADV|PWA|OPS|CFG|DISC|PAG|FEED|SEARCH|DEMO|BRAND|TAX|CAT|READ|FAV|SHARE)-\d{2}\b")
+ACCEPTANCE_ID = re.compile(r"\b(?:DOC|BAS|UI|LOC|OWN|ACC|MOD|SEO|ADV|PWA|OPS|CFG|DISC|PAG|FEED|SEARCH|DEMO|BRAND|TAX|CAT|READ|FAV|SHARE)-\d{2}\b")
 ACCEPTANCE_ROW = re.compile(r"^\| (" + ACCEPTANCE_ID.pattern + r") \|", re.MULTILINE)
 ISSUE_HEADING = re.compile(r"^## (LAV-\d{3}) · .+$", re.MULTILINE)
 PLACEHOLDER = re.compile(r"\{([a-z][a-z0-9_]*)\}")

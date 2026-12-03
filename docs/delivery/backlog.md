@@ -551,6 +551,12 @@ Lent, axtarış və dəstək kartlarında, eləcə də etiraf mətninin altında
 
 Məzmun dilini yazı formasında seç, zərurət olduqda ilk dərc qərarında düzəlt, sonra URL-ni sabit saxla. Təsdiqlənmiş mətndən metadata yarat, əsas arxiv keçidlərini açıq saxla və [canlı domen keçidini](operations.md) xarici sübutla yoxla.
 
+## LAV-099 · Çoxdilli footer düzülüşü
+
+**Issue:** [#208](https://github.com/fuadoglu/LavbeEtiraf/issues/208). **Asılılıq:** LAV-088. **Qəbul:** UI-33.
+
+Altı hüquqi/məlumat keçidi üçün masaüstündə altı, aralıq ölçüdə üç, mobildə iki sütun ayır. Tam tərcümələri, keçid sırasını və fokus davranışını saxla.
+
 ## LAV-100 · Moderasiya axınları və toplu yayım
 
 **Issue:** [#210](https://github.com/fuadoglu/LavbeEtiraf/issues/210). **Asılılıq:** LAV-098. **Qəbul:** MOD-08, MOD-09, MOD-10.
