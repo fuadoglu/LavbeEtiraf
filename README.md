@@ -88,13 +88,13 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts
 node scripts/check_wireframes.mjs
 ```
 
-Laravel testlərindən əvvəl Vite aktivləri `npm ci --ignore-scripts && npm run build` ilə yığılır. `composer test` SQLite in-memory test mühitində unit/feature sınaqlarını işlədir. MySQL/MariaDB inteqrasiya testi ayrıca qoşulur. Testə ayrılmış DB-də migrations icra edildikdən sonra:
+Lokal vendor qovluğunu cari lock faylı ilə uzlaşdırmaq üçün `composer install --no-interaction --prefer-dist` işlədin. Laravel testlərindən əvvəl Vite aktivləri `npm ci --ignore-scripts && npm run build` ilə yığılır. `composer test` SQLite in-memory test mühitində unit/feature sınaqlarını işlədir. MySQL/MariaDB inteqrasiya testi ayrıca qoşulur. Testə ayrılmış DB-də migrations icra edildikdən sonra:
 
 ```bash
 DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3306 DB_DATABASE=lavbe DB_USERNAME=lavbe DB_PASSWORD='local-test-password' composer test:mysql
 ```
 
-`composer test:mysql` yalnız MySQL smoke testini işlədir. GitHub Actions `Application` job-u MySQL 8.4 servisi başladır, Composer və npm lock fayllarından asılılıqları quraşdırır, statik frontend aktivlərini yığır, migrations və tətbiq testlərini icra edir. Mövcud `Documentation` workflow-u ayrıca saxlanılıb.
+`composer test:mysql` yalnız MySQL smoke testini işlədir. GitHub Actions `Application` workflow-u PHP 8.4 və 8.5-i MySQL 8.4 və MariaDB 10.6 ilə yoxlayır, Composer və npm lock fayllarından asılılıqları quraşdırır, statik frontend aktivlərini yığır, migrations və tətbiq testlərini icra edir. Mövcud `Documentation` workflow-u ayrıca saxlanılıb.
 
 ## LAV-002 lokal yoxlama qeydi
 

@@ -41,3 +41,19 @@ Rəsmi A01 bildirişləri [HTTP Kernel](https://symfony.com/cve-2026-133743), [M
 | 6 · İctimai buraxılış qərarı və əlavə funksiyalar | Məhsul sahibi · 1–5 üzrə nəticə | Məhsul sahibi faktiki qəbul protokolu ilə əsas buraxılışa qərar verir. GA4 və AdSense ayrıca aktivləşir: CMP, razılıqdan əvvəl/imtina/geri götürmədə şəbəkə izi, ads.txt və təsdiqli domen, mobil yerləşim, məzmuna uyğunluq və qlobal söndürmə sınağı. Web Push üçün ayrıca prioritet qərarı və opt-in, abunə ləğvi, minimal payload, iOS/Android çatdırılma sübutu. [#33](https://github.com/fuadoglu/LavbeEtiraf/issues/33), [#29](https://github.com/fuadoglu/LavbeEtiraf/issues/29) |
 
 Hər icra PR-ı tapıntı ID-si, qəbul ID-si, yoxlama əmri, mühit və nəticəni göstərir. Staging sübutu üçün SHA, cihaz/DB versiyası, sınaq vaxtı, məsul, nəticə və rollback addımı saxlanır. Xarici qapı yalnız faktiki təsdiq və sınaq sübutu ilə bağlanır.
+
+## İcra qeydi · LAV-087
+
+- **A01 və A04.** Dörd bağlı Symfony paketi patch səviyyəsində yeniləndi. Composer lock auditi təmizdir. Lokal vendor lock faylından yenidən quruldu. CI hər uyğunluq işində lock auditini işlədir.
+- **A02.** Oxunuş razılığı POST əməliyyatı 303 ilə cari dilin səhifəsinə qayıdır. Lent üçün yalnız tanınan sıralama və etibarlı səhifə nömrəsi ötürülür. Başqa dillərə, kənar ünvanlara və yararsız parametrlərə qarşı regresiya sınağı var.
+- **A05 və A06.** Atlas kartı və skeleti eyni sətir hündürlüyünü istifadə edir. Ekran sənədi açıq seçimli 7 günlük qaralamanı və nömrəli HTML səhifələməsini göstərir.
+- **A07.** PHP 8.4/8.5, MySQL 8.4/MariaDB 10.6 kombinasiyaları CI-yə əlavə edildi. Mühitlər üzrə nəticə həmin PR-ın yoxlamalarında saxlanır. Köhnə istehsal sxemindən keçid və bərpa məşqi staging-də ayrıca qeydə alınır.
+- **A03.** Saxlanma siyasəti üçün operator sübutu açıqdır. İnkişaf ixracı və real silinmə yalnız təsdiqlənmiş məqsəd, müddət, aktiv şikayət/etiraz istisnası və bərpa qaydası ilə hazırlanır. Aşağıdakı cədvəl təsdiq və ilkin sınaq üçün iş siyahısıdır.
+
+| Məlumat qrupu | Təsdiq və yoxlama |
+|---|---|
+| Rədd edilmiş revision, bağlı şikayət və etiraz | Operator status, müddətin başlanğıc hadisəsi və istisnanı yazır. İzolə olunmuş test bazasında sərhəddən əvvəl və sonra namizəd sayları müqayisə edilir. Aktiv işlər və ictimai revision pointer-ləri qorunur. |
+| Spam siqnalları, sessiya və əməliyyat logları | Operator faktiki tətbiq və hostinq saxlanma yerini, TTL və məsulu qeyd edir. İcra sübutu xoşbəxt yol, vaxtı bitmiş qeyd və qorunmalı qeyd üçün sayla verilir. |
+| Backup və silinmə jurnalı | Faktiki backup dövrü və silinmə jurnalının ayrıca qorunması yoxlanır. İzolə bərpadan sonra jurnalı tətbiq et, 404/410, lent və XML-i yoxla, ölçülən RPO/RTO-nu qeyd et. |
+
+Hər qapının nəticəsinə təsdiq tarixi, mühit, SHA və məsul şəxs əlavə edilir. Real cihaz, staging hostu, operator məlumatı, xarici hesablar və real saxlanma sübutları [buraxılış qapılarında](operations.md) izlənir.

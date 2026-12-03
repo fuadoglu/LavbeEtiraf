@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Support\Analytics\UniqueReadCounter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class ReaderConsentController extends Controller
 {
@@ -14,14 +16,10 @@ class ReaderConsentController extends Controller
             'choice' => ['required', 'in:accept,decline'],
             'return_to' => ['nullable', 'string', 'max:2048'],
         ]);
-        $prefix = '/'.$locale;
-        $path = is_string($data['return_to'] ?? null) ? parse_url($data['return_to'], PHP_URL_PATH) : null;
-        $target = is_string($path) && ($path === $prefix || str_starts_with($path, $prefix.'/'))
-            ? $path
-            : route('home', ['locale' => $locale]);
+        $target = $this->destination($data['return_to'] ?? '', $locale);
         $requestIsSecure = $request->isSecure() || (bool) config('session.secure');
 
-        $response = redirect($target)->withCookie(cookie(
+        $response = redirect($target, 303)->withCookie(cookie(
             (string) config('analytics.reader_consent_cookie_name'),
             $data['choice'] === 'accept' ? 'accepted' : 'declined',
             max(1, (int) config('analytics.reader_consent_days')) * 1440,
@@ -38,5 +36,40 @@ class ReaderConsentController extends Controller
         }
 
         return $response;
+    }
+
+    private function destination(string $returnTo, string $locale): string
+    {
+        $parts = parse_url($returnTo);
+        $path = $parts['path'] ?? '';
+        if (! str_starts_with($returnTo, '/')
+            || str_starts_with($returnTo, '//')
+            || isset($parts['host']) || isset($parts['scheme'])
+            || ! preg_match('#^/[a-z0-9/-]+$#D', $path)
+            || ! str_starts_with($path.'/', '/'.$locale.'/')) {
+            return route('home', ['locale' => $locale], false);
+        }
+
+        try {
+            $route = Route::getRoutes()->match(Request::create($path));
+        } catch (HttpExceptionInterface) {
+            return $path;
+        }
+
+        if (! in_array($route->getName(), ['home', 'topic.show'], true)) {
+            return $path;
+        }
+
+        parse_str($parts['query'] ?? '', $query);
+        $filters = [];
+        if (is_string($query['sort'] ?? null) && array_key_exists($query['sort'], config('lavbe.feed_orders'))) {
+            $filters['sort'] = $query['sort'];
+        }
+        if (is_string($query['page'] ?? null) && preg_match('/^[1-9][0-9]*$/D', $query['page'])
+            && filter_var($query['page'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 2]]) !== false) {
+            $filters['page'] = $query['page'];
+        }
+
+        return $filters === [] ? $path : $path.'?'.http_build_query($filters);
     }
 }
