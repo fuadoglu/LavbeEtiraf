@@ -26,7 +26,11 @@ class ModerationWorkspaceTest extends TestCase
         $this->accessAs($actor);
         $page = $this->get('/az/moderation')->assertOk()
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')
-            ->assertSee('Synthetic local review')->assertDontSee('Synthetic other review');
+            ->assertHeaderContains('Cache-Control', 'no-store')
+            ->assertSee('Synthetic local review')->assertDontSee('Synthetic other review')
+            ->assertDontSee('class="primary-nav"', false)
+            ->assertDontSee('class="site-footer"', false);
+        $this->assertSame(1, substr_count($page->getContent(), 'class="moderation-navigation"'));
         $this->assertSame(['review' => 1, 'reports' => 1, 'urgent' => 1, 'appeals' => 0], $page->viewData('counts'));
         $this->get('/az/moderation?q=Synthetic')->assertNotFound();
         $this->post('/az/moderation/search', ['q' => 'Synthetic local', 'assignment' => 'unassigned'])->assertOk()

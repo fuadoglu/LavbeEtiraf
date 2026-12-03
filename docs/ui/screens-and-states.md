@@ -71,4 +71,4 @@ Jurnal üslubunda axtarış, şikayət, hesab, moderasiya və 404 başlıqları 
 
 ## Heyət paneli
 
-Masaüstündə hesab və bölmə qrupları sol sütunda, iş sahəsi sağda qalır. Dar ekranda eyni bölmələr cari bölməni göstərən açılan menyuya keçir. Növbə, şikayət və etiraz kartları eyni metadata, başlıq və əməliyyat sırasından istifadə edir. Açıq iş detalında geri keçid və ayrıca qərar səthi, bağlı şikayət və etirazda isə qərarın tamamlandığını göstərən status var. Filtr və yazı formalarının ölçü qaydası [dizayn sistemində](design-system.md) müəyyən edilir.
+Masaüstündə hesab və bölmə qrupları sol sütunda, iş sahəsi sağda qalır. Dar ekranda eyni HTML keçidləri cari bölməni göstərən native açılan menyuda görünür. Menyu klik və fokus üçün animasiya gözlətmir. Panelin fon və səthləri oxucu saytının gündüz və gecə palitrasını paylaşır. Növbə, şikayət və etiraz kartları eyni metadata, başlıq və əməliyyat sırasından istifadə edir. Açıq iş detalında geri keçid və ayrıca qərar səthi, bağlı şikayət və etirazda isə qərarın tamamlandığını göstərən status var. Filtr və yazı formalarının ölçü qaydası [dizayn sistemində](design-system.md) müəyyən edilir.
