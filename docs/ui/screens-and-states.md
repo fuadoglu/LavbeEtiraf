@@ -6,9 +6,9 @@
 |---|---|---|
 | 1 | Lavbe, cari dilin yumru bayrağı, dil menyusu | Eyni başlıq, mətnli naviqasiya |
 | 2 | Yığcam “Mövzular” açılan seçimi, içində bütün 12 kateqoriya | Sol sütunda 12 mövzulu kompakt siyahı, oxu lenti mərkəzdə |
-| 3 | Yeni, Bu həftə və Məşhur etiraflar — fərqli ikonlu, bərabər ölçülü tablar; seçilmiş sıralama mövzu seçiminin yanındadır | Eyni tablar oxu lentinin üstündə |
+| 3 | Yeni, Bu həftə və Məşhur etiraflar — fərqli ikonlu, bərabər ölçülü tablar; çox dar ekranda tablar mövzu seçiminin altına keçir | Eyni tablar oxu lentinin üstündə |
 | 4 | Bir sütun etiraf kartları | Mərkəzlənmiş oxu sütununda eyni kartlar |
-| 5 | Daha çox və mobil alt naviqasiya | Eyni səhifələmə və ümumi alt hissə |
+| 5 | Nömrəli səhifələmə və mobil alt naviqasiya | Eyni səhifələmə və ümumi alt hissə |
 
 Ana lent Hamısı seçimi ilə açılır. Kateqoriya səhifəsi həmin lentin kateqoriya filtrli görünüşüdür. Dil seçimi, kateqoriya, sıralama və səhifələmə serverdə etibarlı qiymətlər üzrə tətbiq edilir. İlk sorğu hazır HTML qaytarır. İlk renderdə skeletlə mətnin üstü örtülmür.
 
@@ -20,7 +20,7 @@ Hər səhifədə ən çox 12 kart olur. Nömrəli pagination adi HTML linklərin
 
 Yeniləmə cari lent URL-sindəki kateqoriya, sıralama və səhifə nömrəsini saxlayır. Dil seçimi 303 ilə GET səhifəsinə keçir. Yeni dildə lent eyni mövzu və sıralama ilə birinci səhifədən başlayır. Yazı, hüquqi səhifə, axtarış və əsas hesab ekranlarında həmin ekranın seçilmiş dil variantı açılır. Etirafın orijinal dil URL-si sabit qalır və dil seçimi həmin dildəki ana lentə aparır. Axtarış sorğusu POST gövdəsində qalır, dillər arasında ötürülmür.
 
-Başlıq və mətn yazıldıqca bu brauzerdə saxlanır. Yeniləmə, dil keçidi və formaya sonradan qayıtma zamanı qaralama bərpa olunur. Hər iki sahə boşaldılanda və ya qaralamaya uyğun göndəriş uğurla tamamlananda saxlanmış dəyərlər silinir.
+Başlıq və mətn cihazda saxlama seçimi açıldıqda bu brauzerdə 7 gün saxlanır. Yeniləmə, dil keçidi və formaya sonradan qayıtma zamanı qaralama bərpa olunur. Müddət bitəndə, istifadəçi qaralamanı siləndə, hər iki sahə boşaldılanda və ya uyğun göndəriş tamamlananda qeyd təmizlənir. Köhnə avtomatik qaralama ayrıca seçimlə bərpa olunur.
 
 [Wireframe atlası](wireframes.html) mobil və masaüstü ekranların təsdiq edilə bilən düzülüşünü, gözləmə, boş, xəta və oflayn vəziyyətlərini göstərir.
 
@@ -29,12 +29,12 @@ Başlıq və mətn yazıldıqca bu brauzerdə saxlanır. Yeniləmə, dil keçidi
 | Vəziyyət | Davranış |
 |---|---|
 | İlk açılış | Tam HTML, real kartlar və daxili linklər |
-| Mövzu keçidi | URL və fokus mənalı qalır, yalnız lent üçün skelet mümkündür, köhnə sorğu yeni seçimi əvəz etmir |
-| Daha çox | Mövcud kartlar qalır, əlavə yerdə eyni ölçülü skelet görünür, yeni sorğu vaxtı düymə təkrarlanmır |
+| Mövzu keçidi | Yeni mövzu adi HTML keçidi ilə açılır. |
+| Səhifə keçidi | Nömrəli linklər eyni dil, mövzu və sıralama ilə bütöv HTML səhifəsinə keçir. Atlas kart və skelet ölçüsünü ayrıca nümayiş etdirir. |
 | Boş | Cari dildə səbəb və uyğun hərəkət. Başqa dildən etiraf köçürülmür. |
 | Xəta | Mövcud kartlar qalır. Yenidən cəhd et, lokal mesaj və status. |
 | Oflayn | Mövcud açıq səhifə işlək qaldığı qədər görünür. Yeni naviqasiyada lokallaşdırılmış oflayn görünüş verilir. |
-| Son səhifə | Növbəti səhifə olmadığı görünür. Düymə və skelet çıxarılır. |
+| Son səhifə | Növbəti səhifə idarəsi passiv göstərilir. |
 
 ## Digər ekranların quruluşu
 

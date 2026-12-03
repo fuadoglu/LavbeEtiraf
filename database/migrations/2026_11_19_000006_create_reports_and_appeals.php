@@ -21,8 +21,9 @@ return new class extends Migration
             $table->unsignedInteger('lock_version')->default(1);
             $table->foreignId('resolved_by_user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('resolution', 16)->nullable();
-            $table->timestamp('first_reported_at');
-            $table->timestamp('last_reported_at');
+            // MariaDB 10.6 can apply implicit defaults to required TIMESTAMP columns.
+            $table->timestamp('first_reported_at')->useCurrent();
+            $table->timestamp('last_reported_at')->useCurrent();
             $table->timestamp('resolved_at')->nullable();
             $table->timestamps();
             $table->unique(['target_type', 'target_id', 'channel'], 'report_target_channel_unique');

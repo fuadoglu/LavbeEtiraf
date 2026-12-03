@@ -115,6 +115,31 @@ class UniqueConfessionReadsTest extends TestCase
         $this->assertDatabaseCount('confession_readers', 0);
     }
 
+    public function test_reader_consent_returns_to_the_same_feed_with_only_valid_filters(): void
+    {
+        config(['analytics.unique_read_tracking_enabled' => true]);
+        $path = '/az/topics/family?sort=popular&page=2';
+        $this->get('/az?sort=weekly')->assertOk()
+            ->assertSee('name="return_to" value="/az?sort=weekly"', false);
+
+        foreach (['accept', 'decline'] as $choice) {
+            $this->post('/az/reader-consent', ['choice' => $choice, 'return_to' => $path.'&unused=1'])
+                ->assertStatus(303)->assertRedirect($path);
+        }
+
+        foreach ([
+            '/az?sort[]=weekly&page=01' => '/az',
+            'https://example.test/az?sort=weekly' => '/az',
+            '//example.test/az' => '/az',
+            '/de?sort=weekly' => '/az',
+            '/az/legal/cookies?sort=weekly' => '/az/legal/cookies',
+            '/az/missing-route' => '/az/missing-route',
+        ] as $source => $destination) {
+            $this->post('/az/reader-consent', ['choice' => 'decline', 'return_to' => $source])
+                ->assertStatus(303)->assertRedirect($destination);
+        }
+    }
+
     public function test_cookie_notice_page_exposes_changeable_reader_preference(): void
     {
         $this->withCookie((string) config('analytics.reader_consent_cookie_name'), 'declined')
