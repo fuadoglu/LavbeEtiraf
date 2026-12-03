@@ -16,6 +16,7 @@ return [
     'category_empty' => 'Non ci sono ancora confessioni su questo argomento.',
     'feed_empty' => 'Non ci sono ancora confessioni pubblicate',
     'feed_empty_description' => 'La tua potrebbe essere la prima storia. Puoi anche tornare a leggere quando vuoi.',
+    'feed_weekly_empty' => 'Questa settimana qui non è ancora stata pubblicata nessuna confessione',
     'pagination_page' => 'Pagina :page',
     'pagination' => 'Paginazione',
     'previous' => 'Precedente',

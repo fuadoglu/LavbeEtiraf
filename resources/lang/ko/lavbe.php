@@ -16,6 +16,7 @@ return [
     'category_empty' => '이 주제의 고백이 아직 없습니다.',
     'feed_empty' => '아직 공개된 고백이 없습니다',
     'feed_empty_description' => '아직 올라온 이야기가 없어요. 먼저 이야기를 들려주셔도 좋고, 나중에 다시 들러 주셔도 좋아요.',
+    'feed_weekly_empty' => '이번 주에는 여기에 아직 공개된 고백이 없어요',
     'pagination_page' => ':page페이지',
     'pagination' => '페이지 이동',
     'previous' => '이전',

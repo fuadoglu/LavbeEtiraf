@@ -16,6 +16,7 @@ return [
     'category_empty' => 'Ainda não há confissões sobre este tema.',
     'feed_empty' => 'Ainda não há confissões publicadas',
     'feed_empty_description' => 'Sua história pode ser a primeira por aqui. Se preferir, volte outra hora para ler.',
+    'feed_weekly_empty' => 'Ainda não há confissões publicadas aqui nesta semana',
     'pagination_page' => 'Página :page',
     'pagination' => 'Paginação',
     'previous' => 'Anterior',

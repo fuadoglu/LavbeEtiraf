@@ -395,6 +395,12 @@ Dil üzrə kateqoriya sıralamasını hər detail sorğusunda təkrar etmə; ki�
 
 Support və təsdiqlənmiş unikal rəyçi aqreqatlarını sorğu anında bütün dillər üzrə qruplaşdırma. Aqreqatları əvvəlcə tələb olunan locale-in açıq etirafları və cari təsdiqlənmiş revision-ı ilə birləşdir, sonra confession üzrə qruplaşdır. Aktiv support, təsdiqlənmiş unikal rəyçi, həftə sərhədi və sabit sıra semantikasını saxla. **Sübut:** populyar/həftəlik regression, generated SQL-də hər iki aqreqatın locale/revision şərtləri, tam test və MySQL CI. Realist kataloqla query planı və p95 müqayisəsi ayrıca buraxılış ölçüsüdür.
 
+## LAV-111 · Bu həftə yayımlanan etirafları göstər
+
+**Issue:** [#232](https://github.com/fuadoglu/LavbeEtiraf/issues/232). **Asılılıq:** LAV-066. **Qəbul:** FEED-01, FEED-02, FEED-03.
+
+“Bu həftə” bölməsinin əsas meyarı etirafın yayım tarixidir. Cari təqvim həftəsində yayımlanmış təsdiqli açıq etiraflar yenidən köhnəyə sıralanır. Standart saat qurşağı Bakı vaxtıdır və həftə bazar ertəsi başlayır. Nəticə yoxdursa həftəyə aid mesaj cari dildə göstərilir. **Sübut** həftə sərhədi, gələcək tarix, əvvəlki yayımda cari aktivlik, dil və kateqoriya filtrləri, səhifələmə, boş vəziyyət və populyarlıq sınaqları.
+
 ## LAV-067 · Axtarışda SQL wildcard simvollarını literal qəbul et
 
 **Issue:** [#147](https://github.com/fuadoglu/LavbeEtiraf/issues/147). **Asılılıq:** LAV-009. **Qəbul:** SEARCH-01, FEED-01.

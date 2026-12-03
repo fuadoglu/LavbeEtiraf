@@ -16,6 +16,7 @@ return [
     'category_empty' => 'Nie ma jeszcze wyznań na ten temat.',
     'feed_empty' => 'Nie opublikowano jeszcze żadnych wyznań',
     'feed_empty_description' => 'Twoja historia może być tutaj pierwsza. Możesz też zajrzeć później i poczytać.',
+    'feed_weekly_empty' => 'W tym tygodniu nie opublikowano tu jeszcze żadnych wyznań',
     'pagination_page' => 'Strona :page',
     'pagination' => 'Paginacja',
     'previous' => 'Poprzednia',

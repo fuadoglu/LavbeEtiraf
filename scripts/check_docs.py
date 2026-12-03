@@ -18,7 +18,7 @@ EXPECTED_WORK_IDS = {
     f"LAV-{number:03d}"
     for group in (range(17), range(30, 73), range(77, 86), range(88, 110))
     for number in group
-}
+} | {"LAV-111"}
 LINK = re.compile(r"!?\[[^\]\n]+\]\(([^)\s]+)\)")
 HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*#*\s*$", re.MULTILINE)
 ACCEPTANCE_ID = re.compile(r"\b(?:DOC|BAS|UI|LOC|OWN|ACC|MOD|SEO|ADV|PWA|OPS|CFG|DISC|PAG|FEED|SEARCH|DEMO|BRAND|TAX|CAT|READ|FAV|SHARE)-\d{2}\b")
@@ -233,7 +233,7 @@ def check_packages(directory, catalog, contract, report):
 def check_feed_translations(directory, catalog, report):
     expected_keys = {
         "feed_title", "feed_subtitle", "feed_meta_description", "sort_label", "topics_button", "sort_new", "sort_weekly", "sort_popular", "sort_popular_short", "sort_updates",
-        "categories", "all_categories", "category_empty", "feed_empty", "feed_empty_description",
+        "categories", "all_categories", "category_empty", "feed_empty", "feed_empty_description", "feed_weekly_empty",
         "pagination", "pagination_page", "previous", "next", "search_title", "search_label", "search_submit",
         "search_empty", "search_hint", "search_results", "search_retry_hint", "retry", "refresh",
         "untitled_confession", "breadcrumb", "offline_title", "offline_body",
