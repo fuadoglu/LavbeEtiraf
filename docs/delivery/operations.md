@@ -1,5 +1,7 @@
 # Shared hosting, əməliyyat və buraxılış
 
+Cari texniki tapıntılar, məsul şəxslər və buraxılışa hazırlıq ardıcıllığı [3 dekabr layihə auditində](project-audit-2026-12-03.md) toplanıb.
+
 ## Faktiki təsdiq tələb edən qapılar
 
 | Qapı | Məsul | Sübut |
