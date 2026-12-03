@@ -18,7 +18,7 @@ Lavbe anonim, mətn əsaslı etiraf və dəstək platformasıdır. Açılışda 
 
 Header dil seçicisi desktop-da cari locale-in bayrağını və tam native adını göstərir, locale kodunu göstərmir; mobil ölçüdə yalnız bayraq görünür, native ad screen reader-lər üçün əlçatan qalır. Açılan menyuda native və ingiliscə adlar saxlanır.
 
-Header-də istifadəçinin təqdim etdiyi tam vektor logo göstərilir. Ana səhifə və ayrıca ikonu olmayan səhifələr lələk favicon-undan istifadə edir. Qalan səhifələrdə brauzer tabı həmin bölmənin ikonunu göstərir. Logo rəngləri CSS dəyişənləri ilə idarə olunur.
+Header-də istifadəçinin təqdim etdiyi tam vektor logo göstərilir. Sıralama seçilməmiş ana səhifə və ayrıca ikonu olmayan səhifələr lələk favicon-undan istifadə edir. Ana lentdə “Yeni”, “Bu həftə” və “Məşhur etiraflar” keçidləri seçildikdə tabda sıralama ikonu görünür. Qalan səhifələrdə brauzer tabı həmin bölmənin ikonunu göstərir. Logo rəngləri CSS dəyişənləri ilə idarə olunur.
 
 | Ekran | Əsas əməliyyat və nəticə |
 |---|---|

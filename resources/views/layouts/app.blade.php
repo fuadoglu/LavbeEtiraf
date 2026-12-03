@@ -17,8 +17,8 @@
         <link rel="icon" type="image/png" href="{{ asset('icons/'.$faviconDirectory.'/'.$pageIcon.'.png') }}" sizes="32x32">
         <link rel="icon" type="image/svg+xml" href="{{ asset('icons/lucide/'.$pageIcon.'.svg') }}" sizes="any">
     @else
+        <link rel="icon" type="image/png" href="{{ asset('icons/lavbe-feather-192.png') }}" sizes="192x192">
         <link rel="icon" type="image/svg+xml" href="{{ asset('icons/lavbe-feather.svg') }}" sizes="any">
-        <link rel="alternate icon" href="{{ asset('favicon.ico') }}">
     @endif
     <title>@yield('title', config('app.name').' · '.__('lavbe.feed_title'))</title>
     @stack('head')

@@ -36,7 +36,7 @@ class UiFoundationTest extends TestCase
         foreach (['/az/', '/de/legal/community', '/az/account/register'] as $path) {
             $this->get($path)->assertOk()
                 ->assertSee('href="http://localhost/icons/lavbe-feather.svg" sizes="any"', false)
-                ->assertSee('href="http://localhost/favicon.ico"', false)
+                ->assertSee('<link rel="icon" type="image/png" href="http://localhost/icons/lavbe-feather-192.png" sizes="192x192">', false)
                 ->assertDontSee('icons/page-favicons/', false);
         }
         $this->get('/az/an-unknown-page')->assertNotFound()->assertSee('icons/lavbe-feather.svg', false);
@@ -71,6 +71,23 @@ class UiFoundationTest extends TestCase
         }
     }
 
+    public function test_feed_tab_favicons_preserve_the_home_and_category_icons(): void
+    {
+        foreach (['az', 'pt-br'] as $locale) {
+            $this->get('/'.$locale)->assertOk()->assertSeeInOrder([
+                '<link rel="icon" type="image/png" href="http://localhost/icons/lavbe-feather-192.png" sizes="192x192">',
+                '<link rel="icon" type="image/svg+xml" href="http://localhost/icons/lavbe-feather.svg" sizes="any">',
+            ], false)->assertDontSee('icons/page-favicons/', false);
+
+            foreach (['new' => 'sparkles', 'weekly' => 'calendar-days', 'popular' => 'flame'] as $sort => $icon) {
+                $this->assertPageFavicon($this->get('/'.$locale.'?sort='.$sort)->assertOk(), $icon);
+                $this->get('/'.$locale.'/topics/family?sort='.$sort)->assertOk()
+                    ->assertSee('<link rel="icon" type="image/svg+xml" href="http://localhost/icons/lucide/house.svg" sizes="any">', false)
+                    ->assertDontSee('icons/page-favicons/', false);
+            }
+        }
+    }
+
     private function assertPageFavicon(TestResponse $response, string $icon): void
     {
         $png = 'icons/page-favicons/'.$icon.'.png';
@@ -78,7 +95,7 @@ class UiFoundationTest extends TestCase
         $this->assertFileExists(public_path('icons/lucide/'.$icon.'.svg'));
         $response->assertSee('<link rel="icon" type="image/png" href="http://localhost/'.$png.'" sizes="32x32">', false)
             ->assertSee('<link rel="icon" type="image/svg+xml" href="http://localhost/icons/lucide/'.$icon.'.svg" sizes="any">', false)
-            ->assertDontSee('rel="alternate icon"', false)
+            ->assertDontSee('href="http://localhost/icons/lavbe-feather.svg" sizes="any"', false)
             ->assertSee('rel="apple-touch-icon" href="http://localhost/icons/lavbe-feather-192.png"', false);
     }
 
