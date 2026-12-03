@@ -580,3 +580,9 @@ Sol menyu, mobil naviqasiya, növbə göstəriciləri, siyahı kartları və qə
 **Issue:** [#218](https://github.com/fuadoglu/LavbeEtiraf/issues/218). **Asılılıq:** LAV-103. **Qəbul:** MOD-12, UI-37.
 
 Adminin öz hesabı üçün ad, giriş e-poçtu və şifrə idarəsi, həmçinin masaüstü heyət naviqasiyasının yığcamlaşdırılması.
+
+## LAV-105 · Heyət palitrası və yüngül naviqasiya
+
+**Issue:** [#220](https://github.com/fuadoglu/LavbeEtiraf/issues/220). **Asılılıq:** LAV-104. **Qəbul:** UI-37, UI-38.
+
+Heyət paneli oxucu saytının gündüz və gecə palitrasına uyğunlaşdırılır. Masaüstü və mobil eyni naviqasiya ağacından istifadə edir; heyət menyusu aktiv grant məlumatını sorğudan təkrar oxumur.

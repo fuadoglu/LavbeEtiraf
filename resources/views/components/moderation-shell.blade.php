@@ -4,7 +4,7 @@
     $locale = request()->route('locale');
     $route = request()->route()?->getName() ?? '';
     $member = auth()->user();
-    $grants = $member->moderatorGrants()->where('is_active', true)->whereNull('revoked_at')->get(['role', 'locale']);
+    $grants = request()->attributes->get(\App\Http\Middleware\RequireModeratorAccount::GRANTS_ATTRIBUTE);
     $isAdmin = $grants->contains(fn ($grant) => $grant->role === 'admin' && $grant->locale === '*');
     $writerLanguage = $grants->where('role', 'moderator')->pluck('locale');
     $writerLocale = $locale;
@@ -40,16 +40,19 @@
             <span class="workspace-account-icon"><x-icon :name="$isAdmin ? 'shield-check' : 'users-round'" /></span>
             <div><strong>{{ $member->name }}</strong><span>{{ __($isAdmin ? 'moderation.grant_admin' : 'moderation.grant_moderator') }}</span></div>
         </div>
-        <nav class="moderation-navigation" aria-label="{{ __('moderation.workspace_navigation') }}">
-            <x-moderation-nav :groups="$groups" :current="$route" :locale="$locale" />
-        </nav>
-        <details class="moderation-mobile-nav" data-moderation-menu>
+        <details class="moderation-menu" data-moderation-menu="(max-width: 900px)" open>
             <summary>
                 <span class="workspace-nav-icon"><x-icon :name="$currentSection['icon']" class="icon-small" /></span>
                 <span class="workspace-nav-label">{{ $currentSection['label'] }}</span>
                 <x-icon name="chevron-down" class="icon-small moderation-menu-chevron" />
             </summary>
-            <nav aria-label="{{ __('moderation.workspace_navigation') }}">
+            <script>
+                {
+                    const menu = document.currentScript.parentElement;
+                    if (window.matchMedia?.(menu.dataset.moderationMenu)?.matches) menu.open = false;
+                }
+            </script>
+            <nav class="moderation-navigation" aria-label="{{ __('moderation.workspace_navigation') }}">
                 <x-moderation-nav :groups="$groups" :current="$route" :locale="$locale" />
             </nav>
         </details>

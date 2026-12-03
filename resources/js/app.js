@@ -10,16 +10,27 @@
     }
 
     const moderationMenu = document.querySelector('[data-moderation-menu]');
-    if (moderationMenu) {
+    if (moderationMenu && window.matchMedia) {
+        const compact = window.matchMedia(moderationMenu.dataset.moderationMenu);
+        const summary = moderationMenu.querySelector('summary');
+        const currentLink = moderationMenu.querySelector('[aria-current="page"]');
+
+        compact.addEventListener?.('change', () => {
+            const focused = moderationMenu.contains(document.activeElement);
+            moderationMenu.open = !compact.matches;
+            if (focused) (compact.matches ? summary : currentLink)?.focus();
+        });
+
         moderationMenu.addEventListener('keydown', (event) => {
-            if (event.key !== 'Escape' || !moderationMenu.open || event.defaultPrevented) return;
+            if (!compact.matches || event.key !== 'Escape' || !moderationMenu.open || event.defaultPrevented) return;
 
             event.preventDefault();
             moderationMenu.open = false;
-            moderationMenu.querySelector('summary').focus();
+            summary.focus();
         });
+
         document.addEventListener('click', (event) => {
-            if (moderationMenu.open && !moderationMenu.contains(event.target)) {
+            if (compact.matches && moderationMenu.open && !moderationMenu.contains(event.target)) {
                 moderationMenu.open = false;
             }
         });
