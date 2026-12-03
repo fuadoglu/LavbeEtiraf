@@ -198,6 +198,7 @@ class ReportService
             $afterState = $decision === 'dismiss' ? 'dismissed' : 'hidden';
             $group->forceFill([
                 'status' => 'resolved',
+                'staff_assignee_id' => null,
                 'resolution' => $afterState,
                 'resolved_by_user_id' => $actor->id,
                 'resolved_at' => now(),

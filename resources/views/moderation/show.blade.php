@@ -6,13 +6,16 @@
     @php
         $topic = $revision->category_key ? app(\App\Support\Lavbe\LocaleRegistry::class)->category($revision->category_key) : null;
         $isAdmin = auth()->user()->moderatorGrants()->where('role', 'admin')->where('locale', '*')->where('is_active', true)->whereNull('revoked_at')->exists();
-        $canReview = $revision->status === 'pending' && in_array($confession->status, ['unpublished', 'public', 'withdrawn'], true);
+        $canReview = $confession->canReviewRevision($revision);
         $isPublicRevision = $publicRevision && $publicRevision->id === $revision->id;
         $canHide = $isPublicRevision && in_array($confession->status, ['public', 'withdrawn'], true);
         $canRestore = $isPublicRevision && $confession->status === 'hidden';
         $canDelete = $isAdmin && in_array($confession->status, ['unpublished', 'public', 'withdrawn', 'hidden'], true);
     @endphp
     <x-moderation-shell :title="__('moderation.revision_title')">
+        @if($canReview)
+            <x-moderation-assignment :case="$confession" kind="confession" />
+        @endif
         <div class="moderation-detail-grid">
             <div class="moderation-content-column">
                 <dl class="moderation-facts">
@@ -34,7 +37,7 @@
                     </article>
                 @endif
             </div>
-            @if($canReview || $canHide || $canRestore || $canDelete)
+            @if($canReview || $canHide || $canRestore)
             <section class="moderation-decision-panel" aria-labelledby="decision-heading">
                 <h2 id="decision-heading">{{ __('moderation.decision') }}</h2>
                 <form method="post" action="{{ route('moderation.decide', ['locale' => request()->route('locale'), 'confessionId' => $confession->id]) }}" class="moderation-decision-form">
@@ -42,18 +45,6 @@
                     <input type="hidden" name="revision_id" value="{{ $revision->id }}">
                     <input type="hidden" name="expected_lock_version" value="{{ $confession->lock_version }}">
                     <input type="hidden" name="idempotency_key" value="{{ \App\Support\Security\IdempotencyKey::generate() }}">
-                    <x-form-field :label="__('moderation.reason_code')" name="reason_code">
-                        <select @if($errors->has('reason_code')) aria-describedby="reason_code-description" @endif aria-invalid="{{ $errors->has('reason_code') ? 'true' : 'false' }}" id="reason_code" name="reason_code" required>
-                            @foreach(['acceptable','privacy','harassment','threat','spam','explicit','legal','other'] as $reason)
-                                <option value="{{ $reason }}" @selected(old('reason_code') === $reason)>{{ __('moderation.reason_'.$reason) }}</option>
-                            @endforeach
-                        </select>
-                    </x-form-field>
-                    <x-form-field :label="__('moderation.author_message')" name="author_message" :hint="__('moderation.author_message_required')"><textarea aria-describedby="author_message-description" aria-invalid="{{ $errors->has('author_message') ? 'true' : 'false' }}" id="author_message" name="author_message" rows="4" maxlength="{{ config('lavbe.limits.moderation_author_message') }}">{{ old('author_message') }}</textarea></x-form-field>
-                    <x-form-field :label="__('moderation.internal_note')" name="internal_note"><textarea @if($errors->has('internal_note')) aria-describedby="internal_note-description" @endif aria-invalid="{{ $errors->has('internal_note') ? 'true' : 'false' }}" id="internal_note" name="internal_note" rows="3" maxlength="{{ config('lavbe.limits.moderation_internal_note') }}">{{ old('internal_note') }}</textarea></x-form-field>
-                    @if($canRestore)
-                        <x-form-field :label="__('moderation.restore_reviewed')" name="restore_reviewed"><input id="restore_reviewed" type="checkbox" name="restore_reviewed" value="1" @checked(old('restore_reviewed'))></x-form-field>
-                    @endif
                     <x-form-field :label="__('moderation.decision')" name="decision">
                         <select id="decision" name="decision" @if($errors->has('decision')) aria-describedby="decision-description" @endif aria-invalid="{{ $errors->has('decision') ? 'true' : 'false' }}" required>
                             @if($canReview)
@@ -63,11 +54,25 @@
                             @endif
                             @if($canHide)<option value="hide" @selected(old('decision') === 'hide')>{{ __('moderation.hide') }}</option>@endif
                             @if($canRestore)<option value="restore" @selected(old('decision') === 'restore')>{{ __('moderation.restore') }}</option>@endif
-                            @if($canDelete)
-                                <option value="terminal_delete" @selected(old('decision') === 'terminal_delete')>{{ __('moderation.terminal_delete') }}</option>
-                            @endif
                         </select>
                     </x-form-field>
+                    <x-form-field :label="__('moderation.reason_code')" name="reason_code">
+                        <select @if($errors->has('reason_code')) aria-describedby="reason_code-description" @endif aria-invalid="{{ $errors->has('reason_code') ? 'true' : 'false' }}" id="reason_code" name="reason_code" required>
+                            @foreach(['acceptable','privacy','harassment','threat','spam','explicit','legal','other'] as $reason)
+                                <option value="{{ $reason }}" @selected(old('reason_code') === $reason)>{{ __('moderation.reason_'.$reason) }}</option>
+                            @endforeach
+                        </select>
+                    </x-form-field>
+                    @if($canReview)
+                        <x-form-field :label="__('moderation.author_message')" name="author_message" :hint="__('moderation.author_message_required')"><textarea aria-describedby="author_message-description" aria-invalid="{{ $errors->has('author_message') ? 'true' : 'false' }}" id="author_message" name="author_message" rows="4" maxlength="{{ config('lavbe.limits.moderation_author_message') }}">{{ old('author_message') }}</textarea></x-form-field>
+                    @endif
+                    <details class="workspace-inline-details" @if($errors->has('internal_note')) open @endif>
+                        <summary>{{ __('moderation.internal_note') }}</summary>
+                        <textarea id="internal_note" name="internal_note" aria-label="{{ __('moderation.internal_note') }}" rows="3" maxlength="{{ config('lavbe.limits.moderation_internal_note') }}">{{ old('internal_note') }}</textarea>
+                    </details>
+                    @if($canRestore)
+                        <x-form-field :label="__('moderation.restore_reviewed')" name="restore_reviewed"><input id="restore_reviewed" type="checkbox" name="restore_reviewed" value="1" @checked(old('restore_reviewed'))></x-form-field>
+                    @endif
                     @if($canReview)
                         <x-form-field :label="__('moderation.topic')" name="category_key">
                             <select id="category_key" name="category_key">
@@ -78,11 +83,6 @@
                             </select>
                         </x-form-field>
                     @endif
-                    @if($canDelete)
-                        <x-form-field :label="__('moderation.confirm_terminal_delete')" name="confirm_terminal_delete">
-                            <input id="confirm_terminal_delete" type="checkbox" name="confirm_terminal_delete" value="1">
-                        </x-form-field>
-                    @endif
                     @if($confession->status === 'unpublished' && !$confession->ever_public && $revision->status === 'pending' && count($contentLanguages) > 1)
                         <x-content-language-select :languages="$contentLanguages" :default="$confession->locale" for-approval />
                     @endif
@@ -90,6 +90,23 @@
                     <button class="button button-primary" type="submit">{{ __('moderation.submit_decision') }}</button>
                 </form>
             </section>
+            @endif
+            @if($canDelete)
+                <details class="moderation-panel workspace-danger" @if($errors->has('confirm_terminal_delete')) open @endif>
+                    <summary><x-icon name="triangle-alert" class="icon-small" />{{ __('moderation.terminal_delete') }}</summary>
+                    <form method="post" action="{{ route('moderation.decide', ['locale' => request()->route('locale'), 'confessionId' => $confession->id]) }}" class="moderation-decision-form">
+                        @csrf
+                        <input type="hidden" name="revision_id" value="{{ $revision->id }}">
+                        <input type="hidden" name="expected_lock_version" value="{{ $confession->lock_version }}">
+                        <input type="hidden" name="idempotency_key" value="{{ \App\Support\Security\IdempotencyKey::generate() }}">
+                        <input type="hidden" name="decision" value="terminal_delete">
+                        <input type="hidden" name="reason_code" value="legal">
+                        <x-form-field :label="__('moderation.confirm_terminal_delete')" name="confirm_terminal_delete">
+                            <input id="confirm_terminal_delete" type="checkbox" name="confirm_terminal_delete" value="1" required>
+                        </x-form-field>
+                        <button class="button workspace-danger-button" type="submit">{{ __('moderation.terminal_delete') }}</button>
+                    </form>
+                </details>
             @endif
             @if($confession->status === 'public' && $isAdmin)
                 <section class="moderation-panel">

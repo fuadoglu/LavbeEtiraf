@@ -185,6 +185,7 @@ class ModerationService
                     $eventType = 'terminal_delete';
                 }
 
+                $confession->staff_assignee_id = null;
                 $confession->lock_version++;
                 $confession->visibility_version++;
                 $confession->save();

@@ -170,6 +170,7 @@ class AppealService
             ]);
             $appeal->forceFill([
                 'status' => 'resolved',
+                'staff_assignee_id' => null,
                 'resolution' => $decision,
                 'reviewed_by_user_id' => $actor->id,
                 'resolution_audit_id' => $audit->id,

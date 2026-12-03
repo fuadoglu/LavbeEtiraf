@@ -1,4 +1,14 @@
 (() => {
+    const workspaceFilters = document.querySelector('[data-workspace-filters]');
+    if (workspaceFilters && window.matchMedia) {
+        const compact = window.matchMedia('(max-width: 700px)');
+        const syncFilterDisclosure = () => {
+            workspaceFilters.open = !compact.matches || workspaceFilters.hasAttribute('data-filters-applied');
+        };
+        syncFilterDisclosure();
+        compact.addEventListener?.('change', syncFilterDisclosure);
+    }
+
     const root = document.documentElement;
     if (window.isSecureContext && 'serviceWorker' in navigator) {
         window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {}));
