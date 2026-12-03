@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'feed_meta_description' => 'Lavbe-də Azərbaycan dilində anonim etirafları oxu. Sevgi, ailə, dostluq və gündəlik həyat barədə insanların ürəyində qalanları kəşf et.',
     'feed_title' => 'Etiraflar Vadisi',
     'feed_subtitle' => 'Ürəyində qalan bir söz varsa, burada öz dilində yaza bilərsən.',
     'sort_label' => 'Lentin sıralanması',
@@ -15,6 +16,7 @@ return [
     'category_empty' => 'Bu mövzuda hələ etiraf yoxdur.',
     'feed_empty' => 'Hələ dərc olunmuş etiraf yoxdur',
     'feed_empty_description' => 'Burada ilk hekayə səninki ola bilər. İstəsən, sonra gəlib başqalarının yazdıqlarını da oxuya bilərsən.',
+    'pagination_page' => 'Səhifə :page',
     'pagination' => 'Səhifələmə',
     'previous' => 'Əvvəlki',
     'next' => 'Növbəti səhifə',
@@ -29,6 +31,6 @@ return [
     'refresh' => 'Lenti yenilə',
     'untitled_confession' => 'Başlıqsız etiraf',
     'breadcrumb' => 'Naviqasiya',
-    'offline_title' => "İnternet bağlantısı yoxdur",
-    'offline_body' => "Yenidən qoşulduqda oxumaq istədiyin səhifəyə qayıda bilərsən.",
+    'offline_title' => 'İnternet bağlantısı yoxdur',
+    'offline_body' => 'Yenidən qoşulduqda oxumaq istədiyin səhifəyə qayıda bilərsən.',
 ];

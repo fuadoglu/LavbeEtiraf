@@ -3,10 +3,8 @@
 @section('title', __('moderation.recovery_title'))
 
 @section('content')
-    <section class="write-page moderation-auth">
-        <h1>{{ __('moderation.recovery_title') }}</h1>
-        <p>{{ __('moderation.recovery_body') }}</p>
+    <x-moderation-auth :title="__('moderation.recovery_title')" :intro="__('moderation.recovery_body')">
         <ul>@foreach($codes as $code)<li><code dir="ltr">{{ $code }}</code></li>@endforeach</ul>
         <a class="button button-primary" href="{{ route('moderation.queue', ['locale' => request()->route('locale')]) }}">{{ __('moderation.queue_title') }}</a>
-    </section>
+    </x-moderation-auth>
 @endsection

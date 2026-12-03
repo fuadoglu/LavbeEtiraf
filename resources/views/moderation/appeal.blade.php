@@ -4,6 +4,12 @@
 
 @section('content')
     <x-moderation-shell :title="__('moderation.open_appeal')">
+        <x-slot:back>
+            <a href="{{ route('moderation.appeals', ['locale' => request()->route('locale')]) }}"><x-icon name="arrow-left" class="icon-small" />{{ __('moderation.appeals_queue') }}</a>
+        </x-slot:back>
+        @if($appeal->status === 'pending')
+            <x-moderation-assignment :case="$appeal" kind="appeal" />
+        @endif
         <div class="moderation-detail-grid">
             <div class="moderation-content-column">
                 <article class="moderation-story">
@@ -18,6 +24,7 @@
             </div>
             <section class="moderation-decision-panel" aria-labelledby="appeal-decision-heading">
                 <h2 id="appeal-decision-heading">{{ __('moderation.decision') }}</h2>
+                @if($appeal->status === 'pending')
                 <form class="moderation-decision-form" method="post" action="{{ route('moderation.appeals.decide', ['locale' => request()->route('locale'), 'appealId' => $appeal->id]) }}">
                     @csrf
                     <input type="hidden" name="expected_appeal_lock_version" value="{{ $appeal->lock_version }}">
@@ -30,11 +37,14 @@
                             @foreach(['privacy','harassment','threat','spam','explicit','legal','other'] as $reason)<option value="{{ $reason }}">{{ __('moderation.reason_'.$reason) }}</option>@endforeach
                         </select>
                     </x-form-field>
-                    <div class="moderation-decision-actions">
+                    <div class="moderation-actions moderation-decision-actions">
                         <button class="button button-secondary" name="decision" value="uphold">{{ __('moderation.uphold_appeal') }}</button>
                         <button class="button button-primary" name="decision" value="restore">{{ __('moderation.restore_appealed_content') }}</button>
                     </div>
                 </form>
+                @else
+                    <x-status>{{ __('moderation.state_closed') }}</x-status>
+                @endif
             </section>
         </div>
     </x-moderation-shell>

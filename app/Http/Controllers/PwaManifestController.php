@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Http\ResponseHeaders;
 use App\Support\Lavbe\LocaleRegistry;
 use Illuminate\Http\JsonResponse;
 
@@ -28,6 +29,6 @@ class PwaManifestController extends Controller
                 ['src' => asset('icons/lavbe-feather-512.png'), 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
                 ['src' => asset('icons/lavbe-feather.svg'), 'sizes' => 'any', 'type' => 'image/svg+xml', 'purpose' => 'any'],
             ],
-        ], 200, ['Cache-Control' => \App\Support\Http\ResponseHeaders::CACHE_PUBLIC_MAX_AGE_PREFIX.(int) config('pwa.manifest_cache_seconds')]);
+        ], 200, ['Cache-Control' => ResponseHeaders::CACHE_PUBLIC_MAX_AGE_PREFIX.(int) config('pwa.manifest_cache_seconds')]);
     }
 }

@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'feed_meta_description' => 'Leggi confessioni anonime in italiano su Lavbe. Scopri storie personali su relazioni, famiglia, amicizie e vita quotidiana.',
     'feed_title' => 'Valle delle confessioni',
     'feed_subtitle' => 'Leggi quello che gli altri hanno nel cuore. Quando te la senti, qui c’è spazio anche per la tua storia.',
     'sort_label' => 'Ordine del feed',
@@ -15,6 +16,7 @@ return [
     'category_empty' => 'Non ci sono ancora confessioni su questo argomento.',
     'feed_empty' => 'Non ci sono ancora confessioni pubblicate',
     'feed_empty_description' => 'La tua potrebbe essere la prima storia. Puoi anche tornare a leggere quando vuoi.',
+    'pagination_page' => 'Pagina :page',
     'pagination' => 'Paginazione',
     'previous' => 'Precedente',
     'next' => 'Successiva',
@@ -29,6 +31,6 @@ return [
     'refresh' => 'Aggiorna il feed',
     'untitled_confession' => 'Confessione senza titolo',
     'breadcrumb' => 'Percorso di navigazione',
-    'offline_title' => "Sei offline",
-    'offline_body' => "Quando tornerai online, potrai tornare alla pagina che volevi leggere.",
+    'offline_title' => 'Sei offline',
+    'offline_body' => 'Quando tornerai online, potrai tornare alla pagina che volevi leggere.',
 ];

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Http\ResponseHeaders;
 use Illuminate\Http\Response;
 
 class IndexNowKeyController extends Controller
@@ -13,9 +14,9 @@ class IndexNowKeyController extends Controller
         abort_unless($configuredKey !== '' && hash_equals($configuredKey, $key), 404);
 
         return response($configuredKey, 200, [
-            'Content-Type' => \App\Support\Http\ResponseHeaders::CONTENT_TYPE_TEXT,
-            'Cache-Control' => \App\Support\Http\ResponseHeaders::CACHE_PUBLIC_MAX_AGE_PREFIX.(int) config('seo.indexnow_key_cache_seconds'),
-            'X-Content-Type-Options' => \App\Support\Http\ResponseHeaders::CONTENT_TYPE_OPTIONS_NOSNIFF,
+            'Content-Type' => ResponseHeaders::CONTENT_TYPE_TEXT,
+            'Cache-Control' => ResponseHeaders::CACHE_PUBLIC_MAX_AGE_PREFIX.(int) config('seo.indexnow_key_cache_seconds'),
+            'X-Content-Type-Options' => ResponseHeaders::CONTENT_TYPE_OPTIONS_NOSNIFF,
         ]);
     }
 }

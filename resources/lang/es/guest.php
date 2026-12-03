@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'revise_confession' => 'Editar confesión',
+    'content_language' => 'Idioma de la confesión',
+    'content_language_hint' => 'Elige el idioma en el que escribiste el título y el texto.',
+    'content_language_invalid' => 'Elige un idioma de la lista.',
+    'content_language_correction' => 'Idioma de la primera publicación',
+    'read_published' => 'Leer la confesión publicada',
     'write_anonymous' => 'Puedes escribir sin dar tu nombre.',
     'write_options' => 'Opciones para compartir',
     'write_title' => 'Escribir una confesión',

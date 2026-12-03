@@ -3,10 +3,12 @@
 @section('title', __('guest.write_pending_title').' · '.config('app.name'))
 
 @section('content')
-    <section class="write-page submission-result" data-clear-confession-draft>
+    <section class="write-page submission-result" data-clear-confession-draft="{{ \App\Support\Security\DraftScope::key(request()) }}">
         <h1>{{ __('guest.write_pending_title') }}</h1>
         <p>{{ __('guest.write_pending_body') }}</p>
         <p class="submission-alias">{{ $confession->author_alias }}</p>
+        @php($contentLanguage = app(\App\Support\Lavbe\LocaleRegistry::class)->resolveTag($confession->locale))
+        <p>{{ __('guest.content_language') }} · <span lang="{{ $contentLanguage['code'] }}">{{ $contentLanguage['native'] }}</span></p>
         <a href="{{ route('confessions.status', ['locale' => $lavbeLocale['segment'], 'publicId' => $confession->public_id]) }}">{{ __('guest.write_owner_link') }}</a>
         @guest
         <div class="recovery-code" aria-labelledby="recovery-heading">

@@ -6,6 +6,8 @@ use App\Models\ModeratorMfa;
 use App\Support\Http\ResponseHeaders;
 use App\Support\Moderation\LocalMfaBypass;
 use App\Support\Moderation\ModeratorMfaService;
+use App\Support\Moderation\StaffDestination;
+use App\Support\Security\AccountSessions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
@@ -45,7 +47,11 @@ class ModeratorAuthController extends Controller
             return back()->withErrors(['email' => __('moderation.login_failed')])->onlyInput('email');
         }
         RateLimiter::clear($rateKey);
-        $request->session()->forget(['moderator.mfa_verified_at', 'moderator.mfa_user_id']);
+        $request->session()->forget([
+            'moderator.mfa_verified_at', 'moderator.mfa_user_id',
+            'moderator.profile_email_change', StaffDestination::SESSION_KEY,
+        ]);
+        AccountSessions::bind($request);
 
         if (LocalMfaBypass::enabled()) {
             return redirect()->route('moderation.queue', ['locale' => $locale]);
@@ -105,7 +111,9 @@ class ModeratorAuthController extends Controller
             return redirect()->route('moderation.mfa.enroll', ['locale' => $locale]);
         }
 
-        return $this->privateView('moderation.challenge');
+        return $this->privateView('moderation.challenge', [
+            'retryAction' => (bool) $request->session()->get(StaffDestination::SESSION_KEY.'.action'),
+        ]);
     }
 
     public function verifyChallenge(Request $request, string $locale, ModeratorMfaService $mfa): Response
@@ -125,6 +133,11 @@ class ModeratorAuthController extends Controller
         RateLimiter::clear($rateKey);
         $request->session()->regenerate();
         $this->markMfaFresh($request);
+
+        $destination = $request->session()->pull(StaffDestination::SESSION_KEY);
+        if (($destination['user'] ?? null) === $request->user()->id && ($destination['locale'] ?? null) === $locale && isset($destination['url'])) {
+            return redirect($destination['url'], 303);
+        }
 
         return redirect()->route('moderation.queue', ['locale' => $locale]);
     }

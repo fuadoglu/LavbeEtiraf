@@ -36,7 +36,9 @@
             return entries.find((entry) => entry.toLowerCase() === normalized)
                 || entries.find((entry) => entry.toLowerCase() === normalized.split('-')[0]);
         };
-        const requestedLocale = new URLSearchParams(location.search).get('locale');
+        const requestedLocale = location.pathname === '/offline.html'
+            ? new URLSearchParams(location.search).get('locale')
+            : location.pathname.split('/')[1];
         const locale = resolveLocale(requestedLocale)
             || (navigator.languages || [navigator.language]).map(resolveLocale).find(Boolean)
             || 'en';

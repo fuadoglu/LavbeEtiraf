@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'revise_confession' => 'Edytuj wyznanie',
+    'content_language' => 'Język wyznania',
+    'content_language_hint' => 'Wybierz język, w którym napisano tytuł i tekst.',
+    'content_language_invalid' => 'Wybierz język z listy.',
+    'content_language_correction' => 'Język pierwszej publikacji',
+    'read_published' => 'Przeczytaj opublikowane wyznanie',
     'write_anonymous' => 'Możesz pisać bez podawania imienia.',
     'write_options' => 'Opcje publikacji',
     'write_title' => 'Napisz wyznanie',

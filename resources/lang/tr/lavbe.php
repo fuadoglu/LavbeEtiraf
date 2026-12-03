@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'feed_meta_description' => 'Lavbe’de Türkçe anonim itirafları oku. İlişkiler, aile, arkadaşlık ve günlük hayat üzerine insanların içini döktüğü hikâyeleri keşfet.',
     'feed_title' => 'İtiraf Vadisi',
     'feed_subtitle' => 'Başkalarının içinden geçenleri oku. Bir gün anlatmak istersen burada senin hikâyene de yer var.',
     'sort_label' => 'Akış sıralaması',
@@ -15,6 +16,7 @@ return [
     'category_empty' => 'Bu konuda henüz itiraf yok.',
     'feed_empty' => 'Henüz yayımlanmış itiraf yok',
     'feed_empty_description' => 'Buradaki ilk hikâye seninki olabilir. İstersen daha sonra okumak için yine uğra.',
+    'pagination_page' => 'Sayfa :page',
     'pagination' => 'Sayfalama',
     'previous' => 'Önceki',
     'next' => 'Sonraki',
@@ -29,6 +31,6 @@ return [
     'refresh' => 'Akışı yenile',
     'untitled_confession' => 'Başlıksız itiraf',
     'breadcrumb' => 'Sayfa yolu',
-    'offline_title' => "Çevrimdışısınız",
-    'offline_body' => "Yeniden bağlandığınızda okumak istediğiniz sayfaya dönebilirsiniz.",
+    'offline_title' => 'Çevrimdışısınız',
+    'offline_body' => 'Yeniden bağlandığınızda okumak istediğiniz sayfaya dönebilirsiniz.',
 ];

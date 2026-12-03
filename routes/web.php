@@ -3,13 +3,16 @@
 use App\Http\Controllers\AccountAuthController;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AppealController;
+use App\Http\Controllers\BulkConfessionController;
 use App\Http\Controllers\ExternalConsentController;
 use App\Http\Controllers\GuestConfessionController;
 use App\Http\Controllers\IndexNowKeyController;
 use App\Http\Controllers\LocaleSelectionController;
 use App\Http\Controllers\ModerationAdminController;
+use App\Http\Controllers\ModerationAssignmentController;
 use App\Http\Controllers\ModerationController;
 use App\Http\Controllers\ModeratorAuthController;
+use App\Http\Controllers\ModeratorProfileController;
 use App\Http\Controllers\ParticipationController;
 use App\Http\Controllers\PublicConfessionController;
 use App\Http\Controllers\PwaManifestController;
@@ -246,6 +249,9 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
         ->middleware(PrivateResponseHeaders::class)
         ->name('confessions.recovery');
 
+    Route::post('/my/{publicId}/revision', [GuestConfessionController::class, 'revise'])
+        ->middleware(PrivateResponseHeaders::class)
+        ->name('confessions.revise');
     Route::post('/my/{publicId}/withdraw', [GuestConfessionController::class, 'withdraw'])
         ->middleware(PrivateResponseHeaders::class)
         ->name('confessions.withdraw');
@@ -255,16 +261,24 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
 
     Route::get('/moderation/login', [ModeratorAuthController::class, 'loginForm'])->middleware(PrivateResponseHeaders::class)->name('moderation.login');
     Route::post('/moderation/login', [ModeratorAuthController::class, 'login'])->middleware(PrivateResponseHeaders::class)->name('moderation.login.submit');
-    Route::get('/moderation/mfa/enroll', [ModeratorAuthController::class, 'enroll'])->middleware([PrivateResponseHeaders::class, RequireModeratorAccount::class])->name('moderation.mfa.enroll');
-    Route::post('/moderation/mfa/confirm', [ModeratorAuthController::class, 'confirmEnrollment'])->middleware([PrivateResponseHeaders::class, RequireModeratorAccount::class])->name('moderation.mfa.confirm');
-    Route::get('/moderation/mfa/challenge', [ModeratorAuthController::class, 'challenge'])->middleware([PrivateResponseHeaders::class, RequireModeratorAccount::class])->name('moderation.mfa.challenge');
-    Route::post('/moderation/mfa/verify', [ModeratorAuthController::class, 'verifyChallenge'])->middleware([PrivateResponseHeaders::class, RequireModeratorAccount::class])->name('moderation.mfa.verify');
-    Route::post('/moderation/logout', [ModeratorAuthController::class, 'logout'])->middleware([PrivateResponseHeaders::class, RequireModeratorAccount::class])->name('moderation.logout');
+    Route::get('/moderation/mfa/enroll', [ModeratorAuthController::class, 'enroll'])->middleware([PrivateResponseHeaders::class, RequireModeratorAccount::class, 'auth.session'])->name('moderation.mfa.enroll');
+    Route::post('/moderation/mfa/confirm', [ModeratorAuthController::class, 'confirmEnrollment'])->middleware([PrivateResponseHeaders::class, RequireModeratorAccount::class, 'auth.session'])->name('moderation.mfa.confirm');
+    Route::get('/moderation/mfa/challenge', [ModeratorAuthController::class, 'challenge'])->middleware([PrivateResponseHeaders::class, RequireModeratorAccount::class, 'auth.session'])->name('moderation.mfa.challenge');
+    Route::post('/moderation/mfa/verify', [ModeratorAuthController::class, 'verifyChallenge'])->middleware([PrivateResponseHeaders::class, RequireModeratorAccount::class, 'auth.session'])->name('moderation.mfa.verify');
+    Route::post('/moderation/logout', [ModeratorAuthController::class, 'logout'])->middleware([PrivateResponseHeaders::class, RequireModeratorAccount::class, 'auth.session'])->name('moderation.logout');
 
-    Route::prefix('/moderation')->middleware([PrivateResponseHeaders::class, RequireModeratorAccount::class, RequireFreshModeratorMfa::class])->group(function (): void {
+    Route::prefix('/moderation')->middleware([PrivateResponseHeaders::class, RequireModeratorAccount::class, 'auth.session', RequireFreshModeratorMfa::class])->group(function (): void {
         Route::get('/', [ModerationController::class, 'index'])->name('moderation.queue');
+        Route::post('/search', [ModerationController::class, 'index'])->name('moderation.queue.search');
+        Route::post('/assignment/{kind}/{caseId}', [ModerationAssignmentController::class, 'update'])
+            ->whereIn('kind', ['confession', 'report_group', 'appeal'])->whereNumber('caseId')->name('moderation.assignment');
         Route::get('/write', [ModerationController::class, 'createConfession'])->name('moderation.confessions.create');
         Route::post('/write', [GuestConfessionController::class, 'store'])->name('moderation.confessions.store');
+        Route::get('/bulk-write', [BulkConfessionController::class, 'create'])->name('moderation.bulk.create');
+        Route::post('/bulk-write/preview', [BulkConfessionController::class, 'preview'])
+            ->middleware('throttle:'.config('moderation.bulk.attempts_per_minute').',1')->name('moderation.bulk.preview');
+        Route::post('/bulk-write/publish', [BulkConfessionController::class, 'publish'])
+            ->middleware('throttle:'.config('moderation.bulk.attempts_per_minute').',1')->name('moderation.bulk.publish');
         Route::get('/participation', [ModerationController::class, 'participation'])->name('moderation.participation');
         Route::get('/reports', [ModerationController::class, 'reports'])->name('moderation.reports');
         Route::get('/reports/{groupId}', [ModerationController::class, 'report'])->whereNumber('groupId')->name('moderation.reports.show');
@@ -279,9 +293,17 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
         Route::post('/confessions/{confessionId}/decision', [ModerationController::class, 'decide'])->whereNumber('confessionId')->name('moderation.decide');
 
         Route::middleware(RequireModeratorAdmin::class)->group(function (): void {
+            Route::get('/profile', [ModeratorProfileController::class, 'edit'])->name('moderation.profile');
+            Route::prefix('/profile')->name('moderation.profile.')->middleware('throttle:'.config('moderation.profile.attempts_per_minute').',1,staff-profile')->group(function (): void {
+                Route::post('/name', [ModeratorProfileController::class, 'updateName'])->name('name');
+                Route::post('/password', [ModeratorProfileController::class, 'updatePassword'])->name('password');
+                Route::post('/email', [ModeratorProfileController::class, 'requestEmailChange'])->name('email');
+                Route::post('/email/confirm', [ModeratorProfileController::class, 'confirmEmailChange'])->name('email.confirm');
+            });
             Route::get('/settings', [SiteIntegrationController::class, 'edit'])->name('moderation.settings');
             Route::post('/settings', [SiteIntegrationController::class, 'update'])->name('moderation.settings.update');
             Route::post('/confessions/{confessionId}/ads', [SiteIntegrationController::class, 'reviewAdSuitability'])->whereNumber('confessionId')->name('moderation.confessions.ads');
+            Route::get('/audit', [ModerationAdminController::class, 'audit'])->name('moderation.audit');
             Route::get('/grants', [ModerationAdminController::class, 'index'])->name('moderation.grants');
             Route::post('/grants/search', [ModerationAdminController::class, 'index'])->name('moderation.grants.search');
             Route::post('/grants', [ModerationAdminController::class, 'store'])->name('moderation.grants.store');

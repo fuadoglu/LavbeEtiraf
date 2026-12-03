@@ -1,4 +1,4 @@
-        <form class="write-form confession-write-form" data-confession-draft method="post" action="{{ $formAction }}">
+        <form class="write-form confession-write-form" data-confession-draft="{{ \App\Support\Security\DraftScope::key(request()) }}" method="post" action="{{ $formAction }}">
             @csrf
             <input type="hidden" name="idempotency_key" value="{{ $idempotencyKey }}">
 
@@ -10,6 +10,8 @@
             <x-form-field name="title" :label="__('guest.write_subject')" :error="$errors->first('title')">
                 <input @if(old('_form_errors.title') || $errors->has('title')) aria-describedby="title-description" @endif @if(old('_focus_field') === 'title' || $errors->has('title')) autofocus @endif aria-invalid="{{ old('_form_errors.title') || $errors->has('title') ? 'true' : 'false' }}" type="text" id="title" name="title" required maxlength="{{ config('lavbe.limits.confession_title') }}" value="{{ old('title') }}" autocomplete="off">
             </x-form-field>
+
+            <x-content-language-select :languages="$contentLanguages" :default="$lavbeLocale['code']" />
 
             <x-form-field name="category_key" :label="__('guest.write_topic')">
                 <div class="write-select">
@@ -58,7 +60,6 @@
                 <p class="field-description">{{ __('guest.draft_storage_note') }}</p>
                 <div class="draft-storage-actions">
                     <button class="button button-secondary" type="button" data-draft-clear>{{ __('guest.draft_clear') }}</button>
-                    <button class="button button-secondary" type="button" data-draft-restore hidden>{{ __('guest.draft_restore_legacy') }}</button>
                 </div>
                 <p class="field-description" data-draft-conflict role="alert" hidden>{{ __('guest.draft_conflict') }}</p>
             </div>

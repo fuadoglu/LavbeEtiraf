@@ -10,6 +10,7 @@ use App\Support\Http\ResponseHeaders;
 use App\Support\Lavbe\ConfessionRecommendations;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Lavbe\RoutePatterns;
+use App\Support\Lavbe\SearchDescription;
 use App\Support\Participation\ParticipationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -46,7 +47,7 @@ class PublicConfessionController extends Controller
         $path = '/'.$locale.'/confession/'.$confession->public_id;
         $canonical = rtrim((string) config('app.url'), '/').$path;
         $revision = $confession->publicRevision;
-        $description = $confession->excerpt ?: mb_substr(trim(preg_replace('/\s+/u', ' ', $revision->body) ?? ''), 0, (int) config('lavbe.seo_description_excerpt'), 'UTF-8');
+        $description = SearchDescription::fromApprovedText($revision->body);
         $category = $locales->category((string) $revision->category_key);
         $threadPublicId = $request->query('thread');
         $threadRoot = is_string($threadPublicId) && preg_match('/^'.RoutePatterns::UUID_V4.'$/D', $threadPublicId)

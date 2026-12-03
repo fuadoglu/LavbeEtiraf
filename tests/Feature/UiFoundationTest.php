@@ -374,7 +374,7 @@ class UiFoundationTest extends TestCase
         $this->get('/az/?page=2')
             ->assertOk()
             ->assertDontSee('<link rel="next"', false)
-            ->assertSee('<meta name="robots" content="noindex,follow">', false);
+            ->assertDontSee('<meta name="robots" content="noindex,follow">', false);
     }
 
     public function test_feed_uses_only_numbered_html_pages_and_cursor_path_is_gone(): void

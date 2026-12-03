@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Confession;
 use App\Models\ConfessionComment;
+use App\Support\Http\ResponseHeaders;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Moderation\AppealService;
 use App\Support\Participation\ParticipationService;
+use App\Support\Security\IdempotencyKey;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Symfony\Component\HttpFoundation\Response;
@@ -23,10 +25,10 @@ class AppealController extends Controller
 
         return response()->view('appeals.create', [
             'confession' => $confession, 'comment' => $comment, 'type' => $type,
-            'publicId' => $targetPublicId, 'idempotencyKey' => \App\Support\Security\IdempotencyKey::generate(),
-        ])->header('Cache-Control', \App\Support\Http\ResponseHeaders::CACHE_PRIVATE_NO_STORE)
-            ->header('X-Robots-Tag', \App\Support\Http\ResponseHeaders::ROBOTS_PRIVATE)
-            ->header('Referrer-Policy', \App\Support\Http\ResponseHeaders::REFERRER_NO_REFERRER);
+            'publicId' => $targetPublicId, 'idempotencyKey' => IdempotencyKey::generate(),
+        ])->header('Cache-Control', ResponseHeaders::CACHE_PRIVATE_NO_STORE)
+            ->header('X-Robots-Tag', ResponseHeaders::ROBOTS_PRIVATE)
+            ->header('Referrer-Policy', ResponseHeaders::REFERRER_NO_REFERRER);
     }
 
     public function store(Request $request, string $locale, string $type, string $targetPublicId, AppealService $appeals): Response
@@ -38,9 +40,9 @@ class AppealController extends Controller
         $appeals->submit($request, $locale, $type, $targetPublicId, $data['details'], $data['idempotency_key']);
 
         return response()->view('appeals.submitted', [], 202)
-            ->header('Cache-Control', \App\Support\Http\ResponseHeaders::CACHE_PRIVATE_NO_STORE)
-            ->header('X-Robots-Tag', \App\Support\Http\ResponseHeaders::ROBOTS_PRIVATE)
-            ->header('Referrer-Policy', \App\Support\Http\ResponseHeaders::REFERRER_NO_REFERRER);
+            ->header('Cache-Control', ResponseHeaders::CACHE_PRIVATE_NO_STORE)
+            ->header('X-Robots-Tag', ResponseHeaders::ROBOTS_PRIVATE)
+            ->header('Referrer-Policy', ResponseHeaders::REFERRER_NO_REFERRER);
     }
 
     private function target(string $locale, string $type, string $publicId): array

@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'revise_confession' => 'Rediger betroelsen',
+    'content_language' => 'Språket i fortellingen',
+    'content_language_hint' => 'Velg språket du skrev tittelen og fortellingen på.',
+    'content_language_invalid' => 'Velg et språk fra listen.',
+    'content_language_correction' => 'Språk ved første publisering',
+    'read_published' => 'Les den publiserte fortellingen',
     'write_anonymous' => 'Du kan holde navnet ditt for deg selv.',
     'write_options' => 'Delingsvalg',
     'write_title' => 'Skriv en bekjennelse',

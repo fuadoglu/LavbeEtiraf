@@ -27,6 +27,27 @@ class GuestConfessionTest extends TestCase
         Cache::flush();
     }
 
+    public function test_guest_content_language_is_independent_of_interface_and_idempotent(): void
+    {
+        $payload = [
+            'title' => 'Uma história em português',
+            'body' => 'Nunca contei a ninguém o quanto senti falta da minha família.',
+            'content_locale' => 'pt-BR',
+            'age_confirmed' => '1',
+            'idempotency_key' => str_repeat('z', 43),
+        ];
+
+        $this->post('/az/write', [...$payload, 'content_locale' => 'pt-PT'])
+            ->assertRedirect('/az/write')
+            ->assertSessionHasErrors('content_locale');
+        $this->assertDatabaseCount('confessions', 0);
+        $this->post('/az/write', $payload)->assertCreated()->assertSee('Português');
+        $this->post('/en/write', $payload)->assertOk()->assertViewIs('confessions.duplicate');
+        $this->post('/az/write', [...$payload, 'content_locale' => 'az'])->assertConflict();
+        $this->assertDatabaseCount('confessions', 1);
+        $this->assertDatabaseHas('confessions', ['locale' => 'pt-BR', 'status' => 'unpublished']);
+    }
+
     public function test_title_is_required_and_optional_author_name_stays_in_pending_revision(): void
     {
         $payload = $this->payload();

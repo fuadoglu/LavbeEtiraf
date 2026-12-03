@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'revise_confession' => 'Редактировать признание',
+    'content_language' => 'Язык признания',
+    'content_language_hint' => 'Выберите язык, на котором написаны заголовок и текст.',
+    'content_language_invalid' => 'Выберите язык из списка.',
+    'content_language_correction' => 'Язык первой публикации',
+    'read_published' => 'Читать опубликованное признание',
     'write_anonymous' => 'Имя можно не указывать.',
     'write_options' => 'Параметры публикации',
     'write_title' => 'Написать признание',

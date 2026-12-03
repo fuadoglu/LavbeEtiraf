@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ModerationAudit;
 use App\Models\ModeratorGrant;
 use App\Models\User;
+use App\Support\Http\ResponseHeaders;
 use App\Support\Lavbe\LocaleRegistry;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -36,6 +37,19 @@ class ModerationAdminController extends Controller
         return $this->privateView('moderation.grants', compact('grants', 'users', 'userSearch'));
     }
 
+    public function audit(Request $request): Response
+    {
+        $type = $request->query('type', '');
+        $types = ['confession', 'comment', 'continuation', 'response', 'report_group', 'appeal', 'moderator_grant', 'site_setting', 'staff_bulk_import', 'staff_profile'];
+        abort_unless($type === '' || in_array($type, $types, true), 404);
+        $entries = ModerationAudit::query()->when($type !== '', fn ($query) => $query->where('target_type', $type))
+            ->orderByDesc('created_at')->orderByDesc('id')
+            ->paginate((int) config('lavbe.pagination.moderation_history'))->withQueryString();
+        abort_if($entries->currentPage() > $entries->lastPage(), 404);
+
+        return $this->privateView('moderation.audit', compact('entries', 'types', 'type'));
+    }
+
     private function requestedPage(Request $request, string $name): int
     {
         $page = $request->input($name, 1);
@@ -60,7 +74,9 @@ class ModerationAdminController extends Controller
         if ($data['role'] === 'admin') {
             abort_unless($data['locale'] === '*', 422);
         } else {
-            abort_unless($locales->bySegment($data['locale']), 422);
+            $language = $locales->bySegment($data['locale']);
+            abort_unless($language, 422);
+            $data['locale'] = $language['code'];
         }
 
         $reason = $this->sanitize((string) $data['reason']);
@@ -164,9 +180,9 @@ class ModerationAdminController extends Controller
     private function privateView(string $view, array $data = []): Response
     {
         return response()->view($view, $data)
-            ->header('Cache-Control', \App\Support\Http\ResponseHeaders::CACHE_PRIVATE_NO_STORE)
+            ->header('Cache-Control', ResponseHeaders::CACHE_PRIVATE_NO_STORE)
             ->header('Pragma', 'no-cache')
-            ->header('X-Robots-Tag', \App\Support\Http\ResponseHeaders::ROBOTS_PRIVATE)
-            ->header('Referrer-Policy', \App\Support\Http\ResponseHeaders::REFERRER_NO_REFERRER);
+            ->header('X-Robots-Tag', ResponseHeaders::ROBOTS_PRIVATE)
+            ->header('Referrer-Policy', ResponseHeaders::REFERRER_NO_REFERRER);
     }
 }

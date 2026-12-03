@@ -545,8 +545,56 @@ Gecə səthlərində isti gavalı tonu, köməkçi kateqoriya və tövsiyə elem
 
 Lent, axtarış və dəstək kartlarında, eləcə də etiraf mətninin altında ortaq ikonlu statistika göstərilir. Əsas rəy sayı təsdiqlənmiş açıq rəyləri əhatə edir və rəy səhifələməsinin ümumi sayı ilə eynidir. Kartlarda sıfırlar gizlənir, etiraf detalında isə üç göstəricinin hamısı görünür.
 
+## LAV-098 · Çoxdilli axtarışa hazırlıq
+
+**Issue:** [#206](https://github.com/fuadoglu/LavbeEtiraf/issues/206). **Asılılıq:** LAV-006, LAV-014. **Qəbul:** SEO-01, SEO-02, SEO-03, SEO-04, SEO-06, SEO-07, SEO-08, SEO-09.
+
+Məzmun dilini yazı formasında seç, zərurət olduqda ilk dərc qərarında düzəlt, sonra URL-ni sabit saxla. Təsdiqlənmiş mətndən metadata yarat, əsas arxiv keçidlərini açıq saxla və [canlı domen keçidini](operations.md) xarici sübutla yoxla.
+
 ## LAV-099 · Çoxdilli footer düzülüşü
 
 **Issue:** [#208](https://github.com/fuadoglu/LavbeEtiraf/issues/208). **Asılılıq:** LAV-088. **Qəbul:** UI-33.
 
 Altı hüquqi/məlumat keçidi üçün masaüstündə altı, aralıq ölçüdə üç, mobildə iki sütun ayır. Tam tərcümələri, keçid sırasını və fokus davranışını saxla.
+
+## LAV-100 · Moderasiya axınları və toplu yayım
+
+**Issue:** [#210](https://github.com/fuadoglu/LavbeEtiraf/issues/210). **Asılılıq:** LAV-098. **Qəbul:** MOD-08, MOD-09, MOD-10.
+
+Müəllifə qərar və yeni versiya axını, moderasiya tarixçəsi, kateqoriya təyini, kanonik dil icazəsi və təkrar təsdiqə davamlı toplu CSV yayımı əlavə et.
+
+## LAV-101 · Heyət iş sahəsi və növbə təyinatı
+
+**Issue:** [#212](https://github.com/fuadoglu/LavbeEtiraf/issues/212). **Asılılıq:** LAV-100. **Qəbul:** UI-34, MOD-11.
+
+Növbə göstəriciləri, birləşdirilmiş filtrlər, auditli iş götürmə, təhlükəli qərarların ayrıca təsdiqi və vahid responsiv heyət görünüşü.
+
+## LAV-102 · Vahid admin forma və düymə görünüşü
+
+**Issue:** [#214](https://github.com/fuadoglu/LavbeEtiraf/issues/214). **Asılılıq:** LAV-101. **Qəbul:** UI-29, UI-35.
+
+Bütün heyət ekranlarında sahə, seçim siyahısı, fayl girişi, checkbox və əməliyyatlar eyni ölçü, boşluq, fokus və xəta qaydasından istifadə edir. Panelin cari naviqasiyası və iş axınları qorunur.
+
+## LAV-103 · Cilalanmış admin və moderator paneli
+
+**Issue:** [#216](https://github.com/fuadoglu/LavbeEtiraf/issues/216). **Asılılıq:** LAV-102. **Qəbul:** UI-29, UI-35, UI-36.
+
+Sol menyu, mobil naviqasiya, növbə göstəriciləri, siyahı kartları və qərar səthləri ortaq vizual iyerarxiyaya uyğunlaşdırılır.
+
+## LAV-104 · Admin hesabı və yığcam heyət menyusu
+
+**Issue:** [#218](https://github.com/fuadoglu/LavbeEtiraf/issues/218). **Asılılıq:** LAV-103. **Qəbul:** MOD-12, UI-37.
+
+Adminin öz hesabı üçün ad, giriş e-poçtu və şifrə idarəsi, həmçinin masaüstü heyət naviqasiyasının yığcamlaşdırılması.
+
+## LAV-105 · Heyət palitrası və yüngül naviqasiya
+
+**Issue:** [#220](https://github.com/fuadoglu/LavbeEtiraf/issues/220). **Asılılıq:** LAV-104. **Qəbul:** UI-37, UI-38.
+
+Heyət paneli oxucu saytının gündüz və gecə palitrasına uyğunlaşdırılır. Masaüstü və mobil eyni naviqasiya ağacından istifadə edir; heyət menyusu aktiv grant məlumatını sorğudan təkrar oxumur.
+
+## LAV-106 · Layihə auditinin P1 və P2 düzəlişləri
+
+**Issue:** [#222](https://github.com/fuadoglu/LavbeEtiraf/issues/222). **Asılılıq:** LAV-105. **Qəbul:** ACC-06, PWA-01, PWA-03, MOD-13, OPS-06, BAS-01.
+
+Şifrə bərpası köhnə hesab sessiyalarını ləğv edir. Yeni şifrələr qeydiyyat, bərpa və heyət hesabında eyni bayt həddinə tabedir. Qaralama qonaq, oxucu hesabı və heyət sahəsi üzrə ayrılır. Dil dəyişməsi və MFA yenilənməsi heyəti yoxlanmış GET ekranına qaytarır. Toplu formanın qayda keçidi altxətli, oflayn mətn isə URL-in dilindədir. Standart test fabrikinin ID-si ictimai marşruta uyğundur və CI PHP formatını yoxlayır. Məhdud təmizləmə və görünürlük jurnalı izolə bərpa ilə yoxlanır. Canlı SEO və faktiki saxlanma təsdiqləri əməliyyat sənədində izlənir.

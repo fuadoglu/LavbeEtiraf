@@ -31,6 +31,7 @@ ICONS = (
     "house",
     "info",
     "languages",
+    "layers",
     "list-filter",
     "menu",
     "message-circle",

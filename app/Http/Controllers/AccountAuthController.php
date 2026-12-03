@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Support\Http\ResponseHeaders;
+use App\Support\Security\AccountSessions;
+use App\Support\Security\NewPassword;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\RedirectResponse;
@@ -30,7 +32,7 @@ class AccountAuthController extends Controller
         $data = Validator::make($request->all(), [
             'name' => ['required', 'string', 'max:'.config('lavbe.limits.account_name')],
             'email' => ['required', 'email:rfc', 'max:'.config('lavbe.limits.account_email'), 'unique:users,email'],
-            'password' => ['required', 'string', 'min:'.config('lavbe.limits.account_password_min'), 'max:'.config('lavbe.limits.account_password'), 'confirmed'],
+            'password' => NewPassword::rules(),
         ])->validate();
         $user = User::query()->create([
             'name' => trim(strip_tags($data['name'])), 'email' => mb_strtolower(trim($data['email'])),
@@ -39,6 +41,7 @@ class AccountAuthController extends Controller
         $previousSessionId = $request->session()->getId();
         Auth::login($user);
         $request->session()->regenerate();
+        AccountSessions::bind($request);
         $this->preserveGuestOwnership($previousSessionId, $request->session()->getId());
         $user->sendEmailVerificationNotification();
 
@@ -62,6 +65,7 @@ class AccountAuthController extends Controller
             return back()->withErrors(['email' => __('account.login_failed')])->onlyInput('email');
         }
         $request->session()->regenerate();
+        AccountSessions::bind($request);
         $this->preserveGuestOwnership($previousSessionId, $request->session()->getId());
         $request->user()->forceFill(['preferred_locale' => $locale])->save();
 
@@ -135,13 +139,14 @@ class AccountAuthController extends Controller
         $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
         $data = Validator::make($request->all(), [
             'token' => ['required', 'string'], 'email' => ['required', 'email:rfc', 'max:'.config('lavbe.limits.account_email')],
-            'password' => ['required', 'string', 'min:'.config('lavbe.limits.account_password_min'), 'max:'.config('lavbe.limits.account_password'), 'confirmed'],
+            'password' => NewPassword::rules(),
         ])->validate();
         $status = Password::reset([
             'email' => mb_strtolower(trim($data['email'])), 'password' => $data['password'],
             'password_confirmation' => $request->input('password_confirmation'), 'token' => $data['token'],
         ], function (User $user, string $password): void {
             $user->forceFill(['password' => Hash::make($password), 'remember_token' => Str::random(60)])->save();
+            AccountSessions::revokeStored($user);
             event(new PasswordReset($user));
         });
 
