@@ -1833,7 +1833,7 @@ body {
         position: absolute;
         inset-inline: 0;
         inset-block-start: calc(100% + .35rem);
-        max-block-size: clamp(5rem, calc(100dvh - var(--staff-header-height) - 6.5rem), 34rem);
+        max-block-size: clamp(5rem, calc(100dvh - var(--staff-header-height) - 6.5rem), 36rem);
         padding: .55rem;
         border: 1px solid var(--line);
         border-radius: var(--staff-panel-radius);

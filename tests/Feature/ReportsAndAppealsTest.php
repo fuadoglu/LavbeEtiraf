@@ -81,11 +81,12 @@ class ReportsAndAppealsTest extends TestCase
     {
         [$confession] = $this->publicConfession();
         $this->post($this->reportUrl('confession', $confession->public_id), $this->reportPayload('spam'))->assertStatus(202);
+        $detailsUrl = route('moderation.reports.show', ['locale' => 'az', 'groupId' => ReportGroup::query()->sole()->id]);
         $moderator = $this->moderator('az');
         $this->actingAs($moderator)->get('/az/moderation/reports')->assertRedirect('/az/moderation/mfa/challenge');
-        $this->actingAs($moderator)->withSession($this->freshMfa($moderator))->get('/az/moderation/reports')->assertOk()->assertSee('Şikayət qrupuna bax');
+        $this->actingAs($moderator)->withSession($this->freshMfa($moderator))->get('/az/moderation/reports')->assertOk()->assertSee($detailsUrl);
         $other = $this->moderator('en');
-        $this->actingAs($other)->withSession($this->freshMfa($other))->get('/az/moderation/reports')->assertOk()->assertDontSee('Şikayət qrupuna bax');
+        $this->actingAs($other)->withSession($this->freshMfa($other))->get('/az/moderation/reports')->assertOk()->assertDontSee($detailsUrl);
     }
 
     public function test_moderator_can_dismiss_without_changing_target_and_group_hide_is_atomic_with_audit(): void
