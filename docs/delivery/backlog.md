@@ -526,3 +526,9 @@ Dəstəklənənlərdə sessiyadakı açıq etirafların ümumi sayını və ən 
 **Issue:** [#198](https://github.com/fuadoglu/LavbeEtiraf/issues/198). **Asılılıq:** LAV-092, LAV-093. **Qəbul:** SEARCH-01, UI-28.
 
 Nəticədə uyğun ifadənin ətrafındakı açıq mətn görünür. Vurğu HTML-ə təhlükəsiz çıxarılır. Mövzu seçimi POST gövdəsi və səhifələmə ilə daşınır, yenidən axtarış birinci səhifədən açılır. Yerli mobil brauzerdə oxu və geri dönüş də yoxlanır.
+
+## LAV-095 · Başlıq ikonlarının vahid görünüşü
+
+**Issue:** [#200](https://github.com/fuadoglu/LavbeEtiraf/issues/200). **Asılılıq:** LAV-088, LAV-094. **Qəbul:** UI-09, UI-28.
+
+Axtarış, dəstək və rejim ikonları eyni şəffaf fonu və ortaq hover/fokus üslubunu istifadə edir. Cari bölmə ikon rəngi və aria-current ilə seçilir. Gündüz və gecə rejimində mobil və masaüstü ölçülərində yoxlanır.
