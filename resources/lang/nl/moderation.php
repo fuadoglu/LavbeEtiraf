@@ -44,7 +44,6 @@ return [
     'bulk_title' => 'Bekentenissen tegelijk publiceren',
     'bulk_action' => 'Publiceer in bulk',
     'bulk_intro' => 'Upload of plak een UTF-8-CSV. Je kunt maximaal :limit bekentenissen per keer toevoegen.',
-    'bulk_optional_author' => 'Voeg author als laatste kolom toe als de naam openbaar mag zijn.',
     'bulk_paste' => 'CSV-tekst',
     'bulk_file' => 'CSV-bestand',
     'bulk_attest' => 'Ik heb gecontroleerd of deze inzendingen voldoen aan de regels voor volwassen deelnemers.',

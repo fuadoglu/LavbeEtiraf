@@ -44,7 +44,6 @@ return [
     'bulk_title' => 'Publicar confesiones en lote',
     'bulk_action' => 'Publicar en lote',
     'bulk_intro' => 'Sube o pega un CSV UTF-8. Puedes enviar hasta :limit confesiones cada vez.',
-    'bulk_optional_author' => 'Añade author como última columna si el nombre debe ser público.',
     'bulk_paste' => 'Texto CSV',
     'bulk_file' => 'Archivo CSV',
     'bulk_attest' => 'He comprobado que los textos cumplen las reglas de participación para personas adultas.',

@@ -44,7 +44,6 @@ return [
     'bulk_title' => 'Pubblicazione in blocco',
     'bulk_action' => 'Pubblica in blocco',
     'bulk_intro' => 'Carica o incolla un CSV UTF-8. Puoi inviare fino a :limit confessioni alla volta.',
-    'bulk_optional_author' => 'Aggiungi author come ultima colonna se il nome deve essere pubblico.',
     'bulk_paste' => 'Testo CSV',
     'bulk_file' => 'File CSV',
     'bulk_attest' => 'Ho verificato che i contributi rispettino le regole di partecipazione per adulti.',

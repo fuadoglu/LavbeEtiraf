@@ -42,15 +42,7 @@
         @else
             <section class="moderation-panel workspace-bulk-entry">
                 <p>{{ __('moderation.bulk_intro', ['limit' => config('moderation.bulk.max_rows')]) }}</p>
-                <details class="workspace-inline-details">
-                    <summary>{{ __('moderation.bulk_file') }}</summary>
-                    <div class="workspace-csv-guide">
-                        <code>locale,category,title,body</code>
-                        <p>{{ __('moderation.bulk_optional_author') }}</p>
-                        <p>{{ __('moderation.target_language') }} · {{ implode(', ', $allowed) }}</p>
-                        <p>{{ __('moderation.topic') }} · {{ implode(', ', array_column($categories, 'key')) }}</p>
-                    </div>
-                </details>
+                @include('moderation._bulk-guide')
                 <form class="moderation-decision-form" method="post" enctype="multipart/form-data" action="{{ route('moderation.bulk.preview', ['locale' => request()->route('locale')]) }}">
                     @csrf
                     <x-form-field name="csv" :label="__('moderation.bulk_paste')"><textarea id="csv" name="csv" rows="9" spellcheck="false">{{ $csv ?? '' }}</textarea></x-form-field>

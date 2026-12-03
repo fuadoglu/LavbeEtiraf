@@ -19,6 +19,10 @@ use Symfony\Component\HttpFoundation\Response;
 
 final class BulkConfessionController extends Controller
 {
+    private const CSV_COLUMNS = ['locale', 'category', 'title', 'body'];
+
+    private const AUTHOR_COLUMN = 'author';
+
     public function create(Request $request, string $locale, LocaleRegistry $locales): Response
     {
         return $this->form($request, $locales);
@@ -76,9 +80,9 @@ final class BulkConfessionController extends Controller
         }
         if ($request->input('intent') === 'edit') {
             $csv = fopen('php://memory', 'r+');
-            fputcsv($csv, ['locale', 'category', 'title', 'body', 'author'], escape: '');
+            fputcsv($csv, [...self::CSV_COLUMNS, self::AUTHOR_COLUMN], escape: '');
             foreach ($batch['rows'] as $row) {
-                fputcsv($csv, [$row['locale'], $row['category_key'], $row['title'], $row['body'], $row['author_display_name'] ?? ''], escape: '');
+                fputcsv($csv, [$locales->urlSegment($row['locale']), $row['category_key'], $row['title'], $row['body'], $row['author_display_name'] ?? ''], escape: '');
             }
             rewind($csv);
             $content = stream_get_contents($csv);
@@ -139,10 +143,9 @@ final class BulkConfessionController extends Controller
         fwrite($stream, Str::startsWith($csv, "\xEF\xBB\xBF") ? substr($csv, 3) : $csv);
         rewind($stream);
         $header = fgetcsv($stream, separator: ',', enclosure: '"', escape: '');
-        $columns = ['locale', 'category', 'title', 'body'];
         $rows = $errors = [];
         try {
-            if ($header !== $columns && $header !== [...$columns, 'author']) {
+            if ($header !== self::CSV_COLUMNS && $header !== [...self::CSV_COLUMNS, self::AUTHOR_COLUMN]) {
                 return [[], [__('moderation.bulk_invalid')]];
             }
             $categories = array_column($locales->catalog()['categories'], 'key');
@@ -201,8 +204,12 @@ final class BulkConfessionController extends Controller
 
     private function form(Request $request, LocaleRegistry $locales, array $data = [], int $status = 200): Response
     {
+        $allowed = $this->allowed($request, $locales);
+
         return response()->view('moderation.bulk-confessions', $data + [
-            'locales' => $locales->all(), 'allowed' => $this->allowed($request, $locales),
+            'csvColumns' => self::CSV_COLUMNS,
+            'authorColumn' => self::AUTHOR_COLUMN,
+            'allowedLocales' => collect($locales->all())->filter(fn ($locale) => in_array($locale['code'], $allowed, true)),
             'categories' => $locales->catalog()['categories'],
         ], $status);
     }

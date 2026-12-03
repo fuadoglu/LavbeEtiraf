@@ -91,6 +91,46 @@
         window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {}));
     }
 
+    const bulkGuide = document.querySelector('[data-bulk-guide]');
+    const bulkOptions = bulkGuide?.querySelector('[data-bulk-options]');
+    if (bulkOptions) {
+        const locale = bulkOptions.querySelector('[data-bulk-locale]');
+        const category = bulkOptions.querySelector('[data-bulk-category]');
+        const description = bulkOptions.querySelector('[data-bulk-topic-description]');
+        const prompt = bulkGuide.querySelector('[data-bulk-prompt]');
+        const template = bulkGuide.querySelector('[data-bulk-prompt-template]').content.textContent;
+        const copy = bulkGuide.querySelector('[data-bulk-copy]');
+        const status = bulkGuide.querySelector('[data-bulk-copy-status]');
+
+        function updatePrompt() {
+            const language = locale.selectedOptions[0];
+            const topic = category.selectedOptions[0];
+            const values = {
+                locale: language.value, language: language.dataset.language,
+                category: topic.value, topic: topic.dataset.label, description: topic.dataset.description,
+            };
+            description.textContent = values.description;
+            prompt.value = template.replace(/\{(locale|language|category|topic|description)\}/g, (_, key) => values[key]);
+            status.textContent = '';
+        }
+
+        locale.addEventListener('change', updatePrompt);
+        category.addEventListener('change', updatePrompt);
+        copy.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(prompt.value);
+                status.textContent = copy.dataset.copied;
+            } catch {
+                prompt.focus();
+                prompt.select();
+                status.textContent = copy.dataset.manual;
+            }
+        });
+        updatePrompt();
+        bulkOptions.hidden = false;
+        copy.hidden = false;
+    }
+
     const characterInput = document.querySelector('[data-character-count-input]');
     const characterCount = document.querySelector('[data-character-count]');
     const draftForm = characterInput?.closest?.('[data-confession-draft]');

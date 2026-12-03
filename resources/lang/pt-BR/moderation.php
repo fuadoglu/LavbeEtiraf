@@ -44,7 +44,6 @@ return [
     'bulk_title' => 'Publicação em lote',
     'bulk_action' => 'Publicar em lote',
     'bulk_intro' => 'Envie ou cole um CSV em UTF-8. Você pode incluir até :limit relatos por vez.',
-    'bulk_optional_author' => 'Adicione author como última coluna se o nome puder aparecer publicamente.',
     'bulk_paste' => 'Texto CSV',
     'bulk_file' => 'Arquivo CSV',
     'bulk_attest' => 'Verifiquei se os relatos seguem as regras de participação para maiores de idade.',

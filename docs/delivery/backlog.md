@@ -561,7 +561,7 @@ Altı hüquqi/məlumat keçidi üçün masaüstündə altı, aralıq ölçüdə 
 
 **Issue:** [#210](https://github.com/fuadoglu/LavbeEtiraf/issues/210). **Asılılıq:** LAV-098. **Qəbul:** MOD-08, MOD-09, MOD-10.
 
-Müəllifə qərar və yeni versiya axını, moderasiya tarixçəsi, kateqoriya təyini, kanonik dil icazəsi və təkrar təsdiqə davamlı toplu CSV yayımı əlavə et.
+Müəllifə qərar və yeni versiya axını, moderasiya tarixçəsi, kateqoriya təyini, kanonik dil icazəsi və təkrar təsdiqə davamlı toplu CSV yayımı əlavə et. CSV nümunəsini, sahə izahlarını və hazır yazı promptunu idxal qaydasına uyğun göstər. Prompt hesabın icazəli dilini, kateqoriyanı və cari idxal limitini istifadə edir.
 
 ## LAV-101 · Heyət iş sahəsi və növbə təyinatı
 

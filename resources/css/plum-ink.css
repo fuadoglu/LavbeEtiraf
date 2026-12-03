@@ -1839,13 +1839,31 @@ body {
 .workspace-bulk-entry > p { margin: 0; color: var(--muted); }
 .workspace-csv-guide {
     display: grid;
-    gap: .45rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .7rem;
     padding: .8rem;
     border-radius: .75rem;
     background: var(--ink-wash);
     overflow-wrap: anywhere;
 }
-.workspace-csv-guide p { margin: 0; font-size: .85rem; }
+.workspace-csv-guide :is(p, h2, pre, dl, dd) { margin: 0; }
+.workspace-csv-guide :is(p, dl, pre, textarea) { font-size: .9rem; }
+.workspace-csv-example {
+    padding: .7rem;
+    border: 1px solid var(--line);
+    border-radius: .55rem;
+    background: var(--surface);
+    white-space: pre-wrap;
+}
+.workspace-csv-fields { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .35rem .65rem; }
+.workspace-csv-fields dd { color: var(--muted); }
+.workspace-bulk-prompt-options:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+.workspace-bulk-prompt { inline-size: 100%; }
+.workspace-csv-guide [data-bulk-copy][hidden] { display: none; }
+@media (min-width: 601px) {
+    .workspace-bulk-prompt-options:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .workspace-bulk-prompt-options > p { grid-column: 1 / -1; }
+}
 .workspace-published-links { display: grid; gap: .35rem; margin: 0; padding-inline-start: 1.3rem; }
 .workspace-published-links li { padding-block: .35rem; }
 .moderation-compose { display: grid; gap: var(--staff-form-gap); min-inline-size: 0; }
