@@ -55,7 +55,7 @@ Etiraf yazma bölməsi oxucu formasının eyni Blade hissəsini iş sahəsində 
 - Ana lent lələk favicon-unu saxlayır. Kateqoriya lenti və etiraf səhifəsi həmin kateqoriyanın yerli Lucide SVG-sini və eyni SVG-dən hazırlanmış 32 × 32 px PNG variantını təqdim edir. Kateqoriyasız səhifələr lələk ikonundan istifadə edir.
 - Kateqoriya adları lentdə, seçicidə və kateqoriya başlığında normal şrift qalınlığındadır. Mövzu seçicisində “Hamısı” qalın yazılır. Yazı formasındakı mövzu bələdçisində kateqoriya adı qalın, izah adi şriftlə göstərilir. Cari seçim fon və rənglə göstərilir.
 - Lucide ikonları yerli SVG dəsti kimi verilir. Yalnız istifadə olunan ikonları saxla, dəstin lisenziya bildirişlərini əlavə et. Etiketli ikonlar dekorativ sayılır, tək ikonlu düymənin əlçatan adı var. Bayraqlar eyni ölçüdə yerli yumru SVG-lərdir, dil etiketi yanında qalır.
-- Aşağıdan açılan panellər fokusun geri qaytarılmasını, Escape ilə bağlanmanı və klaviatura idarəsini dəstəkləyir. Təbii düymə və link semantikası qorunur. Azaldılmış hərəkətdə skelet və keçidlər sabitdir.
+- Dialoqlar fokusun geri qaytarılmasını, Escape ilə bağlanmanı və klaviatura idarəsini dəstəkləyir. Yazı formasındakı paylaşım qaydaları dialoqu ayrıca icma səhifəsi ilə eyni mətni göstərir və uzun mətn pəncərənin içində sürüşür. Təbii düymə və link semantikası qorunur. Azaldılmış hərəkətdə skelet və keçidlər sabitdir.
 - Görünüş və hərəkət istifadəçini həssas detal yazmağa sövq etmir. Reklam sahəsi heç bir sistem düyməsinə bənzəmir.
 
 Performans büdcəsi ilkin mobil oxu səhifəsi üçün sıxılmış birinci tərəf CSS ≤35 KB, JS ≤25 KB. Reklam və razılıq skriptləri ayrıca ölçülür.
@@ -88,7 +88,7 @@ Saytın footer-i solda ürək vurğulu Lavbe wordmark-ını, sağda isə altı h
 
 “Gavalı mürəkkəbi” saytın daimi və yeganə görünüşüdür. Mövcud səhifə skeletini, komponentləri və əməliyyatları saxlayır; səth, ölçü və tipoqrafiya ritmini müəyyən edir. Başlıqlar məhdud editorial ölçü pilləsindən istifadə edir, hekayə mətni rahat oxu enində qalır, desktop mövzu siyahısı yüngül indeks kimi görünür, sıralama tabları bərabər ölçüdə saxlanır. Etiraf, tövsiyə, rəy və forma səthlərində hover/fokus əks-əlaqəsi eyni gavalı vurğusundan istifadə edir. Kiçik ekran, klaviatura fokusu, gündüz/gecə rəng tokenləri və `prefers-reduced-motion` davranışı qorunur. Köhnə görünüş keçidi və cihaz preferensi yoxdur.
 
-“Etiraf yaz”, hesabın “Mənim” səhifəsi, cihazdakı etiraflar və ayrıca şikayət forması eyni `page-heading` quruluşundan istifadə edir. Başlıq və izah mətni eyni tipoqrafiya və sətir aralığına malikdir. Yazı səhifəsinin anonimlik ikonu izahın ilk sətrinə düzülür. Hesabdan çıxış düyməsi izahın altındadır.
+“Etiraf yaz”, hesabın “Mənim” səhifəsi, cihazdakı etiraflar və ayrıca şikayət forması eyni `page-heading` quruluşundan istifadə edir. Başlıq və izah mətni eyni tipoqrafiya və sətir aralığına malikdir. Yazı səhifəsinin anonimlik ikonu izahın ilk sətrinə düzülür. “Mənim”də yazı və çıxış əməliyyatları izahın altındadır. Dörd keçid cari siyahını açır. Dar ekranda keçidlər iki sütuna düzülür. Oxunmamış bildiriş sayı naviqasiyada görünür. Bildiriş ayarları bildiriş siyahısından açılır.
 
 Mobil ana lentdə kateqoriyalar “Mövzular” açılan seçiminin arxasında qalır; açıldıqda sıralama tam enə keçir. Desktop-da kateqoriyalar yığcam sol sütunda görünür. Lent kartı hover-capable pointer üzərində sakit kölgə alır, klaviatura ilə linkə fokuslananda isə kart sərhədi fokus halqası ilə vurğulanır; reduced-motion seçimi qorunur.
 

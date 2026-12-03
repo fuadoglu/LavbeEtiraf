@@ -17,24 +17,50 @@ use Symfony\Component\HttpFoundation\Response;
 
 class AccountController extends Controller
 {
-    public function home(Request $request, string $locale): Response|View
+    private const LISTS = ['confessions', 'comments', 'follows', 'notifications'];
+
+    public static function homeSection(array $query): ?string
     {
-        $user = $request->user();
-        $confessions = Confession::query()->whereHas('ownership', fn ($query) => $query->where('user_id', $user->id))
-            ->with(['revisions' => fn ($query) => $query->orderByDesc('revision')->limit(1)])->orderByDesc('updated_at')->orderByDesc('id')
-            ->paginate((int) config('lavbe.pagination.account'), ['*'], 'confessions_page')->withQueryString();
-        $comments = ConfessionComment::query()->with(['confession', 'revisions' => fn ($query) => $query->orderByDesc('revision')->limit(1)])
-            ->whereHas('ownership', fn ($query) => $query->where('user_id', $user->id))->orderByDesc('updated_at')->orderByDesc('id')
-            ->paginate((int) config('lavbe.pagination.account'), ['*'], 'comments_page')->withQueryString();
-        $follows = $user->followedConfessions()->public()->with('publicRevision')->orderByPivot('created_at', 'desc')->orderByDesc('confessions.id')
-            ->paginate((int) config('lavbe.pagination.account'), ['*'], 'follows_page')->withQueryString();
-        $notifications = $user->accountNotifications()->where('in_app', true)->orderByDesc('created_at')->orderByDesc('id')
-            ->paginate((int) config('lavbe.pagination.account'), ['*'], 'notifications_page')->withQueryString();
-        foreach ([$confessions, $comments, $follows, $notifications] as $list) {
-            abort_if($list->currentPage() > $list->lastPage(), 404);
+        if (array_key_exists('section', $query)) {
+            $section = $query['section'];
+
+            return in_array($section, [...self::LISTS, 'preferences'], true) ? $section : null;
         }
 
-        return response()->view('account.home', compact('user', 'confessions', 'comments', 'follows', 'notifications'))
+        // Older links put the active list's page parameter last.
+        foreach (array_reverse(array_keys($query)) as $parameter) {
+            $list = substr((string) $parameter, 0, -5);
+            if ($parameter === $list.'_page' && in_array($list, self::LISTS, true)) {
+                return $list;
+            }
+        }
+
+        return 'confessions';
+    }
+
+    public function home(Request $request, string $locale): Response|View
+    {
+        $section = self::homeSection($request->query());
+        abort_if($section === null, 404);
+        $user = $request->user();
+        $query = match ($section) {
+            'confessions' => $user->ownedConfessions()
+                ->with(['revisions' => fn ($revisions) => $revisions->orderByDesc('revision')->limit(1)])
+                ->orderByDesc('confessions.updated_at')->orderByDesc('confessions.id'),
+            'comments' => ConfessionComment::query()
+                ->with(['confession:id,locale', 'revisions' => fn ($revisions) => $revisions->orderByDesc('revision')->limit(1)])
+                ->whereHas('ownership', fn ($ownership) => $ownership->where('user_id', $user->id))
+                ->orderByDesc('updated_at')->orderByDesc('id'),
+            'follows' => $user->followedConfessions()->public()->with('publicRevision')
+                ->orderByPivot('created_at', 'desc')->orderByDesc('confessions.id'),
+            'notifications' => $user->accountNotifications()->where('in_app', true)->orderByDesc('created_at')->orderByDesc('id'),
+            'preferences' => null,
+        };
+        $items = $query?->paginate((int) config('lavbe.pagination.account'), ['*'], $section.'_page')->appends('section', $section);
+        abort_if($items && $items->currentPage() > $items->lastPage(), 404);
+        $unreadCount = $user->accountNotifications()->where('in_app', true)->whereNull('read_at')->count();
+
+        return response()->view('account.home', compact('user', 'section', 'items', 'unreadCount'))
             ->header('Cache-Control', ResponseHeaders::CACHE_PRIVATE_NO_STORE)
             ->header('X-Robots-Tag', ResponseHeaders::ROBOTS_PRIVATE)
             ->header('Referrer-Policy', ResponseHeaders::REFERRER_NO_REFERRER);
@@ -50,7 +76,8 @@ class AccountController extends Controller
             'email_notifications' => (bool) $data['email_notifications'],
         ])->save();
 
-        return back()->with('status', __('account.preferences_saved'));
+        return redirect()->route('account.home', ['locale' => $locale, 'section' => 'preferences'])
+            ->with('status', __('account.preferences_saved'));
     }
 
     public function follow(Request $request, string $locale, string $publicId): RedirectResponse
@@ -70,7 +97,14 @@ class AccountController extends Controller
             $request->user()->followedConfessions()->detach($confessionId);
         }
 
-        return back()->with('status', __('account.follow_removed'));
+        $page = (int) $request->query('follows_page', 1);
+        if ($page > 1) {
+            $remaining = $request->user()->followedConfessions()->public()->count();
+            $lastPage = max(1, (int) ceil($remaining / (int) config('lavbe.pagination.account')));
+            $page = min($page, $lastPage);
+        }
+
+        return $this->sectionRedirect($locale, 'follows', $page)->with('status', __('account.follow_removed'));
     }
 
     public function claimConfession(Request $request, string $locale, string $publicId, AccountOwnershipService $ownership): Response
@@ -94,6 +128,16 @@ class AccountController extends Controller
         UserNotification::query()->where('user_id', $request->user()->id)->where('in_app', true)
             ->whereKey($notificationId)->whereNull('read_at')->update(['read_at' => now()]);
 
-        return back();
+        return $this->sectionRedirect($locale, 'notifications', (int) $request->query('notifications_page', 1));
+    }
+
+    private function sectionRedirect(string $locale, string $section, int $page): RedirectResponse
+    {
+        $parameters = ['locale' => $locale, 'section' => $section];
+        if ($page > 1) {
+            $parameters[$section.'_page'] = $page;
+        }
+
+        return redirect()->route('account.home', $parameters);
     }
 }
