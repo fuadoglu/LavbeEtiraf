@@ -520,3 +520,9 @@ Tövsiyələr etiraf əməliyyatlarından dərhal sonra göstərilir. Rəylər b
 **Issue:** [#196](https://github.com/fuadoglu/LavbeEtiraf/issues/196). **Asılılıq:** LAV-092. **Qəbul:** DISC-01, SEARCH-01, UI-28.
 
 Dəstəklənənlərdə sessiyadakı açıq etirafların ümumi sayını və ən son dəstəkdən başlayaraq nömrəli siyahını göstər. Boş vəziyyətdə dəstəyin necə verildiyini izah et və oxumağa/axtarışa yol ver. Axtarışda 12 kateqoriyanı bərabər ölçülü xanalara düz, uzun adlar tam görünsün. Cari dil və görünürlük qaydaları saxlanır.
+
+## LAV-094 · Axtarışda uyğun mətn parçası və mövzu filtri
+
+**Issue:** [#198](https://github.com/fuadoglu/LavbeEtiraf/issues/198). **Asılılıq:** LAV-092, LAV-093. **Qəbul:** SEARCH-01, UI-28.
+
+Nəticədə uyğun ifadənin ətrafındakı açıq mətn görünür. Vurğu HTML-ə təhlükəsiz çıxarılır. Mövzu seçimi POST gövdəsi və səhifələmə ilə daşınır, yenidən axtarış birinci səhifədən açılır. Yerli mobil brauzerdə oxu və geri dönüş də yoxlanır.

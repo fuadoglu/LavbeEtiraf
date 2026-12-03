@@ -287,4 +287,47 @@
             link.scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'nearest' });
         });
     });
+
+    const searchPage = document.querySelector('[data-search-page]');
+    if (searchPage) {
+        let pendingSearch;
+        searchPage.addEventListener('submit', async (event) => {
+            const form = event.target;
+            if (!(form instanceof HTMLFormElement) || form.method !== 'post') return;
+            if (new URL(form.action).origin !== location.origin) return;
+
+            event.preventDefault();
+            pendingSearch?.abort();
+            const request = new AbortController();
+            pendingSearch = request;
+            searchPage.setAttribute('aria-busy', 'true');
+
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    body: new FormData(form),
+                    cache: 'no-store',
+                    signal: request.signal,
+                });
+                if (!response.ok || response.redirected) throw new Error('Search response unavailable');
+                const nextPage = new DOMParser().parseFromString(await response.text(), 'text/html')
+                    .querySelector('[data-search-page]');
+                if (request.signal.aborted) return;
+                if (!nextPage) throw new Error('Search content unavailable');
+
+                searchPage.replaceChildren(...nextPage.childNodes);
+                searchPage.removeAttribute('aria-busy');
+                const result = searchPage.querySelector('#search-results-summary, #search-empty-title')
+                    ?? searchPage.querySelector('#feed-search');
+                result?.focus();
+            } catch {
+                if (!request.signal.aborted) HTMLFormElement.prototype.submit.call(form);
+            } finally {
+                if (pendingSearch === request) {
+                    pendingSearch = undefined;
+                    searchPage.removeAttribute('aria-busy');
+                }
+            }
+        });
+    }
 })();

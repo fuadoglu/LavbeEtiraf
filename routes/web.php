@@ -203,11 +203,13 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
         abort_unless(is_string($submittedQuery), 422);
         $query = trim($submittedQuery);
         abort_if(mb_strlen($query, 'UTF-8') > (int) config('lavbe.limits.search_query'), 422);
+        $category = $request->isMethod('post') ? ($request->input('category') ?? '') : '';
+        abort_unless(is_string($category) && ($category === '' || $locales->category($category) !== null), 422);
         $results = null;
         if ($query !== '') {
             $literalQuery = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $query);
             $pattern = '%'.$literalQuery.'%';
-            $results = $feed->build(app()->getLocale(), null, 'new')
+            $results = $feed->build(app()->getLocale(), $category !== '' ? $category : null, 'new')
                 ->where(function ($builder) use ($pattern): void {
                     $builder->whereRaw("confessions.title LIKE ? ESCAPE '!'", [$pattern])
                         ->orWhereRaw("confessions.body LIKE ? ESCAPE '!'", [$pattern]);
@@ -220,16 +222,13 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
             abort_if($results->currentPage() > $results->lastPage(), 404);
         }
 
-        $categories = [];
-        if ($results === null || $results->isEmpty()) {
-            $categories = array_map(fn (array $category): array => [
-                'key' => $category['key'],
-                'label' => $category['labels'][app()->getLocale()] ?? $category['labels']['en'],
-                'icon' => $category['icon'],
-            ], $locales->catalog()['categories']);
-        }
+        $categories = array_map(fn (array $topic): array => [
+            'key' => $topic['key'],
+            'label' => $topic['labels'][app()->getLocale()] ?? $topic['labels']['en'],
+            'icon' => $topic['icon'],
+        ], $locales->catalog()['categories']);
 
-        return response()->view('search', compact('query', 'results', 'categories'))
+        return response()->view('search', compact('query', 'results', 'categories', 'category'))
             ->header('X-Robots-Tag', ResponseHeaders::ROBOTS_NO_INDEX)
             ->header('Cache-Control', ResponseHeaders::CACHE_NO_STORE_PRIVATE)
             ->header('Referrer-Policy', ResponseHeaders::REFERRER_NO_REFERRER);
