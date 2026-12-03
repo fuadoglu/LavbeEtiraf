@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'revise_confession' => 'Muokkaa tunnustusta',
     'content_language' => 'Tunnustuksen kieli',
     'content_language_hint' => 'Valitse kieli, jolla kirjoitit otsikon ja tekstin.',
     'content_language_invalid' => 'Valitse kieli luettelosta.',

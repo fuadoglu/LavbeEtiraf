@@ -53,6 +53,8 @@ Rəy və davam öz canlı versiya göstəricisinə malikdir. Valideyn etiraf aç
 5. Geri çəkmə ilə təsdiq yarışında təsdiq birinci bitərsə sahibin monotonic geriçəkməsi köhnə lock version-la da son vəziyyəti bağlayır. Geri çəkmə birinci bitərsə köhnə moderator təsdiqi `409` alır. Başqa moderator qərarlarında köhnə lock version həmişə `409` alır. Rəy təsdiqi ilə etirafın gizlədilməsi yarışında açıq rəy görünmür.
 6. Daimi silmənin bərpa izi mətnsiz opaque ID və zaman saxlayır. Ehtiyat nüsxədən ayrı qorunur. İctimai trafik açılmadan gizlətmə və silmə jurnalı tətbiq edilir. İz tamlığı yoxlanmayıbsa bərpa mühiti qapalı qalır.
 
+Müəllif yeni versiyanı yalnız özəl sahiblik təsdiqindən sonra yaradır. Moderasiya səbəbi status ekranında sahibə göstərilir. Etiraf açıqdırsa köhnə təsdiqlənmiş mətn yeni qəraradək qalır. Moderator təsdiq zamanı mövzu dəyişərsə əvvəlki revision mətninə toxunmadan yeni təsdiqlənmiş revision yaranır. İlk yayım tarixi yeni versiya ilə dəyişmir. İlkin dərcə çıxmış geri çəkilən etiraf üçün sahibin yeni sorğusu yenidən baxış növbəsinə daxil olur.
+
 ### Moderator qərar müqaviləsi (LAV-005)
 
 - Hər komanda POST olur və `target_id`, `revision_id`, `expected_lock_version`, qərar, tələb olunan səbəb və unikal idempotency key daşıyır. Bu sahələrdən heç biri səlahiyyət sübutu deyil. İctimai ID/opaque URL yalnız hədəfi seçir.

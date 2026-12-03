@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountAuthController;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AppealController;
+use App\Http\Controllers\BulkConfessionController;
 use App\Http\Controllers\ExternalConsentController;
 use App\Http\Controllers\GuestConfessionController;
 use App\Http\Controllers\IndexNowKeyController;
@@ -246,6 +247,9 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
         ->middleware(PrivateResponseHeaders::class)
         ->name('confessions.recovery');
 
+    Route::post('/my/{publicId}/revision', [GuestConfessionController::class, 'revise'])
+        ->middleware(PrivateResponseHeaders::class)
+        ->name('confessions.revise');
     Route::post('/my/{publicId}/withdraw', [GuestConfessionController::class, 'withdraw'])
         ->middleware(PrivateResponseHeaders::class)
         ->name('confessions.withdraw');
@@ -263,8 +267,14 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
 
     Route::prefix('/moderation')->middleware([PrivateResponseHeaders::class, RequireModeratorAccount::class, RequireFreshModeratorMfa::class])->group(function (): void {
         Route::get('/', [ModerationController::class, 'index'])->name('moderation.queue');
+        Route::post('/search', [ModerationController::class, 'index'])->name('moderation.queue.search');
         Route::get('/write', [ModerationController::class, 'createConfession'])->name('moderation.confessions.create');
         Route::post('/write', [GuestConfessionController::class, 'store'])->name('moderation.confessions.store');
+        Route::get('/bulk-write', [BulkConfessionController::class, 'create'])->name('moderation.bulk.create');
+        Route::post('/bulk-write/preview', [BulkConfessionController::class, 'preview'])
+            ->middleware('throttle:'.config('moderation.bulk.attempts_per_minute').',1')->name('moderation.bulk.preview');
+        Route::post('/bulk-write/publish', [BulkConfessionController::class, 'publish'])
+            ->middleware('throttle:'.config('moderation.bulk.attempts_per_minute').',1')->name('moderation.bulk.publish');
         Route::get('/participation', [ModerationController::class, 'participation'])->name('moderation.participation');
         Route::get('/reports', [ModerationController::class, 'reports'])->name('moderation.reports');
         Route::get('/reports/{groupId}', [ModerationController::class, 'report'])->whereNumber('groupId')->name('moderation.reports.show');
@@ -282,6 +292,7 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
             Route::get('/settings', [SiteIntegrationController::class, 'edit'])->name('moderation.settings');
             Route::post('/settings', [SiteIntegrationController::class, 'update'])->name('moderation.settings.update');
             Route::post('/confessions/{confessionId}/ads', [SiteIntegrationController::class, 'reviewAdSuitability'])->whereNumber('confessionId')->name('moderation.confessions.ads');
+            Route::get('/audit', [ModerationAdminController::class, 'audit'])->name('moderation.audit');
             Route::get('/grants', [ModerationAdminController::class, 'index'])->name('moderation.grants');
             Route::post('/grants/search', [ModerationAdminController::class, 'index'])->name('moderation.grants.search');
             Route::post('/grants', [ModerationAdminController::class, 'store'])->name('moderation.grants.store');

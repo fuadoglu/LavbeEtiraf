@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'revise_confession' => 'Rediger betroelsen',
     'content_language' => 'Språket i fortellingen',
     'content_language_hint' => 'Velg språket du skrev tittelen og fortellingen på.',
     'content_language_invalid' => 'Velg et språk fra listen.',

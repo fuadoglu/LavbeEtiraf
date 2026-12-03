@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'revise_confession' => '告白を編集',
     'content_language' => '告白文の言語',
     'content_language_hint' => 'タイトルと本文を書くのに使った言語を選んでください。',
     'content_language_invalid' => '一覧から言語を選んでください。',

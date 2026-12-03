@@ -38,6 +38,8 @@ class ModerationService
         bool $restoreReviewed,
         string $requestId,
         ?string $contentLocale = null,
+        ?string $categoryKey = null,
+        bool $terminalDeleteConfirmed = false,
     ): array {
         abort_unless(in_array($decision, self::DECISIONS, true), 422);
         abort_unless(in_array($reasonCode, ['acceptable', 'privacy', 'harassment', 'threat', 'spam', 'explicit', 'legal', 'other'], true), 422);
@@ -52,10 +54,12 @@ class ModerationService
             'internal_note' => $internalNote,
             'restore_reviewed' => $restoreReviewed,
             ...($contentLocale === null ? [] : ['content_locale' => $contentLocale]),
+            ...($categoryKey === null ? [] : ['category_key' => $categoryKey]),
+            ...($terminalDeleteConfirmed ? ['terminal_delete_confirmed' => true] : []),
         ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), (string) config('app.key'));
 
         try {
-            return DB::transaction(function () use ($actor, $confessionId, $revisionId, $expectedLockVersion, $decision, $reasonCode, $authorMessage, $internalNote, $idempotencyHash, $payloadFingerprint, $restoreReviewed, $requestId, $contentLocale): array {
+            return DB::transaction(function () use ($actor, $confessionId, $revisionId, $expectedLockVersion, $decision, $reasonCode, $authorMessage, $internalNote, $idempotencyHash, $payloadFingerprint, $restoreReviewed, $requestId, $contentLocale, $categoryKey, $terminalDeleteConfirmed): array {
                 $existing = ModerationAudit::query()->where('idempotency_hash', $idempotencyHash)->first();
                 if ($existing) {
                     abort_unless(hash_equals((string) $existing->idempotency_fingerprint, $payloadFingerprint), 409);
@@ -66,8 +70,11 @@ class ModerationService
                 $confession = Confession::query()->whereKey($confessionId)->lockForUpdate()->first();
                 abort_if(! $confession, 404);
 
-                $grant = ModeratorGrant::activeForLocale($actor, $confession->locale)->lockForUpdate()->first();
+                $grant = ModeratorGrant::activeForLocale($actor, $confession->locale)
+                    ->when($decision === 'terminal_delete', fn ($query) => $query->where('role', 'admin'))
+                    ->lockForUpdate()->first();
                 abort_if(! $grant, 404);
+                abort_if($decision === 'terminal_delete' && (! $terminalDeleteConfirmed || $reasonCode !== 'legal'), 422);
                 abort_if($confession->lock_version !== $expectedLockVersion, 409);
 
                 $revision = ConfessionRevision::query()
@@ -103,6 +110,16 @@ class ModerationService
                     if ($confession->status === 'withdrawn' && $decision === 'approve') {
                         abort_if(! $confession->republish_requested_at, 409);
                     }
+                    if ($decision === 'approve' && $categoryKey !== null && $categoryKey !== $revision->category_key) {
+                        abort_unless(app(LocaleRegistry::class)->category($categoryKey) !== null, 422);
+                        $corrected = $revision->only(['title', 'author_display_name', 'body', 'response_expectation']);
+                        $revision->forceFill(['status' => 'cancelled'])->save();
+                        $revision = $confession->revisions()->create($corrected + [
+                            'revision' => (int) $confession->revisions()->max('revision') + 1,
+                            'category_key' => $categoryKey,
+                            'status' => 'pending',
+                        ]);
+                    }
                     $revision->forceFill([
                         'status' => match ($decision) {
                             'approve' => 'approved',
@@ -114,6 +131,9 @@ class ModerationService
                         'moderator_message' => $safeAuthorMessage,
                     ])->save();
 
+                    if ($decision === 'reject' && $confession->status === 'withdrawn') {
+                        $confession->republish_requested_at = null;
+                    }
                     if ($decision === 'approve') {
                         $confession->forceFill([
                             'status' => 'public',
@@ -123,7 +143,7 @@ class ModerationService
                             'category_key' => $revision->category_key,
                             'response_expectation' => $revision->response_expectation,
                             'public_revision_id' => $revision->id,
-                            'published_at' => now(),
+                            'published_at' => $confession->published_at ?? now(),
                             'public_updated_at' => now(),
                             'ever_public' => true,
                             'republish_requested_at' => null,
@@ -182,7 +202,7 @@ class ModerationService
                     'target_type' => 'confession',
                     'target_key' => (string) $confession->id,
                     'target_public_id' => $confession->public_id,
-                    'revision_id' => $revisionId,
+                    'revision_id' => $revision->id,
                     'decision' => $decision,
                     'reason_code' => $reasonCode,
                     'reason' => $safeReason,

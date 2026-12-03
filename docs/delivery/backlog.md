@@ -550,3 +550,9 @@ Lent, axtarış və dəstək kartlarında, eləcə də etiraf mətninin altında
 **Issue:** [#206](https://github.com/fuadoglu/LavbeEtiraf/issues/206). **Asılılıq:** LAV-006, LAV-014. **Qəbul:** SEO-01, SEO-02, SEO-03, SEO-04, SEO-06, SEO-07, SEO-08, SEO-09.
 
 Məzmun dilini yazı formasında seç, zərurət olduqda ilk dərc qərarında düzəlt, sonra URL-ni sabit saxla. Təsdiqlənmiş mətndən metadata yarat, əsas arxiv keçidlərini açıq saxla və [canlı domen keçidini](operations.md) xarici sübutla yoxla.
+
+## LAV-100 · Moderasiya axınları və toplu yayım
+
+**Issue:** [#210](https://github.com/fuadoglu/LavbeEtiraf/issues/210). **Asılılıq:** LAV-098. **Qəbul:** MOD-08, MOD-09, MOD-10.
+
+Müəllifə qərar və yeni versiya axını, moderasiya tarixçəsi, kateqoriya təyini, kanonik dil icazəsi və təkrar təsdiqə davamlı toplu CSV yayımı əlavə et.

@@ -5,6 +5,7 @@
 @section('content')
     <section class="write-page submission-result">
         <h1>{{ __('guest.write_status_title') }}</h1>
+        @php($latest = $confession->revisions->first())
         <p>{{ match ($confession->status) { 'withdrawn' => __('guest.write_withdrawn'), 'public' => __('moderation.staff_published'), default => __('guest.write_pending_title') } }}</p>
         @if($confession->status === 'hidden')<p><a href="{{ route('appeals.create', ['locale' => $lavbeLocale['segment'], 'type' => 'confession', 'targetPublicId' => $confession->public_id]) }}">{{ __('reports.appeal_title') }}</a></p>@endif
         <p class="submission-alias">{{ $confession->author_alias }}</p>
@@ -18,6 +19,31 @@
                 @if($confession->revisions->first()->title)<h2>{{ $confession->revisions->first()->title }}</h2>@endif
                 <p>{{ $confession->revisions->first()->body }}</p>
             </article>
+        @endif
+        @if($latest?->status === 'pending' && $confession->status === 'public')
+            <x-status>{{ __('guest.write_pending_body') }}</x-status>
+        @endif
+        @if($latest && in_array($latest->status, ['changes_requested', 'rejected'], true))
+            <x-status>
+                <strong>{{ __($latest->status === 'rejected' ? 'moderation.reject' : 'moderation.request_changes') }}</strong>
+                @if($latest->moderator_message)<p>{{ $latest->moderator_message }}</p>@endif
+            </x-status>
+        @endif
+        @if($latest && $confession->canSubmitRevision($latest))
+            <details @if($errors->hasAny(['title', 'body'])) open @endif>
+                <summary>{{ __('guest.revise_confession') }}</summary>
+                <form class="write-form" method="post" action="{{ route('confessions.revise', ['locale' => $lavbeLocale['segment'], 'publicId' => $confession->public_id]) }}">
+                    @csrf
+                    <input type="hidden" name="expected_lock_version" value="{{ $confession->lock_version }}">
+                    <x-form-field name="title" :label="__('guest.write_subject')">
+                        <input id="title" name="title" required maxlength="{{ config('lavbe.limits.confession_title') }}" value="{{ old('title', $latest->title) }}">
+                    </x-form-field>
+                    <x-form-field name="body" :label="__('guest.write_body')">
+                        <textarea id="body" name="body" required rows="8" maxlength="{{ config('lavbe.limits.confession_body') }}">{{ old('body', $latest->body) }}</textarea>
+                    </x-form-field>
+                    <button class="button button-primary" type="submit">{{ __('guest.write_submit') }}</button>
+                </form>
+            </details>
         @endif
         <a href="{{ route('confessions.recovery.form', ['locale' => $lavbeLocale['segment'], 'publicId' => $confession->public_id]) }}">{{ __('guest.write_recover_title') }}</a>
         @if(auth()->check() && auth()->user()->hasVerifiedEmail() && ! $confession->ownership?->user_id)
@@ -40,7 +66,7 @@
                 <button class="button button-secondary" type="submit">{{ __('guest.write_withdraw') }}</button>
             </form>
         @elseif($confession->status === 'withdrawn')
-            <p>{{ __('guest.write_republish_pending') }}</p>
+            @if($confession->republish_requested_at)<p>{{ __('guest.write_republish_pending') }}</p>@endif
             @if($confession->public_revision_id && ! $confession->republish_requested_at)
                 <form method="post" action="{{ route('confessions.republish', ['locale' => $lavbeLocale['segment'], 'publicId' => $confession->public_id]) }}">
                     @csrf

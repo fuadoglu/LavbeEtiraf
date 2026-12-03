@@ -10,10 +10,9 @@ use App\Models\ModerationAudit;
 use App\Models\ModerationOutbox;
 use App\Models\ModeratorGrant;
 use App\Support\Http\ResponseHeaders;
-use App\Support\Lavbe\AuthorAlias;
+use App\Support\Lavbe\ConfessionSubmission;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Lavbe\RoutePatterns;
-use App\Support\Moderation\ModerationService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -145,7 +144,7 @@ class GuestConfessionController extends Controller
         return $response;
     }
 
-    public function store(Request $request, string $locale, LocaleRegistry $locales, ModerationService $moderation): Response|View
+    public function store(Request $request, string $locale, LocaleRegistry $locales): Response|View
     {
         abort_unless($locales->bySegment($locale), 404);
         $staffSubmission = $request->routeIs('moderation.confessions.store');
@@ -221,55 +220,16 @@ class GuestConfessionController extends Controller
 
         for ($aliasAttempt = 0; $aliasAttempt < 5; $aliasAttempt++) {
             try {
-                [$confession, $recoveryCode] = DB::transaction(function () use ($data, $idempotencyHash, $fingerprint, $deviceToken, $sessionTokenHash, $accountOwnerId, $staffSubmission, $request, $moderation, $contentLocale): array {
-                    $publicId = (string) Str::uuid();
-                    $recoveryCode = $this->randomToken();
-
-                    $confession = Confession::query()->create([
-                        'locale' => $contentLocale,
-                        'status' => 'unpublished',
-                        'title' => '',
-                        'body' => '',
-                        'public_id' => $publicId,
-                        'author_alias' => AuthorAlias::generateAvailable(),
-                        'submission_key_hash' => $idempotencyHash,
-                        'payload_fingerprint' => $fingerprint,
-                        'age_confirmed_at' => now(),
-                    ]);
-
-                    $confession->revisions()->create([
-                        'revision' => 1,
-                        'title' => $data['title'],
-                        'author_display_name' => $data['author_display_name'] ?: null,
-                        'body' => $data['body'],
-                        'category_key' => $data['category_key'] ?? null,
-                        'response_expectation' => $data['response_expectation'] ?? null,
-                        'status' => 'pending',
-                    ]);
-
-                    $ownership = $confession->ownership()->create([
-                        'session_token_hash' => $sessionTokenHash,
-                        'owner_token_hash' => $sessionTokenHash,
-                        'recovery_token_hash' => $this->keyedHash($recoveryCode),
-                        'device_token_hash' => $deviceToken ? $this->keyedHash($deviceToken) : null,
-                    ]);
-                    if ($accountOwnerId !== null) {
-                        $ownership->forceFill(['user_id' => $accountOwnerId])->save();
-                    }
-
-                    if ($staffSubmission) {
-                        $confession = $moderation->decide(
-                            $request->user(), $confession->id, $confession->revisions()->firstOrFail()->id,
-                            $confession->fresh()->lock_version, 'approve', 'acceptable', null, null,
-                            bin2hex(random_bytes(16)), false, (string) Str::uuid(),
-                        )['confession'];
-                    }
-
-                    return [$confession, $recoveryCode];
+                [$confession, $recoveryCode] = DB::transaction(function () use ($data, $idempotencyHash, $fingerprint, $deviceToken, $sessionTokenHash, $accountOwnerId, $staffSubmission, $request, $contentLocale): array {
+                    return app(ConfessionSubmission::class)->create(
+                        $data, $contentLocale, $idempotencyHash, $fingerprint, $sessionTokenHash,
+                        $accountOwnerId, $deviceToken ? $this->keyedHash($deviceToken) : null,
+                        $staffSubmission ? $request->user() : null,
+                    );
                 });
                 break;
             } catch (QueryException $exception) {
-                if ($aliasAttempt < 4 && $this->isAliasUniqueViolation($exception)) {
+                if ($aliasAttempt < 4 && ConfessionSubmission::aliasCollision($exception)) {
                     continue;
                 }
                 try {
@@ -318,6 +278,40 @@ class GuestConfessionController extends Controller
         return $this->privateView('confessions.status', [
             'confession' => $confession->load(['revisions' => fn ($query) => $query->orderByDesc('revision')->limit(1)]),
         ]);
+    }
+
+    public function revise(Request $request, string $locale, string $publicId): Response
+    {
+        $confession = Confession::query()->where('public_id', $publicId)->first();
+        if (! $confession || ! $this->owns($request, $confession)) {
+            return $this->privateView('confessions.not-found', [], 404);
+        }
+        if ($limited = $this->rateLimited($request, 'owner-revision', 'guest_owner_transition')) {
+            return $limited;
+        }
+        $data = $request->validate([
+            'expected_lock_version' => ['required', 'integer', 'min:1'],
+            'title' => ['required', 'string', 'max:'.config('lavbe.limits.confession_title')],
+            'body' => ['required', 'string', 'max:'.config('lavbe.limits.confession_body')],
+        ]);
+
+        DB::transaction(function () use ($request, $confession, $data): void {
+            $locked = Confession::query()->whereKey($confession->id)->lockForUpdate()->firstOrFail();
+            abort_unless($this->owns($request, $locked), 404);
+            abort_unless($locked->lock_version === (int) $data['expected_lock_version'], 409);
+            $latest = $locked->revisions()->orderByDesc('revision')->firstOrFail();
+            abort_unless($locked->canSubmitRevision($latest), 409);
+            $locked->revisions()->where('status', 'pending')->update(['status' => 'cancelled', 'updated_at' => now()]);
+            $locked->revisions()->create($latest->only(['author_display_name', 'category_key', 'response_expectation']) + [
+                'revision' => $latest->revision + 1,
+                'title' => $data['title'],
+                'body' => $data['body'],
+                'status' => 'pending',
+            ]);
+            $locked->increment('lock_version');
+        }, (int) config('database.transaction_retries'));
+
+        return redirect()->route('confessions.status', ['locale' => $locale, 'publicId' => $publicId]);
     }
 
     public function canManage(Request $request, Confession $confession): bool
@@ -389,6 +383,7 @@ class GuestConfessionController extends Controller
                 $revision = $confession->revisions()->create([
                     'revision' => $nextRevision,
                     'title' => $publicRevision->title,
+                    'author_display_name' => $publicRevision->author_display_name,
                     'body' => $publicRevision->body,
                     'category_key' => $publicRevision->category_key,
                     'response_expectation' => $publicRevision->response_expectation,
@@ -614,14 +609,6 @@ class GuestConfessionController extends Controller
         ]);
 
         return $this->privateView('confessions.unavailable', [], 503);
-    }
-
-    private function isAliasUniqueViolation(QueryException $exception): bool
-    {
-        $driverMessage = strtolower((string) ($exception->errorInfo[2] ?? ''));
-
-        return str_contains($driverMessage, 'confessions_author_alias_unique')
-            || str_contains($driverMessage, 'confessions.author_alias');
     }
 
     private function privateView(string $view, array $data = [], int $status = 200): Response

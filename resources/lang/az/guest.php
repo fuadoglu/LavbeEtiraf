@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'revise_confession' => 'Etirafı düzəlt',
     'content_language' => 'Etirafın dili',
     'content_language_hint' => 'Başlığı və mətni hansı dildə yazmısansa, o dili seç.',
     'content_language_invalid' => 'Etirafın dilini siyahıdan seç.',

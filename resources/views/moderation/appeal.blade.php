@@ -18,6 +18,7 @@
             </div>
             <section class="moderation-decision-panel" aria-labelledby="appeal-decision-heading">
                 <h2 id="appeal-decision-heading">{{ __('moderation.decision') }}</h2>
+                @if($appeal->status === 'pending')
                 <form class="moderation-decision-form" method="post" action="{{ route('moderation.appeals.decide', ['locale' => request()->route('locale'), 'appealId' => $appeal->id]) }}">
                     @csrf
                     <input type="hidden" name="expected_appeal_lock_version" value="{{ $appeal->lock_version }}">
@@ -35,6 +36,7 @@
                         <button class="button button-primary" name="decision" value="restore">{{ __('moderation.restore_appealed_content') }}</button>
                     </div>
                 </form>
+                @endif
             </section>
         </div>
     </x-moderation-shell>

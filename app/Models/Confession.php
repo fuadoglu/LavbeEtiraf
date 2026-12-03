@@ -55,6 +55,13 @@ class Confession extends Model
             });
     }
 
+    public function canSubmitRevision(ConfessionRevision $latest): bool
+    {
+        return $this->status === 'public'
+            || ($this->status === 'unpublished' && in_array($latest->status, ['pending', 'changes_requested'], true))
+            || ($this->status === 'withdrawn' && $this->republish_requested_at && $latest->status === 'changes_requested');
+    }
+
     public function revisions(): HasMany
     {
         return $this->hasMany(ConfessionRevision::class);

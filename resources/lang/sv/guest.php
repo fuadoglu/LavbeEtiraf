@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'revise_confession' => 'Redigera bekännelsen',
     'content_language' => 'Berättelsens språk',
     'content_language_hint' => 'Välj språket du skrev rubriken och berättelsen på.',
     'content_language_invalid' => 'Välj ett språk i listan.',
