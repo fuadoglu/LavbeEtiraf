@@ -36,7 +36,7 @@ class ConfessionRecommendations
             ->whereIn('confessions.id', $ids)
             ->with(['publicRevision' => fn ($revision) => $revision
                 ->where('status', 'approved')->select('id', 'confession_id', 'title')])
-            ->get(['confessions.id', 'public_id', 'locale', 'category_key', 'public_revision_id'])
+            ->get(['confessions.id', 'public_id', 'locale', 'category_key', 'public_revision_id', 'is_editorial_example'])
             ->toBase()
             ->filter(fn (Confession $story): bool => $story->publicRevision !== null)
             ->keyBy('id');

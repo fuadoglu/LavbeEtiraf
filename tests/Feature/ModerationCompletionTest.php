@@ -50,7 +50,8 @@ class ModerationCompletionTest extends TestCase
         $this->assertSame(2, Confession::query()->distinct()->count('author_alias'));
         $story = Confession::query()->where('locale', 'pt-BR')->sole();
         $this->assertSame("Linha 1\nLinha, 2", $story->body);
-        $this->get('/pt-br/confession/'.$story->public_id)->assertOk();
+        $this->assertFalse($story->is_editorial_example);
+        $this->get('/pt-br/confession/'.$story->public_id)->assertOk()->assertDontSee('Exemplo editorial');
     }
 
     public function test_bulk_guide_shows_an_importable_example_for_the_staff_members_allowed_language(): void
@@ -59,15 +60,16 @@ class ModerationCompletionTest extends TestCase
         $response = $this->get('/az/moderation/bulk-write')->assertOk()
             ->assertSee(__('bulk_guide.guide'))
             ->assertSee('locale,category,title,body')
-            ->assertSee('pt-br · Português', false)
+            ->assertSee('Português', false)
             ->assertSee('dəqiq '.config('moderation.bulk.max_rows').' uydurma etiraf');
 
         $document = new \DOMDocument;
         @$document->loadHTML('<?xml encoding="UTF-8">'.$response->getContent());
         $xpath = new \DOMXPath($document);
         $example = $xpath->query('//pre[@data-csv-example]')->item(0)->textContent;
-        $this->assertSame(1, $xpath->query('//select[@data-bulk-locale]/option')->length);
-        $this->assertSame(12, $xpath->query('//select[@data-bulk-category]/option')->length);
+        $this->assertSame(1, $xpath->query('//input[@name="languages[]"]')->length);
+        $this->assertSame('pt-br', $xpath->query('//input[@name="languages[]"]')->item(0)->getAttribute('value'));
+        $this->assertSame(12, $xpath->query('//input[@name="topics[]"]')->length);
         $this->assertStringStartsWith("locale,category,title,body\npt-br,family,", $example);
 
         $preview = $this->post('/az/moderation/bulk-write/preview', ['csv' => $example, 'age_confirmed' => 1])->assertOk();
@@ -82,8 +84,8 @@ class ModerationCompletionTest extends TestCase
     {
         $this->staff();
         foreach (app(LocaleRegistry::class)->all() as $locale) {
-            foreach (['guide', 'prompt', 'prompt_steps', 'sample_body', 'fields.author'] as $key) {
-                $this->assertTrue(app('translator')->hasForLocale('bulk_guide.'.$key, $locale['code']));
+            foreach (['bulk_guide.guide', 'bulk_guide.prompt', 'bulk_plan.count_min', 'bulk_plan.editorial_example', 'bulk_plan.duplicate'] as $key) {
+                $this->assertTrue(app('translator')->hasForLocale($key, $locale['code']));
             }
             $response = $this->get('/'.$locale['segment'].'/moderation/bulk-write')->assertOk()
                 ->assertSee(__('bulk_guide.guide', [], $locale['code']));
@@ -93,8 +95,72 @@ class ModerationCompletionTest extends TestCase
             $prompt = $xpath->query('//textarea[@data-bulk-prompt]')->item(0)->textContent;
             $this->assertStringContainsString('locale,category,title,body', $prompt);
             $this->assertStringContainsString($locale['native'], $prompt);
-            $this->assertStringNotContainsString('{locale}', $prompt);
+            $this->assertStringNotContainsString('{pairs}', $prompt);
         }
+    }
+
+    public function test_planned_bulk_preview_verifies_the_pairs_and_preserves_the_plan_through_edit_and_publish(): void
+    {
+        $this->staff();
+        $csv = "locale,category,title,body\n";
+        $pairs = [];
+        foreach (['pt-br', 'az'] as $locale) {
+            foreach (['family', 'work', 'everyday'] as $category) {
+                $expected = $locale === 'pt-br' && $category === 'family' ? 5 : 4;
+                $pairs[] = [$locale, $category, $expected];
+                for ($i = 0; $i < $expected; $i++) {
+                    $csv .= "$locale,$category,Test $i,\"$locale, $category, \"\"$i\"\"\"\n";
+                }
+            }
+        }
+        $data = [
+            'import_mode' => 'planned', 'languages' => ['az', 'pt-br'], 'topics' => ['everyday', 'work', 'family'],
+            'total' => 25, 'age_confirmed' => 1, 'csv' => $csv,
+        ];
+        $preview = $this->post('/az/moderation/bulk-write/preview', $data)->assertOk()->assertSee('Gözlənilən')->assertSee('Faktiki');
+        $this->assertSame($pairs, $preview->viewData('pairs'));
+        $this->assertCount(25, $preview->viewData('rows'));
+        $this->assertSame('pt-br, family, "0"', $preview->viewData('rows')[0]['body']);
+        $token = $preview->viewData('token');
+        $this->assertDatabaseCount('confessions', 0);
+        $edited = $this->post('/az/moderation/bulk-write/publish', ['preview' => $token, 'intent' => 'edit'])->assertOk();
+        $this->assertSame('planned', $edited->viewData('importMode'));
+        $this->assertSame(['pt-br', 'az'], $edited->viewData('selection')['languages']);
+        $this->assertStringStartsWith("locale,category,title,body\n", $edited->viewData('csv'));
+        $this->post('/az/moderation/bulk-write/preview', array_replace($data, ['csv' => $edited->viewData('csv')]))->assertOk();
+        $this->post('/az/moderation/bulk-write/publish', ['preview' => $token])->assertCreated();
+        $this->post('/az/moderation/bulk-write/publish', ['preview' => $token])->assertOk();
+        $this->assertSame(25, Confession::query()->where('is_editorial_example', true)->count());
+        $story = Confession::query()->where('locale', 'az')->firstOrFail();
+        $this->get('/az/confession/'.$story->public_id)->assertOk()->assertSee('Redaksiya nümunəsi');
+        $this->get('/az')->assertOk()->assertSee('Redaksiya nümunəsi');
+    }
+
+    public function test_planned_bulk_explains_bad_fields_duplicate_bodies_and_distribution_before_any_publication(): void
+    {
+        $this->staff('az');
+        $url = '/az/moderation/bulk-write/preview';
+        $header = "locale,category,title,body\n";
+        $input = ['import_mode' => 'planned', 'languages' => ['az'], 'topics' => ['family', 'work'], 'total' => 2, 'age_confirmed' => 1];
+
+        $this->post($url, array_replace($input, ['total' => 1, 'csv' => $header."az,family,A,One\n"]))
+            ->assertUnprocessable()->assertSee('Bu seçimlər üçün ən azı 2 etiraf lazımdır.');
+        $this->post($url, $input + ['csv' => $header."az,family,A,One\naz,family,B,Two\n"])
+            ->assertUnprocessable()->assertSee('az · work üçün 1 sətir gözlənilir, 0 sətir var.');
+        $this->post($url, $input + ['csv' => $header."az,family,A,One\n"])
+            ->assertUnprocessable()->assertSee('Paket üçün 2 sətir gözlənilir, 1 sətir var.');
+        $this->post($url, $input + ['csv' => $header."az,family,A,Same body\naz,work,B,Same  body\n"])
+            ->assertUnprocessable()->assertSee('Sətir 2 — Mətn 1 nömrəli sətirdə təkrarlanır.');
+        $this->post($url, $input + ['csv' => $header.'az,family,'.str_repeat('a', 121).",One\ntr,work,B,Two\n"])
+            ->assertUnprocessable()->assertSee('Sətir 1 — title ən çox 120 simvol ola bilər.')
+            ->assertSee('Sətir 2 — locale üçün kod yanlışdır və ya icazə verilmir.');
+        $this->post($url, $input + ['csv' => $header."az,family,,One\naz,work,B,\n"])
+            ->assertUnprocessable()->assertSee('Sətir 1 — title boş ola bilməz.')->assertSee('Sətir 2 — body boş ola bilməz.');
+        $this->post($url, $input + ['csv' => "locale,category,title,body,author\naz,family,A,One,\naz,work,B,Two,\n"])
+            ->assertUnprocessable()->assertSee('CSV-nin ilk sətri belə olmalıdır — locale,category,title,body');
+        $this->post($url, array_replace($input, ['languages' => ['tr'], 'csv' => $header."tr,family,A,One\ntr,work,B,Two\n"]))
+            ->assertUnprocessable()->assertSee('Ən azı bir icazəli dil və bir kateqoriya seç.')->assertViewMissing('token');
+        $this->assertDatabaseCount('confessions', 0);
     }
 
     public function test_bulk_rejects_invalid_or_disallowed_rows_and_rechecks_revoked_grants(): void

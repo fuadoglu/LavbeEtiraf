@@ -1,15 +1,15 @@
 <?php
 
 return [
-    'guide' => 'CSV example and writing prompt',
+    'guide' => 'CSV format and columns',
     'example' => 'Ready-to-use CSV example',
     'format' => 'Use UTF-8 and separate fields with commas. Wrap fields containing commas, quotes or line breaks in straight double quotes. Double any straight double quotes inside the field.',
     'sample_title' => 'I believed Dad when he said he was fine',
     'sample_body' => 'On Sunday Dad reached for the kettle again. His hand was shaking, so I said, "I\'ll pour it." I\'d been asking how he was for months. It hit me that I hadn\'t offered to help because I was scared of hearing the answer.',
     'prompt_title' => 'Copy-ready prompt',
-    'prompt_steps' => 'Choose a language and category, then copy the prompt. Paste the resulting CSV into the form below and check the preview.',
+    'prompt_steps' => 'Choose the languages, categories and story count. Check the distribution, copy the prompt and paste the resulting CSV into the form below.',
     'copy' => 'Copy prompt',
-    'copied' => 'Prompt copied.',
+    'copied' => 'Text copied.',
     'copy_manually' => 'The text is selected. Use your browser’s copy command.',
     'fields' => [
         'locale' => 'Use an exact language code from the choices available to your account. For example, use pt-br for Brazilian Portuguese.',
@@ -19,12 +19,20 @@ return [
         'author' => 'Optional public name. Use :author_header and keep the fifth field in every row. Leave it empty for anonymity. Maximum :author_limit characters.',
     ],
     'prompt' => <<<'PROMPT'
-Write exactly :count fictional first-person confessions for Lavbe in {language}. Use locale {locale} and category {category} ({topic}) for every entry. Scope of the category — {description}
+Write exactly :count fictional first-person confessions for Lavbe. Follow the count for each language and category pair, the category scopes and the length distribution below. Write different stories for each language.
+
+{pairs}
+
+{topics}
+
+{lengths}
 
 Give each adult narrator a distinct voice. Build the confession around a plausible scene, a concrete detail and a tension the narrator has a reason to talk about now. Draw on everyday relationships, routines and ways of speaking that would sound natural in the chosen language. Use regional details only where they fit, and avoid casting the whole language community as one culture.
 
+Give each narrator one truth they struggle to admit. It may show in an action, a deliberate silence or a reaction that surprised them. Let one narrator get to the point in two sentences, another laugh at themselves and another still be angry. Vary how a secret surfaces and how much gets resolved. Keep short pieces tight and make every detail in a long piece clarify the event or decision. Spread lengths across categories where possible.
+
 Vary viewpoints, circumstances, emotional intensity, openings and endings. Let some stories be quiet, awkward or warm. Base each title on the actual story and avoid clickbait, formulaic prose, literal translations and tidy moral lessons. Keep the stories original and fictional. Omit real identities and identifying information and follow the 18+ community rules.
 
-Return raw UTF-8 CSV only. Use `:header` as the first line and exactly :count data rows. Repeat {locale} and {category} in each row. Keep titles within :title_limit characters and bodies within :body_limit. Enclose each title and body in straight double quotes and double any straight double quote inside a field. Put each confession on one physical line. Omit Markdown, commentary, author fields, blank lines and numbering. Check row count, field count, limits and uniqueness before returning the CSV.
+Return raw UTF-8 CSV only. The first line must be exactly `:header`, followed by exactly :count data rows using the listed codes. The title can have up to :title_limit characters and the body up to :body_limit. Enclose both fields in straight double quotes, double each straight double quote inside a field, and keep each story on one physical line. Omit Markdown, commentary, numbering, blank lines and author fields. Check total and per-pair counts, lengths, four columns and repeated plots before returning the CSV.
 PROMPT,
 ];

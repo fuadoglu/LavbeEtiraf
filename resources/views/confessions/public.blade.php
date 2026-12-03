@@ -24,6 +24,7 @@
         </nav>
         <div class="confession-reading-card">
         <header class="page-heading confession-heading">
+            @if($confession->is_editorial_example)<p class="story-editorial-label">{{ __('bulk_plan.editorial_example') }}</p>@endif
             <h1 id="confession-title">{{ $storyTitle }}</h1>
             <p class="story-meta confession-author-meta"><span>{{ $revision->author_display_name ?: $confession->author_alias }}</span><span aria-hidden="true">·</span><time datetime="{{ $confession->published_at->toAtomString() }}" lang="{{ $localeRecord['code'] }}">{{ $confession->published_at->locale($localeRecord['code'])->translatedFormat('j F Y') }}</time></p>
         </header>
@@ -96,7 +97,10 @@
                 <h2 id="recommended-heading">{{ __('participation.recommended_heading') }}</h2>
                 <ul class="recommended-story-list">
                     @foreach($recommended as $recommendation)
-                        <li><a class="recommended-story-link" href="{{ route('confessions.public', ['locale' => $localeRecord['segment'], 'publicId' => $recommendation->public_id]) }}">{{ $recommendation->publicRevision->title ?: __('lavbe.untitled_confession') }}</a></li>
+                        <li>
+                            <a class="recommended-story-link" href="{{ route('confessions.public', ['locale' => $localeRecord['segment'], 'publicId' => $recommendation->public_id]) }}">{{ $recommendation->publicRevision->title ?: __('lavbe.untitled_confession') }}</a>
+                            @if($recommendation->is_editorial_example)<small class="story-editorial-label">{{ __('bulk_plan.editorial_example') }}</small>@endif
+                        </li>
                     @endforeach
                 </ul>
             </section>

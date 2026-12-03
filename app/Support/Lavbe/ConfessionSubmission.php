@@ -23,6 +23,7 @@ final class ConfessionSubmission
         ?string $deviceHash,
         ?User $staff = null,
         ?string $requestId = null,
+        bool $editorialExample = false,
     ): array {
         $recoveryCode = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
         $confession = Confession::query()->create([
@@ -35,6 +36,7 @@ final class ConfessionSubmission
             'submission_key_hash' => $submissionKey,
             'payload_fingerprint' => $fingerprint,
             'age_confirmed_at' => now(),
+            'is_editorial_example' => $editorialExample,
         ]);
 
         $revision = $confession->revisions()->create([

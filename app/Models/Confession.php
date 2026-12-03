@@ -25,7 +25,7 @@ class Confession extends Model
         'locale', 'category_key', 'status', 'title', 'body', 'excerpt', 'published_at', 'public_updated_at',
         'public_id', 'author_alias', 'response_expectation', 'submission_key_hash', 'payload_fingerprint',
         'age_confirmed_at', 'public_revision_id', 'lock_version', 'visibility_version', 'ever_public', 'deleted_at', 'republish_requested_at',
-        'reviews_open', 'support_count', 'unique_read_count',
+        'reviews_open', 'support_count', 'unique_read_count', 'is_editorial_example',
     ];
 
     protected function casts(): array
@@ -42,6 +42,7 @@ class Confession extends Model
             'reviews_open' => 'boolean',
             'support_count' => 'integer',
             'unique_read_count' => 'integer',
+            'is_editorial_example' => 'boolean',
         ];
     }
 
