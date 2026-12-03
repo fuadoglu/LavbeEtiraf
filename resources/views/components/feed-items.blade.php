@@ -14,17 +14,14 @@
         @else
             <p class="story-excerpt">{{ $confession->excerpt ?? \Illuminate\Support\Str::limit(strip_tags($confession->body), config('lavbe.seo_description_excerpt')) }}</p>
         @endif
-        @if($confession->public_comment_count > 0 || $confession->public_continuation_count > 0 || $confession->unique_read_count > 0)
+        @if($confession->public_comment_count > 0 || $confession->public_continuation_count > 0 || $confession->unique_read_count > 0 || $confession->support_count > 0)
         <footer class="story-card-footer">
             <p class="story-author"><x-icon name="user-round" class="icon-small" />{{ $confession->author_alias }}</p>
-            @if($confession->public_comment_count > 0)
-                <span class="story-activity"><x-icon name="message-circle" class="icon-small" />{{ __('participation.public_comments', ['count' => number_format((int) $confession->public_comment_count)]) }}</span>
-            @endif
             @if($confession->public_continuation_count > 0)
                 <span class="story-activity"><x-icon name="message-circle" class="icon-small" />{{ __('participation.has_continuation') }}</span>
             @endif
-            @if($confession->unique_read_count > 0)
-                <span class="unique-read-count" role="img" aria-label="{{ __('participation.unique_reads', ['count' => number_format((int) $confession->unique_read_count)]) }}"><x-icon name="eye" class="icon-small" /><span aria-hidden="true">{{ number_format((int) $confession->unique_read_count) }}</span></span>
+            @if($confession->unique_read_count > 0 || $confession->public_comment_count > 0 || $confession->support_count > 0)
+                <x-story-stats :reads="$confession->unique_read_count" :comments="$confession->public_comment_count" :supports="$confession->support_count" />
             @endif
         </footer>
         @endif
