@@ -11,17 +11,29 @@ Tam keçidlər və paralel əməliyyatlar üçün [sahiblik və yayım müqavil�
 | Düzəliş istə / rədd et | Məxfi səbəb. Yeni variant eyni işin yeni versiyasıdır. |
 | Redaktəyə bax | Yalnız yeni versiyaya qərar ver. Əvvəlki açıq versiya müəllif geri çəkənədək və ya yeni versiya təsdiqlənənədək qalır. |
 | Geri çək / təcili gizlət | Açıq versiya, preview, feed, sitemap və reklam çıxarılır. Müvəqqəti açıq ünvan 404. Yenidən açılma yalnız uyğun icazə və təsdiqlə. |
-| Daimi sil | Ayrı müəllif təsdiqi və ya səlahiyyətli hüquqi qərar. Əvvəllər açıq olmuş ünvan 410, açıq olmamış ünvan 404. Bərpa proseduru məzmunu yenidən göstərmir. |
+| Daimi sil | Admin hüquqi silmə tələbini yoxlayır və ayrıca təsdiqləyir. Moderator işi gizlədə və admin baxışına yönləndirə bilər. Əvvəllər açıq olmuş ünvan 410, açıq olmamış ünvan 404. Bərpa proseduru məzmunu yenidən göstərmir. |
 | Rəyi gizlət | Hədəf rəy və aid müəllif cavabı çıxarılır. Etirafın öz görünürlüyü ayrıca qərardır. |
 | Etiraz | Bir dəfə səbəbli yenidən baxış. Təhlükəsiz olduqda ilkin moderator xaricində səlahiyyətli baxış. |
 
 Panel bölmələri Etiraflar, Rəylər, Şikayətlər, Etirazlar və heyətin etiraf yazma formasıdır; admin üçün səlahiyyət və sayt inteqrasiyası idarəsi də var. Rollar və dil səlahiyyəti serverdə yoxlanır. Admin girişində MFA, moderasiya əməliyyatlarında səbəb və audit, nadir səlahiyyət dəyişikliklərində yenidən giriş təsdiqi tələb olunur. Lokal MFA istisnası yalnız `APP_ENV=local` və ayrıca açıq flag ilə mümkündür. Qərar kartında adi istifadəçinin IP və e-poçtu göstərilmir.
 
-LAV-005 moderator panelində TOTP əsaslı MFA və birdəfəlik bərpa kodları var. TOTP açarı `MODERATOR_MFA_KEY` ilə ayrıca şifrələnir; bu açarı `APP_KEY`-dən fərqli və ehtiyat nüsxəsi qorunan sirr kimi saxla. İlk admin yalnız `LAVBE_ALLOW_ADMIN_BOOTSTRAP=true` olduqda, mövcud təsdiqlənmiş hesab üçün `php artisan moderator:bootstrap-admin USER_ID --confirm` əmri ilə verilir. Əməliyyatdan sonra bootstrap parametrini söndür. Hesab və MFA sirri seed edilmir.
+LAV-005 moderator panelində TOTP əsaslı MFA və birdəfəlik bərpa kodları var. TOTP açarı `MODERATOR_MFA_KEY` ilə ayrıca şifrələnir; bu açarı `APP_KEY`-dən fərqli və ehtiyat nüsxəsi qorunan sirr kimi saxla. İlk admin yalnız `LAVBE_ALLOW_ADMIN_BOOTSTRAP=true` olduqda, mövcud təsdiqlənmiş hesab üçün `php artisan lavbe:moderator:bootstrap-admin VERIFIED_EMAIL --reason="Initial authorized provisioning" --confirm` əmri ilə verilir. Əməliyyatdan sonra bootstrap parametrini söndür. Hesab və MFA sirri seed edilmir.
 
 İctimai etirafın unikal oxunuşu yalnız oxucunun ayrıca razılığından sonra ölçülür. Razılıqdan əvvəl və ya imtinada oxucu cookie-si/heşi yaradılmır, sayğac artmır; geri götürmə cookie-ni silir və yeni ölçməni dayandırır. Razılıqdan sonra təsadüfi 256-bit dəyər birinci tərəf HttpOnly, SameSite=Lax cookie-də 365 gün saxlanır və uyğun detail oxunuşunda müddəti yenilənir. DB-də xam cookie yox, hər etiraf üçün ayrıca açarla bağlı HMAC heşi saxlanır; `(confession_id, reader_hash)` unikal məhdudiyyəti paralel sorğularda təkrar sayımı dayandırır. APP_KEY rotasiyası əvvəlki cookie heşlərini yeni oxucu kimi göstərə bilər. Prefetch/prerender və tanınan crawler/preview user-agent-ləri sayılmır; user-agent yalnız həmin filtri seçmək üçün soruşulur, saxlanmır. IP, referer və etiraf mətni də bu sayğac üçün qeyd edilmir. Cookie profili silinərsə, bir ildən artıq fəaliyyətsiz qalarsa və ya brauzer/cihaz dəyişərsə həmin istifadəçi yeni oxunuş kimi sayılacaq. Etiraf daimi silinərkən ona bağlı oxucu heşləri silinir və həmin etirafın sayğacı məzmunla birlikdə silinir. Bu, fiziki cihaz identifikatoru deyil. Məqsəd və müddət 17 dilin kuki/məxfilik bildirişində izah olunur; faktiki region hüquqi baxışı buraxılış qapısıdır.
 
 Panel və bütün moderator POST cavabları `private, no-store`, noindex və no-referrer başlıqları daşıyır. Moderatorun hər dili ayrıca aktiv grant tələb edir; aktiv `admin/*` bütün 17 dildə moderasiya və yazı icazəsi verir. Heyətin yeni etirafı mövcud approve audit və outbox yolu ilə birbaşa yayımlanır; qonaq yazısı pending qalır. TOTP son istifadə counter-i təkrar qəbul olunmur, MFA sessiya təsdiqi 5 dəqiqə qüvvədədir. Dərc, gizlətmə, bərpa və terminal silmə eyni tranzaksiyada versiya, audit və outbox qeydi yaradır. Outbox istehlakçısı görünürlük nəsilini yoxlamalıdır.
+
+## Toplu heyət yayımı
+
+`/{locale}/moderation/bulk-write` aktiv heyət üçündür. Admin bütün dəstəklənən dillərdə, moderator isə yalnız ona verilmiş dillərdə CSV yükləyə və ya mətni yapışdıra bilər. UTF-8 faylında birinci sətir `locale,category,title,body` olmalıdır. Könüllü `author` sütunu yalnız açıq müəllif adı istənəndə əlavə olunur. Mövzu üçün sabit açar, dil üçün reyestrdəki dil kodu və ya URL seqmenti yazılır. Vergül və sətirsonu olan mətn CSV qaydasına uyğun dırnaq içində verilir.
+
+```csv
+locale,category,title,body
+az,family,"Köhnə məktub","Bu nümunə yalnız formatı göstərir."
+pt-BR,friends,"Uma lembrança","Este exemplo serve apenas para mostrar o formato."
+```
+
+Hədlər və önbaxışın vaxtı `config/moderation.php`-dədir. Cari hədd 25 etirafdır. Önbaxışda mətn hələ dərc edilmir. Təsdiqdə hər sətir üçün aktiv dil icazəsi yenidən yoxlanır, sonra bütün toplu yayım eyni tranzaksiyada tamamlanır. Hər etiraf ayrıca sabit URL, açıq müəllif kodu, heyət hesabının sahibliyi, yayım auditi və discovery outbox qeydi alır. Eyni önbaxışın təkrar təsdiqi yeni yazı yaratmır. CSV faylı repoda və daimi yaddaşda saxlanmır. Admin jurnalında əməliyyat və toplu istinad saxlanır. Cari dil və backend qaydalarına uyğun olmayan sətirlər nömrə ilə göstərilir.
 
 ## Məzmun və spam
 

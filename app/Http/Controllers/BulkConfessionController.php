@@ -1,0 +1,214 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Confession;
+use App\Models\ModerationAudit;
+use App\Models\User;
+use App\Support\Lavbe\ConfessionSubmission;
+use App\Support\Lavbe\LocaleRegistry;
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\Response;
+
+final class BulkConfessionController extends Controller
+{
+    public function create(Request $request, string $locale, LocaleRegistry $locales): Response
+    {
+        return $this->form($request, $locales);
+    }
+
+    public function preview(Request $request, string $locale, LocaleRegistry $locales): Response
+    {
+        $data = Validator::make($request->all(), [
+            'csv' => ['nullable', 'string', 'required_without:csv_file', 'prohibits:csv_file'],
+            'csv_file' => ['nullable', 'file', 'required_without:csv', 'prohibits:csv', 'max:'.ceil(config('moderation.bulk.max_bytes') / 1024)],
+            'age_confirmed' => ['accepted'],
+        ]);
+        if ($data->fails()) {
+            return $this->form($request, $locales, ['errorsList' => $data->errors()->all()], 422);
+        }
+
+        $csv = $request->file('csv_file')?->get() ?? $request->input('csv');
+        if (! is_string($csv) || strlen($csv) > config('moderation.bulk.max_bytes') || ! mb_check_encoding($csv, 'UTF-8') || str_contains($csv, "\0")) {
+            return $this->form($request, $locales, ['errorsList' => [__('moderation.bulk_invalid')]], 422);
+        }
+
+        [$rows, $errors] = $this->parse($csv, $this->allowed($request, $locales), $locales);
+        if ($errors !== []) {
+            return $this->form($request, $locales, ['errorsList' => $errors, 'csv' => $request->input('csv')], 422);
+        }
+
+        $batch = [
+            'id' => (string) Str::uuid(), 'actor' => $request->user()->id,
+            'expires' => now()->addMinutes((int) config('moderation.bulk.preview_minutes'))->timestamp,
+            'rows' => $rows,
+        ];
+
+        return $this->form($request, $locales, [
+            'rows' => $rows, 'token' => Crypt::encryptString(json_encode($batch, JSON_THROW_ON_ERROR)),
+        ]);
+    }
+
+    public function publish(Request $request, string $locale, LocaleRegistry $locales, ConfessionSubmission $submission): Response
+    {
+        $token = $request->input('preview');
+        try {
+            abort_unless(is_string($token) && strlen($token) <= 4 * (int) config('moderation.bulk.max_bytes'), 422);
+            $batch = json_decode(Crypt::decryptString($token), true, flags: JSON_THROW_ON_ERROR);
+        } catch (DecryptException|\JsonException) {
+            return $this->form($request, $locales, ['errorsList' => [__('moderation.bulk_invalid')]], 422);
+        }
+        abort_unless(is_array($batch) && ($batch['actor'] ?? null) === $request->user()->id
+            && ($batch['expires'] ?? 0) >= now()->timestamp && Str::isUuid($batch['id'] ?? '')
+            && is_array($batch['rows'] ?? null) && count($batch['rows']) > 0, 422);
+
+        $actor = $request->user();
+        $allowed = $this->allowed($request, $locales);
+        foreach ($batch['rows'] as $row) {
+            abort_unless(in_array($row['locale'], $allowed, true), 404);
+        }
+        if ($request->input('intent') === 'edit') {
+            $csv = fopen('php://memory', 'r+');
+            fputcsv($csv, ['locale', 'category', 'title', 'body', 'author'], escape: '');
+            foreach ($batch['rows'] as $row) {
+                fputcsv($csv, [$row['locale'], $row['category_key'], $row['title'], $row['body'], $row['author_display_name'] ?? ''], escape: '');
+            }
+            rewind($csv);
+            $content = stream_get_contents($csv);
+            fclose($csv);
+
+            return $this->form($request, $locales, ['csv' => $content]);
+        }
+
+        $receipt = $this->hash('bulk-receipt|'.$batch['id']);
+        $keys = array_map(fn ($position) => $this->hash('bulk-submission|'.$batch['id'].'|'.$position), array_keys($batch['rows']));
+        $replayed = false;
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            try {
+                $replayed = DB::transaction(function () use ($actor, $batch, $keys, $receipt, $request, $submission): bool {
+                    User::query()->whereKey($actor->id)->lockForUpdate()->firstOrFail();
+                    if (ModerationAudit::query()->where('idempotency_hash', $receipt)->exists()) {
+                        return true;
+                    }
+                    foreach ($batch['rows'] as $index => $row) {
+                        $submission->create($row, $row['locale'], $keys[$index], $this->hash(json_encode($row, JSON_THROW_ON_ERROR)),
+                            $this->hash($request->session()->getId()), $actor->id, null, $actor, $batch['id']);
+                    }
+                    ModerationAudit::query()->create([
+                        'actor_user_id' => $actor->id, 'target_type' => 'staff_bulk_import', 'target_key' => $batch['id'],
+                        'decision' => 'bulk_publish', 'reason_code' => 'acceptable', 'new_state' => 'published',
+                        'idempotency_hash' => $receipt, 'request_id' => $batch['id'], 'created_at' => now(),
+                    ]);
+
+                    return false;
+                }, (int) config('database.transaction_retries'));
+                break;
+            } catch (QueryException $exception) {
+                if ($attempt < 4 && ConfessionSubmission::aliasCollision($exception)) {
+                    continue;
+                }
+
+                report(new \RuntimeException('Bulk confession publication failed.'));
+
+                return $this->form($request, $locales, [
+                    'errorsList' => [__('moderation.bulk_unavailable')],
+                    'rows' => $batch['rows'],
+                    'token' => $token,
+                ], 503);
+            }
+        }
+        $published = Confession::query()->public()->whereIn('submission_key_hash', $keys)->orderBy('id')
+            ->get(['id', 'public_id', 'locale', 'title']);
+
+        return $this->form($request, $locales, [
+            'published' => $published,
+            'count' => count($keys),
+        ], $replayed ? 200 : 201);
+    }
+
+    private function parse(string $csv, array $allowed, LocaleRegistry $locales): array
+    {
+        $stream = fopen('php://memory', 'r+');
+        fwrite($stream, Str::startsWith($csv, "\xEF\xBB\xBF") ? substr($csv, 3) : $csv);
+        rewind($stream);
+        $header = fgetcsv($stream, separator: ',', enclosure: '"', escape: '');
+        $columns = ['locale', 'category', 'title', 'body'];
+        $rows = $errors = [];
+        try {
+            if ($header !== $columns && $header !== [...$columns, 'author']) {
+                return [[], [__('moderation.bulk_invalid')]];
+            }
+            $categories = array_column($locales->catalog()['categories'], 'key');
+            $position = 0;
+            $offset = ftell($stream);
+            $source = Str::startsWith($csv, "\xEF\xBB\xBF") ? substr($csv, 3) : $csv;
+            // Reject malformed quoted records that PHP's permissive CSV reader can accept.
+            $field = '(?:[^",\r\n]*|"(?:[^"]++|"")*")';
+            while (($fields = fgetcsv($stream, separator: ',', enclosure: '"', escape: '')) !== false) {
+                $end = ftell($stream);
+                $raw = substr($source, $offset, $end - $offset);
+                $offset = $end;
+                if ($fields === [null]) {
+                    continue;
+                }
+                if (++$position > config('moderation.bulk.max_rows')) {
+                    return [[], [__('moderation.bulk_invalid')]];
+                }
+                if (count($fields) !== count($header) || preg_match('/\A'.$field.'(?:,'.$field.')*(?:\r?\n)?\z/', $raw) !== 1) {
+                    $errors[] = __('moderation.bulk_row_invalid', ['row' => $position]);
+
+                    continue;
+                }
+                [$slug, $category, $title, $body, $author] = array_pad(array_map('trim', $fields), 5, '');
+                $locale = $locales->bySegment($slug)['code'] ?? null;
+                $row = ['locale' => $locale, 'category_key' => $category, 'title' => $title, 'body' => $body, 'author_display_name' => $author ?: null];
+                $validator = Validator::make($row, [
+                    'locale' => ['required', Rule::in($allowed)],
+                    'category_key' => ['required', Rule::in($categories)],
+                    'title' => ['required', 'string', 'max:'.config('lavbe.limits.confession_title')],
+                    'body' => ['required', 'string', 'max:'.config('lavbe.limits.confession_body')],
+                    'author_display_name' => ['nullable', 'string', 'max:'.config('lavbe.limits.author_display_name')],
+                ]);
+                if ($validator->fails() || in_array($row, $rows, true)) {
+                    $errors[] = __('moderation.bulk_row_invalid', ['row' => $position]);
+                } else {
+                    $rows[] = $row;
+                }
+            }
+        } finally {
+            fclose($stream);
+        }
+
+        return [$rows, $rows === [] && $errors === [] ? [__('moderation.bulk_invalid')] : $errors];
+    }
+
+    private function allowed(Request $request, LocaleRegistry $locales): array
+    {
+        $grants = $request->user()->moderatorGrants()->where('is_active', true)->whereNull('revoked_at')->get(['role', 'locale']);
+        $all = array_column($locales->all(), 'code');
+
+        return $grants->contains(fn ($grant) => $grant->role === 'admin' && $grant->locale === '*')
+            ? $all
+            : array_values(array_intersect($all, $grants->where('role', 'moderator')->pluck('locale')->all()));
+    }
+
+    private function form(Request $request, LocaleRegistry $locales, array $data = [], int $status = 200): Response
+    {
+        return response()->view('moderation.bulk-confessions', $data + [
+            'locales' => $locales->all(), 'allowed' => $this->allowed($request, $locales),
+            'categories' => $locales->catalog()['categories'],
+        ], $status);
+    }
+
+    private function hash(string $value): string
+    {
+        return hash_hmac('sha256', $value, (string) config('app.key'));
+    }
+}

@@ -4,6 +4,11 @@
 
 @section('content')
     <x-moderation-shell :title="__('moderation.reports_queue')">
+        <nav class="moderation-filter" aria-label="{{ __('moderation.state') }}">
+            @foreach(['pending' => 'state_review', 'resolved' => 'state_closed'] as $filter => $label)
+                <a href="{{ route('moderation.reports', ['locale' => request()->route('locale'), 'state' => $filter]) }}" @if($state === $filter) aria-current="page" @endif>{{ __('moderation.'.$label) }}</a>
+            @endforeach
+        </nav>
         <div class="moderation-list">
             @forelse($items as $group)
                 <article class="moderation-card">

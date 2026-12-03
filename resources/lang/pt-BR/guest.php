@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'revise_confession' => 'Editar relato',
     'content_language' => 'Idioma do relato',
     'content_language_hint' => 'Escolha o idioma em que você escreveu o título e o texto.',
     'content_language_invalid' => 'Escolha um idioma na lista.',

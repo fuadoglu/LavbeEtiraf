@@ -411,7 +411,13 @@ class ModerationWorkflowTest extends TestCase
         $this->assertSame('public', $confession->status);
         $this->assertSame(4, $confession->visibility_version);
 
-        $this->postDecision($user, $confession, $revision, 'terminal_delete')->assertRedirect('/az/moderation/');
+        $this->postDecision($user, $confession, $revision, 'terminal_delete', [
+            'reason_code' => 'legal', 'confirm_terminal_delete' => '1',
+        ])->assertNotFound();
+        ModeratorGrant::query()->create(['user_id' => $user->id, 'role' => 'admin', 'locale' => '*', 'reason' => 'synthetic admin']);
+        $this->postDecision($user, $confession, $revision, 'terminal_delete', [
+            'reason_code' => 'legal', 'confirm_terminal_delete' => '1',
+        ])->assertRedirect('/az/moderation/');
         $confession->refresh();
         $this->assertSame('deleted', $confession->status);
         $this->assertSame('', $confession->body);

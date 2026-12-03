@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'revise_confession' => 'Bekentenis bewerken',
     'content_language' => 'Taal van je verhaal',
     'content_language_hint' => 'Kies de taal waarin je de titel en je verhaal hebt geschreven.',
     'content_language_invalid' => 'Kies een taal uit de lijst.',

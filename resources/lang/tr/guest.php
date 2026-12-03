@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'revise_confession' => 'İtirafı düzenle',
     'content_language' => 'İtirafın dili',
     'content_language_hint' => 'Başlığı ve metni hangi dilde yazdıysan o dili seç.',
     'content_language_invalid' => 'Listeden bir dil seç.',

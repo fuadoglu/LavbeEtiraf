@@ -14,7 +14,7 @@ EXPECTED_LOCALES = tuple("en de fr nl sv nb da fi ja ko es it pt-BR pl tr az ru"
 EXPECTED_CATEGORIES = tuple(
     "relationships family friends money work identity grief education wellbeing everyday values life-changes".split()
 )
-EXPECTED_WORK_IDS = {f"LAV-{number:03d}" for number in range(17)} | {f"LAV-{number:03d}" for number in range(30, 73)} | {f"LAV-{number:03d}" for number in range(77, 86)} | {"LAV-088", "LAV-089", "LAV-090", "LAV-091", "LAV-092", "LAV-093", "LAV-094", "LAV-095", "LAV-096", "LAV-097", "LAV-098"}
+EXPECTED_WORK_IDS = {f"LAV-{number:03d}" for number in range(17)} | {f"LAV-{number:03d}" for number in range(30, 73)} | {f"LAV-{number:03d}" for number in range(77, 86)} | {"LAV-088", "LAV-089", "LAV-090", "LAV-091", "LAV-092", "LAV-093", "LAV-094", "LAV-095", "LAV-096", "LAV-097", "LAV-098", "LAV-100"}
 LINK = re.compile(r"!?\[[^\]\n]+\]\(([^)\s]+)\)")
 HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*#*\s*$", re.MULTILINE)
 ACCEPTANCE_ID = re.compile(r"\b(?:DOC|BAS|UI|LOC|OWN|MOD|SEO|ADV|PWA|OPS|CFG|DISC|PAG|FEED|SEARCH|DEMO|BRAND|TAX|CAT|READ|FAV|SHARE)-\d{2}\b")
@@ -266,7 +266,7 @@ def check_guest_translations(directory, catalog, report):
         "write_withdraw", "write_confirm_withdraw", "write_republish", "write_confirm_republish",
         "write_withdrawn", "write_republish_pending", "author_name_label", "author_name_hint",
         "validation_title_required", "device_title", "device_intro", "device_empty", "device_status", "device_forget", "device_forget_hint", "device_forgotten", "write_public_search_notice", "characters_remaining",
-        "content_language", "content_language_hint", "content_language_invalid", "content_language_correction", "read_published",
+        "content_language", "content_language_hint", "content_language_invalid", "content_language_correction", "read_published", "revise_confession",
         "draft_save_label", "draft_storage_note", "draft_clear", "draft_restore_legacy", "draft_conflict",
     }
     for locale in catalog["locales"]:

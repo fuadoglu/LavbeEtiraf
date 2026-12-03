@@ -31,6 +31,7 @@
             </div>
             <section class="moderation-decision-panel" aria-labelledby="report-decision-heading">
                 <h2 id="report-decision-heading">{{ __('moderation.decision') }}</h2>
+                @if($group->status === 'pending')
                 <form class="moderation-decision-form" method="post" action="{{ route('moderation.reports.decide', ['locale' => request()->route('locale'), 'groupId' => $group->id]) }}">
                     @csrf
                     <input type="hidden" name="expected_group_lock_version" value="{{ $group->lock_version }}">
@@ -49,6 +50,7 @@
                         <button class="button button-primary" name="decision" value="hide">{{ __('moderation.hide_reported_content') }}</button>
                     </div>
                 </form>
+                @endif
             </section>
         </div>
     </x-moderation-shell>

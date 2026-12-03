@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'revise_confession' => 'Edit confession',
     'content_language' => 'Confession language',
     'content_language_hint' => 'Choose the language you used for the title and story.',
     'content_language_invalid' => 'Choose a confession language from the list.',

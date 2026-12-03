@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'revise_confession' => 'Редактировать признание',
     'content_language' => 'Язык признания',
     'content_language_hint' => 'Выберите язык, на котором написаны заголовок и текст.',
     'content_language_invalid' => 'Выберите язык из списка.',

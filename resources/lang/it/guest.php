@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'revise_confession' => 'Modifica confessione',
     'content_language' => 'Lingua della confessione',
     'content_language_hint' => 'Scegli la lingua in cui hai scritto il titolo e il testo.',
     'content_language_invalid' => 'Scegli una lingua dall’elenco.',

@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'revise_confession' => '고백 글 수정',
     'content_language' => '고백 글의 언어',
     'content_language_hint' => '제목과 본문을 작성한 언어를 선택해 주세요.',
     'content_language_invalid' => '목록에서 언어를 선택해 주세요.',

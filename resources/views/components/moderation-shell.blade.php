@@ -6,13 +6,15 @@
     $isAdmin = auth()->user()?->moderatorGrants()
         ->where('role', 'admin')->where('locale', '*')->where('is_active', true)->whereNull('revoked_at')->exists() ?? false;
     $sections = [
-        ['route' => 'moderation.queue', 'active' => ['moderation.queue', 'moderation.show'], 'label' => __('moderation.queue_title'), 'icon' => 'book-open'],
+        ['route' => 'moderation.queue', 'active' => ['moderation.queue', 'moderation.queue.search', 'moderation.show'], 'label' => __('moderation.queue_title'), 'icon' => 'book-open'],
         ['route' => 'moderation.confessions.create', 'active' => ['moderation.confessions.create', 'moderation.confessions.store'], 'label' => __('guest.write_title'), 'icon' => 'pen-line'],
+        ['route' => 'moderation.bulk.create', 'active' => ['moderation.bulk.create', 'moderation.bulk.preview', 'moderation.bulk.publish'], 'label' => __('moderation.bulk_title'), 'icon' => 'pen-line'],
         ['route' => 'moderation.participation', 'active' => ['moderation.participation'], 'label' => __('moderation.participation_queue'), 'icon' => 'message-circle'],
         ['route' => 'moderation.reports', 'active' => ['moderation.reports', 'moderation.reports.show'], 'label' => __('moderation.reports_queue'), 'icon' => 'triangle-alert'],
         ['route' => 'moderation.appeals', 'active' => ['moderation.appeals', 'moderation.appeals.show'], 'label' => __('moderation.appeals_queue'), 'icon' => 'route'],
     ];
     if ($isAdmin) {
+        $sections[] = ['route' => 'moderation.audit', 'active' => ['moderation.audit'], 'label' => __('moderation.audit_title'), 'icon' => 'book-open'];
         $sections[] = ['route' => 'moderation.grants', 'active' => ['moderation.grants', 'moderation.grants.search'], 'label' => __('moderation.grant_title'), 'icon' => 'users-round'];
         $sections[] = ['route' => 'moderation.settings', 'active' => ['moderation.settings', 'moderation.settings.update'], 'label' => __('moderation.settings_title'), 'icon' => 'settings-2'];
     }
