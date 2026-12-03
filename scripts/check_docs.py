@@ -16,7 +16,7 @@ EXPECTED_CATEGORIES = tuple(
 )
 EXPECTED_WORK_IDS = {
     f"LAV-{number:03d}"
-    for group in (range(17), range(30, 73), range(77, 86), range(88, 110))
+    for group in (range(17), range(30, 73), range(77, 86), range(88, 111))
     for number in group
 }
 LINK = re.compile(r"!?\[[^\]\n]+\]\(([^)\s]+)\)")
@@ -294,7 +294,7 @@ def check_guest_translations(directory, catalog, report):
 
 def verify(root, packages=None):
     report = Report([])
-    documents = sorted([root / "README.md", root / "AGENTS.md", *root.glob("docs/**/*.md")])
+    documents = sorted([root / "README.md", root / "AGENTS.md", root / "SECURITY.md", *root.glob("docs/**/*.md")])
     check_links(root, documents, report)
     catalog = read_json(root / "spec/catalog.json")
     contract = read_json(root / "spec/locale-contract.json")

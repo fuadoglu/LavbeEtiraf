@@ -6,13 +6,13 @@
 
 ## Cari vəziyyət
 
-Bu bölmə 24 noyabr 2026 tarixində `main`-dəki tətbiqin vəziyyətini göstərir. İşlərin mərhələləri və tarixi sübutları [backlog](docs/delivery/backlog.md) və [qəbul matrisində](docs/delivery/acceptance.md) qalır.
+`main` tətbiqin cari mənbəyidir. İşlərin mərhələlərini və tarixi sınaq qeydlərini [backlog](docs/delivery/backlog.md), qəbul şərtlərini isə [qəbul matrisi](docs/delivery/acceptance.md) göstərir.
 
 | Sahə | Hazırkı vəziyyət |
 |---|---|
 | Oxu və yazı | Laravel 13/Blade tətbiqində 17 dil, 12 sabit kateqoriya, 12 kartlıq nömrəli lent, axtarış, açıq etiraf detalları və qonaq yazısı işləyir. Başlıq məcburidir; istəyə bağlı açıq adın yerinə hər etirafa ayrılmış, bazada unikal `Lavbe #XXXXXXXX` kodu görünür. |
 | İştirak və məxfilik | Rəy forması etirafın altındadır; birbaşa cavab, reaksiya, dəstək, izləmə, paylaşma, şikayət və hüquqi bildiriş axınları var. Qonaq etirafı, rəyi və davamı baxışdan keçmədən açılmır. Şəxsi və iştirakçıya görə dəyişən detail HTML-i `private, no-store`-dur. Oxunuş sayğacı yalnız ayrıca razılıqdan sonra işləyir. |
-| Hesab və heyət | E-poçt təsdiqi, şəxsi siyahılar və bərpa mövcuddur. Moderator yalnız verilmiş dillərdə, aktiv `admin/*` isə bütün 17 dildə işləyir; heyətin etirafı audit və outbox ilə birbaşa yayımlanır. Lokal MFA istisnası yalnız `APP_ENV=local` və ayrıca açıq flag ilə işləyir. |
+| Hesab və heyət | E-poçt təsdiqi, şəxsi siyahılar və bərpa mövcuddur. Moderator icazəli dillərdə, aktiv `admin/*` isə bütün 17 dildə işləyir. Heyət tək etiraf yaza, CSV idxalını önbaxışdan keçirə və toplu yayım planı hazırlaya bilər. Yayım audit və outbox ilə qeydə alınır. |
 | Görünüş və məzmun | “Gavalı mürəkkəbi” yeganə dizayndır; əvvəlki görünüş seçicisi yoxdur. Təqdim olunan SVG logo, kateqoriya ikon/favikonları, responsiv naviqasiya və altı oxucu hüquqi/məlumat səhifəsi 17 dildə mövcuddur. Operator səhifəsi ayrıca URL ilə əlçatandır, footer-də keçidi yoxdur. Məhsul sahibi 17 dil üzrə baxışı 22 noyabr 2026-da təsdiqləyib. |
 | PWA və xarici xidmətlər | Statik oflayn qabıq və manifest tətbiq olunub; PWA etiraf HTML-ini, şəxsi səhifələri və qaralamaları keşə yazmır. GA4 və AdSense üçün admin idarəsi var, lakin xarici xidmətlər başlanğıcda və deploy hazır olma qapısında bağlıdır. Web Push və real cihaz quraşdırması ayrıca yoxlamadır. |
 | İctimai buraxılış | Hosting, hüquqi operator məlumatları, real cihazlar, backup/bərpa, yük və xarici xidmətlərin faktiki sınaqları [buraxılış qapıları](docs/delivery/operations.md) üzrə açıqdır. Açıq [GitHub işləri](https://github.com/fuadoglu/LavbeEtiraf/issues) bu yoxlamaları izləyir; lokal və CI nəticələri ictimai yayıma avtomatik icazə vermir. |
@@ -40,7 +40,7 @@ Bu bölmə 24 noyabr 2026 tarixində `main`-dəki tətbiqin vəziyyətini göst�
 
 ## Tətbiqin lokal qurulması
 
-PHP 8.4+, Composer 2, `pdo_mysql`, MySQL 8.0+ və ya MariaDB 10.6+ tələb olunur. Əvvəl lokal MySQL-də boş `lavbe` bazası və məhdud hüquqlu istifadəçi yarat. Repo daxilində:
+Lokal quraşdırma PHP 8.4 və ya 8.5, Composer 2, `pdo_mysql`, MySQL 8.0+ və ya MariaDB 10.6+ ilə işləyir. Frontend yığımı üçün Python 3 və uyğun Node.js versiyası lazımdır. Node.js 24 ilə yoxlanıb. Əvvəl lokal MySQL-də boş `lavbe` bazası və məhdud hüquqlu istifadəçi yarat. Yeni checkout-da `.env` faylını nümunədən yarat və tətbiq açarını təyin et. Mövcud mühitdə `.env` faylını və onun açarını qoru.
 
 ```bash
 composer install --no-interaction --prefer-dist
@@ -96,29 +96,13 @@ DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3306 DB_DATABASE=lavbe DB_USERNAME
 
 `composer test:mysql` yalnız MySQL smoke testini işlədir. GitHub Actions `Application` workflow-u PHP 8.4 və 8.5-i MySQL 8.4 və MariaDB 10.6 ilə yoxlayır, Composer və npm lock fayllarından asılılıqları quraşdırır, statik frontend aktivlərini yığır, migrations və tətbiq testlərini icra edir. Mövcud `Documentation` workflow-u ayrıca saxlanılıb.
 
-## LAV-002 lokal yoxlama qeydi
-
-2026-11-19: `npm ci --ignore-scripts && npm run build` keçdi; CSS bundle 15.27 KB, JavaScript 1.02 KB oldu. `composer test` 7 test/21 assertion, `composer test:mysql` 1 test/3 assertion keçdi. Mobil IAB və masaüstü Chrome-da ana görünüş, gündüz/gecə, kateqoriya və 404 yoxlandı; admin mock/modal mobil preview-da Escape ilə bağlandı və fokus açan düyməyə qayıtdı. Chrome 159-da 320 CSS px viewport-da ana və Ailə səhifəsinin `documentWidth`/`bodyWidth` ölçüləri 320px oldu; üfüqi səhifə daşması yox idi, tema dəyişməsi işlədi, kateqoriya keçidinin toxunma hündürlüyü 44px idi. Klaviaturada 8 Tab addımından sonra fokus Dostlar keçidinə çatdı və mövzu paneli onu görünən etmək üçün 38px sürüşdü. `scripts/check_wireframes_browser.py` Playwright/Chromium 159 ilə 320, 390 və 1366px enlərində 270 atlas vəziyyəti/rejim kombinasiyasını yoxladı. Admin mock yalnız `local`/`testing` mühitində açılır və sintetik məlumat göstərir. Bu nəticələr lokal baxışdır; iOS Safari, Android Chrome və standalone cihaz sınaqları LAV-012-də qalır.
-
-## LAV-007 lokal yoxlama qeydi
-
-2026-11-19: `composer test` 44 test/367 assertion keçdi; LAV-007 feature ssenariləri comment pending məxfiliyi və bərpası, eyni-sessiya idempotent replay, rəyin bağlanması, support-un təkrarsız aktivləşməsi və geri götürülməsi, müəllif davamı/cavabı, moderator təsdiqi, outbox idempotency və rəy gizlədiləndə cavabın gizlənməsini yoxladı. `vendor/bin/pint` keçdi. `npm run build` keçdi (CSS 17.04 KB, JS 2.47 KB). `python3 scripts/check_docs.py` 15 sənəd/27 qəbul ID-si, Python unittest 9 test keçdi. Ayrılmış lokal MariaDB `lavbe_lav007_test` bazasında təmiz migrations və `composer test:mysql` 6 test/74 assertion keçdi, o cümlədən paralel rəy bağlama/göndəriş və parent hide/comment publish yarışları. Lokalda `/up` HTTP 200; detail-də iştirakçıya görə dəyişən HTML `private, no-store`. [Documentation CI](https://github.com/fuadoglu/LavbeEtiraf/actions/runs/44495634801) və [Laravel/MySQL CI](https://github.com/fuadoglu/LavbeEtiraf/actions/runs/44495634850) keçdi.
-
-## LAV-008 lokal yoxlama qeydi
-
-2026-11-19: LAV-008 feature suite 4 test/49 assertion keçdi. `composer test` 48 test/416 assertion keçdi. Təmiz migrations ayrılmış MariaDB `lavbe_lav008_test` bazasında uğurla tətbiq olundu; `composer test:mysql` 7 test/85 assertion keçdi, o cümlədən eyni hesabdan paralel report göndərişi bir submission və qrup sayında bir artım yaradır. UI mətnləri az/en paketlərindədir; qalan 15 dil LAV-010-da tamamlanır. Brauzer cihaz sınağı, hüquqi operator/SLA və production server/provider aktivləşdirməsi buraxılış qapılarındadır.
-
-## LAV-009 lokal yoxlama qeydi
-
-2026-11-19: LAV-009 feature suite 4 test/66 assertion, `composer test` 52 test/482 assertion keçdi. Təmiz ayrılmış MariaDB `lavbe_lav009_test` bazasında migration-lar tətbiq edildi və `composer test:mysql` 8 test/97 assertion keçdi, o cümlədən paralel eyni-hesab sahiblik iddiası. `vendor/bin/pint`, docs validatoru (15 sənəd/27 qəbul ID-si), Python unittest (9), UI atlası (18 ekran/180 vəziyyət) və `npm run build` keçdi. Lokal tətbiq `127.0.0.1:8000`-də `/az/` və `/az/account/login` üçün HTTP 200 qaytarır; `/up` route-u framework-un Laravel health nümunəsini qaytardığı üçün lokal smoke nəticəsi kimi istifadə edilmir. Production e-poçt provider-i qoşulmayıb; fake transport və testlər e-poçtu yoxlayır.
-
 İstəyə bağlı real brauzer yoxlaması üçün Playwright və Chromium olan development mühitində:
 
 ```bash
 python3 scripts/check_wireframes_browser.py
 ```
 
-Sistem Chromium-u istifadə etmək üçün `--chromium /path/to/chromium` verilə bilər. Vizual baxış üçün [atlas faylını](docs/ui/wireframes.html) lokal brauzerdə aç. Tətbiq dili paketləri LAV-010-da yaradıldıqdan sonra `python3 scripts/check_docs.py --packages resources/lavbe/locales` də icra olunur.
+Sistem Chromium-u istifadə etmək üçün `--chromium /path/to/chromium` ver. Vizual baxış üçün [atlas faylını](docs/ui/wireframes.html) lokal brauzerdə aç. Sənəd validatoru repodakı tətbiq dil paketlərini avtomatik yoxlayır.
 
 ## GitHub iş axını
 
@@ -126,12 +110,9 @@ Sistem Chromium-u istifadə etmək üçün `--chromium /path/to/chromium` veril�
 
 - İşin ID-si, asılılıqları və qəbul ssenarisi [backlog](docs/delivery/backlog.md) və issue ilə bağlıdır. Branch formatı `codex/lav-<n>-<mövzu>`-dur.
 - Hər PR istifadəçi davranışındakı dəyişikliyi, qəbul ID-sini, işlədilmiş əmri və nəticəni göstərir. Sprintlər işlək daxili artım verir.
-- Real etiraf, rəy, şikayət, e-poçt, bərpa kodu və istehsal sirri repo, issue, PR və test nümunələrinə daxil edilmir.
+- GitHub birləşdirilmiş PR-ın iş branch-ini avtomatik silir. Bir-birindən asılı PR-ları ardıcıllıqla birləşdir və növbəti PR-ın baza branch-ini yoxla.
+- Issue, PR və test nümunələrində yalnız sintetik məlumatdan istifadə et. Təhlükəsizlik bildirişi üçün məxfi GitHub kanalı mövcuddur. [Təhlükəsizlik qaydası](SECURITY.md)
 
 ## Buraxılış
 
 Tam ictimai buraxılış üçün real shared hosting, məlumatın yeri və operator kimliyi, 17 dil üzrə moderator təminatı, SEO və razılıq sınaqları, backup və bərpa üzrə sübut tələb olunur. 17 dil üzrə mətn baxışı tamamlanıb; faktiki hüquqi məlumatlar ayrıca təsdiqlənməlidir. AdSense aktivləşdirməsi üçün domen, `ads.txt` və razılıq yoxlaması ayrıca tamamlanır. [Buraxılış və geri dönüş qaydaları](docs/delivery/operations.md)
-
-## LAV-001 lokal yoxlama qeydi
-
-2026-11-19 macOS development mühitində PHP 8.4.10, Composer 2.8.10 və MariaDB 12.1.2 ilə işlədildi. Təmiz Laravel install-dan Composer lock `laravel/framework` v13.43.0 versiyasını seçdi. `php artisan migrate --force` keçdi; MySQL smoke testi 1 test/3 assertion, Laravel suite 3 test/7 assertion, `/up` sorğusu HTTP 200 qaytardı. `python3 scripts/check_docs.py` 15 sənəd və 27 qəbul ID-sini yoxladı, unittest 7 test keçirdi, atlas yoxlaması 18 ekran/180 UI kombinasiyasını yoxladı. Təmiz GitHub Actions [Application run](https://github.com/fuadoglu/LavbeEtiraf/actions/runs/44426405266) MySQL 8.4 migration, Laravel suite və smoke testini, [Documentation run](https://github.com/fuadoglu/LavbeEtiraf/actions/runs/44426405252) isə sənəd workflow-unu keçirdi.
