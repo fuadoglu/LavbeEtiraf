@@ -502,3 +502,9 @@ Kateqoriyaların yaxınlığına əsasən eyni dildə müxtəlif etirafları se�
 **Issue:** [#190](https://github.com/fuadoglu/LavbeEtiraf/issues/190). **Asılılıq:** LAV-089. **Qəbul:** DISC-01, DISC-02, UI-28.
 
 Tövsiyələr etiraf əməliyyatlarından dərhal sonra göstərilir. Rəylər başlığındakı mətn keçidi birbaşa rəy sahəsinə aparır. Cari sessiyada uyğun oxunmamış seçimlər sırasını qoruyur, oxunmuşlar yalnız seçim çatışmırsa istifadə olunur. Hovuzun kateqoriya müxtəlifliyi, açıq revision yoxlaması və məhdud sessiya yaddaşı qorunur. Eyni kateqoriyada ortaq başlıq sözləri olan namizədə üstünlük verilir.
+
+## LAV-091 · Mobil lentdə ayrıca kateqoriya cərgəsi
+
+**Issue:** [#192](https://github.com/fuadoglu/LavbeEtiraf/issues/192). **Asılılıq:** LAV-085, LAV-088. **Qəbul:** UI-14, UI-17, UI-28, UI-32.
+
+760 px-dək kateqoriya seçimini və üç bərabər sıralama tabını ayrıca tam enli cərgələrdə göstər. Aktiv kateqoriyanın adı və ikonu görünsün, uzun ad sətirə yayılsın. 601–760 px-də ilk razılıq bildirişi də məzmunu aşağı itələməsin. 390×844 px-də ilk kart y≤240 px-dən başlasın. 761 px-dən etibarən kateqoriya sütunu işləsin.

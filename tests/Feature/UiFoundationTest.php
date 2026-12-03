@@ -32,7 +32,6 @@ class UiFoundationTest extends TestCase
         $this->assertSame(26, substr_count($html, '<a class="topic-chip'));
         $this->assertStringContainsString('class="feed-topic-picker feed-topic-picker-mobile"', $html);
         $this->assertStringContainsString('.feed-topic-picker-mobile:not([open]) > .topic-panel { display: none; }', file_get_contents(resource_path('css/app.css')));
-        $this->assertStringContainsString('.feed-controls:has(.feed-topic-picker-mobile[open]) .sort-panel { grid-column: 1 / -1;', file_get_contents(resource_path('css/app.css')));
         $this->assertStringContainsString('class="sort-label-full"', $html);
         $this->assertStringContainsString('class="sort-label-short"', $html);
         $this->assertStringContainsString('.sort-label-full { display: none; } .sort-label-short { display: inline; }', file_get_contents(resource_path('css/app.css')));
