@@ -26,7 +26,11 @@ body {
     min-height: 4.5rem;
 }
 
-.header-actions :is(.icon-button[aria-current="page"], .language-menu[open] > summary) {
+.header-actions .icon-button[aria-current="page"] {
+    color: var(--action);
+}
+
+.header-actions .language-menu[open] > summary {
     background: var(--hint);
     color: var(--action);
 }
