@@ -23,6 +23,7 @@ return [
     'workspace_enabled' => '有効',
     'workspace_disabled' => '無効',
     'bulk_title' => '告白の一括公開',
+    'bulk_action' => '一括公開',
     'bulk_intro' => 'UTF-8 の CSV をアップロードするか貼り付けてください。一度に :limit 件まで追加できます。',
     'bulk_optional_author' => '著者名を公開する場合は、最後に author 列を追加してください。',
     'bulk_paste' => 'CSV テキスト',

@@ -23,6 +23,7 @@ return [
     'workspace_enabled' => 'Aktiv',
     'workspace_disabled' => 'Bağlı',
     'bulk_title' => 'Toplu etiraf yayımı',
+    'bulk_action' => 'Toplu yayım',
     'bulk_intro' => 'UTF-8 CSV faylı yüklə və ya mətnini yapışdır. Bir dəfəyə ən çox :limit etiraf əlavə edə bilərsən.',
     'bulk_optional_author' => 'Müəllif adı açıq görünsün istəyirsənsə, son sütun kimi author əlavə et.',
     'bulk_paste' => 'CSV mətni',

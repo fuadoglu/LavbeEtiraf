@@ -23,6 +23,7 @@ return [
     'workspace_enabled' => 'Käytössä',
     'workspace_disabled' => 'Pois käytöstä',
     'bulk_title' => 'Julkaise useita tunnustuksia',
+    'bulk_action' => 'Julkaise useita',
     'bulk_intro' => 'Lataa tai liitä UTF-8-muotoinen CSV. Kerralla voi lisätä enintään :limit tunnustusta.',
     'bulk_optional_author' => 'Lisää viimeiseksi sarakkeeksi author, jos nimi saa näkyä julkisesti.',
     'bulk_paste' => 'CSV-teksti',

@@ -27,6 +27,7 @@
                         $parent = $item instanceof \App\Models\CommentResponse ? $item->comment->confession : $item->confession;
                         $revision = $item->revisions->first();
                         $targetId = $item->id;
+                        $reasonId = 'reason-'.$heading.'-'.$targetId;
                     @endphp
                     <article class="participation-card">
                         <p>{{ __('moderation.public_parent') }}: <a href="{{ route('confessions.public', ['locale' => $parent->locale, 'publicId' => $parent->public_id]) }}">{{ $parent->title ?: __('moderation.untitled') }}</a></p>
@@ -36,22 +37,23 @@
                         @if($item instanceof \App\Models\ConfessionComment)<p>{{ $item->author_alias }}</p>@endif
                         <div class="confession-body">{!! nl2br(e($revision?->body ?? '')) !!}</div>
                         @if($revision)
-                            <form method="post" action="{{ route('moderation.participation.decide', ['locale' => request()->route('locale'), 'type' => $set['type'], 'targetId' => $targetId]) }}">
+                            <form class="moderation-decision-form" method="post" action="{{ route('moderation.participation.decide', ['locale' => request()->route('locale'), 'type' => $set['type'], 'targetId' => $targetId]) }}">
                                 @csrf
                                 <input type="hidden" name="revision_id" value="{{ $revision->id }}">
                                 <input type="hidden" name="expected_lock_version" value="{{ $item->lock_version }}">
                                 <input type="hidden" name="expected_parent_lock_version" value="{{ $parent->lock_version }}">
-                                <label>
-                                    {{ __('moderation.reason_code') }}
-                                    <select name="reason_code" required>
+                                <x-form-field :label="__('moderation.reason_code')" name="reason_code" :id="$reasonId" error="">
+                                    <select id="{{ $reasonId }}" name="reason_code" required>
                                         @foreach(['acceptable', 'privacy', 'harassment', 'threat', 'spam', 'explicit', 'legal', 'other'] as $reason)
                                             <option value="{{ $reason }}">{{ __('moderation.reason_'.$reason) }}</option>
                                         @endforeach
                                     </select>
-                                </label>
+                                </x-form-field>
                                 <input type="hidden" name="idempotency_key" value="{{ \App\Support\Security\IdempotencyKey::generate() }}">
-                                <button class="button button-primary" type="submit" name="decision" value="approve">{{ __('moderation.approve') }}</button>
-                                <button class="button button-secondary" type="submit" name="decision" value="reject">{{ __('moderation.reject') }}</button>
+                                <div class="moderation-actions moderation-decision-actions">
+                                    <button class="button button-primary" type="submit" name="decision" value="approve">{{ __('moderation.approve') }}</button>
+                                    <button class="button button-secondary" type="submit" name="decision" value="reject">{{ __('moderation.reject') }}</button>
+                                </div>
                             </form>
                         @endif
                     </article>
@@ -73,6 +75,7 @@
                     @php
                         $parent = $item instanceof \App\Models\CommentResponse ? $item->comment->confession : $item->confession;
                         $targetId = $item->id;
+                        $reasonId = 'reason-'.$heading.'-'.$targetId;
                     @endphp
                     <article class="participation-card">
                         <p>{{ __('moderation.public_parent') }}: <a href="{{ route('confessions.public', ['locale' => $parent->locale, 'publicId' => $parent->public_id]) }}">{{ $parent->title ?: __('moderation.untitled') }}</a></p>
@@ -80,21 +83,22 @@
                             <blockquote class="comment-context"><strong>{{ __('participation.comment_reply') }}</strong><div class="confession-body">{!! nl2br(e($item->parent->publicRevision->body)) !!}</div></blockquote>
                         @endif
                         <div class="confession-body">{!! nl2br(e($item->publicRevision->body)) !!}</div>
-                        <form method="post" action="{{ route('moderation.participation.decide', ['locale' => request()->route('locale'), 'type' => $set['type'], 'targetId' => $targetId]) }}">
+                        <form class="moderation-decision-form" method="post" action="{{ route('moderation.participation.decide', ['locale' => request()->route('locale'), 'type' => $set['type'], 'targetId' => $targetId]) }}">
                             @csrf
                             <input type="hidden" name="revision_id" value="{{ $item->public_revision_id }}">
                             <input type="hidden" name="expected_lock_version" value="{{ $item->lock_version }}">
                             <input type="hidden" name="expected_parent_lock_version" value="{{ $parent->lock_version }}">
-                            <label>
-                                {{ __('moderation.reason_code') }}
-                                <select name="reason_code" required>
+                            <x-form-field :label="__('moderation.reason_code')" name="reason_code" :id="$reasonId" error="">
+                                <select id="{{ $reasonId }}" name="reason_code" required>
                                     @foreach(['privacy', 'acceptable', 'harassment', 'threat', 'spam', 'explicit', 'legal', 'other'] as $reason)
                                         <option value="{{ $reason }}">{{ __('moderation.reason_'.$reason) }}</option>
                                     @endforeach
                                 </select>
-                            </label>
+                            </x-form-field>
                             <input type="hidden" name="idempotency_key" value="{{ \App\Support\Security\IdempotencyKey::generate() }}">
-                            <button class="button button-secondary" type="submit" name="decision" value="{{ $state === 'hidden' ? 'restore' : 'hide' }}">{{ __($state === 'hidden' ? 'moderation.restore' : 'moderation.hide_content') }}</button>
+                            <div class="moderation-actions">
+                                <button class="button button-secondary" type="submit" name="decision" value="{{ $state === 'hidden' ? 'restore' : 'hide' }}">{{ __($state === 'hidden' ? 'moderation.restore' : 'moderation.hide_content') }}</button>
+                            </div>
                         </form>
                     </article>
                 @empty

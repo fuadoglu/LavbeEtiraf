@@ -68,14 +68,15 @@
                     @endif
                     <details class="workspace-inline-details" @if($errors->has('internal_note')) open @endif>
                         <summary>{{ __('moderation.internal_note') }}</summary>
-                        <textarea id="internal_note" name="internal_note" aria-label="{{ __('moderation.internal_note') }}" rows="3" maxlength="{{ config('lavbe.limits.moderation_internal_note') }}">{{ old('internal_note') }}</textarea>
+                        <textarea id="internal_note" name="internal_note" aria-label="{{ __('moderation.internal_note') }}" @if($errors->has('internal_note')) aria-describedby="internal_note-description" aria-invalid="true" @endif rows="3" maxlength="{{ config('lavbe.limits.moderation_internal_note') }}">{{ old('internal_note') }}</textarea>
+                        @error('internal_note')<p class="field-description" id="internal_note-description">{{ $message }}</p>@enderror
                     </details>
                     @if($canRestore)
-                        <x-form-field :label="__('moderation.restore_reviewed')" name="restore_reviewed"><input id="restore_reviewed" type="checkbox" name="restore_reviewed" value="1" @checked(old('restore_reviewed'))></x-form-field>
+                        <x-form-field :label="__('moderation.restore_reviewed')" name="restore_reviewed"><input id="restore_reviewed" @if($errors->has('restore_reviewed')) aria-describedby="restore_reviewed-description" aria-invalid="true" @endif type="checkbox" name="restore_reviewed" value="1" @checked(old('restore_reviewed'))></x-form-field>
                     @endif
                     @if($canReview)
                         <x-form-field :label="__('moderation.topic')" name="category_key">
-                            <select id="category_key" name="category_key">
+                            <select id="category_key" name="category_key" @if($errors->has('category_key')) aria-describedby="category_key-description" aria-invalid="true" @endif>
                                 <option value="">—</option>
                                 @foreach($categories as $category)
                                     <option value="{{ $category['key'] }}" @selected(old('category_key', $revision->category_key) === $category['key'])>{{ $category['label'] }}</option>
@@ -102,7 +103,7 @@
                         <input type="hidden" name="decision" value="terminal_delete">
                         <input type="hidden" name="reason_code" value="legal">
                         <x-form-field :label="__('moderation.confirm_terminal_delete')" name="confirm_terminal_delete">
-                            <input id="confirm_terminal_delete" type="checkbox" name="confirm_terminal_delete" value="1" required>
+                            <input id="confirm_terminal_delete" @if($errors->has('confirm_terminal_delete')) aria-describedby="confirm_terminal_delete-description" aria-invalid="true" @endif type="checkbox" name="confirm_terminal_delete" value="1" required>
                         </x-form-field>
                         <button class="button workspace-danger-button" type="submit">{{ __('moderation.terminal_delete') }}</button>
                     </form>

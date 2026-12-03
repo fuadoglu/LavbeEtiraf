@@ -34,8 +34,10 @@
             <form class="moderation-decision-form" method="post" action="{{ route('moderation.bulk.publish', ['locale' => request()->route('locale')]) }}">
                 @csrf
                 <input type="hidden" name="preview" value="{{ $token }}">
-                <button class="button button-primary" type="submit">{{ __('moderation.bulk_publish', ['count' => count($rows)]) }}</button>
-                <button class="button button-secondary" type="submit" name="intent" value="edit">{{ __('moderation.bulk_paste') }}</button>
+                <div class="moderation-actions moderation-decision-actions">
+                    <button class="button button-primary" type="submit">{{ __('moderation.bulk_publish', ['count' => count($rows)]) }}</button>
+                    <button class="button button-secondary" type="submit" name="intent" value="edit">{{ __('moderation.bulk_paste') }}</button>
+                </div>
             </form>
         @else
             <section class="moderation-panel workspace-bulk-entry">
@@ -49,7 +51,7 @@
                         <p>{{ __('moderation.topic') }} · {{ implode(', ', array_column($categories, 'key')) }}</p>
                     </div>
                 </details>
-                <form class="write-form" method="post" enctype="multipart/form-data" action="{{ route('moderation.bulk.preview', ['locale' => request()->route('locale')]) }}">
+                <form class="moderation-decision-form" method="post" enctype="multipart/form-data" action="{{ route('moderation.bulk.preview', ['locale' => request()->route('locale')]) }}">
                     @csrf
                     <x-form-field name="csv" :label="__('moderation.bulk_paste')"><textarea id="csv" name="csv" rows="9" spellcheck="false">{{ $csv ?? '' }}</textarea></x-form-field>
                     <x-form-field name="csv_file" :label="__('moderation.bulk_file')"><input id="csv_file" name="csv_file" type="file" accept=".csv,text/csv,text/plain"></x-form-field>

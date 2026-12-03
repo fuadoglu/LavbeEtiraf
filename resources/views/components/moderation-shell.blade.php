@@ -56,7 +56,7 @@
     <section class="moderation-main" aria-labelledby="moderation-page-title">
         <header class="moderation-heading">
             <h1 id="moderation-page-title">{{ $title }}</h1>
-            @isset($actions)<div class="workspace-heading-actions">{{ $actions }}</div>@endisset
+            @isset($actions)<div class="moderation-actions workspace-heading-actions">{{ $actions }}</div>@endisset
         </header>
         @if(session('status'))<x-status tone="success">{{ session('status') }}</x-status>@endif
         @error('assignment')<x-status tone="error">{{ $message }}</x-status>@enderror

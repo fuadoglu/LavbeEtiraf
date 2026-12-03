@@ -23,6 +23,7 @@ return [
     'workspace_enabled' => '활성',
     'workspace_disabled' => '비활성',
     'bulk_title' => '고백 글 일괄 공개',
+    'bulk_action' => '일괄 공개',
     'bulk_intro' => 'UTF-8 CSV 파일을 올리거나 내용을 붙여 넣으세요. 한 번에 최대 :limit건을 추가할 수 있습니다.',
     'bulk_optional_author' => '작성자 이름을 공개하려면 마지막에 author 열을 추가하세요.',
     'bulk_paste' => 'CSV 텍스트',

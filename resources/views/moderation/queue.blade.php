@@ -19,8 +19,8 @@
     @endphp
     <x-moderation-shell :title="__('moderation.queue_title')">
         <x-slot:actions>
-            <a class="button button-secondary" href="{{ route('moderation.bulk.create', ['locale' => $locale]) }}"><x-icon name="layers" class="icon-small" />{{ __('moderation.bulk_title') }}</a>
-            <a class="button button-primary" href="{{ route('moderation.confessions.create', ['locale' => $writerLocale]) }}"><x-icon name="pen-line" class="icon-small" />{{ __('guest.write_title') }}</a>
+            <a class="button button-secondary" href="{{ route('moderation.bulk.create', ['locale' => $locale]) }}"><x-icon name="layers" class="icon-small" />{{ __('moderation.bulk_action') }}</a>
+            <a class="button button-primary" href="{{ route('moderation.confessions.create', ['locale' => $writerLocale]) }}"><x-icon name="pen-line" class="icon-small" />{{ __('navigation.write') }}</a>
         </x-slot:actions>
 
         <nav class="workspace-metrics" aria-label="{{ __('moderation.workspace_review') }}">
@@ -79,7 +79,7 @@
                     @if($selectedState === 'review')
                         <span class="workspace-owner">{{ $item->staff_assignee_name ?? __('moderation.assignment_unassigned') }}</span>
                     @endif
-                    <a class="moderation-open" href="{{ route('moderation.show', ['locale' => $locale, 'confessionId' => $item->id, 'revision_id' => $item->revision_id]) }}">
+                    <a class="button button-secondary moderation-open" href="{{ route('moderation.show', ['locale' => $locale, 'confessionId' => $item->id, 'revision_id' => $item->revision_id]) }}">
                         {{ __('moderation.open_review') }} <x-icon name="arrow-left" class="icon-small" />
                     </a>
                 </article>

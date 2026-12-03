@@ -7,7 +7,7 @@
         <section class="moderation-compose submission-result" data-clear-confession-draft>
             <p>{{ __('moderation.staff_published_body') }}</p>
             <p class="submission-alias">{{ $confession->author_alias }}</p>
-            <div class="moderation-submitted-actions">
+            <div class="moderation-actions">
                 <a class="button button-secondary" href="{{ route('confessions.public', ['locale' => app(\App\Support\Lavbe\LocaleRegistry::class)->urlSegment($confession->locale), 'publicId' => $confession->public_id]) }}">{{ __('guest.read_published') }}</a>
                 <a class="button button-primary" href="{{ route('confessions.status', ['locale' => request()->route('locale'), 'publicId' => $confession->public_id]) }}">{{ __('guest.write_owner_link') }}</a>
                 <a class="button button-secondary" href="{{ route('moderation.queue', ['locale' => request()->route('locale')]) }}">{{ __('moderation.back_to_queue') }}</a>
