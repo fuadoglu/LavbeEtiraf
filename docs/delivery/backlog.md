@@ -538,3 +538,9 @@ Axtarış, dəstək və rejim ikonları eyni şəffaf fonu və ortaq hover/fokus
 **Issue:** [#202](https://github.com/fuadoglu/LavbeEtiraf/issues/202). **Asılılıq:** LAV-088. **Qəbul:** UI-20, UI-28.
 
 Gecə səthlərində isti gavalı tonu, köməkçi kateqoriya və tövsiyə elementlərində yumşaq vurğu istifadə olunur. Əsas düymə və aktiv seçimlərin rəngi qorunur. Dizayn sistemi, atlas və oflayn palitra uyğunlaşdırılır. Brauzerdə gecə rejiminin əsas səhifələri, kontrast və dar ekran yoxlanır.
+
+## LAV-097 · Baxış, rəy və dəstək göstəriciləri
+
+**Issue:** [#204](https://github.com/fuadoglu/LavbeEtiraf/issues/204). **Asılılıq:** LAV-043, LAV-093. **Qəbul:** UI-12, UI-21, UI-24.
+
+Lent, axtarış və dəstək kartlarında, eləcə də etiraf mətninin altında ortaq ikonlu statistika göstərilir. Əsas rəy sayı təsdiqlənmiş açıq rəyləri əhatə edir və rəy səhifələməsinin ümumi sayı ilə eynidir. Kartlarda sıfırlar gizlənir, etiraf detalında isə üç göstəricinin hamısı görünür.

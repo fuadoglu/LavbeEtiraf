@@ -66,13 +66,29 @@ class UiFoundationTest extends TestCase
     public function test_feed_hides_empty_zero_read_footer_and_shows_approved_activity(): void
     {
         $empty = Confession::factory()->create(['locale' => 'az', 'title' => 'Sakit etiraf']);
-        $active = Confession::factory()->create(['locale' => 'az', 'title' => 'Davam edən etiraf']);
+        $active = Confession::factory()->create([
+            'public_id' => (string) Str::uuid(), 'locale' => 'az', 'title' => 'Davam edən etiraf',
+            'unique_read_count' => 3, 'support_count' => 2,
+        ]);
         $comment = $active->comments()->create([
             'public_id' => (string) Str::uuid(), 'status' => 'public', 'author_alias' => 'Lavbe #AABBCCDD',
             'body' => 'Synthetic approved comment.', 'published_at' => now(),
         ]);
         $revision = $comment->revisions()->create(['revision' => 1, 'body' => 'Synthetic approved comment.', 'status' => 'approved']);
         $comment->forceFill(['public_revision_id' => $revision->id])->save();
+        $reply = $active->comments()->create([
+            'public_id' => (string) Str::uuid(), 'parent_comment_id' => $comment->id,
+            'status' => 'public', 'author_alias' => 'Lavbe #AABBCCDE',
+            'body' => 'Synthetic public reply.', 'published_at' => now(),
+        ]);
+        $replyRevision = $reply->revisions()->create(['revision' => 1, 'body' => $reply->body, 'status' => 'approved']);
+        $reply->forceFill(['public_revision_id' => $replyRevision->id])->save();
+        $hidden = $active->comments()->create([
+            'public_id' => (string) Str::uuid(), 'status' => 'hidden', 'author_alias' => 'Lavbe #AABBCCDF',
+            'body' => 'Synthetic hidden comment.', 'published_at' => now(),
+        ]);
+        $hiddenRevision = $hidden->revisions()->create(['revision' => 1, 'body' => $hidden->body, 'status' => 'approved']);
+        $hidden->forceFill(['public_revision_id' => $hiddenRevision->id])->save();
         $continuation = ConfessionContinuation::query()->create([
             'confession_id' => $active->id, 'public_id' => (string) Str::uuid(), 'status' => 'public',
             'body' => 'Synthetic continuation.', 'published_at' => now(),
@@ -83,8 +99,17 @@ class UiFoundationTest extends TestCase
         $html = $this->get('/az/')->assertOk()->getContent();
         $this->assertStringNotContainsString('Unikal oxunuş: 0', $html);
         $this->assertStringContainsString('1 rəy', $html);
+        $this->assertStringContainsString('aria-label="Dəstək sayı: 2"', $html);
+        $this->assertStringContainsString('aria-label="Unikal oxunuş: 3"', $html);
+        $this->assertStringNotContainsString('aria-label="2 rəy"', $html);
         $this->assertStringContainsString('Müəllif davamını yazıb', $html);
         $this->assertStringNotContainsString('story-card-footer', substr($html, strpos($html, 'Sakit etiraf'), strpos($html, 'Davam edən etiraf') - strpos($html, 'Sakit etiraf')));
+
+        $this->get('/az/confession/'.$active->public_id)->assertOk()
+            ->assertSee('aria-label="Unikal oxunuş: 3"', false)
+            ->assertSee('aria-label="1 rəy"', false)
+            ->assertSee('aria-label="Dəstək sayı: 2"', false)
+            ->assertDontSee('Synthetic hidden comment.');
     }
 
     public function test_confession_detail_puts_story_before_read_count_and_localizes_its_date(): void
@@ -111,7 +136,7 @@ class UiFoundationTest extends TestCase
 
         $title = strpos($html, 'id="confession-title"');
         $body = strpos($html, 'class="confession-body"');
-        $reads = strpos($html, 'confession-read-count');
+        $reads = strpos($html, 'confession-stats');
         $continuation = strpos($html, 'Approved synthetic author continuation.');
         $actions = strpos($html, 'class="confession-actions');
         $this->assertTrue($title < $body && $body < $reads && $reads < $continuation && $continuation < $actions);

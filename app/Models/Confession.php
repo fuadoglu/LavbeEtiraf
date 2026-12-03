@@ -75,6 +75,17 @@ class Confession extends Model
         return $this->hasMany(ConfessionComment::class);
     }
 
+    /** @param Builder<Confession> $query */
+    public function scopeWithPublicActivity(Builder $query): Builder
+    {
+        return $query
+            ->withCount(['comments as public_comment_count' => fn ($comments) => $comments->publicApproved()->whereNull('parent_comment_id')])
+            ->withCount(['continuations as public_continuation_count' => fn ($continuations) => $continuations
+                ->where('status', 'public')->whereNotNull('public_revision_id')
+                ->whereHas('publicRevision', fn ($revision) => $revision->where('status', 'approved')
+                    ->whereColumn('confession_continuation_revisions.continuation_id', 'confession_continuations.id'))]);
+    }
+
     public function continuations(): HasMany
     {
         return $this->hasMany(ConfessionContinuation::class);

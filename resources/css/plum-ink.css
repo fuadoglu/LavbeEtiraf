@@ -259,14 +259,10 @@ body {
     border: 0;
 }
 
-.story-card-footer :is(.story-author, .unique-read-count, .story-activity) {
+.story-card-footer :is(.story-author, .story-activity) {
     gap: var(--space-meta-inline);
     font-size: var(--font-meta-size);
     line-height: 1.35;
-}
-
-.story-card-footer .unique-read-count {
-    font-variant-numeric: tabular-nums;
 }
 
 .confession-breadcrumb {
@@ -304,12 +300,10 @@ body {
     font: var(--ink-reading-size)/1.82 var(--editorial-serif);
 }
 
-.confession-read-count {
-    display: flex;
+.confession-stats {
     margin-block-start: 1.1rem;
     padding-block-start: .7rem;
     border-block-start: 1px solid var(--line);
-    font-variant-numeric: tabular-nums;
 }
 
 .confession-actions .button {
