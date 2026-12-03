@@ -153,6 +153,7 @@ return [
     'reports_empty' => 'Kielilläsi ei ole odottavia ilmoituksia.',
     'appeals_empty' => 'Kielilläsi ei ole odottavia oikaisupyyntöjä.',
     'open_report' => 'Tarkista ilmoitusryhmä',
+    'open_report_action' => 'Katso ilmoitukset',
     'open_appeal' => 'Tarkista oikaisupyyntö',
     'report_priority' => 'Kiireellisyys',
     'report_count' => 'Ilmoitukset',

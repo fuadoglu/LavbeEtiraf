@@ -57,7 +57,7 @@
                             @endif
                         </article>
                     @empty
-                        <div class="moderation-empty"><x-icon name="users-round" /><p>{{ __('moderation.grant_none') }}</p></div>
+                        <x-moderation-empty icon="users-round" compact>{{ __('moderation.grant_none') }}</x-moderation-empty>
                     @endforelse
                 </div>
                 <x-pagination :paginator="$grants" method="post" :action="route('moderation.grants.search', ['locale' => request()->route('locale')])" :fields="['user_search' => $userSearch, 'users_page' => $users->currentPage()]" />

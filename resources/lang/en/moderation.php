@@ -153,6 +153,7 @@ return [
     'reports_empty' => 'There are no pending reports in your language grants.',
     'appeals_empty' => 'There are no pending appeals in your language grants.',
     'open_report' => 'Review report group',
+    'open_report_action' => 'Review reports',
     'open_appeal' => 'Review appeal',
     'report_priority' => 'Priority',
     'report_count' => 'Reports',

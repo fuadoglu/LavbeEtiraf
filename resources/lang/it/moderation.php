@@ -153,6 +153,7 @@ return [
     'reports_empty' => 'Nessuna segnalazione in sospeso nelle tue lingue.',
     'appeals_empty' => 'Nessun ricorso in sospeso nelle tue lingue.',
     'open_report' => 'Esamina le segnalazioni raggruppate',
+    'open_report_action' => 'Vedi segnalazioni',
     'open_appeal' => 'Esamina il ricorso',
     'report_priority' => 'Priorità',
     'report_count' => 'Segnalazioni',

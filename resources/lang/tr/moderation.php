@@ -153,6 +153,7 @@ return [
     'reports_empty' => 'Yetkili olduğun dillerde bekleyen bildirim yok.',
     'appeals_empty' => 'Yetkili olduğun dillerde bekleyen itiraz yok.',
     'open_report' => 'Aynı içerikle ilgili bildirimleri incele',
+    'open_report_action' => 'Bildirimleri incele',
     'open_appeal' => 'İtirazı incele',
     'report_priority' => 'Öncelik',
     'report_count' => 'Bildirimler',

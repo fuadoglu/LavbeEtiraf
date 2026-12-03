@@ -153,6 +153,7 @@ return [
     'reports_empty' => 'Inga väntande anmälningar på dina språk.',
     'appeals_empty' => 'Inga väntande överklaganden på dina språk.',
     'open_report' => 'Granska samlade anmälningar',
+    'open_report_action' => 'Granska anmälningar',
     'open_appeal' => 'Granska överklagande',
     'report_priority' => 'Prioritet',
     'report_count' => 'Anmälningar',

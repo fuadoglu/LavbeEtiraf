@@ -568,3 +568,9 @@ Növbə göstəriciləri, birləşdirilmiş filtrlər, auditli iş götürmə, t
 **Issue:** [#214](https://github.com/fuadoglu/LavbeEtiraf/issues/214). **Asılılıq:** LAV-101. **Qəbul:** UI-29, UI-35.
 
 Bütün heyət ekranlarında sahə, seçim siyahısı, fayl girişi, checkbox və əməliyyatlar eyni ölçü, boşluq, fokus və xəta qaydasından istifadə edir. Panelin cari naviqasiyası və iş axınları qorunur.
+
+## LAV-103 · Cilalanmış admin və moderator paneli
+
+**Issue:** [#216](https://github.com/fuadoglu/LavbeEtiraf/issues/216). **Asılılıq:** LAV-102. **Qəbul:** UI-29, UI-35, UI-36.
+
+Sol menyu, mobil naviqasiya, növbə göstəriciləri, siyahı kartları və qərar səthləri ortaq vizual iyerarxiyaya uyğunlaşdırılır.

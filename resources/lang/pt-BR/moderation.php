@@ -153,6 +153,7 @@ return [
     'reports_empty' => 'Nenhuma denúncia pendente nos seus idiomas.',
     'appeals_empty' => 'Nenhum recurso pendente nos seus idiomas.',
     'open_report' => 'Analisar denúncias agrupadas',
+    'open_report_action' => 'Ver denúncias',
     'open_appeal' => 'Analisar recurso',
     'report_priority' => 'Prioridade',
     'report_count' => 'Denúncias',

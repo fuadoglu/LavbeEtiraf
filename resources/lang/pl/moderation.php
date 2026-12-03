@@ -153,6 +153,7 @@ return [
     'reports_empty' => 'Brak oczekujących zgłoszeń w Twoich językach.',
     'appeals_empty' => 'Brak oczekujących odwołań w Twoich językach.',
     'open_report' => 'Sprawdź grupę zgłoszeń',
+    'open_report_action' => 'Sprawdź zgłoszenia',
     'open_appeal' => 'Sprawdź odwołanie',
     'report_priority' => 'Priorytet',
     'report_count' => 'Zgłoszenia',
