@@ -19,10 +19,13 @@ class ParticipationController extends Controller
     {
         abort_unless($locales->bySegment($locale), 404);
         $ids = $request->session()->get('lavbe_supported', []);
-        $ids = is_array($ids) ? array_slice(array_values(array_unique(array_filter($ids, 'is_string'))), 0, (int) config('lavbe.limits.supported_session_items')) : [];
-        $confessions = Confession::query()->public()
-            ->whereIn('public_id', $ids)->with('publicRevision')->orderByDesc('published_at')->orderByDesc('id')
-            ->paginate((int) config('lavbe.pagination.supported'))->withQueryString();
+        $ids = is_array($ids) ? array_slice(array_values(array_unique(array_filter($ids, 'is_string'))), -(int) config('lavbe.limits.supported_session_items')) : [];
+        $query = Confession::query()->public()->whereIn('public_id', $ids);
+        if ($ids !== []) {
+            $positions = array_map(fn (int $position): string => 'WHEN ? THEN '.$position, array_keys($ids));
+            $query->orderByRaw('CASE public_id '.implode(' ', $positions).' END DESC', $ids);
+        }
+        $confessions = $query->paginate((int) config('lavbe.pagination.supported'));
         abort_if($confessions->currentPage() > $confessions->lastPage(), 404);
 
         return response()->view('participation.supported', compact('confessions'))

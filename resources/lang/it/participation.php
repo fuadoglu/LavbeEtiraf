@@ -35,6 +35,7 @@ return [
     'withdraw_comment' => 'Ritira la mia risposta',
     'recover_comment' => 'Recupera l’accesso alla mia risposta',
     'supported_heading' => 'Confessioni sostenute',
+    'supported_hint' => 'Usa il cuore sotto un racconto per mostrare il tuo sostegno. Potrai ritrovarlo qui durante questa sessione.',
     'supported_empty' => 'Non hai ancora sostenuto confessioni.',
     'recommended_heading' => 'Confessioni consigliate',
     'share_confession' => 'Condividi questa confessione',

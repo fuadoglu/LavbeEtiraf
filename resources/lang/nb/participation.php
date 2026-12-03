@@ -35,6 +35,7 @@ return [
     'withdraw_comment' => 'Fjern svaret mitt',
     'recover_comment' => 'Gjenopprett tilgangen til svaret mitt',
     'supported_heading' => 'Historier jeg støtter',
+    'supported_hint' => 'Bruk hjertet under en fortelling for å vise støtte. Da finner du den igjen her i denne økten.',
     'supported_empty' => 'Du har ikke støttet noen historier ennå.',
     'recommended_heading' => 'Anbefalte historier',
     'share_confession' => 'Del historien',

@@ -35,6 +35,7 @@ return [
     'withdraw_comment' => 'Fjern mit svar',
     'recover_comment' => 'Gendan adgang til mit svar',
     'supported_heading' => 'Støttede historier',
+    'supported_hint' => 'Brug hjertet under en fortælling for at vise støtte. Så kan du finde den her igen i denne session.',
     'supported_empty' => 'Du har ikke støttet nogen historier endnu.',
     'recommended_heading' => 'Anbefalede historier',
     'share_confession' => 'Del historien',

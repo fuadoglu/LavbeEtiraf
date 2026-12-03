@@ -35,6 +35,7 @@ return [
     'withdraw_comment' => 'Yorumumu geri çek',
     'recover_comment' => 'Yorumuma erişimi geri al',
     'supported_heading' => 'Desteklediklerim',
+    'supported_hint' => 'Bir itirafın altındaki kalple destek olabilirsin. Bu oturum boyunca desteklediğin itirafları burada yeniden açabilirsin.',
     'supported_empty' => 'Henüz hiçbir itirafı desteklemedin.',
     'recommended_heading' => 'Önerilen itiraflar',
     'share_confession' => 'Bu itirafı paylaş',

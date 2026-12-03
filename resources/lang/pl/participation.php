@@ -35,6 +35,7 @@ return [
     'withdraw_comment' => 'Wycofaj odpowiedź',
     'recover_comment' => 'Odzyskaj dostęp do mojej odpowiedzi',
     'supported_heading' => 'Wspierane wyznania',
+    'supported_hint' => 'Użyj serca pod historią, żeby okazać wsparcie. W tej sesji możesz tu do niej wrócić.',
     'supported_empty' => 'Nie wspierasz jeszcze żadnych wyznań.',
     'recommended_heading' => 'Polecane wyznania',
     'share_confession' => 'Udostępnij to wyznanie',

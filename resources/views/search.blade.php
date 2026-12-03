@@ -35,7 +35,7 @@
         @if($categories !== [])
             <section class="search-topics" aria-labelledby="search-topics-title">
                 <h2 id="search-topics-title">{{ __('lavbe.topics_button') }}</h2>
-                <x-topic-links :categories="$categories" :current-locale="$lavbeLocale" :mark-all-as-current="false" />
+                <x-topic-links :categories="$categories" :current-locale="$lavbeLocale" :show-all="false" />
             </section>
         @endif
     </section>

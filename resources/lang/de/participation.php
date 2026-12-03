@@ -35,6 +35,7 @@ return [
     'withdraw_comment' => 'Meine Antwort entfernen',
     'recover_comment' => 'Zugriff auf meine Antwort wiederherstellen',
     'supported_heading' => 'Unterstützte Geständnisse',
+    'supported_hint' => 'Nutze das Herz unter einer Geschichte, um sie zu unterstützen. In dieser Sitzung findest du sie hier wieder.',
     'supported_empty' => 'Du hast noch keine Geständnisse unterstützt.',
     'recommended_heading' => 'Empfohlene Geständnisse',
     'share_confession' => 'Geständnis teilen',
