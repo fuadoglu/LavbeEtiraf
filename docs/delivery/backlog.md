@@ -484,3 +484,9 @@ Məhsul sahibinin son qərarlarını işlək kod və qəbul meyarı ilə eyni s�
 **Issue:** [#182](https://github.com/fuadoglu/LavbeEtiraf/issues/182). **Asılılıq:** LAV-070, LAV-072. **Qəbul:** UI-14, UI-15, UI-17, UI-20, UI-22, UI-32.
 
 Gavalı mürəkkəbi skeletini saxlayaraq naməlum locale URL-sinin razılıq aktiv olanda da 404 göstərməsini təmin et. Mobil razılıq bildirişini alt naviqasiyanın üstündə, seçimlər və tam izahla görünən saxla ki, ilk etiraf kartı aşağı itələnməsin. 320 px-də sıralama sözlərini bölmədən, ikonları solda və tabları bərabər saxla; uzun mövzu adı ilə tarix kartda eyni yuxarı sətirdən başlasın. Dəstək düyməsinin əlçatan adı görünən yazı və sayı ehtiva etsin, qeydiyyatın giriş keçidi rəngsiz də seçilsin, gecə rejimində aktiv tabın kontrastı AA həddini keçsin. **Sübut:** 404 feature testi, sənəd yoxlaması, frontend build, Chrome-da 320/390/1440 px və axe yoxlaması. Fiziki cihaz yoxlaması ayrıca qalır.
+
+## LAV-088 · Gavalı mürəkkəbi palitrasının yenilənməsi
+
+**Issue:** [#186](https://github.com/fuadoglu/LavbeEtiraf/issues/186). **Asılılıq:** LAV-072, LAV-085. **Qəbul:** UI-20, UI-28.
+
+Gündüz krem və giləmeyvə, gecə gavalı və şaftalı tonları tətbiq edilir. Lent kartının səthi, aktiv seçim, forma sahələri və razılıq bildirişinin sərhədləri eyni palitradan gəlir. Oflayn qabıq və atlas rəngləri yenilənir. Sübut üçün işlək brauzer görünüşündə hər rejim, dar ekran, kontrast və standart testlər yoxlanır.
