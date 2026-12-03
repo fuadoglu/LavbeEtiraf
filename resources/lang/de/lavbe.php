@@ -16,6 +16,7 @@ return [
     'category_empty' => 'Zu diesem Thema gibt es noch keine Geständnisse.',
     'feed_empty' => 'Noch keine Geständnisse veröffentlicht',
     'feed_empty_description' => 'Hier könnte deine Geschichte als Erste stehen. Du kannst auch später wieder vorbeischauen.',
+    'feed_weekly_empty' => 'Hier wurden diese Woche noch keine Geständnisse veröffentlicht',
     'pagination_page' => 'Seite :page',
     'pagination' => 'Seitennavigation',
     'previous' => 'Zurück',

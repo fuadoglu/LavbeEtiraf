@@ -16,6 +16,7 @@ return [
     'category_empty' => 'Er zijn nog geen bekentenissen over dit onderwerp.',
     'feed_empty' => 'Nog geen bekentenissen gepubliceerd',
     'feed_empty_description' => 'Jouw verhaal zou hier het eerste kunnen zijn. Je kunt ook later nog eens komen lezen.',
+    'feed_weekly_empty' => 'Hier zijn deze week nog geen bekentenissen gepubliceerd',
     'pagination_page' => 'Pagina :page',
     'pagination' => 'Paginering',
     'previous' => 'Vorige',

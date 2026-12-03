@@ -16,6 +16,7 @@ return [
     'category_empty' => 'Bu konuda henüz itiraf yok.',
     'feed_empty' => 'Henüz yayımlanmış itiraf yok',
     'feed_empty_description' => 'Buradaki ilk hikâye seninki olabilir. İstersen daha sonra okumak için yine uğra.',
+    'feed_weekly_empty' => 'Bu hafta burada henüz itiraf yayımlanmadı',
     'pagination_page' => 'Sayfa :page',
     'pagination' => 'Sayfalama',
     'previous' => 'Önceki',

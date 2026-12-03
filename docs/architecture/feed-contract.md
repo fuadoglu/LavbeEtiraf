@@ -15,10 +15,10 @@ Ana və kateqoriya lentləri eyni `FeedQuery` read modelindən istifadə edir. Y
 İctimai sıralamalar `config/lavbe.php → feed_orders` siyahısından gəlir:
 
 - **Yeni:** `published_at DESC`, sonra etiraf ID-si.
-- **Bu həftə:** son `config/feed.php → weekly_days` günündə aktiv unikal dəstəklər və approved unikal rəyçilər çəkili xala çevrilir; standart çəkilər `support_weight` və `commenter_weight`-dir.
-- **Məşhur etiraflar:** eyni xallar bütün tarix üzrə hesablanır.
+- **Bu həftə** cari təqvim həftəsinin bazar ertəsi saat 00:00-dan indiki anadək yayımlanmış etirafları yenidən köhnəyə göstərir. Həftə sərhədi `LAVBE_FEED_WEEK_TIMEZONE` ilə təyin olunur. Standart `Asia/Baku` saat qurşağıdır və sorğudan əvvəl sərhəd bazadakı UTC vaxtına çevrilir.
+- **Məşhur etiraflar** bütün tarix üzrə aktiv unikal dəstəkləri və təsdiqlənmiş unikal rəyçiləri çəkili xala çevirir. Çəkilər `config/feed.php` faylında `support_weight` və `commenter_weight` ilə təyin olunur.
 
-Xal bərabərdirsə yayım vaxtı və ID sabit ardıcıllıq yaradır. Hər iki aqreqat sorğusu qruplaşmadan əvvəl istənən locale-in public etiraflarına və cari approved revision-a məhdudlaşır. Həftəlik pəncərə sərhədi `now()` əsasında hesablanır. `EXPLAIN ANALYZE`, istehsala yaxın məlumat həcmi və real hosting p95-i ayrıca release gate-dir; lokal testlər onların əvəzi sayılmır.
+Xal bərabərdirsə yayım vaxtı və ID sabit ardıcıllıq yaradır. Populyarlıq sorğusunun hər iki aqreqatı qruplaşmadan əvvəl cari dilin açıq etiraflarına və təsdiqlənmiş versiyalarına məhdudlaşır. Həftəlik lentdə uyğun etiraf qalmadıqda həmin həftəyə aid boş vəziyyət göstərilir. `EXPLAIN ANALYZE`, istehsala yaxın məlumat həcmi və real hostinqdə p95 ayrıca buraxılış yoxlamalarıdır.
 
 ## Axtarış
 
@@ -28,4 +28,4 @@ Axtarış eyni locale-də təsdiqlənmiş public scope-u yoxlayır. Forma POST e
 
 Canonical HTML səhifələri öz nömrəli URL-sinə işarə edir. Feed fragment endpoint-i yoxdur. Sitemap yalnız canlı public etirafları göstərir. Geri çəkmə və silmə sorğudan dərhal sonra feed və XML-dən məzmunu çıxarır; kənar keş yalnız bunun origin-də yenidən yoxlanmasına zəmanət verərsə istifadə oluna bilər. İctimai etiraf detail-i iştirakçıya görə dəyişən hissələr ehtiva edə bilər və ümumi HTML CDN keşi almır.
 
-**Əlaqəli qəbul:** UI-02, FEED-01, FEED-02, SEO-04, PAG-02.
+**Əlaqəli qəbul:** UI-02, FEED-01, FEED-02, FEED-03, SEO-04, PAG-02.
