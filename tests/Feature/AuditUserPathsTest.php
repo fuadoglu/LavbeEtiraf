@@ -46,13 +46,14 @@ class AuditUserPathsTest extends TestCase
     public function test_search_pagination_preserves_post_query_without_url_or_session_storage(): void
     {
         config(['feed.page_size' => 2]);
-        Confession::factory()->count(3)->create(['body' => 'synthetic-search-needle']);
-        Confession::factory()->create(['body' => 'unrelated synthetic text']);
-        $first = $this->post('/az/search', ['q' => 'synthetic-search-needle'])->assertOk();
+        Confession::factory()->count(3)->create(['category_key' => 'family', 'body' => 'synthetic-search-needle']);
+        Confession::factory()->create(['category_key' => 'work', 'body' => 'synthetic-search-needle']);
+        $first = $this->post('/az/search', ['q' => 'synthetic-search-needle', 'category' => 'family'])->assertOk();
         $first->assertSee('name="page" value="2"', false);
         $first->assertSee('name="q" value="synthetic-search-needle"', false);
         $first->assertDontSee('?q=', false);
-        $second = $this->post('/az/search', ['q' => 'synthetic-search-needle', 'page' => 2])->assertOk();
+        $first->assertSee('name="category" value="family"', false);
+        $second = $this->post('/az/search', ['q' => 'synthetic-search-needle', 'category' => 'family', 'page' => 2])->assertOk();
         $this->assertSame(1, substr_count($second->getContent(), 'data-confession-id='));
         $second->assertSee('name="page" value="1"', false);
         $this->post('/az/search', ['q' => 'synthetic-search-needle', 'page' => 1])->assertOk();

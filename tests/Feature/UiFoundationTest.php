@@ -407,6 +407,21 @@ class UiFoundationTest extends TestCase
             ->assertSee('id="search-topics-title"', false);
     }
 
+    public function test_search_previews_body_matches_as_escaped_text(): void
+    {
+        Confession::factory()->create([
+            'locale' => 'az',
+            'body' => str_repeat('Uzaq başlanğıc. ', 35).' <b>İşıqlı küçə</b> yaxın kontekst.',
+            'excerpt' => 'Earlier excerpt without any match.',
+        ]);
+
+        $this->post('/az/search', ['q' => 'İşıqlı küçə'])->assertOk()
+            ->assertSee('&lt;b&gt;<mark>İşıqlı küçə</mark>&lt;/b&gt;', false)
+            ->assertSee('yaxın kontekst')
+            ->assertDontSee('Earlier excerpt without any match.');
+        $this->post('/az/search', ['q' => 'küçə', 'category' => 'unknown'])->assertUnprocessable();
+    }
+
     public function test_search_is_same_locale_posted_and_private_from_cache_and_referrers(): void
     {
         Confession::factory()->create(['locale' => 'az', 'title' => 'İstanbul işıqları']);
