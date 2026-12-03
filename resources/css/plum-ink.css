@@ -584,7 +584,7 @@ body {
     .feed-topic-trigger {
         min-height: 2.75rem;
         border-color: var(--line);
-        border-radius: .55rem;
+        border-radius: .65rem;
         background: var(--surface);
     }
 
@@ -616,7 +616,7 @@ body {
     .feed-controls .sort-link {
         min-height: 2.75rem;
         padding-inline: .2rem;
-        font-size: .82rem;
+        font-size: .88rem;
     }
 
     .feed-controls .sort-panel {
@@ -632,7 +632,7 @@ body {
 @media (max-width: 360px) {
     .feed-controls .sort-link {
         gap: .12rem;
-        font-size: .75rem;
+        font-size: .82rem;
     }
 
     .confession-actions {
@@ -926,18 +926,19 @@ body {
     text-decoration-thickness: 1px;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 760px) {
     .reader-consent-banner {
+        --consent-bottom-gap: .625rem;
         position: fixed;
         z-index: 7;
-        inset-inline: .625rem;
-        inset-block-end: calc(5.7rem + env(safe-area-inset-bottom));
+        inset-inline: 0;
+        inset-block-end: calc(var(--consent-bottom-gap) + env(safe-area-inset-bottom));
         display: flex;
         flex-direction: column;
         align-items: stretch;
-        width: auto;
-        max-block-size: calc(100dvh - 10.5rem - env(safe-area-inset-bottom));
-        margin: 0;
+        width: min(100% - 1.25rem, 42rem);
+        max-block-size: calc(100dvh - 4.8rem - var(--consent-bottom-gap) - env(safe-area-inset-bottom));
+        margin: 0 auto;
         overflow: hidden;
     }
 
@@ -969,13 +970,9 @@ body {
     }
 }
 
-@media (max-width: 360px) {
-    .feed-controls {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .feed-controls .sort-panel {
-        grid-column: 1;
+@media (max-width: 600px) {
+    .reader-consent-banner {
+        --consent-bottom-gap: 5.7rem;
     }
 }
 

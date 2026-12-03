@@ -35,7 +35,7 @@ Moderator iş sahəsi ictimai yazı formasının dar sütunundan ayrılır. Desk
 
 Etiraf yazma bölməsi oxucu formasının eyni Blade hissəsini iş sahəsində göstərir. Form panelin eninə uyğunlaşır və mətn sahəsi başlanğıcda görünür; səlahiyyətli heyətin göndərişi audit və outbox ilə birbaşa yayımlanır. Moderatora ayrıca mətn limitləri tətbiq olunmur.
 
-İlk ziyarətdə mobil oxunuş razılığı bildirişi alt naviqasiyanın üstündə sabit qalır. Mətn və iki seçim tam əlçatandır; kiçik hündürlükdə mətn bildirişin daxilində sürüşür. Bildiriş lentin ilk kartını aşağı itələmir və seçimdən sonra itir. 320 px-də sıralama tabları mövzu seçiminin altında ayrıca bərabər sütunlarda görünür ki, qısa adlar ortadan bölünməsin. Uzun kateqoriya adı və tarix kartın yuxarısında eyni sətirdən başlayır.
+İlk ziyarətdə mobil oxunuş razılığı bildirişi alt naviqasiyanın üstündə sabit qalır. Mətn və iki seçim tam əlçatandır; kiçik hündürlükdə mətn bildirişin daxilində sürüşür. Bildiriş lentin ilk kartını aşağı itələmir və seçimdən sonra itir. 760 px-dək mövzu seçimi tam enli ayrıca cərgədədir. Sıralama onun altında üç bərabər sütunda görünür və seçilmiş uzun mövzu adı lazım olduqda yeni sətrə keçir. Uzun kateqoriya adı və tarix kartın yuxarısında eyni sətirdən başlayır.
 
 - Başlıq, mobil Oxu/Yaz/Mənim naviqasiyası, masaüstü naviqasiya, düymə, sahə, dialoq, mövzu seçimi, status, bildiriş, kart, skelet, səhifələmə və oflayn ekran.
 - Kart hiyerarxiyası: mövzu, unikallaşdırılmış başlıq, təsdiqlənmiş mətndən qısa parça, lazım olduqda Davamı gəldi. Skeleton eyni kart komponentinin geometriyasından istifadə edir.
