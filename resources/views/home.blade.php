@@ -57,8 +57,12 @@
         @if($confessions->isEmpty())
             <div class="empty-state">
                 <span class="empty-mark"><x-icon name="book-open" class="icon-large" /></span>
-                <h2>{{ $category ? __('lavbe.category_empty') : __('lavbe.feed_empty') }}</h2>
-                <p>{{ __('lavbe.feed_empty_description') }}</p>
+                @if($sort === 'weekly')
+                    <h2>{{ __('lavbe.feed_weekly_empty') }}</h2>
+                @else
+                    <h2>{{ $category ? __('lavbe.category_empty') : __('lavbe.feed_empty') }}</h2>
+                    <p>{{ __('lavbe.feed_empty_description') }}</p>
+                @endif
                 <a class="button" href="{{ route('confessions.create', ['locale' => $lavbeLocale['segment']]) }}"><x-icon name="pen-line" />{{ __('guest.write_title') }}</a>
             </div>
         @else

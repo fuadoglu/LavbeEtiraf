@@ -16,6 +16,7 @@ return [
     'category_empty' => 'Det finnes ingen bekjennelser om dette temaet ennå.',
     'feed_empty' => 'Ingen bekjennelser er publisert ennå',
     'feed_empty_description' => 'Din historie kan bli den første her. Du er også velkommen tilbake for å lese senere.',
+    'feed_weekly_empty' => 'Her er det ennå ikke publisert noen bekjennelser denne uken',
     'pagination_page' => 'Side :page',
     'pagination' => 'Sidenavigasjon',
     'previous' => 'Forrige',

@@ -16,6 +16,7 @@ return [
     'category_empty' => 'There are no confessions in this topic yet.',
     'feed_empty' => 'No published confessions yet',
     'feed_empty_description' => 'Yours could be the first story here. You’re welcome to come back and read anytime.',
+    'feed_weekly_empty' => 'No confessions have been published here this week',
     'pagination_page' => 'Page :page',
     'pagination' => 'Pagination',
     'previous' => 'Previous',

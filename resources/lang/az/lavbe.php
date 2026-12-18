@@ -16,6 +16,7 @@ return [
     'category_empty' => 'Bu mövzuda hələ etiraf yoxdur.',
     'feed_empty' => 'Hələ dərc olunmuş etiraf yoxdur',
     'feed_empty_description' => 'Burada ilk hekayə səninki ola bilər. İstəsən, sonra gəlib başqalarının yazdıqlarını da oxuya bilərsən.',
+    'feed_weekly_empty' => 'Bu həftə burada hələ etiraf yayımlanmayıb',
     'pagination_page' => 'Səhifə :page',
     'pagination' => 'Səhifələmə',
     'previous' => 'Əvvəlki',

@@ -16,6 +16,7 @@ return [
     'category_empty' => 'Det finns inga bekännelser om det här ämnet ännu.',
     'feed_empty' => 'Inga bekännelser har publicerats ännu',
     'feed_empty_description' => 'Din berättelse kan bli den första här. Du är också välkommen tillbaka för att läsa senare.',
+    'feed_weekly_empty' => 'Här har det ännu inte publicerats några bekännelser den här veckan',
     'pagination_page' => 'Sida :page',
     'pagination' => 'Sidnumrering',
     'previous' => 'Föregående',

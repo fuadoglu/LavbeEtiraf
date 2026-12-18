@@ -16,6 +16,7 @@ return [
     'category_empty' => 'Der er endnu ingen bekendelser om dette emne.',
     'feed_empty' => 'Der er endnu ikke udgivet bekendelser',
     'feed_empty_description' => 'Din historie kan blive den første her. Du er også velkommen til at kigge forbi senere.',
+    'feed_weekly_empty' => 'Her er endnu ikke udgivet nogen bekendelser i denne uge',
     'pagination_page' => 'Side :page',
     'pagination' => 'Sidenavigation',
     'previous' => 'Forrige',

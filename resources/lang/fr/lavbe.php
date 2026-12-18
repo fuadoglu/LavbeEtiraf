@@ -16,6 +16,7 @@ return [
     'category_empty' => 'Aucune confidence dans ce sujet pour le moment.',
     'feed_empty' => 'Aucune confidence publiée pour le moment',
     'feed_empty_description' => 'Votre histoire pourrait être la première ici. Vous pouvez aussi repasser un peu plus tard.',
+    'feed_weekly_empty' => 'Aucune confidence n’a encore été publiée ici cette semaine',
     'pagination_page' => 'Page :page',
     'pagination' => 'Pagination',
     'previous' => 'Précédent',

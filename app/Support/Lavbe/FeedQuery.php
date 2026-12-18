@@ -3,6 +3,7 @@
 namespace App\Support\Lavbe;
 
 use App\Models\Confession;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -17,8 +18,12 @@ class FeedQuery
             $query->where('category_key', $category);
         }
 
-        if (in_array($order, ['weekly', 'popular'], true)) {
-            $since = $order === 'weekly' ? now()->subDays((int) config('feed.weekly_days')) : null;
+        if ($order === 'weekly') {
+            $now = now();
+            $weekStart = $now->copy()->setTimezone(config('feed.week_timezone'))
+                ->startOfWeek(CarbonInterface::MONDAY)->setTimezone($now->timezone);
+            $query->whereBetween('confessions.published_at', [$weekStart, $now]);
+        } elseif ($order === 'popular') {
             $supports = DB::table('confession_support_reactions as reactions')
                 ->join('confessions as ranked_confessions', 'ranked_confessions.id', '=', 'reactions.confession_id')
                 ->join('confession_revisions as ranked_revisions', function ($join): void {
@@ -31,7 +36,6 @@ class FeedQuery
                 ->where('ranked_confessions.status', 'public')
                 ->whereNotNull('ranked_confessions.published_at')
                 ->where('reactions.is_active', true)
-                ->when($since, fn ($query) => $query->where('reactions.updated_at', '>=', $since))
                 ->groupBy('reactions.confession_id');
             $commenters = DB::table('confession_comments as comments')
                 ->join('confessions as ranked_confessions', 'ranked_confessions.id', '=', 'comments.confession_id')
@@ -51,7 +55,6 @@ class FeedQuery
                 ->whereNotNull('ranked_confessions.published_at')
                 ->where('comments.status', 'public')
                 ->whereNotNull('comments.published_at')
-                ->when($since, fn ($query) => $query->where('comments.published_at', '>=', $since))
                 ->groupBy('comments.confession_id');
 
             $query->leftJoinSub($supports, 'ranked_supports', 'ranked_supports.confession_id', '=', 'confessions.id')

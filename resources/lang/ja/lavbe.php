@@ -16,6 +16,7 @@ return [
     'category_empty' => 'このテーマの告白はまだありません。',
     'feed_empty' => '公開された告白はまだありません',
     'feed_empty_description' => 'ここにはまだ投稿がありません。最初の話を書いても、また後で読みに来ても大丈夫です。',
+    'feed_weekly_empty' => '今週はまだここに告白が投稿されていません',
     'pagination_page' => ':pageページ',
     'pagination' => 'ページ移動',
     'previous' => '前へ',

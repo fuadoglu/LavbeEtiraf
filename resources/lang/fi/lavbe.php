@@ -16,6 +16,7 @@ return [
     'category_empty' => 'Tästä aiheesta ei ole vielä tunnustuksia.',
     'feed_empty' => 'Tunnustuksia ei ole vielä julkaistu',
     'feed_empty_description' => 'Sinun tarinasi voisi olla täällä ensimmäinen. Voit myös palata myöhemmin lukemaan.',
+    'feed_weekly_empty' => 'Täällä ei ole tällä viikolla vielä julkaistu tunnustuksia',
     'pagination_page' => 'Sivu :page',
     'pagination' => 'Sivunumerointi',
     'previous' => 'Edellinen',
