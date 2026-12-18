@@ -22,6 +22,8 @@ return [
     'previous' => 'Vorige',
     'next' => 'Volgende',
     'search_title' => 'Zoeken',
+    'search_topic_filter' => 'Filter op onderwerp',
+    'browse_topics' => 'Onderwerpen verkennen',
     'search_label' => 'Zoekterm',
     'search_submit' => 'Zoeken',
     'search_hint' => 'Zoek in titels en verhalen, bijvoorbeeld op ‘verhuizen’ of ‘vriendschap’.',

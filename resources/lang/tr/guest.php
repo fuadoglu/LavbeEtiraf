@@ -18,7 +18,7 @@ return [
     'device_forget' => 'Bu cihazı unut',
     'device_forget_hint' => 'Bu tarayıcının kayıtlı erişimi kaldırılır. Kurtarma kodları geçerliliğini korur.',
     'device_forgotten' => 'Bu cihaz unutuldu. Yeniden erişmek için itiraf kurtarma kodunu kullan.',
-    'write_public_search_notice' => 'İtirafın onaylanırsa herkese açık olur ve arama sonuçlarında görünebilir.',
+    'write_public_search_notice' => 'Yazını önce bir moderatör okur. Onaylanan itiraf herkese açık olur ve arama sonuçlarında görünebilir.',
     'write_subject' => 'Başlık',
     'write_body' => 'İtirafın',
     'write_body_hint' => 'Nereden başlamak içinden geliyorsa oradan başla. :limit karaktere kadar yazabilirsin.',

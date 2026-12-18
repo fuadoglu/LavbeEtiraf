@@ -11,6 +11,7 @@
 @endphp
 
 @section('title', $title.' · '.config('app.name'))
+@section('reader-consent-in-feed', 'true')
 @if($topic)
     @section('category-icon', $topic['icon'])
 @elseif(request()->query->has('sort'))
@@ -26,53 +27,57 @@
 
 @section('content')
     <section class="feed-page" aria-labelledby="feed-title">
+        <header @class([
+            'page-heading feed-heading',
+            'feed-heading--illustrated' => ! $topic,
+            'feed-heading--populated' => $confessions->isNotEmpty() && ! $topic,
+        ])>
+            <div class="feed-introduction">
+                <h1 id="feed-title" @if($topic) class="category-title" @endif>{{ $heading }}</h1>
+                <p>{{ $topic ? $description : __('lavbe.feed_subtitle') }}</p>
+            </div>
+        </header>
         <div class="feed-layout">
+            <div class="feed-main">
+                <div class="feed-controls">
+                    <x-topic-panel :selected="$category" :categories="$categories" class="feed-topic-picker-mobile" />
+                    <nav class="sort-panel" aria-label="{{ __('lavbe.sort_label') }}">
+                        @foreach($sortLabels as $key => $label)
+                            @php
+                                $href = $category
+                                    ? route('topic.show', ['locale' => $lavbeLocale['segment'], 'category' => $category, 'sort' => $key])
+                                    : route('home', ['locale' => $lavbeLocale['segment'], 'sort' => $key]);
+                            @endphp
+                            <a class="sort-link" href="{{ $href }}" @if($sort === $key) aria-current="page" @endif><x-icon :name="$sortIcons[$key]" class="icon-small" /><span class="sort-label-full">{{ __($label) }}</span><span class="sort-label-short">{{ $key === 'popular' ? __('lavbe.sort_popular_short') : __($label) }}</span></a>
+                        @endforeach
+                    </nav>
+                </div>
+
+                @if($confessions->isEmpty())
+                    <div class="empty-state">
+                        <span class="empty-mark"><x-icon name="book-open" class="icon-large" /></span>
+                        @if($sort === 'weekly')
+                            <h2>{{ __('lavbe.feed_weekly_empty') }}</h2>
+                        @else
+                            <h2>{{ $category ? __('lavbe.category_empty') : __('lavbe.feed_empty') }}</h2>
+                            <p>{{ __('lavbe.feed_empty_description') }}</p>
+                        @endif
+                        <a class="button" href="{{ route('confessions.create', ['locale' => $lavbeLocale['segment']]) }}"><x-icon name="pen-line" />{{ __('guest.write_title') }}</a>
+                    </div>
+                    @include('components.reader-consent-banner')
+                @else
+                    <div class="confession-feed feed-list" aria-label="{{ __('lavbe.feed_title') }}">
+                        <x-feed-items :confessions="$confessions" show-reader-consent />
+                    </div>
+                    @if($confessions->hasPages())
+                        <x-pagination :paginator="$confessions" />
+                    @endif
+                @endif
+            </div>
             <aside class="feed-topic-sidebar" aria-labelledby="feed-topics-heading">
                 <h2 id="feed-topics-heading">{{ __('lavbe.categories') }}</h2>
                 <x-topic-panel variant="desktop" :selected="$category" :categories="$categories" />
             </aside>
-            <div class="feed-main">
-                <header class="page-heading feed-heading @if($confessions->isNotEmpty() && ! $topic) feed-heading--populated @endif" style="--feed-watermark: url('{{ asset('icons/lavbe-feather.svg') }}')">
-                    <div>
-                        <h1 id="feed-title" @if($topic) class="category-title" @endif>{{ $heading }}</h1>
-                        <p>{{ $topic ? $description : __('lavbe.feed_subtitle') }}</p>
-                    </div>
-                </header>
-
-                <div class="feed-controls">
-                    <x-topic-panel :selected="$category" :categories="$categories" class="feed-topic-picker-mobile" />
-                    <nav class="sort-panel" aria-label="{{ __('lavbe.sort_label') }}">
-                @foreach($sortLabels as $key => $label)
-                    @php
-                        $href = $category
-                            ? route('topic.show', ['locale' => $lavbeLocale['segment'], 'category' => $category, 'sort' => $key])
-                            : route('home', ['locale' => $lavbeLocale['segment'], 'sort' => $key]);
-                    @endphp
-                    <a class="sort-link" href="{{ $href }}" @if($sort === $key) aria-current="page" @endif><x-icon :name="$sortIcons[$key]" class="icon-small" /><span class="sort-label-full">{{ __($sortLabels[$key]) }}</span><span class="sort-label-short">{{ $key === 'popular' ? __('lavbe.sort_popular_short') : __($sortLabels[$key]) }}</span></a>
-                    @endforeach
-                    </nav>
-                </div>
-
-        @if($confessions->isEmpty())
-            <div class="empty-state">
-                <span class="empty-mark"><x-icon name="book-open" class="icon-large" /></span>
-                @if($sort === 'weekly')
-                    <h2>{{ __('lavbe.feed_weekly_empty') }}</h2>
-                @else
-                    <h2>{{ $category ? __('lavbe.category_empty') : __('lavbe.feed_empty') }}</h2>
-                    <p>{{ __('lavbe.feed_empty_description') }}</p>
-                @endif
-                <a class="button" href="{{ route('confessions.create', ['locale' => $lavbeLocale['segment']]) }}"><x-icon name="pen-line" />{{ __('guest.write_title') }}</a>
-            </div>
-        @else
-            <div class="confession-feed feed-list" aria-label="{{ __('lavbe.feed_title') }}">
-                <x-feed-items :confessions="$confessions" />
-            </div>
-            @if($confessions->hasPages())
-                <x-pagination :paginator="$confessions" />
-            @endif
-        @endif
-            </div>
         </div>
     </section>
 @endsection

@@ -22,6 +22,8 @@ return [
     'previous' => '이전',
     'next' => '다음',
     'search_title' => '검색',
+    'search_topic_filter' => '주제로 필터링',
+    'browse_topics' => '주제 둘러보기',
     'search_label' => '검색어',
     'search_submit' => '검색',
     'search_hint' => '제목과 본문에서 검색해요. ‘이사’나 ‘우정’ 같은 단어를 넣어 보세요.',

@@ -208,8 +208,11 @@ class GuestConfessionTest extends TestCase
     public function test_write_form_explains_publication_and_search_visibility(): void
     {
         $this->get('/az/write')->assertOk()
-            ->assertSee('Etirafın təsdiqlənsə, hamıya açıq olacaq və axtarış nəticələrində görünə bilər.')
-            ->assertSee('Etirafını əvvəlcə moderator oxuyacaq.');
+            ->assertSeeInOrder([
+                'Yazını əvvəlcə moderator oxuyur.',
+                'Təsdiqlənsə, hamıya açıq olur və axtarışda görünə bilər.',
+                '<textarea',
+            ], false);
     }
 
     public function test_write_rate_limit_returns_a_localized_private_response(): void

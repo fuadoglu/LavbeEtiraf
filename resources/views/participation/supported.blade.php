@@ -4,7 +4,7 @@
 @push('head')<meta name="robots" content="noindex,nofollow">@endpush
 @section('content')
 <section class="supported-page" aria-labelledby="supported-title">
-    <header class="supported-heading">
+    <header class="page-heading supported-heading">
         <h1 id="supported-title">{{ __('participation.supported_heading') }}</h1>
         @if($confessions->total() > 0)
             <span class="supported-count">{{ $confessions->total() }}</span>

@@ -1,4 +1,4 @@
-@props(['confessions', 'searchQuery' => null])
+@props(['confessions', 'searchQuery' => null, 'showReaderConsent' => false])
 
 @foreach($confessions as $confession)
     <article class="story-card" lang="{{ $confession->locale }}" data-confession-id="{{ $confession->id }}">
@@ -10,7 +10,7 @@
         <h2 class="story-title">
             <a href="{{ route('confessions.public', ['locale' => app(\App\Support\Lavbe\LocaleRegistry::class)->urlSegment($confession->locale), 'publicId' => $confession->public_id]) }}">
                 <span>{{ $confession->title ?: __('lavbe.untitled_confession') }}</span>
-                <x-icon name="arrow-left" class="icon-small story-open-icon" />
+                <span class="story-open"><x-icon name="arrow-left" class="icon-small story-open-icon" /></span>
             </a>
         </h2>
         @php($preview = $searchQuery !== null ? \App\Support\Lavbe\SearchPreview::make((string) $confession->body, $searchQuery, (int) config('lavbe.seo_description_excerpt')) : null)
@@ -31,4 +31,7 @@
         </footer>
         @endif
     </article>
+    @if($showReaderConsent && ($loop->iteration === 2 || ($loop->first && $loop->last)))
+        @include('components.reader-consent-banner')
+    @endif
 @endforeach

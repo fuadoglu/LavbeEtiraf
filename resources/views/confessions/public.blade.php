@@ -22,13 +22,13 @@
                 <a href="{{ route('topic.show', ['locale' => $localeRecord['segment'], 'category' => $revision->category_key]) }}">{{ $category['labels'][$localeRecord['code']] ?? $category['labels']['en'] }}</a>
             @endif
         </nav>
-        <div class="confession-reading-card">
         <header class="page-heading confession-heading">
             <h1 id="confession-title">{{ $storyTitle }}</h1>
             <p class="story-meta confession-author-meta"><span>{{ $revision->author_display_name ?: $confession->author_alias }}</span><span aria-hidden="true">·</span><time datetime="{{ $confession->published_at->toAtomString() }}" lang="{{ $localeRecord['code'] }}">{{ $confession->published_at->locale($localeRecord['code'])->translatedFormat('j F Y') }}</time></p>
         </header>
-        <x-story-prose :body="$revision->body" />
-        <x-story-stats class="confession-stats" :reads="$confession->unique_read_count" :comments="$comments->total()" :supports="$confession->support_count" :show-zero="true" />
+        <div class="confession-reading-card">
+            <x-story-prose :body="$revision->body" />
+            <x-story-stats class="confession-stats" :reads="$confession->unique_read_count" :comments="$comments->total()" :supports="$confession->support_count" :show-zero="true" comments-href="#comments" />
         </div>
 
         @if($continuations->isNotEmpty())

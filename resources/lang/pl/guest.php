@@ -18,7 +18,7 @@ return [
     'device_forget' => 'Zapomnij to urządzenie',
     'device_forget_hint' => 'Zapisany dostęp tej przeglądarki zostanie usunięty. Kody odzyskiwania pozostaną ważne.',
     'device_forgotten' => 'To urządzenie zostało zapomniane. Użyj kodu odzyskiwania, aby uzyskać dostęp ponownie.',
-    'write_public_search_notice' => 'Jeśli wyznanie zostanie zatwierdzone, będzie publiczne i może pojawić się w wynikach wyszukiwania.',
+    'write_public_search_notice' => 'Najpierw tekst przeczyta moderator. Po zatwierdzeniu wpis będzie publiczny i może pojawić się w wynikach wyszukiwania.',
     'write_subject' => 'Tytuł',
     'write_body' => 'Treść wyznania',
     'write_body_hint' => 'Zacznij od tego, o czym najłatwiej Ci napisać. Masz do dyspozycji :limit znaków.',

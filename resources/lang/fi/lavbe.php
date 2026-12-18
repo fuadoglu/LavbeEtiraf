@@ -22,6 +22,8 @@ return [
     'previous' => 'Edellinen',
     'next' => 'Seuraava',
     'search_title' => 'Hae',
+    'search_topic_filter' => 'Rajaa aiheen mukaan',
+    'browse_topics' => 'Selaa aiheita',
     'search_label' => 'Hakusana',
     'search_submit' => 'Hae',
     'search_hint' => 'Hae otsikoista ja tarinoista esimerkiksi sanoilla ”muutto” tai ”ystävyys”.',

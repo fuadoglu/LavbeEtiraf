@@ -16,6 +16,7 @@ class IndexNowDeliveryTest extends TestCase
 
     public function test_current_public_url_is_submitted_once_and_delivery_is_idempotent(): void
     {
+        $this->freezeSecond();
         config(['app.url' => 'https://lavbe.example', 'services.indexnow.key' => 'test-key-1234']);
         Http::fake(['https://api.indexnow.org/indexnow' => Http::response('', 200)]);
         $confession = Confession::factory()->create(['locale' => 'az']);

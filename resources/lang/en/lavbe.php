@@ -22,6 +22,8 @@ return [
     'previous' => 'Previous',
     'next' => 'Next page',
     'search_title' => 'Search',
+    'search_topic_filter' => 'Filter by topic',
+    'browse_topics' => 'Browse topics',
     'search_label' => 'Keyword',
     'search_submit' => 'Search',
     'search_hint' => 'Search titles and stories. Try “moving” or “friendship”.',

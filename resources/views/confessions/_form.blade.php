@@ -79,7 +79,9 @@
             </label>
             @endguest
 
-            <p class="write-review-note">{{ __('guest.write_public_search_notice') }} @if(request()->routeIs('moderation.confessions.create')){{ __('moderation.staff_publish_notice') }}@else{{ __('guest.write_intro') }}@endif</p>
+            @if(request()->routeIs('moderation.confessions.create'))
+                <p class="write-review-note">{{ __('moderation.staff_publish_notice') }}</p>
+            @endif
             <button class="button button-primary" type="submit">{{ request()->routeIs('moderation.confessions.create') ? __('moderation.staff_publish') : __('guest.write_submit') }}</button>
         </form>
 

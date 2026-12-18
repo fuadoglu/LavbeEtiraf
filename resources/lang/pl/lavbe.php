@@ -22,6 +22,8 @@ return [
     'previous' => 'Poprzednia',
     'next' => 'Następna',
     'search_title' => 'Szukaj',
+    'search_topic_filter' => 'Filtruj według tematu',
+    'browse_topics' => 'Przeglądaj tematy',
     'search_label' => 'Słowo kluczowe',
     'search_submit' => 'Szukaj',
     'search_hint' => 'Szukaj w tytułach i tekstach, na przykład wpisując „przeprowadzka” lub „przyjaźń”.',

@@ -38,6 +38,15 @@
 
     const root = document.documentElement;
     const siteHeader = document.querySelector('.site-header');
+    const feedTopicPicker = document.querySelector('[data-feed-topic-picker]');
+    feedTopicPicker?.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || !feedTopicPicker.open) return;
+
+        event.preventDefault();
+        feedTopicPicker.open = false;
+        feedTopicPicker.querySelector('summary').focus();
+    });
+
     if (siteHeader && window.requestAnimationFrame) {
         const bottomBars = [
             document.querySelector('.primary-nav'),

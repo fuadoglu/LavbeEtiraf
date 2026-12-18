@@ -655,4 +655,4 @@ README-də cari quraşdırma, yoxlama və buraxılış qaydaları saxlanır. Tar
 
 **Issue:** [#236](https://github.com/fuadoglu/LavbeEtiraf/issues/236). **Asılılıq:** LAV-107, LAV-111. **Qəbul:** UI-32, UI-39, UI-40.
 
-Gavalı mürəkkəbi görünüşündə lentin başlığı, kartın məzmun sırası, etirafın abzasları və yazı sahəsi ortaq tipoqrafiya ilə yenilənir. Razılıq bildirişi oxu axınından kənarda qalır və seçimlərə bərabər vizual çəki verir. Qəbul yoxlaması 17 dil, mobil və masaüstü, iki rəng rejimi, klaviatura və ilkin server HTML-ni əhatə edir.
+Lavbe-nin oxucu və heyət ekranlarında ortaq palitra, başlıq pilləsi, kart səthi və forma ölçüləri yenilənir. Ana lentdə ilkin etiraflar razılıq seçimindən qabaq oxuna bilir. Mobil mövzular səhifə ilə birlikdə sürüşür və Escape ilə bağlanır. Yazıdan əvvəl moderator baxışı, açıq dərc və axtarışda görünmə izah edilir. Axtarışda mövzu filtri və mövzulara baxış fərqli etiketlə göstərilir. Qəbul yoxlaması 17 dil, mobil və masaüstü, iki rəng rejimi, klaviatura və ilkin server HTML-ni əhatə edir.

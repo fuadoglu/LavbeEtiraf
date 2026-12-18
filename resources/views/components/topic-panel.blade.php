@@ -7,7 +7,7 @@
 @if($variant === 'desktop')
     <x-topic-links :selected="$selected" :categories="$categories" :sort="$sort" :current-locale="$currentLocale" />
 @else
-    <details {{ $attributes->class(['feed-topic-picker']) }}>
+    <details {{ $attributes->class(['feed-topic-picker']) }} data-feed-topic-picker>
         <summary class="feed-topic-trigger">
             <x-icon :name="$selectedTopic['icon'] ?? 'list-filter'" class="icon-small feed-topic-trigger-icon" />
             <span class="feed-topic-trigger-label">{{ $selectedTopic['label'] ?? __('lavbe.topics_button') }}</span>

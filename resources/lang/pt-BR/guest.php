@@ -18,7 +18,7 @@ return [
     'device_forget' => 'Esquecer este dispositivo',
     'device_forget_hint' => 'O acesso salvo neste navegador será removido. Os códigos de recuperação continuam válidos.',
     'device_forgotten' => 'Este dispositivo foi esquecido. Use um código de recuperação para voltar a acessar.',
-    'write_public_search_notice' => 'Se aprovada, sua confissão ficará pública e poderá aparecer nos resultados de busca.',
+    'write_public_search_notice' => 'A moderação lê seu desabafo primeiro. Se for aprovado, ele fica público e pode aparecer nos resultados de busca.',
     'write_subject' => 'Título',
     'write_body' => 'Seu desabafo',
     'write_body_hint' => 'Comece por onde achar mais fácil. Dá para escrever até :limit caracteres.',

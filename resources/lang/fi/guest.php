@@ -18,7 +18,7 @@ return [
     'device_forget' => 'Unohda tämä laite',
     'device_forget_hint' => 'Tämän selaimen tallennettu käyttöoikeus poistetaan. Palautuskoodit pysyvät voimassa.',
     'device_forgotten' => 'Laite on unohdettu. Palauta käyttöoikeus tunnustuksen palautuskoodilla.',
-    'write_public_search_notice' => 'Jos tunnustuksesi hyväksytään, se on julkinen ja voi näkyä hakutuloksissa.',
+    'write_public_search_notice' => 'Moderaattori lukee kirjoituksesi ensin. Hyväksytty kirjoitus on julkinen ja voi näkyä hakutuloksissa.',
     'write_subject' => 'Otsikko',
     'write_body' => 'Tunnustuksesi',
     'write_body_hint' => 'Aloita siitä, mistä sinun on helpointa kertoa. Tilaa on :limit merkkiä.',

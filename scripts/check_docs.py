@@ -235,6 +235,7 @@ def check_feed_translations(directory, catalog, report):
         "feed_title", "feed_subtitle", "feed_meta_description", "sort_label", "topics_button", "sort_new", "sort_weekly", "sort_popular", "sort_popular_short", "sort_updates",
         "categories", "all_categories", "category_empty", "feed_empty", "feed_empty_description", "feed_weekly_empty",
         "pagination", "pagination_page", "previous", "next", "search_title", "search_label", "search_submit",
+        "search_topic_filter", "browse_topics",
         "search_empty", "search_hint", "search_results", "search_retry_hint", "retry", "refresh",
         "untitled_confession", "breadcrumb", "offline_title", "offline_body",
     }

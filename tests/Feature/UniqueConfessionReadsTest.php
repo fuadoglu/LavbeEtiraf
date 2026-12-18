@@ -166,6 +166,22 @@ class UniqueConfessionReadsTest extends TestCase
         }
     }
 
+    public function test_unanswered_consent_follows_the_first_two_feed_stories(): void
+    {
+        config(['analytics.unique_read_tracking_enabled' => true]);
+        Confession::factory()->create(['title' => 'Synthetic opening entry', 'published_at' => now()]);
+        Confession::factory()->create(['title' => 'Synthetic following entry', 'published_at' => now()->subDay()]);
+        Confession::factory()->create(['title' => 'Synthetic third entry', 'published_at' => now()->subDays(2)]);
+
+        $response = $this->get('/az')->assertOk()->assertSeeInOrder([
+            'Synthetic opening entry',
+            'Synthetic following entry',
+            'class="reader-consent-banner"',
+            'Synthetic third entry',
+        ], false);
+        $this->assertSame(1, substr_count($response->getContent(), 'class="reader-consent-banner"'));
+    }
+
     public function test_cookie_notice_page_exposes_changeable_reader_preference(): void
     {
         $this->withCookie((string) config('analytics.reader_consent_cookie_name'), 'declined')

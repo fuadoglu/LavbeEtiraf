@@ -22,6 +22,8 @@ return [
     'previous' => 'Précédent',
     'next' => 'Suivant',
     'search_title' => 'Rechercher',
+    'search_topic_filter' => 'Filtrer par thème',
+    'browse_topics' => 'Parcourir les thèmes',
     'search_label' => 'Mot-clé',
     'search_submit' => 'Rechercher',
     'search_hint' => 'Cherche dans les titres et les récits, par exemple « déménagement » ou « amitié ».',

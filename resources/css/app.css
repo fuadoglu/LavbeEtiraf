@@ -513,8 +513,6 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 .confession-feed .story-card-footer { margin-block-start: .7rem; padding-block-start: .6rem; }
 
 .write-page { max-width: 42rem; margin-inline: auto; }
-.write-anonymous-note { display: flex; align-items: flex-start; gap: .45rem; }
-.write-anonymous-note .icon { flex-shrink: 0; margin-block-start: .3em; color: var(--action); }
 .write-form { gap: .9rem; padding: clamp(.85rem, 3vw, 1.5rem); }
 .write-form > .form-field:first-of-type textarea { min-height: 12rem; }
 .write-review-note { margin: 0; color: var(--muted); font-size: .86rem; line-height: 1.55; }
