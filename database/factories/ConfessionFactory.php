@@ -30,7 +30,7 @@ class ConfessionFactory extends Factory
                 'public_revision_id' => $revision->id,
                 'public_updated_at' => $confession->public_updated_at ?: $confession->published_at,
                 'ever_public' => true,
-            ])->saveQuietly();
+            ])->save();
         });
     }
 

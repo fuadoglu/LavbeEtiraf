@@ -30,6 +30,10 @@ LAV-009-un izlənən etiraf bildirişləri və LAV-014 IndexNow bildirişləri L
 
 ## Rollback və insident
 
+`/up` PHP prosesinin cavabını, `/ready` isə verilənlər bazası bağlantısını, tətbiq miqrasiyalarını və əsas oxu cədvəllərini yoxlayır. Trafiki qəbul etmək üçün `/ready` 200 qaytarmalıdır. Problem zamanı 503 və sabit JSON statusu verilir. Monitorinqə real oxu və sitemap sorğusunu da daxil et.
+
+Axtarış indeksini quran miqrasiyanı yazı əməliyyatları dayandıqdan sonra icra et. Bu, mövcud təsdiqlənmiş açıq etirafları paketlərlə indeksləyir. Qapalı staging-də ölçülmüş miqrasiya vaxtını, verilənlər bazası həcmini və sorğu planını buraxılış qeydinə yaz. Kod geri qaytarılarkən yeni axtarış cədvəlləri ayrıca miqrasiya ilə çıxarıla bilər.
+
 - Köhnə kod və asset-lər üçün geri dönüş versiyası saxla. Geriyə uyğun olmayan DB əməliyyatını əvvəlcədən planlaşdır. Backup yenidən açılmazdan əvvəl silinmə/gizlətmə jurnalı tətbiq olunur. Bərpa testini izolə mühitdə apar.
 - Şəxsi məlumat ifşası zamanı səlahiyyətli moderator dərhal gizlədir. Açıq HTML, XML, preview və cache yoxlanır. Uyğun olduqda axtarış platformasının silmə kanalı ilə əməliyyat aparılır.
 - AdSense riski yarananda qlobal reklam açarı söndürülür və keş yenilənir. Məxfilik və təhlükəsizlik insidenti operator proseduruna ötürülür.

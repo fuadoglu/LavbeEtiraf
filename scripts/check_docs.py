@@ -16,7 +16,7 @@ EXPECTED_CATEGORIES = tuple(
 )
 EXPECTED_WORK_IDS = {
     f"LAV-{number:03d}"
-    for group in (range(17), range(30, 73), range(77, 86), range(88, 110))
+    for group in (range(17), range(30, 73), range(77, 86), range(88, 111))
     for number in group
 } | {"LAV-111"}
 LINK = re.compile(r"!?\[[^\]\n]+\]\(([^)\s]+)\)")
@@ -138,7 +138,8 @@ def check_backlog(root, report):
     report.check(len(acceptance_set) == len(acceptance_ids), "Duplicate acceptance matrix ID.")
     headers = list(ISSUE_HEADING.finditer(backlog))
     work_ids = [header.group(1) for header in headers]
-    report.check(set(work_ids) == EXPECTED_WORK_IDS and len(work_ids) == len(EXPECTED_WORK_IDS), "Backlog must have one section for each expected LAV work item.")
+    expected_ids = EXPECTED_WORK_IDS | {"LAV-112"}
+    report.check(set(work_ids) == expected_ids and len(work_ids) == len(expected_ids), "Backlog must have one section for each expected LAV work item.")
     used = set()
     ordered_dependencies = set()
     for index, header in enumerate(headers):
@@ -294,7 +295,7 @@ def check_guest_translations(directory, catalog, report):
 
 def verify(root, packages=None):
     report = Report([])
-    documents = sorted([root / "README.md", root / "AGENTS.md", *root.glob("docs/**/*.md")])
+    documents = sorted([root / "README.md", root / "AGENTS.md", root / "SECURITY.md", *root.glob("docs/**/*.md")])
     check_links(root, documents, report)
     catalog = read_json(root / "spec/catalog.json")
     contract = read_json(root / "spec/locale-contract.json")

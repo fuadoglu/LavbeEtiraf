@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasStaffAssignee;
+use App\Support\Lavbe\ConfessionSearch;
 use Database\Factories\ConfessionFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,6 +16,11 @@ class Confession extends Model
 {
     use HasFactory;
     use HasStaffAssignee;
+
+    protected static function booted(): void
+    {
+        static::saved(ConfessionSearch::update(...));
+    }
 
     protected static function newFactory(): ConfessionFactory
     {
@@ -48,13 +54,18 @@ class Confession extends Model
     /** @param Builder<Confession> $query */
     public function scopePublic(Builder $query): Builder
     {
-        return $query->where('status', 'public')
-            ->whereNotNull('published_at')
-            ->whereNotNull('public_revision_id')
-            ->whereHas('publicRevision', function (Builder $revision): void {
-                $revision->whereColumn('confession_revisions.confession_id', 'confessions.id')
-                    ->where('confession_revisions.status', 'approved');
-            });
+        return $query->published()->whereHas('publicRevision', function (Builder $revision): void {
+            $revision->whereColumn('confession_revisions.confession_id', 'confessions.id')
+                ->where('confession_revisions.status', 'approved');
+        });
+    }
+
+    /** @param Builder<Confession> $query */
+    public function scopePublished(Builder $query): Builder
+    {
+        return $query->where('confessions.status', 'public')
+            ->whereNotNull('confessions.published_at')
+            ->whereNotNull('confessions.public_revision_id');
     }
 
     public function canReviewRevision(ConfessionRevision $revision): bool
