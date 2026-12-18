@@ -7,25 +7,25 @@
 <style>
 :root {
   color-scheme: light;
-  --page: #f4e8da;
-  --panel: #fff5e9;
-  --text: #322321;
-  --muted: #6c514a;
-  --action: #813d4b;
-  --on-action: #fff9f6;
-  --edge: #95706b;
+  --page: #f7f7f2;
+  --panel: #fffffe;
+  --text: #1c302b;
+  --muted: #596961;
+  --action: #165946;
+  --on-action: #ffffff;
+  --edge: #77837c;
   --line: color-mix(in srgb, var(--edge) 30%, transparent);
   --hint: color-mix(in srgb, var(--action) 8%, var(--panel));
 }
 :root[data-theme="night"] {
   color-scheme: dark;
-  --page: #211917;
-  --panel: #2d221f;
-  --text: #fff0e2;
-  --muted: #d6bcb1;
-  --action: #f4b598;
-  --on-action: #402723;
-  --edge: #a48073;
+  --page: #101e21;
+  --panel: #192a2e;
+  --text: #f7f5e9;
+  --muted: #b5c9c5;
+  --action: #99dec7;
+  --on-action: #102d26;
+  --edge: #829d9c;
 }
 * { box-sizing: border-box; }
 body { margin: 0; color: var(--text); background: var(--page); font: 1rem/1.55 system-ui, sans-serif; }
@@ -57,15 +57,17 @@ h1, h2, h3, p { margin: 0; }
 .desktop-links { display: flex; gap: 1rem; font-weight: 625; }
 @media (max-width: 440px) { .desktop-links { display: none; } }
 .brand-lockup { display: flex; align-items: center; }
-.brand-logo { display: block; position: relative; width: 132px; aspect-ratio: 3 / 1; overflow: hidden; background: #54263f; -webkit-mask: url('../../public/icons/lavbe-logo.svg') center / 100% 100% no-repeat; mask: url('../../public/icons/lavbe-logo.svg') center / 100% 100% no-repeat; }
-.brand-logo::after { content: ''; position: absolute; inset: 0; background: #af4c61; -webkit-mask: url('../../public/icons/lavbe-heart.svg') center / 100% 100% no-repeat; mask: url('../../public/icons/lavbe-heart.svg') center / 100% 100% no-repeat; }
-:root[data-theme="night"] .brand-logo { background: #ffe0d8; }
-:root[data-theme="night"] .brand-logo::after { background: #ffad9b; }
+.brand-logo { display: block; position: relative; width: 132px; aspect-ratio: 3 / 1; overflow: hidden; background: #163f35; -webkit-mask: url('../../public/icons/lavbe-logo.svg') center / 100% 100% no-repeat; mask: url('../../public/icons/lavbe-logo.svg') center / 100% 100% no-repeat; }
+.brand-logo::after { content: ''; position: absolute; inset: 0; background: #dd5943; -webkit-mask: url('../../public/icons/lavbe-heart.svg') center / 100% 100% no-repeat; mask: url('../../public/icons/lavbe-heart.svg') center / 100% 100% no-repeat; }
+:root[data-theme="night"] .brand-logo { background: #e2f4e9; }
+:root[data-theme="night"] .brand-logo::after { background: #ff957e; }
 .flag { width: 20px; height: 20px; flex: 0 0 20px; border: 1px solid var(--line); border-radius: 50%; background: linear-gradient(#00b5e2 0 33%, #ef3340 33% 66%, #509e2f 66%); }
 .language { display: flex; gap: .45rem; align-items: center; }
 .mobile .current-language, .mobile .language-chevron { display: none; }
 .content { max-width: 670px; min-height: 23rem; padding: 1rem .9rem; margin-inline: auto; }
 .desktop .content:has(.feed-preview-layout) { max-width: 1050px; }
+.valley-heading { display: grid; place-items: center; padding: 1.5rem .5rem 2.4rem; background: #ffeacb url('../../resources/images/valley-day-small.webp') center 61% / cover; text-align: center; color: #163f35; }
+:root[data-theme="night"] .valley-heading { background: #082530 url('../../resources/images/valley-night-small.webp') center 61% / cover; color: #e2f4e9; }
 .feed-preview-layout { display: grid; gap: .8rem; }
 .feed-preview-main { min-width: 0; display: grid; align-content: start; gap: .7rem; }
 .feed-topic-sidebar { display: none; }
@@ -184,7 +186,8 @@ function feed(screen, state) {
   const active = screen === "topic" ? "family" : "all";
   const topics = ["Hamısı", "Sevgi və münasibətlər", "Ailə arasında", "Dostluq və etibar", "Pul və dolanışıq", "İşdə başıma gələnlər", "Özümə də deyə bilmədiklərim", "Valideyn olmaq", "Məktəb və tələbə həyatı", "Bədənim və sağlamlığım", "Aramızda qalsın", "Vicdan və inanclar", "İtirdiklərim və yeni başlanğıclar"];
   const aside = '<aside class="feed-topic-sidebar" aria-label="Mövzular">' + topics.map((name, index) => '<span' + (index === (active === "family" ? 2 : 0) ? ' class="chip active"' : '') + '>' + name + '</span>').join("") + '</aside>';
-  let content = '<div class="feed-preview-layout">' + aside + '<main class="feed-preview-main">' + title(screen === 'topic' ? 'Ailə arasında' : 'Etiraflar Vadisi') + template("feed-top");
+  const heading = screen === 'topic' ? title('Ailə arasında') : '<div class="valley-heading">' + title('Etiraflar Vadisi') + '</div>';
+  let content = heading + '<div class="feed-preview-layout">' + aside + '<main class="feed-preview-main">' + template("feed-top");
   if (state === "empty") return content + notice("Bu mövzuda hələ etiraf yoxdur.") + button("Etiraf yaz", true) + '</main></div>';
   if (screen === "topic" && state === "loading") return content + template("skeleton").repeat(2) + '</main></div>';
   content += template("story") + template("story-two");

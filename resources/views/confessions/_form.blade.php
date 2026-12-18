@@ -36,9 +36,10 @@
 
             <section class="sharing-options" aria-labelledby="sharing-options-heading">
                 <h2 id="sharing-options-heading">{{ __('guest.write_options') }}</h2>
-                <p class="field-description">{{ __('guest.author_name_hint') }}</p>
                 <x-form-field name="author_display_name" :label="__('guest.author_name_label')" :error="$errors->first('author_display_name')">
-                    <input id="author_display_name" name="author_display_name" maxlength="{{ config('lavbe.limits.author_display_name') }}" value="{{ old('author_display_name') }}" autocomplete="off">
+                    @php($invalidAuthor = old('_form_errors.author_display_name') || $errors->has('author_display_name'))
+                    <input id="author_display_name" name="author_display_name" aria-describedby="author-visibility{{ $invalidAuthor ? ' author_display_name-description' : '' }}" aria-invalid="{{ $invalidAuthor ? 'true' : 'false' }}" maxlength="{{ config('lavbe.limits.author_display_name') }}" value="{{ old('author_display_name') }}" autocomplete="off">
+                    <p class="field-description" id="author-visibility">{{ __('guest.author_name_hint') }}</p>
                 </x-form-field>
                 <x-form-field name="response_expectation" :label="__('guest.write_expectation')">
                     <div class="write-select">

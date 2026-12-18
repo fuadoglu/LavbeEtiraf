@@ -102,7 +102,7 @@ class UiFoundationTest extends TestCase
             ->assertSee('rel="apple-touch-icon" href="http://localhost/icons/lavbe-feather-192.png"', false);
     }
 
-    public function test_populated_feed_hides_the_intro_and_uses_compact_topic_and_sort_controls(): void
+    public function test_populated_feed_keeps_the_heading_and_topic_and_sort_controls_before_the_stories(): void
     {
         Confession::factory()->create(['locale' => 'az', 'title' => 'İlk etiraf başlığı']);
 
@@ -124,6 +124,27 @@ class UiFoundationTest extends TestCase
         $this->assertStringContainsString('class="sort-label-short"', $html);
         $this->assertStringContainsString('.sort-label-full { display: none; } .sort-label-short { display: inline; }', file_get_contents(resource_path('css/app.css')));
         $this->assertStringNotContainsString('Unikal oxunuş: 0', $html);
+    }
+
+    public function test_story_preview_has_separate_read_and_topic_links_and_a_stable_decorative_mark(): void
+    {
+        $story = Confession::factory()->create(['locale' => 'az', 'category_key' => 'family']);
+        $path = '/az/confession/'.$story->public_id;
+        $html = $this->get('/az?sort=popular')->assertOk()->getContent();
+        $document = new \DOMDocument;
+        @$document->loadHTML('<?xml encoding="UTF-8">'.$html);
+        $xpath = new \DOMXPath($document);
+        $card = $xpath->query('//article[@class="story-card"]')->item(0);
+        $this->assertNotNull($card);
+        $this->assertSame(2, $xpath->query('.//a', $card)->length);
+        $this->assertStringEndsWith($path, $xpath->evaluate('string(.//h2/a/@href)', $card));
+        $this->assertStringEndsWith('/az/topics/family?sort=popular', $xpath->evaluate('string(.//a[@class="story-topic"]/@href)', $card));
+        $this->assertSame($story->author_alias, $xpath->evaluate('string(.//bdi)', $card));
+        $scene = $xpath->evaluate('string(.//span[@aria-hidden="true" and @class="valley-mark"]/@data-scene)', $card);
+        $this->assertMatchesRegularExpression('/^[0-8]$/', $scene);
+        $this->get($path)->assertOk()->assertSee('data-scene="'.$scene.'"', false);
+        $this->get('/az/topics/family?sort=popular')->assertOk()
+            ->assertSee($path)->assertDontSee('class="story-topic"', false);
     }
 
     public function test_confession_writing_starts_with_the_story_and_keeps_public_name_opt_in(): void

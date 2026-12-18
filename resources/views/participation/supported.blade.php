@@ -13,7 +13,7 @@
 
     @if($confessions->isEmpty())
         <div class="supported-empty">
-            <span class="empty-mark"><x-icon name="heart" class="icon-large" /></span>
+            <span class="empty-mark" aria-hidden="true"></span>
             <h2>{{ __('participation.supported_empty') }}</h2>
             <p>{{ __('participation.supported_hint') }}</p>
             <div class="supported-actions">

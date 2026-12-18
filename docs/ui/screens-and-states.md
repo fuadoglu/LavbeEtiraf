@@ -5,9 +5,9 @@
 | Sıra | Mobil | Masaüstü |
 |---|---|---|
 | 1 | Lavbe, cari dilin yumru bayrağı, dil menyusu | Eyni başlıq, mətnli naviqasiya |
-| 2 | Yığcam “Mövzular” açılan seçimi, içində bütün 12 kateqoriya | Sağ sütunda 12 mövzulu siyahı, solda oxu lenti |
+| 2 | Yığcam “Mövzular” açılan seçimi, içində bütün 12 kateqoriya | Sol sütunda 12 mövzulu siyahı, sağda oxu lenti |
 | 3 | Yeni, Bu həftə və Məşhur etiraflar — fərqli ikonlu, bərabər ölçülü tablar; mobil lentdə tam enli mövzu seçiminin altında ayrıca cərgədə görünür | Eyni tablar oxu lentinin üstündə |
-| 4 | Bir sütun etiraf kartları | Geniş ekranda iki sütun, planşetdə bir oxu sütunu |
+| 4 | Bir sütun etiraf kartları | Geniş ekranda və planşetdə bir oxu sütunu |
 | 5 | Nömrəli səhifələmə və mobil alt naviqasiya | Eyni səhifələmə və ümumi alt hissə |
 
 Ana lent Hamısı seçimi ilə açılır. Kateqoriya səhifəsi həmin lentin kateqoriya filtrli görünüşüdür. Dil seçimi, kateqoriya, sıralama və səhifələmə serverdə etibarlı qiymətlər üzrə tətbiq edilir. İlk sorğu hazır HTML qaytarır. İlk renderdə skeletlə mətnin üstü örtülmür.
@@ -38,7 +38,7 @@ Başlıq və mətn cihazda saxlama seçimi açıldıqda bu brauzerdə 7 gün sax
 
 ## Digər ekranların quruluşu
 
-- **Ana lent:** Dolu mobil lentdə yığcam başlıqdan sonra mövzu seçimi və sıralama ayrıca cərgələrdədir. Masaüstündə mövzu siyahısı sağ sütundadır. Geniş ekranda etiraf kartları iki sütundadır. Telefonda etiraflar ortaq oxu səthində incə xətlərlə ayrılır. İlk razılıq bildirişi lentdə iki etirafdan sonra səhifə ilə birlikdə sürüşür.
+- **Ana lent:** Dolu mobil lentdə yığcam başlıqdan sonra mövzu seçimi və sıralama ayrıca cərgələrdədir. Masaüstündə mövzu siyahısı soldadır. Etiraflar hər en üzrə bir sütunda göstərilir. İlk razılıq bildirişi lentdə iki etirafdan sonra səhifə ilə birlikdə sürüşür.
 - **Etiraf:** mövzu, başlıq, müəllif adı, tam mətn, Sonra nə oldu və oxu hərəkətləri. Rəylərə bir səviyyədə cavab vermək və səhifənin altında rəy yazmaq mümkündür. İcma şikayəti və hüquqi bildiriş konkret etiraf və ya rəy hədəfinə bağlanır. Sahibin gizlətməyə etirazı yalnız özəl status səhifəsində görünür. Sonra eyni dildən etiraf təklif olunur.
 - **Yaz və rəy:** Etiraf formasında moderator baxışı və açıq dərc qaydası mətn sahəsindən əvvəl izah edilir. Mətn sahəsindən sonra məcburi başlıq və mövzu seçimi gəlir. Paylaşım seçimləri və istəyə bağlı açıq ad sahəsi birbaşa görünür. Forma xətası müvafiq sahənin yanında göstərilir.
 - **Göndəriş və bərpa:** bərpa kodunun ayrıca görünüşü, kopyalama və Mənim bölməsinə keçid. URL-də və açıq keşdə kod yoxdur.
@@ -53,21 +53,21 @@ Etiraf detail-də breadcrumb kateqoriyanı göstərdiyi üçün başlıq sahəsi
 
 ## Vahid görünüş
 
-Başlıq, mətn, forma, düymə və kart ölçüləri vahid dizayn sisteminə tabedir. Gündüz isti kağız səthləri və gavalı vurğusu, gecə şabalıdı səthlər və şaftalı vurğusu tətbiq edilir.
+Başlıq, mətn, forma, düymə və kart ölçüləri vahid dizayn sisteminə tabedir. Gündüz ağ oxu səthləri və şam yaşılı, gecə tünd göy-yaşıl səthlər və nanə rəngi tətbiq edilir.
 
-Seçilmiş sıralama yumşaq fon və sərhədlə seçilir. Lent kartında kateqoriya və tarix, alt sətirdə isə müəllif və oxunuş sayı eyni ölçü pilləsini bölüşür. Etiraf səhifəsində oxunuş sayı mətnin altında oxu istiqamətinin son kənarına düzülür, əməliyyatlar bərabər ölçülü qalır. Yazı formasında simvol sayğacı sabit enli rəqəmlərdən istifadə edir və açıq paylaşım seçimləri ayrıca səthdə qruplaşır.
+Seçilmiş sıralama alt xətlə vurğulanır. Müəllif kodu, tarix, mənzərə nişanı və mövzu keçidi kartın yuxarısında, oxu keçidinin oxu və fəaliyyət sayı isə aşağısındadır. Etiraf səhifəsində oxunuş sayı mətnin altında oxu istiqamətinin son kənarına düzülür, əməliyyatlar bərabər ölçülü qalır. Yazı formasında simvol sayğacı sabit enli rəqəmlərdən istifadə edir və açıq paylaşım seçimləri ayrıca səthdə qruplaşır.
 
-Geniş ekranda lent iki sütunda, axtarış nəticələri və mobil lent isə bir oxu sütununda görünür. Başlıqla ox işarəsi eyni keçiddir. Mausla üzərinə gəldikdə altxətt, klaviatura ilə keçdikdə fokus halqası görünür.
+Lent, axtarış nəticələri və dəstəklənən etiraflar eyni kartı istifadə edir. Başlıqla ox işarəsi eyni keçiddir. Kartın mövzu keçidi ayrıca işləyir. Klaviatura ilə keçdikdə fokus halqası görünür.
 
 ### İkinci dərəcəli ekranlar
 
 Etiraf formasında mətn sahələri və seçimlər eyni səth, künc və sərhəddən istifadə edir. Açılan seçim siyahısı brauzerin və cihazın öz idarəsi ilə işləyir. Checkbox sətirləri bütövlükdə toxunula bilir və seçili vəziyyəti göstərir.
 
-Yaş təsdiqində paylaşım qaydaları formanın cari dilindəki icma qaydalarına keçid verir.
+Yaş təsdiqində paylaşım qaydaları cari dildə dialoqda açılır. JavaScript söndürüləndə keçid icma qaydaları səhifəsinə aparır.
 
 Axtarış sahəsi və düymə yan-yana yerləşir. İlk açılışda axtarış nümunələri və mövzu keçidləri görünür. Göndərişdən sonra sorğu və mövzu seçimi formada qalır, nəticə sayı göstərilir və başlıq uyğunluğu əvvəl gəlir. Uyğun ifadə etirafın mətnindədirsə, həmin hissə kontekstlə göstərilir və ifadə vurğulanır. Uyğun etiraf yoxdursa sorğunu dəyişmək üçün qısa ipucu və mövzu keçidləri görünür. JavaScript ilə nəticələr cari səhifədə yenilənir, geri düyməsi POST cavabını təkrar tələb etmir. Brauzer əvvəlki görünüşü saxlamayıbsa geri qayıdanda yeni axtarış forması açılır. Sorğu brauzerin URL və ya ayrıca yaddaşına yazılmır. Hesab, cihaz və moderasiya qeydləri eyni kart ölçüləri və başlıq üslubundan istifadə edir. Moderasiya filtrləri dar ekranda yeni sətrə keçir və cari filtr seçilir. Forma xətası sahə izahında, status isə ikon və mətnlə görünür. Dialoq başlıqları, hüquqi mətn, 404 və oflayn görünüş eyni başlıq ritmini izləyir. Səhifələmə idarələrinin hündürlüyü ən az 44 CSS piksel qalır.
 
-Jurnal üslubunda axtarış, şikayət, hesab, moderasiya və 404 başlıqları eyni tipoqrafik qaydaya tabedir. Hüquqi səhifələrdə abzaslar aralıdır. Şikayət və etiraz qərarlarında uzun düymələr dar ekranda yeni sətrə keçir. Köməkçi mətni olan səhv sahənin sərhədi xəbərdarlıq rəngini saxlayır. İlk mobil ziyarətdə oxunuş ölçümünün hər iki seçimi eyni enli sahələrə yerləşir.
+Axtarış, şikayət, hesab, moderasiya və 404 başlıqları eyni tipoqrafik qaydaya tabedir. Hüquqi səhifələrdə abzaslar aralıdır. Şikayət və etiraz qərarlarında uzun düymələr dar ekranda yeni sətrə keçir. Köməkçi mətni olan səhv sahənin sərhədi xəbərdarlıq rəngini saxlayır. İlk mobil ziyarətdə oxunuş ölçümünün hər iki seçimi eyni enli sahələrə yerləşir.
 
 ## Heyət paneli
 

@@ -19,14 +19,23 @@
             <a href="{{ route('home', ['locale' => $localeRecord['segment']]) }}">{{ __('lavbe.feed_title') }}</a>
             @if($category)
                 <span aria-hidden="true">›</span>
-                <a href="{{ route('topic.show', ['locale' => $localeRecord['segment'], 'category' => $revision->category_key]) }}">{{ $category['labels'][$localeRecord['code']] ?? $category['labels']['en'] }}</a>
+                <a href="{{ route('topic.show', ['locale' => $localeRecord['segment'], 'category' => $revision->category_key]) }}">
+                    <x-icon :name="$category['icon']" class="icon-small" />
+                    {{ $category['labels'][$localeRecord['code']] ?? $category['labels']['en'] }}
+                </a>
             @endif
         </nav>
         <header class="page-heading confession-heading">
             <h1 id="confession-title">{{ $storyTitle }}</h1>
-            <p class="story-meta confession-author-meta"><span>{{ $revision->author_display_name ?: $confession->author_alias }}</span><span aria-hidden="true">·</span><time datetime="{{ $confession->published_at->toAtomString() }}" lang="{{ $localeRecord['code'] }}">{{ $confession->published_at->locale($localeRecord['code'])->translatedFormat('j F Y') }}</time></p>
+            <div class="confession-author-meta">
+                <x-valley-mark :identity="$confession->public_id" />
+                <div>
+                    <bdi>{{ $revision->author_display_name ?: $confession->author_alias }}</bdi>
+                    <time datetime="{{ $confession->published_at->toAtomString() }}" lang="{{ $localeRecord['code'] }}">{{ $confession->published_at->locale($localeRecord['code'])->translatedFormat('j F Y') }}</time>
+                </div>
+            </div>
         </header>
-        <div class="confession-reading-card">
+        <div class="confession-text">
             <x-story-prose :body="$revision->body" />
             <x-story-stats class="confession-stats" :reads="$confession->unique_read_count" :comments="$comments->total()" :supports="$confession->support_count" :show-zero="true" comments-href="#comments" />
         </div>
@@ -96,7 +105,12 @@
                 <h2 id="recommended-heading">{{ __('participation.recommended_heading') }}</h2>
                 <ul class="recommended-story-list">
                     @foreach($recommended as $recommendation)
-                        <li><a class="recommended-story-link" href="{{ route('confessions.public', ['locale' => $localeRecord['segment'], 'publicId' => $recommendation->public_id]) }}">{{ $recommendation->publicRevision->title ?: __('lavbe.untitled_confession') }}</a></li>
+                        <li>
+                            <a class="recommended-story-link" href="{{ route('confessions.public', ['locale' => $localeRecord['segment'], 'publicId' => $recommendation->public_id]) }}">
+                                <span>{{ $recommendation->publicRevision->title ?: __('lavbe.untitled_confession') }}</span>
+                                <x-icon name="arrow-left" class="icon-small" />
+                            </a>
+                        </li>
                     @endforeach
                 </ul>
             </section>
@@ -106,7 +120,7 @@
             <div class="confession-comments-heading">
                 <h2 id="comments-heading">{{ __('participation.comments_heading') }}</h2>
                 @if($confession->reviews_open)
-                    <a href="#comment-body-new">{{ __('participation.comment_label') }}</a>
+                    <a href="#comment-body-new"><x-icon name="pen-line" class="icon-small" />{{ __('participation.comment_label') }}</a>
                 @endif
             </div>
             @forelse($comments as $comment)

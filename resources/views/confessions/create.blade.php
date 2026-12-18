@@ -7,12 +7,9 @@
     <section class="write-page composer-page" aria-labelledby="write-title">
         <header class="page-heading">
             <h1 id="write-title">{{ __('guest.write_title') }}</h1>
-            <div class="write-disclosure">
+            <div class="write-disclosure" role="note">
                 <x-icon name="shield-check" />
-                <div>
-                    <p>{{ __('guest.write_anonymous') }}</p>
-                    <p>{{ __('guest.write_public_search_notice') }}</p>
-                </div>
+                <p><strong>{{ __('guest.write_anonymous') }}</strong> {{ __('guest.write_public_search_notice') }}</p>
             </div>
         </header>
 

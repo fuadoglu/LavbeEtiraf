@@ -14,7 +14,7 @@
 
         @if($confessions->isEmpty())
             <div class="empty-state device-empty">
-                <span class="empty-mark"><x-icon name="book-open" class="icon-large" /></span>
+                <span class="empty-mark" aria-hidden="true"></span>
                 <p>{{ __('guest.device_empty') }}</p>
                 <a class="button" href="{{ route('confessions.create', ['locale' => $lavbeLocale['segment']]) }}"><x-icon name="pen-line" />{{ __('guest.write_title') }}</a>
             </div>

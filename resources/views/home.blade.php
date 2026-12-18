@@ -28,16 +28,20 @@
 @section('content')
     <section class="feed-page" aria-labelledby="feed-title">
         <header @class([
-            'page-heading feed-heading',
+            'feed-heading',
             'feed-heading--illustrated' => ! $topic,
             'feed-heading--populated' => $confessions->isNotEmpty() && ! $topic,
         ])>
             <div class="feed-introduction">
-                <h1 id="feed-title" @if($topic) class="category-title" @endif>{{ $heading }}</h1>
+                <h1 id="feed-title" @if($topic) class="category-title" data-topic="{{ $category }}" @endif>@if($topic)<x-icon :name="$topic['icon']" />@endif{{ $heading }}</h1>
                 <p>{{ $topic ? $description : __('lavbe.feed_subtitle') }}</p>
             </div>
         </header>
         <div class="feed-layout">
+            <aside class="feed-topic-sidebar" aria-labelledby="feed-topics-heading">
+                <h2 id="feed-topics-heading">{{ __('lavbe.topics_button') }}</h2>
+                <x-topic-panel variant="desktop" :selected="$category" :categories="$categories" />
+            </aside>
             <div class="feed-main">
                 <div class="feed-controls">
                     <x-topic-panel :selected="$category" :categories="$categories" class="feed-topic-picker-mobile" />
@@ -55,7 +59,7 @@
 
                 @if($confessions->isEmpty())
                     <div class="empty-state">
-                        <span class="empty-mark"><x-icon name="book-open" class="icon-large" /></span>
+                        <span class="empty-mark" aria-hidden="true"></span>
                         @if($sort === 'weekly')
                             <h2>{{ __('lavbe.feed_weekly_empty') }}</h2>
                         @else
@@ -67,17 +71,13 @@
                     @include('components.reader-consent-banner')
                 @else
                     <div class="confession-feed feed-list" aria-label="{{ __('lavbe.feed_title') }}">
-                        <x-feed-items :confessions="$confessions" show-reader-consent />
+                        <x-feed-items :confessions="$confessions" :sort="$sort" :active-category="$category" show-reader-consent />
                     </div>
                     @if($confessions->hasPages())
                         <x-pagination :paginator="$confessions" />
                     @endif
                 @endif
             </div>
-            <aside class="feed-topic-sidebar" aria-labelledby="feed-topics-heading">
-                <h2 id="feed-topics-heading">{{ __('lavbe.categories') }}</h2>
-                <x-topic-panel variant="desktop" :selected="$category" :categories="$categories" />
-            </aside>
         </div>
     </section>
 @endsection

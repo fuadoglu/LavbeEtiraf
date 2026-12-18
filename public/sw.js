@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'lavbe-static-';
-const CACHE_NAME = `${CACHE_PREFIX}v7`;
+const CACHE_NAME = `${CACHE_PREFIX}v8`;
 const OFFLINE_URL = '/offline.html';
 const OFFLINE_ASSETS = ['/offline-copy.json', '/icons/lavbe-feather.svg', '/favicon.ico'];
 const HASHED_ASSET = /^\/build\/assets\/[A-Za-z0-9._-]+-[A-Za-z0-9_-]{8,}\.(?:css|js|woff2?|png|svg|webp)$/;

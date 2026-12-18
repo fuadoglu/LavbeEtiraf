@@ -41,4 +41,9 @@
             <x-icon name="sun" class="theme-icon-day" />
         </button>
     </div>
+    @unless($staffPage)
+        <a class="header-write" href="{{ route('confessions.create', ['locale' => $lavbeLocale['segment']]) }}" @if(request()->routeIs('confessions.create', 'confessions.store')) aria-current="page" @endif>
+            <x-icon name="pen-line" />{{ __('guest.write_title') }}
+        </a>
+    @endunless
 </header>
