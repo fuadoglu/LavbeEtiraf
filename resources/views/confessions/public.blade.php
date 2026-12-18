@@ -27,7 +27,7 @@
             <h1 id="confession-title">{{ $storyTitle }}</h1>
             <p class="story-meta confession-author-meta"><span>{{ $revision->author_display_name ?: $confession->author_alias }}</span><span aria-hidden="true">·</span><time datetime="{{ $confession->published_at->toAtomString() }}" lang="{{ $localeRecord['code'] }}">{{ $confession->published_at->locale($localeRecord['code'])->translatedFormat('j F Y') }}</time></p>
         </header>
-        <div class="confession-body">{!! nl2br(e($revision->body)) !!}</div>
+        <x-story-prose :body="$revision->body" />
         <x-story-stats class="confession-stats" :reads="$confession->unique_read_count" :comments="$comments->total()" :supports="$confession->support_count" :show-zero="true" />
         </div>
 
@@ -36,7 +36,7 @@
                 <h2 id="continuation-heading">{{ __('participation.continuation_heading') }}</h2>
                 @foreach($continuations as $continuation)
                     <article class="participation-card">
-                        <div class="confession-body">{!! nl2br(e($continuation->publicRevision->body)) !!}</div>
+                        <x-story-prose :body="$continuation->publicRevision->body" />
                         <p class="muted"><time datetime="{{ $continuation->published_at->toAtomString() }}" lang="{{ $localeRecord['code'] }}">{{ $continuation->published_at->locale($localeRecord['code'])->translatedFormat('j F Y') }}</time></p>
                     </article>
                 @endforeach

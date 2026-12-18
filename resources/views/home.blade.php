@@ -27,18 +27,17 @@
 @section('content')
     <section class="feed-page" aria-labelledby="feed-title">
         <div class="feed-layout">
-            <aside class="feed-topic-sidebar" aria-label="{{ __('lavbe.categories') }}">
+            <aside class="feed-topic-sidebar" aria-labelledby="feed-topics-heading">
+                <h2 id="feed-topics-heading">{{ __('lavbe.categories') }}</h2>
                 <x-topic-panel variant="desktop" :selected="$category" :categories="$categories" />
             </aside>
             <div class="feed-main">
-                <div class="page-heading feed-heading @if($confessions->isNotEmpty() && ! $topic) feed-heading--populated @endif">
+                <header class="page-heading feed-heading @if($confessions->isNotEmpty() && ! $topic) feed-heading--populated @endif" style="--feed-watermark: url('{{ asset('icons/lavbe-feather.svg') }}')">
                     <div>
                         <h1 id="feed-title" @if($topic) class="category-title" @endif>{{ $heading }}</h1>
-                        @if($confessions->isEmpty() || $topic)
-                            <p>{{ $topic ? ($topic['descriptions'][app()->getLocale()] ?? $topic['descriptions']['en']) : __('lavbe.feed_subtitle') }}</p>
-                        @endif
+                        <p>{{ $topic ? $description : __('lavbe.feed_subtitle') }}</p>
                     </div>
-                </div>
+                </header>
 
                 <div class="feed-controls">
                     <x-topic-panel :selected="$category" :categories="$categories" class="feed-topic-picker-mobile" />

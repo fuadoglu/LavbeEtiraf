@@ -202,7 +202,11 @@ class UiFoundationTest extends TestCase
 
     public function test_confession_detail_puts_story_before_read_count_and_localizes_its_date(): void
     {
-        $confession = Confession::factory()->create(['locale' => 'az', 'public_id' => (string) Str::uuid()]);
+        $confession = Confession::factory()->create([
+            'locale' => 'az',
+            'public_id' => (string) Str::uuid(),
+            'body' => "First paragraph.\r\n   \r\nSecond paragraph with <b>literal text</b>.\nAnother line.",
+        ]);
         $continuation = ConfessionContinuation::query()->create([
             'confession_id' => $confession->id,
             'public_id' => (string) Str::uuid(),
@@ -219,6 +223,8 @@ class UiFoundationTest extends TestCase
 
         $html = $this->get('/az/confession/'.$confession->public_id)->assertOk()
             ->assertSee($confession->published_at->locale('az')->translatedFormat('j F Y'), false)
+            ->assertSee('<p>First paragraph.</p>', false)
+            ->assertSee('<p>Second paragraph with &lt;b&gt;literal text&lt;/b&gt;.<br />', false)
             ->assertSee('Approved synthetic author continuation.')
             ->getContent();
 

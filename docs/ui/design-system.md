@@ -10,24 +10,30 @@ Header-də istifadəçinin verdiyi lələk və “Lavbe” söz nişanı birlikd
 
 | Rol | Gündüz | Gecə |
 |---|---|---|
-| Fon | `#FBF3ED` | `#221A23` |
-| Səth | `#FFFAF7` | `#352630` |
-| Yuxarı səth | `#FFFDFB` | `#422E39` |
-| Əsas mətn | `#32252d` | `#FFF0E8` |
-| Köməkçi mətn | `#69515D` | `#D6B8C5` |
-| Əsas düymə | `#873653` | `#FFB49F` |
+| Fon | `#F5EEE5` | `#1D1720` |
+| Səth | `#FCF7EF` | `#2A202B` |
+| Yuxarı səth | `#FFFCF6` | `#362936` |
+| Əsas mətn | `#2B2028` | `#FBEFEA` |
+| Köməkçi mətn | `#655058` | `#D3BCC8` |
+| Əsas düymə | `#79314F` | `#F5AD97` |
 | Düymə yazısı | `#FFF9F6` | `#39202E` |
-| Sahə sərhədi | `#996E80` | `#B88A9E` |
+| Sahə sərhədi | `#92707C` | `#A78099` |
 
-Gündüz isti krem səthlərə, giləmeyvə rəngli düymələrə və gavalı başlıqlara əsaslanır. Gecə isti gavalı səthlər və açıq mətn istifadə olunur. Əsas əməl və aktiv seçimlər şaftalı vurğusunu saxlayır, kateqoriya işarələri və tövsiyə keçidləri daha yumşaq gül tonu alır. Lentdə kartın səthi yüngül ton keçidi ilə seçilir. Fon, kart və sahə sərhədləri eyni palitradan gəlir.
+Gündüz isti krem səthlər, giləmeyvə rəngli düymələr və gavalı başlıqlar işlənir. Gecə tünd gavalı fonu, açıq mətn və şaftalı rəngli aktiv seçimlərdən istifadə olunur. Lent və etiraf vərəqləri fon üzərində səth tonu və incə sərhədlə ayrılır.
 
 - Wilms və Oberfeld 62 iştirakçı ilə rəngin tonu, doyumluluğu və parlaqlığını ayrı ölçüblər. Daha doymuş və parlaq stimullar daha yüksək emosional oyanıqlıqla əlaqələnib. Sayt üçün buradan çıxarılan dizayn qərarı böyük oxu səthlərində rəngi yumşaq, əsas əməliyyatlarda isə daha aydın saxlamaqdır. [Təcrübə](https://doi.org/10.1007/s00426-017-0880-8)
 - 30 ölkədə 4 598 iştirakçı ilə aparılan tədqiqat ortaq rəng assosiasiyaları və dilə, coğrafiyaya görə fərqlər tapıb. 128 illik ədəbiyyatın sistematik icmalı assosiasiyanın konkret mühitdə hiss edilən emosiyaya birbaşa çevrilməsinin açıq sual olduğunu göstərir. İsti palitranın Lavbe oxucularında rahatlıq hissini artırması bu mənbələrlə ölçülməyib. [Ölkələrarası tədqiqat](https://www.psychologicalscience.org/journals/psychological-science/0956797620948810/) · [Sistematik icmal](https://doi.org/10.3758/s13423-024-02615-z)
 - Mətn kontrastı ayrıca ölçülür. Mətn üzərində xəta tapma təcrübələrində tünd mətnin açıq fonda oxunması daha yaxşı nəticə verib. Gündüz rejimi bu düzülüşdən, gecə isə tünd fonda yüksək kontrastlı açıq mətndən istifadə edir. [Buchner və Baumgartner](https://pubmed.ncbi.nlm.nih.gov/17510822/)
 
-Üç əsas səth üzrə ən aşağı nisbətlər gündüz və gecə üçün müvafiq olaraq belədir: əsas mətn 13.31:1 / 11.23:1, köməkçi mətn 6.52:1 / 6.85:1, sahə sərhədi 3.91:1 / 4.26:1. Əsas düymənin yazısı gündüz 7.50:1, gecə 8.65:1-dir. [WCAG 2.2 kontrast meyarları](https://www.w3.org/TR/WCAG22/#contrast-minimum)
+Üç əsas səth üzrə minimum kontrast gündüz və gecə rejimlərində əsas mətn üçün 13.62:1 və 12.20:1, köməkçi mətn üçün 6.42:1 və 7.72:1, sahə sərhədi üçün 3.78:1 və 4.05:1-dir. Əsas düymənin yazısı gündüz 8.51:1, gecə 7.96:1-dir. [WCAG 2.2 kontrast meyarları](https://www.w3.org/TR/WCAG22/#contrast-minimum)
 
-Sistem rejimi ilkin seçimdir. Gündüz və Gecə brauzerdə yadda qalır. İlk görüntüdə uyğun rəng tətbiq edilir. Mətn kontrastı WCAG AA üzrə yoxlanır. Fokus göstəricisi və statusun yazısı rəngdən ayrıca görünür. Sistem şriftləri yerli yazı sisteminə uyğun seçilir. Mətn sahəsi 17–18 px, əsas toxunma sahələri ən az 44 × 44 px, oxu sütunu masaüstündə maksimum 42 rem. Kiçik ekranın minimum sınaq eni 320 CSS px-dir.
+Sistem rejimi ilkin seçimdir. Gündüz və Gecə brauzerdə yadda qalır. İlk görüntüdə uyğun rəng tətbiq edilir. Fokus göstəricisi və statusun yazısı rəngdən ayrıca görünür. Əsas toxunma sahələri üçün 44 × 44 CSS px dizayn hədəfi, reflow üçün 320 CSS px sınaq eni tətbiq olunur. [WCAG 2.2](https://www.w3.org/TR/WCAG22/) · [Reflow meyarı](https://www.w3.org/WAI/WCAG22/Understanding/reflow)
+
+## Oxu təcrübəsi
+
+- Lent tanış mövzu və sıralama yerini saxlayır. Başlığa Lavbe lələyinin eyni konturu və gavalı fonu verilir. İlkin vizual təəssürat araşdırmasında həm vizual mürəkkəblik, həm də səhifə quruluşunun gözləntilərə uyğunluğu nəticəyə təsir edib. [Tuch və həmmüəllifləri](https://research.google/pubs/the-role-of-visual-complexity-and-prototypicality-regarding-first-impression-of-websites-working-towards-understanding-aesthetic-judgments/)
+- Kartda mövzu və tarix başlığın üstündə, müəllif və statistika kartın sonunda yerləşir. Oxucu başlıqları ardıcıl nəzərdən keçirib mətn parçasını seçə bilir. Etirafın tam mətni 18–20.4 CSS px aralığında, maksimum 64 `ch` enində və serverin yaratdığı abzaslarla göstərilir. Başlıq və hekayələr üçün `resources/fonts` qovluğundakı Source Serif 4, yapon və koreya işarələri üçün uyğun sistem şriftləri işlənir. [Başlıqlar üzrə göz izləmə araşdırması](https://www.nngroup.com/articles/layer-cake-pattern-scanning/) · [Source Serif 4](https://adobe-fonts.github.io/source-serif/)
+- Razılıq oxu axınından kənarda görünür. İki seçim eyni ölçü və üslubdadır, mətn məlumatın məqsədini və saxlanma müddətini deyir, kuki bildirişinə cari dildə keçid verir. Bu dizayn həssas məzmunla işləyən xidmətlər üçün şəffaflıq və seçim prinsiplərini oxucu interfeysinə tətbiq edir. [SAMHSA-nın rəhbərliyi](https://www.samhsa.gov/mental-health/trauma-violence/trauma-informed-approaches-programs)
 
 ## Komponentlər
 
@@ -99,4 +105,4 @@ Feed sıralaması üç bərabər sütunlu tabdır: Yeni üçün sparkles, Bu hə
 
 ## 2026-11 · Məzmunu önə çəkən UI qərarları
 
-Dolu lentdə hero dəvəti təkrarlanmır; ilk etirafın başlığı və mətni əsas vizual çəkini alır. Mobildə kateqoriyalar mövzu açılan seçiminin arxasında qalır və sıralama ilə yanaşı düzülür. Masaüstündə mövzular yığcam sol sütunda, lent oxu enində mərkəzdədir. Kart parçası üç sətirdən sonra kəsilir. Yazı formasında ilk fokus sırası hekayə mətni, məcburi başlıq, mövzu, sonra daimi açıq paylaşım seçimləridir; anonimlik açıq deyilir, istəyə bağlı ad sahəsi görünür və autocomplete-sizdir. Detail səhifəsində breadcrumb kateqoriyanı bir dəfə göstərir, oxunuş sayğacı hekayədən sonra qalır, dərc olunmuş müəllif davamı əməliyyatlar və rəylərdən qabaq görünür. Bütün dəyişikliklər server HTML və mövcud komponent dəyişənləri ilə işləyir.
+Dolu mobil lentdə yığcam başlıqdan sonra mövzu seçimi və sıralama ayrıca sətirlərdə görünür. İlk etirafın başlığı və mətni əsas vizual çəkini alır. Masaüstündə mövzular yığcam sol sütunda, lent oxu enində mərkəzdədir. Kart parçası üç sətirdən sonra kəsilir. Yazı formasında ilk fokus sırası hekayə mətni, məcburi başlıq, mövzu, sonra daimi açıq paylaşım seçimləridir. Anonimlik barədə izah görünür, istəyə bağlı ad sahəsində autocomplete söndürülüb. Etiraf səhifəsində naviqasiya cığırı kateqoriyanı bir dəfə göstərir. Oxunuş sayğacı hekayədən sonra, dərc olunmuş müəllif davamı əməliyyatlar və rəylərdən qabaq görünür. Bütün dəyişikliklər server HTML və mövcud komponent dəyişənləri ilə işləyir.

@@ -650,3 +650,9 @@ DB yazma xətası yalnız sabit mesaj və SQLSTATE ilə loglanır. MFA vaxtı bi
 **Issue:** [#230](https://github.com/fuadoglu/LavbeEtiraf/issues/230). **Asılılıq:** LAV-109. **Qəbul:** DOC-02, BAS-01.
 
 README-də cari quraşdırma, yoxlama və buraxılış qaydaları saxlanır. Tarixi sınaq sübutları aid olduğu işin altında qalır. Artıq işə qoşulmayan şrift və frontend asılılıqları çıxarılır. Git lokal mühit və SQLite fayllarını nəzərə almır. GitHub məxfi təhlükəsizlik bildirişini və birləşdirilmiş branch-lərin avtomatik təmizlənməsini dəstəkləyir. `main` tarixçəsi force-push və silinmədən qorunur. Keçmiş branch-ləri yalnız birləşmə və cari Git istinadları təsdiqlənəndə təmizlə. **Sübut** təmiz checkout, asılılıq auditləri, Git ignore yoxlaması, GitHub ayarları və CI.
+
+## LAV-113 · Lent və etirafın oxu təcrübəsi
+
+**Issue:** [#236](https://github.com/fuadoglu/LavbeEtiraf/issues/236). **Asılılıq:** LAV-107, LAV-111. **Qəbul:** UI-32, UI-39, UI-40.
+
+Gavalı mürəkkəbi görünüşündə lentin başlığı, kartın məzmun sırası, etirafın abzasları və yazı sahəsi ortaq tipoqrafiya ilə yenilənir. Razılıq bildirişi oxu axınından kənarda qalır və seçimlərə bərabər vizual çəki verir. Qəbul yoxlaması 17 dil, mobil və masaüstü, iki rəng rejimi, klaviatura və ilkin server HTML-ni əhatə edir.
