@@ -19,7 +19,6 @@ EXPECTED_WORK_IDS = {
     for group in (range(17), range(30, 73), range(77, 86), range(88, 110))
     for number in group
 }
-EXPECTED_WORK_IDS.add("LAV-112")
 LINK = re.compile(r"!?\[[^\]\n]+\]\(([^)\s]+)\)")
 HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*#*\s*$", re.MULTILINE)
 ACCEPTANCE_ID = re.compile(r"\b(?:DOC|BAS|UI|LOC|OWN|ACC|MOD|SEO|ADV|PWA|OPS|CFG|DISC|PAG|FEED|SEARCH|DEMO|BRAND|TAX|CAT|READ|FAV|SHARE)-\d{2}\b")
@@ -139,7 +138,8 @@ def check_backlog(root, report):
     report.check(len(acceptance_set) == len(acceptance_ids), "Duplicate acceptance matrix ID.")
     headers = list(ISSUE_HEADING.finditer(backlog))
     work_ids = [header.group(1) for header in headers]
-    report.check(set(work_ids) == EXPECTED_WORK_IDS and len(work_ids) == len(EXPECTED_WORK_IDS), "Backlog must have one section for each expected LAV work item.")
+    expected_ids = EXPECTED_WORK_IDS | {"LAV-112"}
+    report.check(set(work_ids) == expected_ids and len(work_ids) == len(expected_ids), "Backlog must have one section for each expected LAV work item.")
     used = set()
     ordered_dependencies = set()
     for index, header in enumerate(headers):
