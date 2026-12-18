@@ -81,6 +81,7 @@ return [
     'feed_skeleton_count' => 3,
     'rate_limits' => [
         'routes' => [
+            'reader_search' => ['attempts' => (int) env('LAVBE_SEARCH_REQUESTS_PER_MINUTE', 30)],
             'account_register' => ['attempts' => 5, 'decay_minutes' => 1],
             'account_login' => ['attempts' => 8, 'decay_minutes' => 1],
             'email_verify' => ['attempts' => 10, 'decay_minutes' => 1],

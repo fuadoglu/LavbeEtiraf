@@ -16,6 +16,21 @@ use Tests\TestCase;
 #[Group('mysql')]
 class MySqlSmokeTest extends TestCase
 {
+    public function test_indexed_search_uses_literal_fragments_on_mysql_and_mariadb(): void
+    {
+        DB::beginTransaction();
+        try {
+            $story = Confession::factory()->create(['title' => 'SQL fixture 41', 'body' => 'A rare fixture with 100% ölçü']);
+            $this->getJson('/ready')->assertOk();
+            $this->post('/az/search', ['q' => '100% OLC'])->assertOk()->assertSeeText($story->title);
+            $this->post('/az/search', ['q' => '100_ OLC'])->assertOk()->assertDontSeeText($story->title);
+            $story->forceFill(['status' => 'withdrawn'])->save();
+            $this->assertDatabaseMissing('confession_search_documents', ['confession_id' => $story->id]);
+        } finally {
+            DB::rollBack();
+        }
+    }
+
     public function test_configured_mysql_database_is_reachable_after_migrations(): void
     {
         $this->assertSame('mysql', DB::connection()->getDriverName());
