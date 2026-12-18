@@ -621,6 +621,12 @@ Yazı, “Mənim”, cihaz etirafları və ayrıca şikayət forması üçün m�
 
 Yazı formasında ilk seçim toxunuşunda sürüşmə mövqeyini qoru. Qaralama seçimlərini yanaşı göstər. Üst menyudan dil dəyişəndə məzmun dilinin standart seçimini yenilə və formadakı ayrıca dil seçimini qaralama ilə saxla. Paylaşım qaydalarını yazı forması içindən tam mətnli dialoqda aç. “Mənim”də etiraf, rəy, izləmə və bildiriş siyahılarına ayrıca keçid ver. FAV-01 üzrə brauzer tabı ikonunu səhifənin və ya aktiv bölmənin mövcud ikonuna uyğunlaşdır. Ana lentdə seçilmiş sıralama öz ikonunu göstərir. Sıralama parametrsiz ana səhifə və ikon təyin edilməyən səhifələr Lavbe lələyindən istifadə edir.
 
+## LAV-112 · Buraxılış öncəsi P0–P2 audit düzəlişləri
+
+**Issue:** [#234](https://github.com/fuadoglu/LavbeEtiraf/issues/234). **Asılılıq:** LAV-106. **Qəbul:** BAS-01, BAS-02, OPS-07, SEARCH-01, SEARCH-02.
+
+PHP lock faylındakı məlum təhlükəsizlik bildirişləri bağlanır. Main üçün PR və CI nəticələri tələb olunur, asılılıqlar gündəlik yoxlanır. Tətbiq hazırlıq endpoint-ində verilənlər bazasını və sxemi yoxlayır. İctimai axtarış təsdiqli mətn üçün dil üzrə simvol indeksi və konfiqurasiya olunan limit tətbiq edir. **Sübut** Composer və npm auditləri, PHP/JS/sənəd testləri, MySQL və MariaDB, hazırlıq sərhədləri, indeks miqrasiyası və sintetik kataloqda sorğu planı.
+
 ## LAV-108 · Çoxdilli toplu etiraf paketləri
 
 **Issue:** [#226](https://github.com/fuadoglu/LavbeEtiraf/issues/226). **Asılılıq:** LAV-100, LAV-107. **Qəbul:** MOD-09.

@@ -29,6 +29,7 @@ use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\ValidatePaginationParameters;
 use App\Support\Analytics\ExternalTags;
 use App\Support\Http\ResponseHeaders;
+use App\Support\Lavbe\ConfessionSearch;
 use App\Support\Lavbe\FeedQuery;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Lavbe\RoutePatterns;
@@ -196,7 +197,7 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
             : $response;
     })->middleware(NormalizeFeedPage::class)->name('topic.show');
 
-    Route::match(['GET', 'POST'], '/search', function (string $locale, Request $request, LocaleRegistry $locales, FeedQuery $feed, ReaderConsentController $readerConsent) {
+    Route::match(['GET', 'POST'], '/search', function (string $locale, Request $request, LocaleRegistry $locales, ReaderConsentController $readerConsent) {
         abort_unless($locales->bySegment($locale), 404);
         $choice = $request->isMethod('post') ? $request->input('choice') : null;
         abort_unless($choice === null || in_array($choice, ['accept', 'decline'], true), 422);
@@ -212,17 +213,7 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
         abort_unless(is_string($category) && ($category === '' || $locales->category($category) !== null), 422);
         $results = null;
         if ($query !== '') {
-            $literalQuery = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $query);
-            $pattern = '%'.$literalQuery.'%';
-            $results = $feed->build(app()->getLocale(), $category !== '' ? $category : null, 'new')
-                ->where(function ($builder) use ($pattern): void {
-                    $builder->whereRaw("confessions.title LIKE ? ESCAPE '!'", [$pattern])
-                        ->orWhereRaw("confessions.body LIKE ? ESCAPE '!'", [$pattern]);
-                })
-                ->reorder()
-                ->orderByRaw("CASE WHEN confessions.title LIKE ? ESCAPE '!' THEN 0 ELSE 1 END", [$pattern])
-                ->orderByDesc('confessions.published_at')
-                ->orderByDesc('confessions.id')
+            $results = ConfessionSearch::query(app()->getLocale(), $category !== '' ? $category : null, $query)
                 ->paginate((int) config('feed.page_size'), ['*'], 'page', (int) $requestedPage);
             abort_if($results->currentPage() > $results->lastPage(), 404);
         }
@@ -247,7 +238,7 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
         }
 
         return $response;
-    })->name('search');
+    })->middleware('throttle:reader-search')->name('search');
 
     Route::get('/write', [GuestConfessionController::class, 'create'])->middleware(PrivateResponseHeaders::class)->name('confessions.create');
     Route::post('/write', [GuestConfessionController::class, 'store'])->middleware(PrivateResponseHeaders::class)->name('confessions.store');

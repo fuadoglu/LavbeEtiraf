@@ -14,7 +14,7 @@ final class SearchPreview
             [$matched, $start] = $found[0];
             $end = $start + strlen($matched);
         } else {
-            $range = self::accentInsensitiveRange($body, $query);
+            $range = self::accentInsensitiveRange($body, $query, app()->getLocale());
             if ($range === null) {
                 return null;
             }
@@ -36,10 +36,10 @@ final class SearchPreview
     }
 
     /** @return array{int, int}|null */
-    private static function accentInsensitiveRange(string $body, string $query): ?array
+    private static function accentInsensitiveRange(string $body, string $query, string $locale): ?array
     {
-        $term = self::fold($query);
-        $offset = $term === '' ? false : strpos(self::fold($body), $term);
+        $term = self::fold($query, $locale);
+        $offset = $term === '' ? false : strpos(self::fold($body, $locale), $term);
         if ($offset === false) {
             return null;
         }
@@ -49,7 +49,7 @@ final class SearchPreview
         $foldedOffset = 0;
         $start = null;
         foreach ($clusters[0] as [$cluster, $byteOffset]) {
-            $foldedOffset += strlen(self::fold($cluster));
+            $foldedOffset += strlen(self::fold($cluster, $locale));
             if ($foldedOffset > $offset) {
                 $start ??= $byteOffset;
                 if ($foldedOffset >= $offset + strlen($term)) {
@@ -61,10 +61,16 @@ final class SearchPreview
         return null;
     }
 
-    private static function fold(string $value): string
+    public static function fold(string $value, string $locale): string
     {
+        if (in_array($locale, ['az', 'tr'], true)) {
+            $value = strtr($value, ["I\u{0307}" => 'i', 'İ' => 'i', 'I' => 'ı']);
+        }
+
         $normalized = Normalizer::normalize(mb_convert_case($value, MB_CASE_FOLD), Normalizer::FORM_D);
 
-        return preg_replace('/\p{M}+/u', '', $normalized ?: $value) ?? $value;
+        $latinFolded = preg_replace('/(\p{Latin})\p{M}+/u', '$1', $normalized ?: $value) ?? $value;
+
+        return Normalizer::normalize($latinFolded, Normalizer::FORM_C) ?: $latinFolded;
     }
 }
