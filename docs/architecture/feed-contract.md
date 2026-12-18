@@ -22,7 +22,11 @@ Xal bərabərdirsə yayım vaxtı və ID sabit ardıcıllıq yaradır. Hər iki 
 
 ## Axtarış
 
-Axtarış eyni locale-də təsdiqlənmiş public scope-u yoxlayır. Forma POST edir; axtarış mətni URL, səhifə mənbəyi, referrer və analitikaya düşmür. Nəticələr `noindex`, `private, no-store` qaytarır və reklam/analitika daşımır. `%`, `_` və escape işarəsi literal kimi işlənməlidir. Böyük kataloqda tam mətn indeksi, tokenizer keyfiyyəti və sürət üçün hostingə uyğun ayrıca benchmark qalır.
+Axtarış seçilmiş dilin təsdiqlənmiş açıq etirafları ilə işləyir. POST forması sorğunu HTTP gövdəsində daşıyır və nəticə formasında saxlayır. Nəticələr `noindex`, `private, no-store` və `no-referrer` qaytarır. Axtarış səhifəsində reklam və analitika söndürülür.
+
+Dil üzrə indeks mətni bir, iki və üç simvol uzunluğunda hissələrə ayırır. Sorğu əvvəl indeksdən namizədləri seçir, sonra başlıq və mətndə ardıcıl literal uyğunluğu təsdiqləyir. Unicode normallaşdırması böyük və kiçik hərfləri uyğunlaşdırır və latın hərflərində vurğusuz axtarışı dəstəkləyir. Azərbaycan və türk dillərində nöqtəli və nöqtəsiz I ayrılır. Yapon kana fərqləri, durğu işarələri, söz fraqmentləri və qısa sorğular saxlanır. Başlıq uyğunluğu öndədir və eyni qrupda tarixlə sıralanır.
+
+Yayım, redaktə, gizlətmə və geri çəkmə indeksi eyni verilənlər bazası əməliyyatında yeniləyir. İlkin miqrasiya mövcud təsdiqlənmiş açıq etirafları paketlərlə indeksləyir. POST axtarışları dillər üzrə ortaq limitə tabedir. Standart limit bir IP üçün dəqiqədə 30 sorğudur və `LAVBE_SEARCH_REQUESTS_PER_MINUTE` ilə dəyişdirilə bilər. Məşhur birsimvollu sorğuda çoxlu uyğunluq ola bilər. Faktiki hostinq üçün kataloq ölçüsü, indeks həcmi və paralel sorğu vaxtı ayrıca ölçülür.
 
 ## SEO və görünürlük
 

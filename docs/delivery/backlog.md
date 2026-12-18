@@ -622,3 +622,9 @@ Bir ümumi say seçilmiş dil və kateqoriyalara bölünür. Bölüşdürmə, uz
 **Issue:** [#228](https://github.com/fuadoglu/LavbeEtiraf/issues/228). **Asılılıq:** LAV-108. **Qəbul:** MOD-01, MOD-09, MOD-13, LOC-07, OWN-05, DISC-01, SEARCH-01, READ-04.
 
 DB yazma xətası yalnız sabit mesaj və SQLSTATE ilə loglanır. MFA vaxtı bitəndə yoxlanmış toplu önbaxış ilkin müddət və aktiv dil icazələri ilə bərpa olunur. İlkin MFA girişində cəhd limiti tətbiq edilir. Moderatorun interfeys dili və məzmun icazəsi ayrı işləyir. Rəy reaksiyasından sonra cari səhifə və müzakirə, razılıq seçimindən sonra axtarış nəticələri qorunur. Dəstək düyməsinin görünən və əlçatan adları uyğunlaşdırılır. JavaScript yüklənməyəndə heyət paket planını serverdə yeniləyə bilir.
+
+## LAV-112 · Buraxılış öncəsi P0–P2 audit düzəlişləri
+
+**Issue:** [#234](https://github.com/fuadoglu/LavbeEtiraf/issues/234). **Asılılıq:** LAV-109. **Qəbul:** BAS-01, BAS-02, OPS-07, SEARCH-01, SEARCH-02.
+
+PHP lock faylındakı məlum təhlükəsizlik bildirişləri bağlanır. Main üçün PR və CI nəticələri tələb olunur, asılılıqlar gündəlik yoxlanır. Tətbiq hazırlıq endpoint-ində verilənlər bazasını və sxemi yoxlayır. İctimai axtarış təsdiqli mətn üçün dil üzrə simvol indeksi və konfiqurasiya olunan limit tətbiq edir. **Sübut** Composer və npm auditləri, PHP/JS/sənəd testləri, MySQL və MariaDB, hazırlıq sərhədləri, indeks miqrasiyası və sintetik kataloqda sorğu planı.
