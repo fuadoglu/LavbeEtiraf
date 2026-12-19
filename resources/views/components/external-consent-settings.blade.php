@@ -5,7 +5,7 @@
         $purposes['traffic'] = \App\Support\Analytics\PublicTraffic::COOKIE;
     }
 @endphp
-<section id="cookie-choices" class="reader-consent-settings" aria-labelledby="external-consent-title">
+<section class="reader-consent-settings" aria-labelledby="external-consent-title">
     <h2 id="external-consent-title">{{ __('placements.choices') }}</h2>
     <p>{{ __('consent.external_body') }}</p>
     @if(app(\App\Support\Analytics\ExternalTags::class)->enabled())

@@ -711,6 +711,14 @@ Heyət panelinin naviqasiyası, başlıqları, formaları və bütün cihaz enl�
 
 17 dil üçün ölkə üzrə axtarış ifadələrini araşdır, menyu adı ilə SEO başlığını ayır. Sabit 12 kateqoriyanı qoruyaraq onların altında avtomatik alt mövzu seçimi, redaktor düzəlişi və ilk açıq yazıdan oxuma keçidi yarat. Yazısız mövzuları da ideya kimi göstər. İndeksləməyə yalnız kifayət qədər fərqli, açıq yazısı olan səhifələri təklif et. Etiraf və axtarış formalarına könüllü alt mövzu seçimi əlavə et. Yazı seçimində moderator düzəlişini, müəllif seçimini və sonra avtomatik uyğunluğu nəzərə al.
 
+## LAV-126 · Yayımlanmış etiraflar və ilk girişdə kuki seçimləri
+
+**Issue:** [#262](https://github.com/fuadoglu/LavbeEtiraf/issues/262). **Asılılıq:** LAV-119, LAV-120. **Qəbul:** MOD-18, UI-42, UI-32, ADV-10, READ-04, SEARCH-01.
+
+Heyət menyusunda [yayımlanmış etirafları](../moderation-privacy.md) ayrıca göstər. Dil icazələrini, son dərcdən başlayan sıralamanı, filtrləri və açıq versiyaya keçidi yoxla.
+
+İlk girişdə oxu statistikası, Google Analytics və Google reklamları üçün [ortaq seçim](../architecture/traffic-and-privacy.md) təklif et. Bildirişin təkrarını, toplu qəbul və imtinanı, fərdi seçimlərin dəyişdirilməsini və axtarışa qayıdışı sına. Reklamın faktiki göstərilməsi ayrıca [buraxılış yoxlaması](operations.md) tələb edir.
+
 ## LAV-122 · Kateqoriya başlıqlarında xatirə dəftəri rəsmləri
 
 **Issue:** [#254](https://github.com/fuadoglu/LavbeEtiraf/issues/254). **Asılılıq:** LAV-121. **Qəbul:** UI-43.

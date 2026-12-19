@@ -106,6 +106,7 @@ return [
     'verify' => 'Vérifier',
     'logout' => 'Se déconnecter',
     'queue_title' => 'File de modération',
+    'published_title' => 'Confidences publiées',
     'queue_empty' => 'Aucune confidence à examiner dans vos langues.',
     'open_review' => 'Examiner la confidence',
     'decision_saved' => 'Décision enregistrée.',

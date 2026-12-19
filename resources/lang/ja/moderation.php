@@ -106,6 +106,7 @@ return [
     'verify' => '確認する',
     'logout' => 'ログアウト',
     'queue_title' => '確認待ち一覧',
+    'published_title' => '公開済みの告白',
     'queue_empty' => '担当言語に確認待ちの投稿はありません。',
     'open_review' => '投稿を確認',
     'decision_saved' => '判断を記録しました。',
