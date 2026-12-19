@@ -1,6 +1,6 @@
 # Səthlər, razılıq, reklam və keş müqaviləsi
 
-[SEO və monetizasiya qərarları](../seo-ads-analytics.md) ayrıca izah olunur. Bu cədvəl HTTP səviyyəsində tətbiqin istinadıdır. Analytics və reklam razılığı müstəqil siqnallardır. İstehsal açarları və CMP təsdiqlənənədək inteqrasiyalar söndürülür.
+[SEO və monetizasiya qərarları](../seo-ads-analytics.md) ayrıca izah olunur. Bu cədvəl HTTP səviyyəsində tətbiqin istinadıdır. Analitika və reklam üçün ayrı razılıq tələb olunur. Hər xidmətin istehsal ayarları ayrıca yoxlanır.
 
 | Səth | AdSense | GA4 | HTML / keş |
 |---|---|---|---|
@@ -15,7 +15,7 @@ Rəylər açıqdırsa etiraf detalının altında rəy forması ilkin HTML-də g
 
 ## AdSense qərarı
 
-Uyğunluq ardıcıllığı: qlobal açar açıq → səth detal, ana lent və ya mövzudur → həmin yerləşim aktivdir → səhifə açıqdır → görünən məzmun dil və region üzrə uyğundur → cari etiraf, davam, rəylər və cavablar baxış qərarına uyğundur → aşağı dəyərli/boş səhifə deyil → CMP və tətbiq olunan razılıq vəziyyəti işləkdir. Dəyərlərdən biri məlum deyilsə reklam bloku və reklam sorğusu çıxmır.
+Server yalnız reklam icazəsi və aktiv ayarlarla, uyğun dil və regionda, kifayət qədər məzmunu olan açıq səhifədə yer ayırır. Cari etiraf, davam, rəylər və cavablar baxış qərarına uyğun olmalıdır. Brauzerdə yerin ayrılması ilə reklamın işə salınması ayrı mərhələlərdir. CMP-dən uyğun cavab gələnədək Lavbe reklam blokunu işə salmır.
 
 Rəy və davam üçün reklam qərarı məzmunun təsdiqlənən versiyasına bağlanır. Yeni görünən versiya yoxlanılmadan reklamın aktiv qalması mümkün deyil. Keş müştərilər arasında razılıq daşımır. Etiraf detalının həssas hissəsi cari versiya və uyğunluqla serverdə yoxlanır, reklam başlatma yalnız həmin cavabda sahib olduğu siqnal və CMP nəticəsi ilə mümkün olur. Rəy uyğunluğu dəyişəndə tarixi reklamlı cache variantı xidmət edilmir. Qlobal söndürmə yeni HTML və canlı reklam başlatma yolunda yoxlanır. Artıq istifadəçinin cihazına gəlmiş reklamı geriyə çağırmaq vəd edilmir.
 
@@ -27,7 +27,14 @@ Ana lent və mövzu üçün açarlar, əsas və mobil reklam yerlərinin ID-lər
 
 `GET /{locale}/external-consent/check` ayrıca HttpOnly seçimlərini yoxlayır. Gizli tab, bağlantının itməsi və səhifədən çıxış tətbiqin yeni göndərişlərini dayandırır. Geri qayıdışda, brauzerin yaddaşından açılışda və internet bərpa olunanda keşsiz cavab yenidən alınır. Digər tablara imtina siqnalı `BroadcastChannel` və imkan olduqda müvəqqəti `storage` hadisəsi ilə çatdırılır. Bu kanallar icazə verə bilməz. Razılıq geri götürüləndə tətbiq GA4 göndərişlərini söndürür və reklamı çıxarır. Əvvəlki ötürmələri bu üsulla silmək olmur.
 
-Lavbe-də xidmətə açıq razılıq olduqda [Cookiebot CMP](https://www.cookiebot.com/en/developer/) seçimləri ayrıca yoxlanır. GA4 üçün açıq statistika seçimi, AdSense üçün açıq marketinq seçimi və işlək TCF cavabı tələb olunur. TCF tətbiq edilən regionlarda Google üçün açıqlama, razılıq və məqsəd siqnalları yoxlanır. Xəta, natamam məlumat, cavabsız və ya gözləmədə olan CMP ilə xarici ölçmə və reklam sorğusu başlamır. Operatorun yoxlamaları [inteqrasiya sənədindədir](../seo-ads-analytics.md).
+### ADV-09 · Razılıq rejimləri
+
+| Rejim | Analitika icazəsi serverdə təsdiqlənəndən sonra | Reklam icazəsi və yerin uyğunluğu təsdiqlənəndən sonra |
+|---|---|---|
+| `cookiebot` | [Cookiebot](https://www.cookiebot.com/en/developer/) açıq statistika seçimini də təsdiqləməlidir. | Açıq marketinq seçimi və Cookiebot CMP 134 üzrə uyğun TCF cavabı tələb olunur. |
+| `google` | GA4 başlaya bilər. Təkcə analitika icazəsi AdSense və reklam razılığı mesajını yükləmir. | [Google mesajını](https://developers.google.com/funding-choices/fc-api-docs) gətirmək üçün AdSense skripti yüklənir. Yalnız Google CMP 300 üzrə uyğun TCF cavabından sonra Lavbe bloku `adsbygoogle.push` ilə işə sala bilər. |
+
+Naməlum rejimdə hər iki xidmət dayanır. Hər iki rejimdə CMP xətası, natamam cavab, yanlış CMP nömrəsi və gözləmə vəziyyəti reklamı dayandırır. Region və məqsəd siqnalları [inteqrasiya sənədində](../seo-ads-analytics.md) göstərilir.
 
 ### ADV-06 · Gec yükləmə və məxfilik
 

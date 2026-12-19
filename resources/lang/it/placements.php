@@ -14,5 +14,6 @@ return [
     'declined' => 'Rifiutato',
     'unset' => 'Nessuna scelta',
     'cmp' => 'Conferma anche in Cookiebot le tue scelte per annunci e analisi.',
+    'google_cmp' => 'Google Analytics si attiva solo con il tuo consenso. Google può anche chiederti di confermare le tue preferenze per gli annunci.',
     'position' => 'Un solo spazio dopo :count racconti, se tutte le schede sono state verificate.',
 ];

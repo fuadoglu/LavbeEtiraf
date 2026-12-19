@@ -10,7 +10,8 @@
         const mobile = {{ \Illuminate\Support\Js::from($adSlot['mobile']) }};
         let observer;
         let nearby = !('IntersectionObserver' in window);
-        let requested = false;
+        let checking = false;
+        let finished = false;
         let script;
 
         // Collapsing a visible slot could slide a control under a reader’s finger.
@@ -18,29 +19,51 @@
             if (container.getBoundingClientRect().top >= window.innerHeight) container.hidden = true;
         }
 
-        async function load() {
-            if (requested || !nearby || !window.lavbeConsent?.active('ads') || container.clientWidth < 250) return;
-            requested = true;
+        function stop() {
+            finished = true;
             observer?.disconnect();
             document.removeEventListener('visibilitychange', load);
             window.removeEventListener('resize', load);
+        }
+
+        async function load() {
+            const consent = window.lavbeConsent;
+            if (checking || finished || !nearby || container.clientWidth < 250 || !consent?.canLoadAdScript()) return;
+            if (script && !consent.active('ads')) return;
+            checking = true;
             try {
                 const permission = await fetch({{ \Illuminate\Support\Js::from($adSlot['check']) }}, {
                     mode: 'same-origin', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer',
                     headers: { 'X-Ad-Version': {{ \Illuminate\Support\Js::from($adSlot['version']) }} }
                 });
-                if (permission.status !== 204 || !window.lavbeConsent.active('ads') || container.clientWidth < 250) {
+                if (permission.status !== 204) {
+                    stop();
                     hideIfBelowFold();
                     return;
                 }
             } catch {
+                stop();
                 hideIfBelowFold();
                 return;
+            } finally {
+                checking = false;
             }
+            if (finished || !nearby || !consent.canLoadAdScript() || container.clientWidth < 250) return;
+            if (!script) {
+                consent.prepareAdScript();
+                attachScript();
+                // Google publishes its CMP via this tag. Wait for TCF, then recheck the slot.
+                if (!consent.active('ads')) return;
+            }
+            if (finished || !consent.active('ads')) return;
+            stop();
             if (mobile && window.matchMedia('(max-width: 47.99rem)').matches) {
                 unit.dataset.adSlot = mobile;
             }
+            (window.adsbygoogle = window.adsbygoogle || []).push({});
+        }
 
+        function attachScript() {
             script = document.createElement('script');
             script.async = true;
             script.crossOrigin = 'anonymous';
@@ -52,11 +75,11 @@
             });
             result.observe(unit, { attributes: true, attributeFilter: ['data-ad-status'] });
             script.onerror = () => {
+                stop();
                 result.disconnect();
                 hideIfBelowFold();
             };
             document.head.appendChild(script);
-            (window.adsbygoogle = window.adsbygoogle || []).push({});
         }
 
         if (!nearby) {
@@ -70,11 +93,11 @@
         window.addEventListener('resize', load);
         window.lavbeConsent?.watch('ads', (enabled, revoked) => {
             if (revoked) {
-                observer?.disconnect();
+                stop();
                 script?.remove();
                 unit.remove();
                 hideIfBelowFold();
-            } else if (enabled) {
+            } else {
                 load();
             }
         });

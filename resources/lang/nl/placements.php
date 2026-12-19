@@ -14,5 +14,6 @@ return [
     'declined' => 'Geweigerd',
     'unset' => 'Nog geen keuze',
     'cmp' => 'Bevestig je keuzes voor advertenties en analyse ook in Cookiebot.',
+    'google_cmp' => 'Google Analytics werkt alleen met jouw toestemming. Google kan je ook vragen om je advertentievoorkeuren te bevestigen.',
     'position' => 'Na :count verhalen is er één advertentieplek als alle kaarten zijn gecontroleerd.',
 ];

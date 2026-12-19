@@ -2,6 +2,7 @@
 <script>
     (() => {
         const purposes = ['analytics', 'ads'];
+        const googleCmp = {{ \Illuminate\Support\Js::from(config('external_tags.provider') === 'google') }};
         const listeners = new Map();
         const revoked = new Set();
         const channelName = 'lavbe-consent-revoked';
@@ -12,9 +13,12 @@
         let tcfAds = false;
         const cmp = {};
 
-        function active(purpose) {
-            return !revoked.has(purpose) && allowed[purpose] === true && cmp[purpose] === true
+        function permitted(purpose) {
+            return !revoked.has(purpose) && allowed[purpose] === true
                 && document.visibilityState === 'visible' && navigator.onLine !== false;
+        }
+        function active(purpose) {
+            return permitted(purpose) && cmp[purpose] === true;
         }
         function notify() {
             for (const [purpose, handler] of listeners) handler(active(purpose), revoked.has(purpose));
@@ -42,6 +46,13 @@
             if (wasGranted && !accepted) withdraw(purpose);
         }
         function updateCmp() {
+            if (googleCmp) {
+                // Lavbe's explicit analytics choice is independent of the advertising CMP.
+                cmpChoice('analytics', true);
+                cmpChoice('ads', tcfAds);
+                notify();
+                return;
+            }
             const choice = window.Cookiebot?.consent;
             const explicit = choice?.method === 'explicit';
             cmpChoice('analytics', explicit && choice.statistics === true);
@@ -49,7 +60,7 @@
             notify();
         }
         function adsAllowed(data) {
-            if (data?.cmpId !== 134 || data.cmpStatus !== 'loaded'
+            if (data?.cmpId !== (googleCmp ? 300 : 134) || data.cmpStatus !== 'loaded'
                 || !['tcloaded', 'useractioncomplete'].includes(data.eventStatus)) return false;
             if (data.gdprApplies === false) return true;
             // TCF publisher restrictions are also evaluated by the ad provider.
@@ -64,11 +75,14 @@
         }
         function bindCmp() {
             const button = document.querySelector('[data-cmp-renew]');
-            if (button && typeof window.Cookiebot?.renew === 'function') {
+            if (button && googleCmp && typeof window.googlefc?.showRevocationMessage === 'function') {
+                button.hidden = false;
+                button.onclick = () => window.googlefc.showRevocationMessage();
+            } else if (button && !googleCmp && typeof window.Cookiebot?.renew === 'function') {
                 button.hidden = false;
                 button.onclick = () => window.Cookiebot.renew();
             }
-            if (!tcfRegistered && typeof window.__tcfapi === 'function') {
+            if (cmpRequested && !tcfRegistered && typeof window.__tcfapi === 'function') {
                 tcfRegistered = true;
                 try {
                     window.__tcfapi('addEventListener', 2, (data, success) => {
@@ -82,6 +96,14 @@
         function loadCmp() {
             if (cmpRequested) return;
             cmpRequested = true;
+            if (googleCmp) {
+                // The eligible unit loads the AdSense tag. Queue before attaching it.
+                window.googlefc = window.googlefc || {};
+                window.googlefc.callbackQueue = window.googlefc.callbackQueue || [];
+                window.googlefc.callbackQueue.push({ CONSENT_API_READY: bindCmp });
+                return;
+            }
+            @if(config('external_tags.provider') === 'cookiebot')
             window.gtag_enable_tcf_support = true;
             for (const name of ['CookiebotOnConsentReady', 'CookiebotOnAccept', 'CookiebotOnDecline']) {
                 window.addEventListener(name, bindCmp);
@@ -95,6 +117,7 @@
             script.referrerPolicy = 'no-referrer';
             script.onload = bindCmp;
             document.head.appendChild(script);
+            @endif
         }
         function pause() {
             generation++;
@@ -114,7 +137,7 @@
                 if (generation !== current || !state) return;
                 allowed = state;
                 for (const key of purposes) if (state[key] !== true) revoked.add(key);
-                if (purposes.some(key => allowed[key] === true && !revoked.has(key))) loadCmp();
+                if (!googleCmp && purposes.some(permitted)) loadCmp();
                 updateCmp();
             } catch {
                 // A later foreground or reconnect can retry. Never grant permission on a failed check.
@@ -122,6 +145,8 @@
         }
         window.lavbeConsent = {
             active,
+            canLoadAdScript: () => googleCmp ? permitted('ads') : active('ads'),
+            prepareAdScript: loadCmp,
             watch(purpose, handler) {
                 listeners.set(purpose, handler);
                 handler(active(purpose), revoked.has(purpose));
