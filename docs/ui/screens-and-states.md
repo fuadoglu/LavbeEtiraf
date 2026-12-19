@@ -53,7 +53,7 @@ Etiraf detail-də breadcrumb kateqoriyanı göstərdiyi üçün başlıq sahəsi
 
 ## Vahid görünüş
 
-Başlıq, mətn, forma, düymə və kart ölçüləri vahid dizayn sisteminə tabedir. Gündüz ağ oxu səthləri və şam yaşılı, gecə tünd göy-yaşıl səthlər və nanə rəngi tətbiq edilir.
+Başlıq, mətn, forma, düymə və kart ölçüləri vahid dizayn sisteminə tabedir. Gündüz krem rəngli kağız və gül qurusu, gecə tünd bənövşəyi və şaftalı çalarları tətbiq edilir. Lentdə və etiraf başlığında kağız lent, səhifə başlıqlarında əlyazma, seçilmiş mövzuda karandaş izi var. Uzun mətnlər oxunaqlı kitab şrifti ilə verilir.
 
 Seçilmiş sıralama alt xətlə vurğulanır. Müəllif kodu, tarix, mənzərə nişanı və mövzu keçidi kartın yuxarısında, oxu keçidinin oxu və fəaliyyət sayı isə aşağısındadır. Etiraf səhifəsində oxunuş sayı mətnin altında oxu istiqamətinin son kənarına düzülür, əməliyyatlar bərabər ölçülü qalır. Yazı formasında simvol sayğacı sabit enli rəqəmlərdən istifadə edir və açıq paylaşım seçimləri ayrıca səthdə qruplaşır.
 

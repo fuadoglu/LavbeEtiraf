@@ -653,8 +653,8 @@ README-də cari quraşdırma, yoxlama və buraxılış qaydaları saxlanır. Tar
 
 ## LAV-113 · Lent və etirafın oxu təcrübəsi
 
-**Issue:** [#236](https://github.com/fuadoglu/LavbeEtiraf/issues/236). **Asılılıq:** LAV-107, LAV-111. **Qəbul:** UI-09, UI-12, UI-13, UI-14, UI-17, UI-18, UI-20, UI-28, UI-32, UI-38, UI-39, UI-40.
+**Issue:** [#236](https://github.com/fuadoglu/LavbeEtiraf/issues/236). **Asılılıq:** LAV-107, LAV-111. **Qəbul:** CAT-01, UI-01, UI-09, UI-12, UI-13, UI-14, UI-17, UI-18, UI-20, UI-28, UI-32, UI-38, UI-39, UI-40.
 
 Lavbe-nin oxucu və heyət ekranlarında ortaq palitra, başlıq pilləsi, kart səthi və forma ölçüləri yenilənir. Ana lentdə ilkin etiraflar razılıq seçimindən qabaq oxuna bilir. Mobil mövzular səhifə ilə birlikdə sürüşür və Escape ilə bağlanır. Yazıdan əvvəl moderator baxışı, açıq dərc və axtarışda görünmə izah edilir. Axtarışda mövzu filtri və mövzulara baxış fərqli etiketlə göstərilir. Qəbul yoxlaması 17 dil, mobil və masaüstü, iki rəng rejimi, klaviatura və ilkin server HTML-ni əhatə edir.
 
-Yekun dizaynda vadi təsviri, Onest başlıqları, solda mövzular və bir sütunda hekayələr tətbiq edilir. Yazı və oxu ekranı vahid sütun quruluşuna keçir. Kartdakı ayrıca mövzu keçidi sıralamanı saxlayır. Etirafın mənzərə nişanı açıq UUID əsasında seçilir. Kiçik ekranlarda yüngül WebP faylları işlədilir. Aktiv naviqasiya, tabların eyni hündürlüyü və hər iki görünüşdə üfüqi daşma ayrıca yoxlanır.
+Məhsul sahibinin son qərarına uyğun pastel rəngli xatirə dəftəri üslubu tətbiq edilir. Mövzular masaüstündə solda, hekayələr bir sütunda yerləşir. Başlıqlar Caveat, etiraf mətni Source Serif 4, idarə etiketləri Onest şriftindədir. Əvvəlki ikon ünvanlarında əl işi üslubunda çəkilmiş SVG-lər saxlanır. Yığım onları yoxlayır. Rəng və ölçü qaydaları heyət ekranlarını da əhatə edir. Yazı və oxu ekranı vahid sütun quruluşuna keçir. Kartdakı ayrıca mövzu keçidi sıralamanı saxlayır. Etirafın mənzərə nişanı açıq UUID əsasında seçilir. Kiçik ekranlarda yüngül WebP faylları işlədilir. Aktiv naviqasiya, tabların eyni hündürlüyü və hər iki görünüşdə üfüqi daşma ayrıca yoxlanır.

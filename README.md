@@ -13,7 +13,7 @@
 | Oxu və yazı | Laravel 13/Blade tətbiqində 17 dil, 12 sabit kateqoriya, 12 kartlıq nömrəli lent, axtarış, açıq etiraf detalları və qonaq yazısı işləyir. Başlıq məcburidir; istəyə bağlı açıq adın yerinə hər etirafa ayrılmış, bazada unikal `Lavbe #XXXXXXXX` kodu görünür. |
 | İştirak və məxfilik | Rəy forması etirafın altındadır; birbaşa cavab, reaksiya, dəstək, izləmə, paylaşma, şikayət və hüquqi bildiriş axınları var. Qonaq etirafı, rəyi və davamı baxışdan keçmədən açılmır. Şəxsi və iştirakçıya görə dəyişən detail HTML-i `private, no-store`-dur. Oxunuş sayğacı yalnız ayrıca razılıqdan sonra işləyir. |
 | Hesab və heyət | E-poçt təsdiqi, şəxsi siyahılar və bərpa mövcuddur. Moderator icazəli dillərdə, aktiv `admin/*` isə bütün 17 dildə işləyir. Heyət tək etiraf yaza, CSV idxalını önbaxışdan keçirə və toplu yayım planı hazırlaya bilər. Yayım audit və outbox ilə qeydə alınır. |
-| Görünüş və məzmun | Oxucu və heyət ekranları fil sümüyü və şam yaşılı gündüz palitrasını, tünd göy-yaşıl gecə palitrasını və ortaq forma ölçülərini paylaşır. Təqdim olunan SVG logo, kateqoriya ikon/favikonları, responsiv naviqasiya və altı oxucu hüquqi/məlumat səhifəsi 17 dildə mövcuddur. Operator səhifəsi ayrıca URL ilə əlçatandır, footer-də keçidi yoxdur. Məhsul sahibi 17 dil üzrə baxışı 22 noyabr 2026-da təsdiqləyib. |
+| Görünüş və məzmun | Oxucu və heyət ekranları pastel rəngli xatirə dəftəri üslubunu, gündüz və gecə palitrasını, əlyazma başlıqlarını və ortaq forma ölçülərini paylaşır. Təqdim olunan SVG logo, kateqoriya ikon/favikonları, responsiv naviqasiya və altı oxucu hüquqi/məlumat səhifəsi 17 dildə mövcuddur. Operator səhifəsi ayrıca URL ilə əlçatandır, footer-də keçidi yoxdur. Məhsul sahibi 17 dil üzrə baxışı 22 noyabr 2026-da təsdiqləyib. |
 | PWA və xarici xidmətlər | Statik oflayn qabıq və manifest tətbiq olunub; PWA etiraf HTML-ini, şəxsi səhifələri və qaralamaları keşə yazmır. GA4 və AdSense üçün admin idarəsi var, lakin xarici xidmətlər başlanğıcda və deploy hazır olma qapısında bağlıdır. Web Push və real cihaz quraşdırması ayrıca yoxlamadır. |
 | İctimai buraxılış | Hosting, hüquqi operator məlumatları, real cihazlar, backup/bərpa, yük və xarici xidmətlərin faktiki sınaqları [buraxılış qapıları](docs/delivery/operations.md) üzrə açıqdır. Açıq [GitHub işləri](https://github.com/fuadoglu/LavbeEtiraf/issues) bu yoxlamaları izləyir; lokal və CI nəticələri ictimai yayıma avtomatik icazə vermir. |
 
@@ -36,7 +36,7 @@
 | **PWA və performans** | Gündüz/gecə rejimi, ana ekrana əlavə etmə, statik oflayn görünüş və ayrıca seçilən qaralama yaddaşı. Etiraf və şəxsi məlumat PWA keşinə yazılmır. |
 | **SEO və monetizasiya** | Hər təsdiqlənib yayımlanan etiraf orijinal dilində sabit URL və sitemap qeydi alır. AdSense yeganə monetizasiyadır. Uyğun oxu detalında bir reklam yeri, razılıqdan sonra sanitizasiya olunmuş GA4 ölçümü. |
 
-**Texniki hədəf:** PHP 8.5 üstün seçim, 8.4 uyğun alternativ, Laravel 13, Blade, MySQL/MariaDB, yerli Lucide ikonları, az JavaScript və qısa cron işləri. İstehsal shared hostingdə PHP və verilənlər bazası ilə işləyir. Node yalnız development yoxlamaları və ehtiyac olduqda aktivlərin əvvəlcədən hazırlanması üçündür.
+**Texniki hədəf:** PHP 8.5 üstün seçim, 8.4 uyğun alternativ, Laravel 13, Blade, MySQL/MariaDB, yerli SVG ikonları, az JavaScript və qısa cron işləri. İstehsal shared hostingdə PHP və verilənlər bazası ilə işləyir. Node yalnız development yoxlamaları və ehtiyac olduqda aktivlərin əvvəlcədən hazırlanması üçündür.
 
 ## Tətbiqin lokal qurulması
 

@@ -1,4 +1,6 @@
 @import './type.css';
+@import './hand.css';
+@import './paper.css';
 @import './valley.css';
 @import './reading.css';
 
@@ -32,16 +34,15 @@
 /* Lavbe reading and writing surfaces */
 :root {
     --editorial-serif: "Source Serif 4", Charter, Georgia, serif;
-    --ink-display-size: clamp(1.8rem, 2.35vw + .85rem, 2.7rem);
-    --ink-story-size: clamp(1.24rem, 1vw + .9rem, 1.6rem);
+    --ink-display-size: clamp(2.14rem, 2.55vw + 1.1rem, 3.28rem);
+    --ink-story-size: clamp(1.68rem, 1.2vw + 1.1rem, 2.04rem);
     --ink-reading-size: clamp(1.09rem, .6vw + .95rem, 1.23rem);
     --ink-measure: 65ch;
     --control-size: 3rem;
-    --control-radius: .85rem;
-    --paper-radius: 1.3rem;
+    --control-radius: .54rem;
+    --paper-radius: .45rem .7rem .4rem .65rem / .55rem .45rem .7rem .35rem;
     --ink-wash: color-mix(in srgb, var(--action) 8%, var(--surface));
-    --ink-panel-shadow: 0 1px 3px color-mix(in srgb, var(--theme-night-page) 3%, transparent),
-        0 14px 40px -24px color-mix(in srgb, var(--theme-night-page) 16%, transparent);
+    --ink-panel-shadow: 0 .1rem .13rem rgb(67 42 27 / 6%), 0 .4rem .75rem -.4rem rgb(70 40 23 / 13%);
 }
 
 :lang(ja) {
@@ -95,11 +96,11 @@
 }
 
 :is(.page-heading > h1, .page-heading > div > h1, .reading-page > h1, .write-page > h1, .not-found h1) {
-    max-width: 22ch;
+    max-width: 30ch;
     margin-block: 0;
     color: var(--brand-logo-color);
-    font: 720 var(--ink-display-size)/1.12 var(--font-body);
-    letter-spacing: -.022em;
+    font: 680 var(--ink-display-size)/1.12 var(--script);
+    letter-spacing: normal;
     text-wrap: balance;
     overflow-wrap: anywhere;
 }
@@ -311,7 +312,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    :is(.button, .icon-button, .topic-chip, .sort-link, .feed-topic-trigger) {
+    :is(.button, .icon-button, .topic-chip, .sort-link, .feed-topic-trigger, .header-write, .confession-feed .story-card, .story-open .icon) {
         transition: none;
     }
 
@@ -344,7 +345,7 @@
 .recovery-code > h2,
 .dialog-header > h2 {
     margin-block: .5rem 0;
-    font: 600 1.3rem/1.3 var(--font-body);
+    font: 670 1.74rem/1.24 var(--script);
     color: var(--brand-logo-color);
 }
 
@@ -439,7 +440,7 @@
 .search-page :is(.search-topics, .search-empty) h2 {
     margin: 0 0 .45rem;
     color: var(--brand-logo-color);
-    font: 600 1.25rem/1.3 var(--font-body);
+    font: 670 1.7rem/1.22 var(--script);
 }
 
 .search-empty p { margin: 0; color: var(--muted); }
@@ -520,7 +521,7 @@
 .supported-empty h2 {
     margin: 0;
     color: var(--brand-logo-color);
-    font: 600 1.25rem/1.3 var(--font-body);
+    font: 670 1.7rem/1.22 var(--script);
 }
 
 .supported-empty p { max-inline-size: 44ch; text-wrap: pretty; margin: 0; color: var(--muted); }
@@ -603,7 +604,7 @@
 
 .account-item h2 {
     color: var(--brand-logo-color);
-    font: 600 1.2rem/1.35 var(--font-body);
+    font: 670 1.58rem/1.24 var(--script);
 }
 
 .account-item-copy a { color: inherit; }
@@ -644,7 +645,7 @@
 
 .feed-card > :is(h2, h3) {
     color: var(--brand-logo-color);
-    font: 600 1.2rem/1.35 var(--font-body);
+    font: 670 1.58rem/1.24 var(--script);
 }
 
 .feed-card > a:not(.button) {
@@ -760,7 +761,7 @@
 
 .owner-revision > h2 {
     color: var(--brand-logo-color);
-    font: 600 1.2rem/1.35 var(--font-body);
+    font: 670 1.58rem/1.24 var(--script);
 }
 
 .write-form > label:has(> select) {
@@ -1189,7 +1190,7 @@
     }
 }
 
-.workspace-navigation-group a[aria-current="page"],
+.workspace-navigation-group a[aria-current="page"] { color: var(--action); }
 .moderation-menu[open] > summary {
     border-color: var(--line);
     background: var(--hint);
@@ -1265,8 +1266,7 @@
 .moderation-heading h1 {
     margin: 0;
     color: var(--brand-logo-color);
-    font: 600 clamp(1.75rem, 3.2vw, 2.65rem)/1.12 var(--font-body);
-    letter-spacing: -.032em;
+    font: 680 var(--ink-display-size)/1.12 var(--script);
     text-wrap: balance;
 }
 
@@ -1666,8 +1666,7 @@
 .moderation-auth-heading h1 {
     margin: 0;
     color: var(--brand-logo-color);
-    font: 600 clamp(1.7rem, 3.2vw, 2.3rem)/1.15 var(--font-body);
-    letter-spacing: -.025em;
+    font: 680 var(--ink-display-size)/1.12 var(--script);
 }
 
 .moderation-auth-heading p { margin: 0; color: var(--muted); font-size: .95rem; line-height: 1.6; }

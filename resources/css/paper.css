@@ -1,0 +1,154 @@
+/* The same paper stock, ink and pencil strokes are used across all surfaces. */
+:root {
+    --grain: url("../images/grain.svg");
+    --pencil: url("../images/pencil.svg");
+    --graphite: url("../images/graphite.svg");
+    --crayon: url("../images/crayon.svg");
+    --script: "Caveat", var(--editorial-serif);
+    --peach: #f4b1a8;
+    --sage: #b6d1b6;
+    --lilac: #cac2e5;
+    --gold: #f2d18f;
+    --blue: #adcfe3;
+    --pencil-ink: color-mix(in srgb, var(--edge) 54%, transparent);
+    --tape: var(--peach);
+    --wash: 16%;
+}
+
+:root[data-theme="night"] {
+    --pencil-ink: color-mix(in srgb, var(--edge) 38%, transparent);
+    --wash: 8%;
+}
+
+body {
+    background-image: var(--grain),
+        radial-gradient(ellipse 48% 19rem at 5% 7rem, color-mix(in srgb, var(--gold) var(--wash), transparent), transparent),
+        radial-gradient(ellipse 48% 22rem at 95% 8rem, color-mix(in srgb, var(--peach) var(--wash), transparent), transparent);
+}
+
+.site-header, .site-footer, .language-picker, .moderation-header, .moderation-menu,
+.write-page:not(.composer-page) > .write-form, .search-page .search-form,
+.page-content :is(.device-empty, .supported-empty, .moderation-card, .reader-consent-banner, .feed-card) {
+    background-image: var(--grain);
+}
+
+.site-header, .site-footer { border-color: transparent; }
+.site-footer { position: relative; }
+.site-header::after, .site-footer::before, .feed-topic-sidebar h2::after,
+.feed-controls .sort-panel::before, .story-end::before, .confession-heading::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -.14rem;
+    height: .3rem;
+    background: var(--pencil-ink);
+    mask: var(--graphite) center / 35rem .3rem repeat-x;
+    pointer-events: none;
+}
+.site-footer::before, .story-end::before { inset-block: -.14rem auto; }
+
+/* The paper tape is decorative. Neither it nor any stroke covers a hit target. */
+.feed-topic-sidebar::before, .confession-detail .confession-heading::before, .confession-feed .story-card::before {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    top: -.64rem;
+    left: 50%;
+    width: clamp(4.2rem, 12vw, 6.2rem);
+    height: 1.35rem;
+    transform: translateX(-50%) rotate(var(--tilt, -4deg));
+    background: radial-gradient(circle, #fff9 1.3px, transparent 1.6px) 0 0 / 9px 9px,
+        color-mix(in srgb, var(--tape) 75%, transparent);
+    clip-path: polygon(0 0,100% 3%,98% 17%,100% 32%,98% 49%,100% 60%,99% 82%,100% 98%,0 100%,2% 83%,0 69%,2% 53%,0 37%,2% 21%);
+}
+:root[data-theme="night"] :is(.feed-topic-sidebar, .story-card, .confession-heading)::before { opacity: .68; }
+
+/* Keep the control's rectangular target and focus outline independent of the ink. */
+.primary-nav .nav-link, .feed-layout .topic-chip, .sort-panel .sort-link,
+.story-topic, .workspace-navigation-group a, .feed-heading--illustrated h1 {
+    position: relative;
+    isolation: isolate;
+}
+.primary-nav .nav-link:not(.nav-write).is-active::before,
+.feed-layout .topic-chip:is([aria-current], :hover)::before,
+.story-topic::after, .workspace-navigation-group a[aria-current]::before {
+    content: "";
+    position: absolute;
+    inset: .15rem 0;
+    background: var(--tape);
+    opacity: .44;
+    mask: var(--crayon) center / 100% 100% no-repeat;
+    z-index: -1;
+    pointer-events: none;
+}
+:root[data-theme="night"] :is(.primary-nav .nav-link.is-active, .feed-layout .topic-chip, .workspace-navigation-group a[aria-current])::before {
+    opacity: .14;
+}
+
+.site-header .header-write, .site-header .primary-nav .nav-write, .empty-state .button {
+    border-radius: 9% 6% 12% 6% / 34% 21% 31% 27%;
+    box-shadow: .12rem .16rem var(--pencil-ink);
+}
+
+:lang(ja), :lang(ko) { --script: var(--editorial-serif); }
+
+@media (max-width: 600px) {
+    .site-header .primary-nav { background-image: var(--grain); }
+    .site-header .primary-nav .nav-link:not(.nav-write).is-active::before { inset: 0 4%; }
+}
+
+@media (forced-colors: active) {
+    .feed-controls .sort-link[aria-current], .topic-chip[aria-current], .nav-link.is-active { text-decoration: underline; }
+}
+
+/* Use the empty outer margins, keeping text, links and focus rings clear. */
+@media (min-width: 64rem) {
+    .page-content:not(.page-content--moderation, :has(> .feed-page)) { position: relative; }
+    .page-content:not(.page-content--moderation, :has(> .feed-page))::before,
+    .page-content:not(.page-content--moderation, :has(> .feed-page))::after {
+        content: "";
+        position: absolute;
+        pointer-events: none;
+        width: clamp(6rem, 50vw - 25.5rem, 12.5rem);
+        aspect-ratio: 1;
+        top: 6rem;
+        right: calc(100% + 1rem);
+        background: url("../images/margins.webp") 0 0 / 200% auto no-repeat;
+    }
+    .page-content:not(.page-content--moderation, :has(> .feed-page))::after {
+        top: 1.5rem;
+        left: calc(100% + 1rem);
+        right: auto;
+        background-position: var(--margin-art, 0 100%);
+    }
+    .page-content:has(.composer-page) { --margin-art: 100% 0; }
+    .page-content:has(.confession-detail, .reading-page) { --margin-art: 100% 100%; }
+}
+
+@media (max-width: 63.999rem) {
+    .composer-page .page-heading > h1, .reading-page > h1 {
+        display: flex;
+        align-items: center;
+        gap: .3rem;
+    }
+    .composer-page .page-heading > h1::after, .reading-page > h1::after {
+        content: "";
+        flex: none;
+        width: 1.25em;
+        aspect-ratio: 1;
+        background: url("../images/margins.webp") 100% 0 / 200% auto no-repeat;
+    }
+    .reading-page > h1::after { background-position: 0 0; }
+}
+
+/* Keep CJK UI at native proportions in system fonts. */
+:lang(ja), :lang(ko) {
+    --ink-display-size: clamp(1.65rem, 2.55vw + .8rem, 2.36rem);
+    --ink-story-size: clamp(1.22rem, 1.2vw + .9rem, 1.5rem);
+}
+:is(:lang(ja), :lang(ko)) :is(.primary-nav .nav-link, .site-header .header-write, .feed-controls .sort-link, .story-open) {
+    font: 600 clamp(.88rem, 1.3vw, 1rem)/1.42 var(--font-body);
+}
+:is(:lang(ja), :lang(ko)) .feed-heading--illustrated h1 {
+    font-size: clamp(1.18rem, 4.25vw, 3.2rem);
+    line-height: 1.24;
+}

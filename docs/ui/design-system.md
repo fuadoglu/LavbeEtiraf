@@ -10,35 +10,35 @@ Header-də istifadəçinin verdiyi lələk və “Lavbe” söz nişanı birlikd
 
 | Rol | Gündüz | Gecə |
 |---|---|---|
-| Fon | `#F7F7F2` | `#101E21` |
-| Səth | `#FFFFFE` | `#192A2E` |
-| Yuxarı səth | `#FFFFFF` | `#1D3034` |
-| Əsas mətn | `#1C302B` | `#F7F5E9` |
-| Köməkçi mətn | `#596961` | `#B5C9C5` |
-| Əsas düymə | `#165946` | `#99DEC7` |
-| Düymə yazısı | `#FFFFFF` | `#102D26` |
-| Sahə sərhədi | `#77837C` | `#829D9C` |
+| Fon | `#FAF4E9` | `#24212D` |
+| Səth | `#FFFBF3` | `#302C39` |
+| Yuxarı səth | `#FFFDF7` | `#393442` |
+| Əsas mətn | `#473842` | `#FFF2DE` |
+| Köməkçi mətn | `#6F5C58` | `#D6C4BC` |
+| Əsas düymə | `#9D404D` | `#FFB4A9` |
+| Düymə yazısı | `#FFFFFF` | `#40232D` |
+| Sahə sərhədi | `#937C76` | `#AB9495` |
 
-Gündüz fil sümüyü fonunda ağ oxu səthi və şam yaşılı başlıqlar, gecə tünd göy-yaşıl səthlər və nanə rəngli vurğular görünür. Oxucu və heyət səhifələri ortaq palitra, 3 rem əsas idarə ölçüsü, sahə radiusu və kağız səthindən istifadə edir.
+Gündüz açıq krem rəngli kağız üzərində tünd mürəkkəb və gül qurusu vurğuları, gecə tünd bənövşəyi fonda açıq krem yazı və şaftalı rəngli vurğular görünür. Oxucu və heyət səhifələri ortaq palitra, 3 rem əsas idarə ölçüsü, sahə radiusu və kağız səthindən istifadə edir.
 
 - Wilms və Oberfeld 62 iştirakçı ilə rəngin tonu, doyumluluğu və parlaqlığını ayrı ölçüblər. Daha doymuş və parlaq stimullar daha yüksək emosional oyanıqlıqla əlaqələnib. Sayt üçün buradan çıxarılan dizayn qərarı böyük oxu səthlərində rəngi yumşaq, əsas əməliyyatlarda isə daha aydın saxlamaqdır. [Təcrübə](https://doi.org/10.1007/s00426-017-0880-8)
 - 30 ölkədə 4 598 iştirakçı ilə aparılan tədqiqat ortaq rəng assosiasiyaları və dilə, coğrafiyaya görə fərqlər tapıb. 128 illik ədəbiyyatın sistematik icmalı assosiasiyanın konkret mühitdə hiss edilən emosiyaya birbaşa çevrilməsinin açıq sual olduğunu göstərir. İsti palitranın Lavbe oxucularında rahatlıq hissini artırması bu mənbələrlə ölçülməyib. [Ölkələrarası tədqiqat](https://www.psychologicalscience.org/journals/psychological-science/0956797620948810/) · [Sistematik icmal](https://doi.org/10.3758/s13423-024-02615-z)
 - Mətn kontrastı ayrıca ölçülür. Mətn üzərində xəta tapma təcrübələrində tünd mətnin açıq fonda oxunması daha yaxşı nəticə verib. Gündüz rejimi bu düzülüşdən, gecə isə tünd fonda yüksək kontrastlı açıq mətndən istifadə edir. [Buchner və Baumgartner](https://pubmed.ncbi.nlm.nih.gov/17510822/)
 
-Üç əsas səth üzrə minimum kontrast gündüz və gecə rejimlərində əsas mətn üçün 12.97:1 və 12.59:1, köməkçi mətn üçün 5.40:1 və 7.95:1, sahə sərhədi üçün 3.67:1 və 4.76:1-dir. Əsas düymənin yazısı gündüz 8.23:1, gecə 9.56:1-dir. [WCAG 2.2 kontrast meyarları](https://www.w3.org/TR/WCAG22/#contrast-minimum)
+`ThemeContrastTest` hər iki rejimin əsas rənglərini yoxlayır. Üç əsas səth üzrə minimum kontrast gündüz və gecə rejimlərində əsas mətn üçün 10.03:1 və 10.90:1, köməkçi mətn üçün 5.73:1 və 7.16:1, sahə sərhədi üçün 3.56:1 və 4.24:1-dir. Əsas düymənin yazısı gündüz 6.41:1, gecə 8.26:1-dir. [WCAG 2.2 kontrast meyarları](https://www.w3.org/TR/WCAG22/#contrast-minimum)
 
 Sistem rejimi ilkin seçimdir. Gündüz və Gecə brauzerdə yadda qalır. İlk görüntüdə uyğun rəng tətbiq edilir. Fokus göstəricisi və statusun yazısı rəngdən ayrıca görünür. Əsas toxunma sahələri üçün 44 × 44 CSS px dizayn hədəfi, reflow üçün 320 CSS px sınaq eni tətbiq olunur. [WCAG 2.2](https://www.w3.org/TR/WCAG22/) · [Reflow meyarı](https://www.w3.org/WAI/WCAG22/Understanding/reflow)
 
 ## Oxu təcrübəsi
 
-- Ana səhifənin başlığı gündüz və gecə üçün ayrıca çəkilmiş vadinin üzərindədir. 760 px-dək ekranlarda yalnız başlıq görünür. Böyük ekranda onun altında qısa izah da var. Masaüstündə mövzular solda, etiraflar bir oxu sütunundadır. 961 px-dən başlayaraq yazı düyməsi sağ yuxarı küncdədir. 601–960 px aralığında yuxarı menyuda, daha dar ekranda aşağı menyunun ortasında yerləşir.
-- Başlıq, idarələr və qısa parçalar yerli [Onest](https://fonts.google.com/specimen/Onest) şriftindən istifadə edir. Mətn redaktorunda və etirafın tam mətnində [Source Serif 4](https://adobe-fonts.github.io/source-serif/) işlənir. Hər iki şriftin lisenziyası `resources/fonts` qovluğundadır. Yapon və koreya işarələri üçün sistem şriftləri istifadə olunur.
+- Ana səhifədə başlıq dəftər və məktub rəsmlərinin arasında yerləşir. 760 px-dək ekranlarda yalnız başlıq görünür. Böyük ekranda onun altında qısa izah da var. Masaüstündə mövzular solda, etiraflar bir oxu sütunundadır. 961 px-dən başlayaraq yazı düyməsi sağ yuxarı küncdədir. 601–960 px aralığında yuxarı menyuda, daha dar ekranda aşağı menyunun ortasında yerləşir.
+- Səhifə və etiraf başlıqları, oxu menyusu və tablar üçün yerli [Caveat](https://fonts.google.com/specimen/Caveat) işlənir. Azərbaycan əlifbası və kiril yazısı dəstəklənir. Forma sahələri, mövzu adları və köməkçi məlumat [Onest](https://fonts.google.com/specimen/Onest), etirafın qısa və tam mətnləri, eləcə də redaktor [Source Serif 4](https://adobe-fonts.github.io/source-serif/) ilə göstərilir. SIL OFL lisenziyaları `resources/fonts` qovluğundadır. Yapon və Koreya mətnində sistem şriftləri və uyğun ölçülər işlənir.
 - Kartın yuxarısında mənzərə nişanı, müəllif kodu və tarix var. Ayrı mövzu keçidi cari sıralamanı saxlayır. Cari mövzuya təkrar keçid göstərilmir. Kartın qalan sahəsi başlıq keçidini genişləndirir. Etirafın tam mətnində abzaslar ilkin HTML-də gəlir. Rəy sayı müzakirəni açır.
 - İlk razılıq bildirişi lentdə ikinci etirafdan sonra, lent boşdursa boş vəziyyətdən sonra görünür. Bir etiraf varsa bildiriş həmin kartın ardınca gəlir. Digər oxucu səhifələrində səhifənin məzmunu ilə footer arasındadır. İki seçim eyni ölçü və üslubdadır, mətn məlumatın məqsədini və müddətini deyir, kuki bildirişini cari dildə açır. Yazı formasında moderator baxışı, açıq dərc və axtarışda görünmə ehtimalı mətn sahəsindən əvvəl izah olunur. [Şəffaflıq və seçim prinsipləri](https://www.samhsa.gov/mental-health/trauma-violence/trauma-informed-approaches-programs)
 
 ## İllüstrasiyalar
 
-[Yerli WebP faylları və yaradılma təlimatları](illustrations.md) dekorativ şəkilləri təsvir edir. Mobil ekranlar 1080 px enli variantı yükləyir. Etiraf nişanı doqquz kiçik rəsmdən biridir. Seçim yalnız etirafın açıq UUID-sinə əsaslanır, istifadəçi və cihaz məlumatı tələb etmir. Eyni nişan bir neçə yazıda görünə bilər. Yazı müəllifinin ictimai profili yaradılmır.
+[Yerli WebP faylları və yaradılma təlimatları](illustrations.md) dekorativ şəkilləri təsvir edir. 760 CSS px-dək ana səhifə 740 px enli, daha geniş ekranda 1480 px enli şəffaf rəsm yükləyir. Şəkillərin, xətlərin və rəngli lentlərin üzərində mətn və interaktiv idarə yoxdur. Yazı və hüquqi səhifələrin kiçik rəsmləri dar ekranda başlıqla yanaşı qalır. Oflayn səhifə eyni palitranı, CSS lentini və cihazdakı şriftləri istifadə edir. Etiraf nişanı doqquz kiçik rəsmdən biridir. Seçim yalnız etirafın açıq UUID-sinə əsaslanır, istifadəçi və cihaz məlumatı tələb etmir. Eyni nişan bir neçə yazıda görünə bilər. Yazı müəllifinin ictimai profili yaradılmır.
 
 ## Komponentlər
 
@@ -46,7 +46,7 @@ Sabit başlıq və mobil alt naviqasiya klaviatura fokusu üçün görünən sah
 
 Cari dil ayrıca sərhədlə seçilir və fokus sətir daxilində görünür. Fokus paneldən çıxanda panel bağlanır. Dar ekranda etiraf əməliyyatlarının ikonları mətndən yuxarıda, dəstək sayı isə ürəyin yanında göstərilir. Əl ilə kopyalanan paylaşım linki əməliyyat sırasının altındakı tam enli sahədə görünür. Rəy bölməsinin başlığı digər oxu bölmələri ilə eyni serif pillədən istifadə edir. Mobil yazı formasında mətn sahəsinin ilkin hündürlüyü viewport-a uyğunlaşdırılır. İstifadəçi sahəni böyüdə və tam mətn həddinə qədər yaza bilər.
 
-Moderator iş sahəsi ictimai yazı formasının dar sütunundan ayrılır. Desktop-da solda sabit bölmə naviqasiyası, sağda geniş növbə və iki sütunlu məzmun/qərar sahəsi var; telefonda cari bölməni göstərən native açılan menyu və alt-alta formalar işləyir. Səlahiyyətlər axtarış və mövcud grant siyahısına ayrılır. Eyni rəng tokenləri, Onest başlıq və idarələr, fokus konturu və 44 px toxunma sahəsi saxlanır. Şəxsi moderator səthində oxucu razılığı banner-i və oxucu footer-i göstərilmir.
+Moderator iş sahəsi ictimai yazı formasının dar sütunundan ayrılır. Desktop-da solda sabit bölmə naviqasiyası, sağda geniş növbə və iki sütunlu məzmun/qərar sahəsi var; telefonda cari bölməni göstərən native açılan menyu və alt-alta formalar işləyir. Səlahiyyətlər axtarış və mövcud grant siyahısına ayrılır. Eyni rəng tokenləri, Caveat səhifə başlığı və Onest idarələri, fokus konturu və 44 px toxunma sahəsi saxlanır. Şəxsi moderator səthində oxucu razılığı banner-i və oxucu footer-i göstərilmir.
 
 Toplu yayımda paket planı və hazır CSV idxalı eyni önbaxış formasından açılır. Planlayıcı çoxseçimli dil və kateqoriya siyahıları, sərbəst say xanası, bölgü cədvəlləri, köçürülə bilən prompt və CSV nümunəsi göstərir. Say və seçimlər dəyişəndə nəticələr dərhal yenilənir. İlkin plan, nümunə və prompt JavaScript olmadan oxuna bilir. “Planı yenilə” düyməsi yeni seçimləri serverdə hesablayır. Bu halda açıq mobil heyət menyusu forma sahələrinin üzərini örtmədən səhifənin axınında qalır. Xətalı paketin sətrə və ya cütə aid səbəbləri göstərilir. Önbaxışda gözlənilən və faktiki bölgü birlikdə görünür.
 
@@ -54,7 +54,7 @@ Heyət iş sahəsinin növbə səhifəsində təsdiq gözləyən etiraf, təcili
 
 Sol menyuda hesab və rol kartı, qrup ayırıcıları, ikonlu keçidlər və cari bölmənin ayrıca nişanı var. Hündürlüyü məhdud masaüstü pəncərədə menyunun keçid hissəsi sürüşür və çıxış düyməsi görünür. Masaüstü və mobil eyni HTML naviqasiyasından istifadə edir. Mobil menyu brauzerin native idarəsi ilə açılır. Escape menyunu bağlayıb fokusu açan idarəyə qaytarır. Hover, klik və fokus animasiya gecikməsi yaratmır. Növbə, şikayət və etiraz kartları ortaq Blade komponentindən gəlir. Əməliyyat kartın sonunda, aid məlumatlar başlığın üstündədir. Baxış detalında geri keçid, qərar kartında aydın bölmə başlığı, giriş və MFA ekranlarında isə ortaq başlıq bloku var.
 
-Heyət panelində səhifə fonu və üst başlığın səthi oxucu saytı ilə eynidir. Yan menyu, kartlar, formalar və açılan mobil menyu gündüz ağ, gecə tünd göy-yaşıl səthləri üçün ortaq rəng dəyişənlərini istifadə edir. Aktiv keçid saytın seçili vəziyyət fonunu, fokus isə ortaq vurğu rəngini alır.
+Heyət panelində səhifə fonu və üst başlığın səthi oxucu saytı ilə eynidir. Yan menyu, kartlar, formalar və açılan mobil menyu gündüz krem, gecə tünd bənövşəyi səthləri üçün ortaq rəng dəyişənlərini istifadə edir. Aktiv keçid saytın seçili vəziyyət fonunu, fokus isə ortaq vurğu rəngini alır.
 
 Masaüstündə siçanla idarə olunan görünüşdə yan menyunun keçidləri 2.35 rem hündürlükdədir. Hesab kartı, qrup ayırıcıları və çıxış hissəsinin boşluqları eyni sıxlığa uyğundur. Bölmə başlıqları və menyu keçidləri eyni şrift ölçüsündən istifadə edir. Başlıqlar qalın, keçidlər isə adi çəkidədir. Aktiv keçidi fon, sərhəd və ikon göstərir. Mobil menyu və iri toxunma hədəfləri eyni quruluşu saxlayır. Hesabım bölməsində ad, e-poçt və şifrə üçün ayrı formalar var; şifrə və kod validasiyası aid sahədə görünür.
 
@@ -64,10 +64,10 @@ Etiraf yazma bölməsi oxucu formasının eyni Blade hissəsini iş sahəsində 
 
 - Başlıq, mobil Oxu/Yaz/Mənim naviqasiyası, masaüstü naviqasiya, düymə, sahə, dialoq, mövzu seçimi, status, bildiriş, kart, skelet, səhifələmə və oflayn ekran.
 - Kart hiyerarxiyası: mövzu, unikallaşdırılmış başlıq, təsdiqlənmiş mətndən qısa parça, lazım olduqda Davamı gəldi. Skeleton eyni kart komponentinin geometriyasından istifadə edir.
-- 12 kateqoriyanın hər birinin mövzuya uyğun, unikal Lucide SVG-si var. İkon adın yanında həm kateqoriya naviqasiyasında, həm lent kartlarında göstərilir; ikon dekorativdir və mətn etiketi linkin əlçatan adını təmin edir. Yazı formasındakı açıla bilən mövzu bələdçisi adla yanaşı sərhəd izahını göstərir. Kateqoriyanın sabit açarları və ikon xəritəsi [lokalizasiya xəritəsində](../localization.md#kateqoriyaların-sabit-xəritəsi) saxlanır.
-- Sıralama parametrsiz ana lent və ayrıca ikonu olmayan səhifələr Lavbe lələyindən istifadə edir. Ana lentdə sıralama birbaşa seçildikdə brauzer tabında həmin seçimin ikonu görünür. Kateqoriya və etiraf səhifələri kateqoriya ikonunu paylaşır. Axtarış, yazı, dəstək, hesabın ayrıca bölmələri və moderasiya ekranlarında favicon mövcud bölmə ikonudur. Brauzerə yerli Lucide SVG-si və həmin vektordan alınmış 32 × 32 px PNG verilir. Ana ekrana əlavə etmə ikonu Lavbe lələyidir.
+- 12 kateqoriyanın hər birinin mövzuya uyğun, ayrıca çəkilmiş yerli SVG-si var. İkon adın yanında həm kateqoriya naviqasiyasında, həm lent kartlarında göstərilir; ikon dekorativdir və mətn etiketi linkin əlçatan adını təmin edir. Yazı formasındakı açıla bilən mövzu bələdçisi adla yanaşı sərhəd izahını göstərir. Kateqoriyanın sabit açarları və ikon xəritəsi [lokalizasiya xəritəsində](../localization.md#kateqoriyaların-sabit-xəritəsi) saxlanır.
+- Sıralama parametrsiz ana lent və ayrıca ikonu olmayan səhifələr Lavbe lələyindən istifadə edir. Ana lentdə sıralama birbaşa seçildikdə brauzer tabında həmin seçimin ikonu görünür. Kateqoriya və etiraf səhifələri kateqoriya ikonunu paylaşır. Axtarış, yazı, dəstək, hesabın ayrıca bölmələri və moderasiya ekranlarında favicon mövcud bölmə ikonudur. Brauzerə yerli SVG və həmin vektordan alınmış 32 × 32 px PNG verilir. Ana ekrana əlavə etmə ikonu Lavbe lələyidir.
 - Kateqoriya adları lentdə, seçicidə və kateqoriya başlığında normal şrift qalınlığındadır. Mövzu seçicisində “Hamısı” qalın yazılır. Yazı formasındakı mövzu bələdçisində kateqoriya adı qalın, izah adi şriftlə göstərilir. Cari seçim fon və rənglə göstərilir.
-- Lucide ikonları yerli SVG dəsti kimi verilir. Yalnız istifadə olunan ikonları saxla, dəstin lisenziya bildirişlərini əlavə et. Etiketli ikonlar dekorativ sayılır, tək ikonlu düymənin əlçatan adı var. Bayraqlar eyni ölçüdə yerli yumru SVG-lərdir, dil etiketi yanında qalır.
+- Əl işi üslubunda 41 SVG konturu əvvəlki URL-ləri saxlamaq üçün `public/icons/lucide` yolundadır. Səhifədə ikon rəngi CSS maskası ilə təyin olunur. `npm run build` zamanı `scripts/sync_lucide.py` vektorları və 28 PNG-ni yoxlayır. Favicon dəyişəndə PNG-ləri ImageMagick 7 ilə `python3 scripts/sync_lucide.py --render-png` əmri yaradır. Yığım üçün ImageMagick tələb olunmur. Etiketli ikonlar dekorativ sayılır, tək ikonlu düymənin əlçatan adı var. Bayraqlar eyni ölçüdə yerli yumru SVG-lərdir, dil etiketi yanında qalır.
 - Dialoqlar fokusun geri qaytarılmasını, Escape ilə bağlanmanı və klaviatura idarəsini dəstəkləyir. Yazı formasındakı paylaşım qaydaları dialoqu ayrıca icma səhifəsi ilə eyni mətni göstərir və uzun mətn pəncərənin içində sürüşür. Təbii düymə və link semantikası qorunur. Azaldılmış hərəkətdə skelet və keçidlər sabitdir.
 - Görünüş və hərəkət istifadəçini həssas detal yazmağa sövq etmir. Reklam sahəsi heç bir sistem düyməsinə bənzəmir.
 
@@ -97,7 +97,7 @@ Yazı formasında cihazda qaralama saxlama seçimi və “Qaralamanı sil” dü
 
 Saytın footer-i solda ürək vurğulu Lavbe wordmark-ını, sağda isə altı hüquqi/məlumat keçidini göstərir. 64rem-dən başlayaraq altı keçid eyni şəbəkə sırasındadır. 600 px-dən geniş aralıq ölçülərdə keçidlər üç sütun və iki sıraya bölünür. Operator məlumatı səhifəsi ayrıca URL-dən əlçatandır, footer-də göstərilmir. Əlçatan adlı naviqasiya, altxətli keçidlər, 44 px hündürlük, görünən fokus və cari səhifə üçün `aria-current="page"` saxlanır. Link mətnləri yığcam 0.75rem ölçüdədir. 600 px və aşağıda keçidlər wordmark-ın altında iki sütun və üç sıraya bölünür. Uzun tərcümə yalnız öz xanasında sətirə keçir; sabit mobil naviqasiya üçün alt boşluq qalır. Footer-də ayrıca slogan/signature sətri yoxdur.
 
-Saytın vahid görünüşü başlıq, mətn, forma, kart və düymələr üçün ortaq ölçü pilləsindən istifadə edir. Etiraf, tövsiyə, rəy və forma səthlərində fokus eyni şam yaşılı və nanə vurğularını alır. Kiçik ekran, klaviatura, gündüz/gecə və `prefers-reduced-motion` bütün oxucu axınlarında nəzərə alınır.
+Saytın vahid görünüşü başlıq, mətn, forma, kart və düymələr üçün ortaq ölçü pilləsindən istifadə edir. Etiraf, tövsiyə, rəy və forma səthlərində fokus eyni gül qurusu və şaftalı vurğularını alır. Kiçik ekran, klaviatura, gündüz/gecə və `prefers-reduced-motion` bütün oxucu axınlarında nəzərə alınır.
 
 “Etiraf yaz”, hesabın “Mənim” səhifəsi, cihazdakı etiraflar və ayrıca şikayət forması eyni `page-heading` quruluşundan istifadə edir. Başlıq və izah mətni eyni tipoqrafiya və sətir aralığına malikdir. Yazı səhifəsinin anonimlik ikonu izahın ilk sətrinə düzülür. “Mənim”də yazı və çıxış əməliyyatları izahın altındadır. Dörd keçid cari siyahını açır. Dar ekranda keçidlər iki sütuna düzülür. Oxunmamış bildiriş sayı naviqasiyada görünür. Bildiriş ayarları bildiriş siyahısından açılır.
 

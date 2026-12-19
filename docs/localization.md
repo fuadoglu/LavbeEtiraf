@@ -28,7 +28,7 @@ Dil seçici ilk ekranda cari dili işarələyir. Desktop header-də bayraqla yan
 
 ## Kateqoriyaların sabit xəritəsi
 
-| Açar | Azərbaycanca | English | Məna (AZ) | Lucide |
+| Açar | Azərbaycanca | English | Məna (AZ) | SVG ikonu |
 |---|---|---|---|---|
 | relationships | Sevgi və münasibətlər | Love & Relationships | Gizli sevgi, evlilik, yaxınlıq, qısqanclıq, xəyanət və ayrılıq. | heart-handshake |
 | family | Ailə arasında | Family Ties | Valideyn, bacı-qardaş və qohumlarla münasibət, ailə sirri, borcluluq hissi və şəxsi sərhədlər. | house |

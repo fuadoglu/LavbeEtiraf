@@ -1,23 +1,4 @@
-<!-- @license lucide-static v1.75.0 - ISC -->
-<svg
-  class="lucide lucide-fingerprint"
-  xmlns="http://www.w3.org/2000/svg"
-  width="24"
-  height="24"
-  viewBox="0 0 24 24"
-  fill="none"
-  stroke="currentColor"
-  stroke-width="2"
-  stroke-linecap="round"
-  stroke-linejoin="round"
->
-  <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" />
-  <path d="M14 13.12c0 2.38 0 6.38-1 8.88" />
-  <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02" />
-  <path d="M2 12a10 10 0 0 1 18-6" />
-  <path d="M2 16h.01" />
-  <path d="M21.8 16c.2-2 .131-5.354 0-6" />
-  <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2" />
-  <path d="M8.65 22c.21-.66.45-1.32.57-2" />
-  <path d="M9 6.8a6 6 0 0 1 9 5.2v2" />
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#473842" stroke-opacity="1" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke-width="1.75" d="M2.4 12.3C2.8 6.8 6.6 2.6 11.7 2.3Q16.2 2 19.1 5.1M21.4 8.7C22.2 10.9 21.4 14.6 20.8 16.5M5.7 16.9C6.4 13.6 5.4 10.9 7.4 8.4C9.9 5.1 15.3 5.1 17.5 9Q19.3 12.2 17 19.6"/>
+  <path stroke-width="1.65" d="M8.4 20.2Q9.9 16.5 9.7 12.4C9.7 9.5 13.7 8.6 14.3 11.3Q14.7 12.5 14 15.3M13.4 18.7L12.4 21.6"/>
 </svg>
