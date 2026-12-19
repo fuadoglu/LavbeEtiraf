@@ -726,3 +726,5 @@ Oxucunun yazdığı mətni və heyətin sessiya daxilindəki keçidlərini qoru.
 Toplu planı, CSV-ni, qərar ekranını və növbə filtrini ortaq alt mövzu kataloquna bağla. Köhnə CSV-ləri qoru. Paylaşılan hostinq üçün məşhur etirafların say sorğusunda reytinqi təkrar hesablama. Bədii mətnin olub-olmadığına indekslə bax.
 
 İlkin admin və moderator girişində MFA üçün [yerli QR kod](../moderation-privacy.md) göstər. Google Authenticator ilə skanı, əl ilə girişi və səhifə yeniləndikdə eyni açarın işləməsini yoxla. UI-31 və MOD-01 üzrə yalnız sintetik nümunədən istifadə et.
+
+PWA-02 üzrə domen keçidində köhnə tətbiqin service worker və ikon keşlərini yenilə. CDN üzərindən versiyalı ünvanların buraxılış paketi ilə eyniliyini yoxla.

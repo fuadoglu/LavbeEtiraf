@@ -96,7 +96,9 @@
     }
 
     if (window.isSecureContext && 'serviceWorker' in navigator) {
-        window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {}));
+        window.addEventListener('load', () => navigator.serviceWorker.register(
+            `/sw.js?v=${__LAVBE_WORKER_VERSION__}`, { scope: '/', updateViaCache: 'none' },
+        ).catch(() => {}));
     }
 
     const languagePicker = document.querySelector('.language-picker');
