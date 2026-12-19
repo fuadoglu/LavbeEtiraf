@@ -45,7 +45,14 @@ final class FeedController extends Controller
 
         $pageSize = (int) config('feed.page_size');
         abort_if((int) $request->query('page', 1) > intdiv(PHP_INT_MAX, $pageSize), 404);
-        $confessions = $feed->build($language, $category, $sort, $subtopic)->paginate($pageSize)
+        // Ranking changes order, not membership. Only weekly narrows the
+        // distinct, currently visible story count already read for a subtopic.
+        $total = match (true) {
+            $subtopic !== null && $sort !== 'weekly' => $available[$subtopic],
+            $sort === 'popular' => $feed->countPublished($language, $category),
+            default => null,
+        };
+        $confessions = $feed->build($language, $category, $sort, $subtopic)->paginate($pageSize, total: $total)
             ->appends($sort === 'new' ? [] : ['sort' => $sort]);
         abort_if($confessions->currentPage() > $confessions->lastPage(), 404);
 

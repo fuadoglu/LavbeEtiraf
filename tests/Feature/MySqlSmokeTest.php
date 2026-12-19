@@ -64,6 +64,7 @@ class MySqlSmokeTest extends TestCase
         $this->assertSame('mysql', DB::connection()->getDriverName());
         $this->assertSame(1, DB::selectOne('select 1 as connected')->connected);
         $this->assertTrue(DB::getSchemaBuilder()->hasTable('migrations'));
+        $this->assertTrue(DB::getSchemaBuilder()->hasIndex('confessions', ['locale', 'status', 'origin', 'published_at', 'id']));
         $this->assertTrue(DB::getSchemaBuilder()->hasColumns('confessions', [
             'public_id', 'author_alias', 'age_confirmed_at', 'submission_key_hash', 'payload_fingerprint', 'public_updated_at', 'reviews_open', 'support_count',
         ]));

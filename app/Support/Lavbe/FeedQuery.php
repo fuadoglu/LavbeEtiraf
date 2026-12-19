@@ -22,6 +22,11 @@ class FeedQuery
         return $this->collection($locale, $category, true)->exists();
     }
 
+    public function countPublished(string $locale, ?string $category): int
+    {
+        return $this->collection($locale, $category, false)->count();
+    }
+
     /** @return Builder<Confession> */
     public function fiction(string $locale, ?string $category): Builder
     {
@@ -42,37 +47,31 @@ class FeedQuery
                 ->startOfWeek(CarbonInterface::MONDAY)->setTimezone($now->timezone);
             $query->whereBetween('confessions.published_at', [$weekStart, $now]);
         } elseif ($order === 'popular') {
-            $supports = DB::table('confession_support_reactions as reactions')
-                ->join('confessions as ranked_confessions', 'ranked_confessions.id', '=', 'reactions.confession_id')
+            $eligible = DB::table('confessions as ranked_confessions')
                 ->join('confession_revisions as ranked_revisions', function ($join): void {
                     $join->on('ranked_revisions.id', '=', 'ranked_confessions.public_revision_id')
                         ->on('ranked_revisions.confession_id', '=', 'ranked_confessions.id')
                         ->where('ranked_revisions.status', 'approved');
                 })
-                ->select('reactions.confession_id')->selectRaw('COUNT(*) AS supports')
                 ->where('ranked_confessions.locale', $locale)
+                ->when($category !== null, fn ($q) => $q->where('ranked_confessions.category_key', $category))
                 ->where('ranked_confessions.origin', '!=', 'ai')
                 ->where('ranked_confessions.status', 'public')
-                ->whereNotNull('ranked_confessions.published_at')
+                ->whereNull('ranked_confessions.deleted_at')
+                ->where('ranked_confessions.published_at', '<=', now());
+            $supports = (clone $eligible)
+                ->join('confession_support_reactions as reactions', 'reactions.confession_id', '=', 'ranked_confessions.id')
+                ->select('reactions.confession_id')->selectRaw('COUNT(*) AS supports')
                 ->where('reactions.is_active', true)
                 ->groupBy('reactions.confession_id');
-            $commenters = DB::table('confession_comments as comments')
-                ->join('confessions as ranked_confessions', 'ranked_confessions.id', '=', 'comments.confession_id')
-                ->join('confession_revisions as ranked_parent_revisions', function ($join): void {
-                    $join->on('ranked_parent_revisions.id', '=', 'ranked_confessions.public_revision_id')
-                        ->on('ranked_parent_revisions.confession_id', '=', 'ranked_confessions.id')
-                        ->where('ranked_parent_revisions.status', 'approved');
-                })
+            $commenters = (clone $eligible)
+                ->join('confession_comments as comments', 'comments.confession_id', '=', 'ranked_confessions.id')
                 ->join('confession_comment_revisions as revisions', function ($join): void {
                     $join->on('revisions.id', '=', 'comments.public_revision_id')
                         ->on('revisions.comment_id', '=', 'comments.id')
                         ->where('revisions.status', 'approved');
                 })
                 ->select('comments.confession_id')->selectRaw('COUNT(DISTINCT comments.author_alias) AS commenters')
-                ->where('ranked_confessions.locale', $locale)
-                ->where('ranked_confessions.origin', '!=', 'ai')
-                ->where('ranked_confessions.status', 'public')
-                ->whereNotNull('ranked_confessions.published_at')
                 ->where('comments.origin', '!=', 'ai')
                 ->where('comments.status', 'public')
                 ->whereNotNull('comments.published_at')

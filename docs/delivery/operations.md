@@ -21,6 +21,8 @@ PWA manifesti və təhlükəsiz ümumi offline fallback tətbiq olunur; şəxsi 
 
 ### LAV-123 · Təmiz arxiv və mərhələli keçid
 
+Paylaşılan hostinqdə yalnız məzmun izi olan Vite faylları bir il keşlənir. HTML, xidmət işçisi, giriş və oxucu məlumatlarına bu qaydanı tətbiq etmə. Veb serverdə PHP girişi yalnız `public/index.php` üzərindən olmalıdır. Buraxılış sınağında keş başlığını, gizli faylların qorunmasını və TLS sertifikatının `.well-known` yolunu ayrıca yoxla. Məşhur lentdə səhifə sayını hesablamaq üçün reytinq sorğusu təkrarlanmır. Nəşr mənbəyi üzrə indeks üçün miqrasiyanı və geri dönüşü ayrıca bazada yoxla.
+
 1. PR və yoxlamaları tutuşdur. `git status --porcelain` boş olmalıdır. `python3 scripts/build_release.py --output-dir ../lavbe-releases` cari `HEAD` üzrə Git arxivindən yığır. Asılılıqlar artıq keşdədirsə `--offline` əlavə etmək olar. Nəticədə commit, SHA-256 və `lavbe-<commit>.tar.gz` yolu görünür. Mənbə versiyasını dəyişmədən təkrar yığım və açılmış arxivin `route:list` yoxlaması mümkündür.
 2. Arxivi sayt kökündən kənara, yeni və boş buraxılış qovluğuna köçür. Serverdə `sha256sum` nəticəsini müqayisə et. Arxivin kökü Laravel tətbiqidir. Yalnız `public/` vebə açılır. Arxivdə `.env`, şəxsi bildirişlər, əvvəlki DB, loglar, sınaq nümunələri və Node yoxdur. Giriş məlumatlarını yalnız serverdə saxla. Mövcud istehsal tətbiqini yeniləyərkən APP_KEY və MFA açarını qorumaq vacibdir.
 3. Staging-də ictimai girişi bağla. PHP versiyasını, Composer platforma tələblərini, boş qovluqların yazma hüquqlarını, server vaxtını, DB izolyasiyasını, saxlanmış nüsxədən bərpanı və köhnə URL inventarını yoxla. Köhnə tətbiqin bazasını avtomatik miqrasiya hədəfi kimi seçmə. Yeni və köhnə cədvəllər, yazı sahibliyi, moderasiya vəziyyəti və URL-lər uyğunlaşdırılmalıdır.

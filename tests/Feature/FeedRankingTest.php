@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Confession;
 use App\Models\ConfessionComment;
 use App\Support\Lavbe\FeedQuery;
+use App\Support\Lavbe\SubtopicIndex;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -80,7 +81,68 @@ class FeedRankingTest extends TestCase
     {
         $sql = str_replace(['`', '"'], '', strtolower(app(FeedQuery::class)->build('az', null, 'popular')->toSql()));
         $this->assertSame(2, substr_count($sql, 'ranked_confessions.locale = ?'));
-        $this->assertSame(2, substr_count($sql, 'ranked_revisions.status = ?') + substr_count($sql, 'ranked_parent_revisions.status = ?'));
+        $this->assertSame(2, substr_count($sql, 'ranked_revisions.status = ?'));
+        $this->assertSame(2, substr_count($sql, 'ranked_confessions.deleted_at is null'));
+        $this->assertSame(2, substr_count($sql, 'ranked_confessions.published_at <= ?'));
+    }
+
+    public function test_popular_pagination_ranks_once_and_limits_both_aggregates_to_the_category(): void
+    {
+        config(['feed.page_size' => 1]);
+        Confession::factory()->count(2)->create();
+        Confession::factory()->create(['category_key' => 'work']);
+        Confession::factory()->create(['locale' => 'en']);
+        Confession::factory()->create(['origin' => 'ai']);
+        Confession::factory()->create(['published_at' => now()->addDay()]);
+        Confession::factory()->create(['deleted_at' => now()]);
+        Confession::factory()->create()->publicRevision()->update(['status' => 'pending']);
+
+        foreach (['/az' => 3, '/az/topics/family' => 2] as $path => $total) {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $page = $this->get($path.'?sort=popular&page=2')->assertOk()->viewData('confessions');
+            DB::disableQueryLog();
+            $this->assertSame($total, $page->total());
+            $this->assertCount(1, $page);
+            $ranked = collect(DB::getQueryLog())->pluck('query')->filter(fn ($sql) => str_contains($sql, 'ranked_confessions'));
+            $this->assertCount(1, $ranked);
+            $sql = str_replace(['`', '"'], '', $ranked->first());
+            $this->assertSame($path === '/az' ? 0 : 2, substr_count($sql, 'ranked_confessions.category_key = ?'));
+        }
+        $this->get('/az/topics/family?sort=popular&page=3')->assertNotFound();
+    }
+
+    public function test_subtopic_totals_reuse_the_distinct_visible_count_except_for_weekly(): void
+    {
+        $this->freezeTime();
+        foreach (['Older', 'Newer', 'Newer'] as $text) {
+            $story = Confession::factory()->create(['body' => $text, 'published_at' => $text === 'Older' ? now()->subMonth() : now()]);
+            app(SubtopicIndex::class)->override($story->id, $story->public_revision_id, 'mother');
+        }
+        foreach (['new' => 2, 'popular' => 2, 'weekly' => 1] as $sort => $total) {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $page = $this->get('/az/topics/family/mother?sort='.$sort)->assertOk()->viewData('confessions');
+            DB::disableQueryLog();
+            $this->assertSame($total, $page->total());
+            $this->assertCount($total, $page);
+            $queries = collect(DB::getQueryLog())->pluck('query')->filter(fn ($sql) => str_contains($sql, 'confession_subtopics'));
+            $this->assertCount($sort === 'weekly' ? 3 : 2, $queries);
+        }
+    }
+
+    public function test_fiction_lookup_has_an_origin_index_and_obeys_publication_and_category(): void
+    {
+        $this->assertTrue(DB::getSchemaBuilder()->hasIndex('confessions', ['locale', 'status', 'origin', 'published_at', 'id']));
+        Confession::factory()->create();
+        Confession::factory()->create(['origin' => 'ai', 'published_at' => now()->addDay()]);
+        $feed = app(FeedQuery::class);
+        $this->assertFalse($feed->hasFiction('az', null));
+        Confession::factory()->create(['origin' => 'ai', 'category_key' => 'work']);
+        $this->assertTrue($feed->hasFiction('az', null));
+        $this->assertTrue($feed->hasFiction('az', 'work'));
+        $this->assertFalse($feed->hasFiction('az', 'family'));
+        $this->assertFalse($feed->hasFiction('en', null));
     }
 
     private function rankPopular(): array
