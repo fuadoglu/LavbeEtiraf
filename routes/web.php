@@ -92,7 +92,7 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
             'confessions' => $confessions,
             'canonical' => $canonical,
             'hasFiction' => $feed->hasFiction(app()->getLocale(), $category),
-            'categoryIndexable' => $category === null || $confessions->total() >= max(1, (int) config('seo.category_min_public_items')),
+            'categoryIndexable' => $confessions->total() > 0,
         ]);
 
         return app(ExternalTags::class)->analytics($request)
@@ -114,6 +114,7 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
     Route::get('/supported', [ParticipationController::class, 'supported'])->middleware(PrivateResponseHeaders::class)->name('confessions.supported');
     Route::get('/manifest.webmanifest', [PwaManifestController::class, 'show'])->name('pwa.manifest');
     Route::post('/reader-consent', [ReaderConsentController::class, 'update'])->middleware(PrivateResponseHeaders::class)->name('reader-consent.update');
+    Route::get('/external-consent/check', [ExternalConsentController::class, 'check'])->middleware(PrivateResponseHeaders::class)->name('external-consent.check');
     Route::post('/external-consent', [ExternalConsentController::class, 'update'])->middleware(PrivateResponseHeaders::class)->name('external-consent.update');
     Route::get('/my/device', [GuestConfessionController::class, 'deviceIndex'])->middleware(PrivateResponseHeaders::class)->name('confessions.device');
     Route::post('/my/device/forget', [GuestConfessionController::class, 'forgetDevice'])->middleware(PrivateResponseHeaders::class)->name('confessions.device.forget');

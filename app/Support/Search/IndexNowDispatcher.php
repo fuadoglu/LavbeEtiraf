@@ -181,7 +181,8 @@ class IndexNowDispatcher
         $key = (string) config('services.indexnow.key');
         $url = (string) config('app.url');
 
-        return preg_match('/^'.RoutePatterns::INDEXNOW_KEY.'$/D', $key) === 1
+        return app()->environment('production') && ! config('app.debug')
+            && preg_match('/^'.RoutePatterns::INDEXNOW_KEY.'$/D', $key) === 1
             && in_array(config('services.indexnow.endpoint'), config('delivery.indexnow.endpoints'), true)
             && preg_match('~\Ahttps://([a-z0-9.-]+\.[a-z][a-z0-9-]*)/?\z~i', $url, $parts) === 1
             && filter_var($parts[1], FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME)

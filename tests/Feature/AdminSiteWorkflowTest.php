@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\IsolateEnvironment;
 use App\Models\Confession;
 use App\Models\ModeratorGrant;
 use App\Models\ModeratorMfa;
@@ -105,6 +106,34 @@ class AdminSiteWorkflowTest extends TestCase
 
         config(['external_tags.ready' => false]);
         $this->withCookie(ExternalTags::ANALYTICS_COOKIE, 'accepted')->get('/en')->assertDontSee('googletagmanager.com');
+    }
+
+    public function test_consent_recheck_is_private_and_staging_cannot_publish_tags_or_ads_txt(): void
+    {
+        config(['external_tags.ready' => true]);
+        SiteIntegrationSetting::current()->update([
+            'ga4_measurement_id' => 'G-EXAMPLE', 'ga4_enabled' => true,
+            'ads_txt_enabled' => true, 'adsense_client_id' => 'ca-pub-1234567890123456',
+        ]);
+        $url = '/en/external-consent/check';
+        $denied = ['analytics' => false, 'ads' => false];
+        $response = $this->get($url)->assertOk()->assertExactJson($denied)
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+        $this->withCookie(ExternalTags::ANALYTICS_COOKIE, 'accepted')
+            ->withCookie(ExternalTags::ADS_COOKIE, 'accepted')
+            ->get($url)->assertExactJson(['analytics' => true, 'ads' => true]);
+        $this->withCookie(ExternalTags::ADS_COOKIE, 'declined')
+            ->get($url)->assertExactJson(['analytics' => true, 'ads' => false]);
+        // Exercise the service guard independently of the staging perimeter.
+        $this->withoutMiddleware(IsolateEnvironment::class);
+        foreach ([['staging', false], ['local', false], ['production', true]] as [$env, $debug]) {
+            $this->app->instance('env', $env);
+            config(['app.debug' => $debug]);
+            $this->get('/ads.txt')->assertNotFound();
+            $this->get('/en')->assertDontSee('googletagmanager.com');
+            $this->withCookie(ExternalTags::ADS_COOKIE, 'accepted')->get($url)->assertExactJson($denied);
+        }
     }
 
     private function staff(string $role, string $locale): User

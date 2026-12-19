@@ -26,7 +26,8 @@ final class SearchConsoleClient
     public function configured(): bool
     {
         $host = parse_url($this->origin(), PHP_URL_HOST);
-        if (! is_string($host) || ! str_contains($host, '.') || filter_var($host, FILTER_VALIDATE_IP)
+        if (! app()->environment('production') || config('app.debug')
+            || ! is_string($host) || ! str_contains($host, '.') || filter_var($host, FILTER_VALIDATE_IP)
             || ! filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME)
             || $this->origin() !== 'https://'.$host
             || ! in_array($this->property(), [$this->origin().'/', 'sc-domain:'.$host], true)) {

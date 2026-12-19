@@ -29,7 +29,8 @@ class Engine
     public static function prerequisites(): array
     {
         return [
-            'server' => app()->environment('production', 'testing') && config('automation.enabled') === true,
+            'server' => config('automation.enabled') === true && (app()->environment('testing')
+                || (app()->environment('production') && ! config('app.debug'))),
             'credential' => trim((string) config('automation.key')) !== '',
             'model' => preg_match('/^[a-zA-Z0-9._:-]{1,120}$/D', (string) config('automation.model')) === 1
                 && preg_match('/^[a-zA-Z0-9._:-]{1,128}$/D', (string) config('automation.policy')) === 1,
@@ -194,8 +195,13 @@ class Engine
         $failure = 'network';
         $usage = [];
         try {
-            $response = Http::withToken(config('automation.key'))->asJson()->acceptJson()->withoutRedirecting()
-                ->connectTimeout(4)->timeout(config('automation.timeout'))->post(config('automation.endpoint'), $payload);
+            $client = Http::withToken(config('automation.key'))->asJson()->acceptJson()->withoutRedirecting()
+                ->connectTimeout(4)->timeout(config('automation.timeout'));
+            if (app()->environment('testing')) {
+                // Test credentials and synthetic inputs must never leave the mocked transport.
+                $client->preventStrayRequests()->allowStrayRequests([]);
+            }
+            $response = $client->post(config('automation.endpoint'), $payload);
             if (! $response->successful()) {
                 $failure = 'http_'.$response->status();
 

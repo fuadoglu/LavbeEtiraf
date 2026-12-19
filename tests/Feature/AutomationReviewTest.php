@@ -7,6 +7,7 @@ use App\Models\ConfessionComment;
 use App\Models\ModerationAudit;
 use App\Models\ModeratorGrant;
 use App\Models\User;
+use App\Support\Automation\Engine;
 use App\Support\Automation\Review\LocalRisk;
 use App\Support\Automation\Review\ReviewMonitor;
 use App\Support\Automation\Review\ReviewRunner;
@@ -39,6 +40,30 @@ final class AutomationReviewTest extends TestCase
             'review' => true, 'approve' => true, 'review_budget' => 50, 'languages' => '["az","en"]',
             'pilot' => '["az|confession","az|comment","en|confession"]',
         ]);
+    }
+
+    public function test_non_production_and_debug_environments_do_not_reserve_or_send_even_when_configured(): void
+    {
+        Http::fake(fn () => $this->provider());
+        foreach (['local', 'staging', 'preview', 'production'] as $environment) {
+            $this->app['env'] = $environment;
+            config(['app.debug' => $environment === 'production']);
+            $this->assertFalse(Engine::ready());
+            $this->assertNull(app(Engine::class)->assess('az', 'confession', 'Synthetic example.'));
+        }
+        Http::assertNothingSent();
+        $this->assertDatabaseCount('automation_usage', 0);
+        config(['app.debug' => false]);
+        $this->assertTrue(Engine::ready());
+    }
+
+    public function test_testing_transport_accepts_only_stubbed_responses(): void
+    {
+        config(['automation.endpoint' => 'http://127.0.0.1:1/mock']);
+        Http::fake(['https://unused.example.invalid/*' => Http::response([])]);
+        $this->assertNull(app(Engine::class)->assess('az', 'confession', 'Synthetic example.'));
+        Http::assertNothingSent();
+        $this->assertDatabaseHas('automation_usage', ['status' => 'failed', 'failure_code' => 'network']);
     }
 
     public function test_closed_gate_or_old_unqualified_work_never_sends_text(): void

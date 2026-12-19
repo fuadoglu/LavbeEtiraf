@@ -25,16 +25,24 @@ final class AuditSeo extends Command
         $origin = rtrim((string) config('app.url'), '/');
         $languages = collect($locales->all())
             ->when($this->option('locale') !== null, fn ($items) => $items->where('code', $this->option('locale')));
-        if ($languages->isEmpty() || ! preg_match('~\A(?:https://[a-zA-Z0-9.-]+|http://(?:localhost|127\.0\.0\.1))(?::[0-9]+)?\z~D', $origin)) {
-            $this->error('Use a catalog locale and configure APP_URL with a canonical HTTPS origin or local HTTP origin.');
+        $permitted = match (true) {
+            app()->environment('production') && ! config('app.debug') => preg_match('~\Ahttps://[a-zA-Z0-9.-]+\z~D', $origin),
+            app()->environment('local', 'testing') => preg_match('~\Ahttps?://(?:localhost|127\.0\.0\.1)(?::[0-9]+)?\z~D', $origin),
+            default => false,
+        };
+        if ($languages->isEmpty() || ! $permitted) {
+            $this->error('Use a catalog locale and a non-debug production HTTPS origin or local loopback origin.');
 
             return self::FAILURE;
         }
 
         $index = $this->locations($origin.'/sitemap.xml', 'sitemapindex');
-        $passed = true;
+        $passed = $index !== null;
         foreach ($languages as $language) {
-            $result = $this->checkLocale($origin, $language, $index);
+            $result = $this->checkLocale($origin, $language, $index ?? []);
+            if ($index === null) {
+                $result['sitemap_errors']++;
+            }
             $ok = array_sum($result) === $result['checked'];
             $passed = $passed && $ok;
             DB::table('seo_check_results')->updateOrInsert(
@@ -51,14 +59,31 @@ final class AuditSeo extends Command
         $base = $origin.'/'.$language['segment'];
         $stories = Confession::query()->public()->where('locale', $language['code']);
         $result = ['checked' => 0, 'unavailable' => 0, 'wrong_canonical' => 0, 'not_indexable' => 0, 'missing_link' => 0, 'sitemap_errors' => 0];
+        $hasFeed = (clone $stories)->where('origin', '!=', 'ai')->exists();
+        if (! $hasFeed) {
+            $home = $this->html($this->fetch($base));
+            if (! $home || ! $home->evaluate('boolean(//head/meta[@name="robots" and @content="noindex,follow"])')
+                || $home->evaluate('boolean(//head/link[@hreflang])')) {
+                $result['not_indexable']++;
+            }
+            if (! $stories->exists()) {
+                foreach ($index as $url => $count) {
+                    if (str_starts_with($url, $origin.'/sitemap-'.$language['segment'].'-')) {
+                        $result['sitemap_errors'] += $count;
+                    }
+                }
+
+                return $result;
+            }
+        }
         // Only fetch trusted application paths. XML and HTML links are compared as values.
         $part = 1;
         $sitemap = [];
         do {
             $path = DiscoveryUrls::sitemap($language['segment'], $part);
             $result['sitemap_errors'] += (int) (($index[$path] ?? 0) !== 1);
-            $urls = $this->locations($path, 'urlset');
-            if ($part === 1 && ($urls[$base] ?? 0) !== 1) {
+            $urls = $this->locations($path, 'urlset') ?? [];
+            if (($urls[$base] ?? 0) !== (int) ($hasFeed && $part === 1)) {
                 $result['sitemap_errors']++;
             }
             foreach ($urls as $url => $count) {
@@ -138,21 +163,25 @@ final class AuditSeo extends Command
             ? new DOMXPath($document) : null;
     }
 
-    private function locations(string $url, string $root): array
+    private function locations(string $url, string $root): ?array
     {
         $xml = $this->fetch($url)?->body();
         if (! $xml) {
-            return [];
+            return null;
         }
         $urls = [];
         $reader = new XMLReader;
         $reader->XML($xml, null, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        $validRoot = false;
         while ($reader->read()) {
+            if ($reader->depth === 0 && $reader->localName === $root && ($reader->nodeType === XMLReader::END_ELEMENT || $reader->isEmptyElement)) {
+                $validRoot = true;
+            }
             if ($reader->nodeType !== XMLReader::ELEMENT) {
                 continue;
             }
             if ($reader->depth === 0 && $reader->localName !== $root) {
-                return [];
+                return null;
             }
             if ($reader->depth === 2 && $reader->localName === 'loc') {
                 $key = $reader->readString();
@@ -160,6 +189,6 @@ final class AuditSeo extends Command
             }
         }
 
-        return $urls;
+        return $validRoot ? $urls : null;
     }
 }

@@ -23,7 +23,7 @@ class PublicConfessionController extends Controller
     // A page may remain open long after the reader or operator changed their preferences.
     public function adCheck(Request $request, string $locale, string $publicId, LocaleRegistry $locales, ExternalTags $tags): Response
     {
-        if (! config('external_tags.ready') || $request->cookie(ExternalTags::ADS_COOKIE) !== 'accepted') {
+        if (! $tags->enabled() || $request->cookie(ExternalTags::ADS_COOKIE) !== 'accepted') {
             return response('', 404);
         }
         $story = Confession::query()->public()->where('public_id', $publicId)

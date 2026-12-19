@@ -20,9 +20,20 @@ class ExternalTags
 
     public const SLOT_ID = '/^[0-9]{6,20}$/D';
 
+    private function permittedEnvironment(): bool
+    {
+        return (app()->isProduction() && ! config('app.debug'))
+            || (app()->runningInConsole() && app()->runningUnitTests());
+    }
+
+    public function enabled(): bool
+    {
+        return $this->permittedEnvironment() && config('external_tags.ready') === true;
+    }
+
     public function publisherRecord(SiteIntegrationSetting $settings): ?string
     {
-        if (! $settings->ads_txt_enabled || ! preg_match(self::CLIENT_ID, (string) $settings->adsense_client_id)) {
+        if (! $this->permittedEnvironment() || ! $settings->ads_txt_enabled || ! preg_match(self::CLIENT_ID, (string) $settings->adsense_client_id)) {
             return null;
         }
 
@@ -32,7 +43,7 @@ class ExternalTags
     public function analyticsBlock(SiteIntegrationSetting $settings): ?string
     {
         return match (true) {
-            ! config('external_tags.ready') => 'growth.environment',
+            ! $this->enabled() => 'growth.environment',
             ! $settings->ga4_enabled => 'moderation.workspace_disabled',
             ! preg_match(self::GA_ID, (string) $settings->ga4_measurement_id) => 'growth.invalid',
             default => null,
@@ -41,7 +52,7 @@ class ExternalTags
 
     private function eligibleRequest(Request $request): bool
     {
-        return config('external_tags.ready') && $request->isMethod('GET')
+        return $this->enabled() && $request->isMethod('GET')
             && ! UniqueReadCounter::isPrefetch($request);
     }
 
@@ -93,7 +104,7 @@ class ExternalTags
     public function settingsBlock(SiteIntegrationSetting $settings): ?string
     {
         return match (true) {
-            ! config('external_tags.ready') => 'environment',
+            ! $this->enabled() => 'environment',
             ! $settings->ads_enabled => 'ads',
             ! $settings->story_slot_enabled => 'slot',
             ! preg_match(self::CLIENT_ID, (string) $settings->adsense_client_id),

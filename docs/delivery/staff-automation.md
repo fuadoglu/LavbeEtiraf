@@ -31,6 +31,8 @@ Növbə əvvəl həmin gün edilən cəhdləri, sonra yeddi tamamlanmış günd�
 
 ## Aktivləşdirmədən əvvəl
 
+AI müştərisi yalnız `production` mühitində `APP_DEBUG=false` olduqda provayderə qoşula bilər. `testing` rejimində HTTP müştərisi ancaq imitasiya edilmiş cavabları qəbul edir. Sınaq və aralıq mühitlərinə istehsal açarı vermə.
+
 Bu addımlar səlahiyyətli operator üçündür. Sayt AI olmadan işləyə bilir.
 
 - Server `local` və `staging` mühitində xarici AI işlərini açmır. `testing` yalnız təcrid edilmiş bazada saxta HTTP cavabları ilə sınaq üçündür. Canlı iş üçün `production`, `LAVBE_AI_ENABLED`, qorunan `LAVBE_AI_API_KEY`, `LAVBE_AI_MODEL`, `LAVBE_AI_POLICY` və müsbət qiymətlər tələb olunur. Açarı panelə, sənədə və jurnala yazma.

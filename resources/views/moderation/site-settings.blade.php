@@ -17,7 +17,7 @@
             <x-status tone="error">{{ __('growth.conflict') }} {{ implode(' · ', $differentFields) }}</x-status>
         @endisset
         @if(old('_form_errors.expected_lock_version'))<x-status tone="error">{{ __('growth.conflict') }}</x-status>@endif
-        @unless(config('external_tags.ready'))
+        @unless($tags->enabled())
             <x-status tone="info">{{ __('moderation.workspace_integrations_pending') }}</x-status>
         @endunless
         <form method="post" action="{{ route('moderation.settings.update', ['locale' => request()->route('locale')]) }}" class="workspace-settings-form">

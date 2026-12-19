@@ -24,7 +24,8 @@ class SitemapController extends Controller
             echo '<?xml version="1.0" encoding="UTF-8"?>';
             echo '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
             foreach ($localesList as $locale) {
-                foreach (range(1, $this->pageCount($locale['segment'], $stats)) as $page) {
+                $parts = $this->pageCount($locale['segment'], $stats);
+                for ($page = 1; $page <= $parts; $page++) {
                     echo '<sitemap><loc>'.$this->xml(DiscoveryUrls::sitemap($locale['segment'], $page)).'</loc></sitemap>';
                 }
             }
@@ -38,12 +39,17 @@ class SitemapController extends Controller
         abort_unless($localeRecord && filter_var($page, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false, 404);
         $page = (int) $page;
         $stats = $this->localeStats();
-        abort_unless($page >= 1 && $page <= $this->pageCount($locale, $stats), 404);
+        $parts = $this->pageCount($locale, $stats);
+        // Preserve old /{locale}/sitemap*.xml links after the last withdrawal.
+        abort_unless($page <= $parts || ($page === 1 && ! request()->routeIs('sitemap.part')), 404);
         $counts = $page === 1 ? $stats['categories'] : [];
         $landings = [];
         if ($page === 1) {
             $code = $localeRecord['code'];
-            $landings[] = $discovery->alternates();
+            $home = $discovery->alternates(null, $counts);
+            if (isset($home[$code])) {
+                $landings[] = $home;
+            }
             foreach ($locales->catalog()['categories'] as $category) {
                 $links = $discovery->alternates($category['key'], $counts);
                 if (isset($links[$code])) {
@@ -99,9 +105,7 @@ class SitemapController extends Controller
             ->groupBy('locale', 'category_key')->get() as $row) {
             $total = (int) $row->total;
             $stats['totals'][$row->locale] = ($stats['totals'][$row->locale] ?? 0) + $total;
-            if ($row->category_key !== null) {
-                $stats['categories'][$row->locale][$row->category_key] = (int) $row->human_total;
-            }
+            $stats['categories'][$row->locale][(string) $row->category_key] = (int) $row->human_total;
         }
 
         return $stats;
@@ -136,7 +140,7 @@ class SitemapController extends Controller
         $code = app(LocaleRegistry::class)->contentCode($locale);
         $count = $stats['totals'][$code] ?? 0;
 
-        return max(1, (int) ceil($count / $this->confessionPageSize()));
+        return (int) ceil($count / $this->confessionPageSize());
     }
 
     private function confessionPageSize(): int

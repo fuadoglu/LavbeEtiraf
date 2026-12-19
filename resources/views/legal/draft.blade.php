@@ -22,6 +22,11 @@
             <p>{{ __('legal.rights') }}</p>
         @endif
         @if(in_array(request()->route('page'), ['privacy', 'data_request', 'operator'], true))
+            @if(config('operations.legal_approved') && ($notice = \App\Support\Operations\ReleaseChecks::notices()[$lavbeLocale['code']] ?? null))
+                @foreach(preg_split('/\R\R+/', $notice) as $paragraph)
+                    <p>{{ $paragraph }}</p>
+                @endforeach
+            @endif
             @if(config('lavbe.operator_name'))
                 <p>{{ __('legal.operator.title') }} · {{ config('lavbe.operator_name') }}</p>
             @endif

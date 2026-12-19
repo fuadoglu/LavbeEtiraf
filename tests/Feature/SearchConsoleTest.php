@@ -18,8 +18,21 @@ class SearchConsoleTest extends TestCase
         parent::setUp();
         Http::preventStrayRequests();
         $this->travelTo(now()->setDate(2026, 12, 17));
-        config(['app.url' => 'https://example.test', 'services.search_console.property' => 'sc-domain:example.test',
+        $this->app->detectEnvironment(fn () => 'production');
+        config(['app.debug' => false, 'app.url' => 'https://example.test', 'services.search_console.property' => 'sc-domain:example.test',
             'services.search_console.token' => 'synthetic']);
+    }
+
+    public function test_manual_search_tools_cannot_send_urls_to_external_hosts_in_isolated_environments(): void
+    {
+        Http::fake();
+        foreach (['testing', 'local', 'staging', 'restore', 'production'] as $environment) {
+            $this->app->detectEnvironment(fn () => $environment);
+            config(['app.debug' => $environment === 'production']);
+            $this->artisan('lavbe:search-console 2026-12 --locale=az --inspect')->assertExitCode(2);
+            $this->artisan('lavbe:seo-audit --locale=az')->assertFailed();
+        }
+        Http::assertNothingSent();
     }
 
     public function test_counts_only_approved_urls_and_preserves_existing_inspections(): void

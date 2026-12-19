@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ReadinessController;
+use App\Http\Middleware\IsolateEnvironment;
 use App\Http\Middleware\RetireReaderSession;
 use App\Support\Lavbe\LocaleRegistry;
 use Illuminate\Database\QueryException;
@@ -22,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withCommands()
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(IsolateEnvironment::class);
         $middleware->authenticateSessions();
         $middleware->web(append: [RetireReaderSession::class]);
         $middleware->redirectGuestsTo(fn (Request $request) => route('moderation.login', ['locale' => $request->route('locale') ?? app(LocaleRegistry::class)->fallback()['segment']]));

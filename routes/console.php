@@ -2,6 +2,7 @@
 
 use App\Support\Analytics\JobStatus;
 use App\Support\Automation\Engine;
+use App\Support\Search\IndexNowDispatcher;
 use App\Support\Search\SearchConsoleClient;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -12,7 +13,9 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-JobStatus::track('indexnow', Schedule::command('lavbe:indexnow')->everyMinute()->withoutOverlapping());
+Schedule::call(fn () => JobStatus::record('heartbeat', true))->name('lavbe:heartbeat')->everyMinute();
+JobStatus::track('indexnow', Schedule::command('lavbe:indexnow')->everyMinute()
+    ->when(fn (): bool => app(IndexNowDispatcher::class)->configurationIsValid())->withoutOverlapping());
 Schedule::command('lavbe:search-automation sitemap')->hourlyAt(2)
     ->when(fn (): bool => SearchConsoleClient::enabled('search_sitemap'))->withoutOverlapping(10);
 Schedule::command('lavbe:search-automation reports')->everyFiveMinutes()

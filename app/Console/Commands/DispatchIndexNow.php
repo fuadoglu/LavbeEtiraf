@@ -17,11 +17,11 @@ class DispatchIndexNow extends Command
         if (isset($result['skipped'])) {
             $this->info("IndexNow paused ({$result['skipped']}).");
 
-            return self::SUCCESS;
+            return $result['skipped'] === 'configuration' ? self::INVALID : self::SUCCESS;
         }
 
         $this->info("IndexNow: {$result['delivered']} accepted, {$result['retried']} retrying, {$result['failed']} failed.");
 
-        return self::SUCCESS;
+        return $result['failed'] > 0 ? self::FAILURE : self::SUCCESS;
     }
 }
