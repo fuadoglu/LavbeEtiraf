@@ -35,7 +35,7 @@ final class GrowthController extends Controller
             ->groupBy('confessions.locale')->get()->keyBy('locale');
         $checks = DB::table('seo_check_results')->get()->keyBy('locale');
         $counts = Confession::query()->public()
-            ->selectRaw('locale, category_key, COUNT(*) AS items')
+            ->selectRaw('locale, category_key, COUNT(*) AS items, SUM(CASE WHEN origin = ? THEN 1 ELSE 0 END) AS fiction', ['ai'])
             ->groupBy('locale', 'category_key')->get()->groupBy('locale');
         $duplicates = $this->duplicates('title');
         $sameText = $this->duplicates('body');
@@ -43,10 +43,13 @@ final class GrowthController extends Controller
         $coverage = [];
         foreach ($locales->all() as $language) {
             $code = $language['code'];
-            $topics = $counts->get($code, collect())->pluck('items', 'category_key');
+            $byTopic = $counts->get($code, collect());
+            // The sitemap threshold applies to reader feeds, while individual fiction URLs remain discoverable.
+            $topics = $byTopic->mapWithKeys(fn ($row) => [$row->category_key => $row->items - $row->fiction]);
             $coverage[$code] = [
                 'name' => $language['native'],
-                'total' => $topics->sum(),
+                'total' => $byTopic->sum('items'),
+                'ai' => $byTopic->sum('fiction'),
                 'topics' => $topics,
                 'titles' => $duplicates[$code] ?? 0,
                 'bodies' => $sameText[$code] ?? 0,
@@ -64,13 +67,29 @@ final class GrowthController extends Controller
                 COUNT(CASE WHEN d.next_attempt_at IS NOT NULL AND d.attempts > 0 THEN 1 END) AS retrying,
                 MIN(CASE WHEN d.delivered_at IS NULL AND d.failed_at IS NULL THEN o.occurred_at END) AS oldest')
             ->first();
+        $failedLocales = $delivery->failed
+            ? $dispatcher->events()->whereNotNull('d.failed_at')->distinct()->pluck('targets.locale')->all() : [];
+        $issues = [];
+        foreach ($coverage as $code => $data) {
+            $check = $data['check'];
+            $fields = $check ? array_values(array_filter(
+                ['unavailable', 'wrong_canonical', 'not_indexable', 'missing_link', 'sitemap_errors'],
+                fn ($field) => (int) $check->$field > 0,
+            )) : [];
+            if (in_array($code, $failedLocales, true)) {
+                $fields[] = 'indexnow';
+            }
+            if ($fields) {
+                $issues[$code] = $fields;
+            }
+        }
         $jobs = JobStatus::snapshot($indexNowReady);
         $categories = $locales->catalog()['categories'];
         $settings = SiteIntegrationSetting::current();
         $adBlock = $tags->settingsBlock($settings);
 
         return view('moderation.growth', compact(
-            'month', 'coverage', 'categories', 'delivery', 'jobs', 'adBlock', 'settings', 'countryReport',
+            'month', 'coverage', 'categories', 'delivery', 'jobs', 'adBlock', 'settings', 'countryReport', 'issues',
         ));
     }
 

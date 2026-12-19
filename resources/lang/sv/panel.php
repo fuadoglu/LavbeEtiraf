@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'last_success' => 'Senaste lyckade körning',
+    'recovery' => 'Kontrollera schemaläggaren och anslutningen till tjänsten. Kör SEO-kontrollen igen för berörda språk när problemet är löst.',
     'stalled' => 'Försenade förfrågningar',
     'all' => 'Totalt',
     'urgent' => 'Brådskande',

@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'last_success' => 'Última execução bem-sucedida',
+    'recovery' => 'Confira o agendador e a conexão com o serviço. Depois de resolver o problema, refaça a verificação de SEO dos idiomas afetados.',
     'stalled' => 'Solicitações atrasadas',
     'all' => 'Total',
     'urgent' => 'Urgente',

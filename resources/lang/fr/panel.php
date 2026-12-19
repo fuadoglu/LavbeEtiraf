@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'last_success' => 'Dernière exécution réussie',
+    'recovery' => 'Vérifiez le planificateur et la connexion au service. Une fois le problème résolu, relancez le contrôle SEO pour les langues concernées.',
     'stalled' => 'Requêtes en retard',
     'all' => 'Total',
     'urgent' => 'Urgent',

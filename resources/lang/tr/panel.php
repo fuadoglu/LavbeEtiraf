@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'last_success' => 'Son başarılı çalıştırma',
+    'recovery' => 'Zamanlayıcıyı ve hizmet bağlantısını kontrol et. Sorunu çözdükten sonra etkilenen diller için SEO kontrolünü tekrarla.',
     'stalled' => 'Geciken istekler',
     'all' => 'Toplam',
     'urgent' => 'Acil',

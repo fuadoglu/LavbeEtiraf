@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'last_success' => 'Seneste vellykkede kørsel',
+    'recovery' => 'Kontrollér planlæggeren og forbindelsen til tjenesten. Gentag SEO-kontrollen for de berørte sprog, når fejlen er rettet.',
     'stalled' => 'Forsinkede anmodninger',
     'all' => 'I alt',
     'urgent' => 'Haster',

@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'last_success' => 'Viimeisin onnistunut ajo',
+    'recovery' => 'Tarkista ajastus ja yhteys palveluun. Kun vika on korjattu, tee hakukoneoptimoinnin tarkistus uudelleen kyseisille kielille.',
     'stalled' => 'Viivästyneet pyynnöt',
     'all' => 'Yhteensä',
     'urgent' => 'Kiireellinen',

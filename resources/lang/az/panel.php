@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'last_success' => 'Son uğurlu icra',
+    'recovery' => 'Planlayıcını və xidmət bağlantısını yoxla. Problemi aradan qaldırdıqdan sonra təsirlənən dillər üzrə SEO yoxlamasını təkrarla.',
     'stalled' => 'Cavabı gecikən sorğular',
     'all' => 'Ümumi',
     'urgent' => 'Təcili',

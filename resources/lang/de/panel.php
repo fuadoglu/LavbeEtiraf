@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'last_success' => 'Letzter erfolgreicher Lauf',
+    'recovery' => 'Prüfe die Zeitplanung und die Dienstverbindung. Wiederhole nach der Behebung den SEO-Test für die betroffenen Sprachen.',
     'stalled' => 'Überfällige Anfragen',
     'all' => 'Gesamt',
     'urgent' => 'Dringend',

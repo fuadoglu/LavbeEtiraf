@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'last_success' => 'Laatste geslaagde uitvoering',
+    'recovery' => 'Controleer de taakplanner en de verbinding met de dienst. Herhaal na herstel de SEO-controle voor de betrokken talen.',
     'stalled' => 'Vertraagde verzoeken',
     'all' => 'Totaal',
     'urgent' => 'Urgent',

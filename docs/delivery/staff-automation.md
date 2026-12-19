@@ -8,6 +8,8 @@
 
 `/{locale}/moderation/automation` ünvanında moderator yalnız öz dillərinin **AI baxışı** bölməsini görür. Təcili işlər hələ qərar gözləyir. Təkrar baxışdakı nümunələr artıq açıqdır. Uyğun nümunəni yoxlanmış kimi işarələ. Problemli yazını adi qərar ekranında əsaslandıraraq gizlət. Admin bütün dillərdə işləyir və plan, qaralamalar, idarəetmə bölmələrini də görür.
 
+**SEO və gəlir** bölməsində gecikən və uğursuz işlər, son uğurlu icra vaxtı və təsirlənən dillər görünür. Dil keçidi son SEO ölçməsini açır. Planlayıcını və əlaqəni bərpa etdikdən sonra operator göstərilən dil üzrə SEO yoxlamasını icra edir. Bu yoxlama IndexNow göndərişini təkrarlamır. Mövzu həddinə yalnız insan yazıları daxildir.
+
 ## Gündəlik plan
 
 1. Admin **Gündəlik plan** bölməsində dil, mövzu və növ seçir. Etiraf və rəy üçün ayrı qaydalar var. Əvvəlcə dil və mövzu cütünün qaydası, sonra dilin qaydası, sonda ümumi qayda tətbiq edilir. 17 dil və 12 mövzu üzrə cəmi 408 seçim var.

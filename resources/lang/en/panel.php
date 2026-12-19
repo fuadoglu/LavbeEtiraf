@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'last_success' => 'Last successful run',
+    'recovery' => 'Check the scheduler and service connection. After fixing the issue, repeat the SEO checks for the affected languages.',
     'stalled' => 'Overdue requests',
     'all' => 'Total',
     'urgent' => 'Urgent',

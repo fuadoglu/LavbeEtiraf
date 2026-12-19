@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'last_success' => 'Siste vellykkede kjøring',
+    'recovery' => 'Sjekk planleggeren og tilkoblingen til tjenesten. Kjør SEO-kontrollen på nytt for de berørte språkene når feilen er rettet.',
     'stalled' => 'Forsinkede forespørsler',
     'all' => 'Totalt',
     'urgent' => 'Haster',

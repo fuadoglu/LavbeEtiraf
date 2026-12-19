@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'last_success' => 'Última ejecución correcta',
+    'recovery' => 'Revisa el programador y la conexión al servicio. Tras solucionar el problema, repite la revisión SEO de los idiomas afectados.',
     'stalled' => 'Solicitudes demoradas',
     'all' => 'Total',
     'urgent' => 'Urgente',

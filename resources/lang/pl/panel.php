@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'last_success' => 'Ostatnie udane uruchomienie',
+    'recovery' => 'Sprawdź harmonogram i połączenie z usługą. Po usunięciu problemu ponów kontrolę SEO dla języków, których dotyczył problem.',
     'stalled' => 'Opóźnione żądania',
     'all' => 'Razem',
     'urgent' => 'Pilne',
