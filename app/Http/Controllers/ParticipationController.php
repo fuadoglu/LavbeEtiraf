@@ -117,10 +117,10 @@ class ParticipationController extends Controller
             return $limited;
         }
         $data = Validator::make($request->all(), [
-            'body' => ['required', 'string', 'max:'.config('lavbe.limits.continuation_request_body')],
+            'body' => ['required', 'string', 'max:'.config('lavbe.limits.continuation_body')],
             'idempotency_key' => ['required', 'regex:/^[a-f0-9]{'.config('lavbe.limits.idempotency_key').'}$/'],
             'confirm_continuation' => ['accepted'],
-        ])->validate();
+        ])->validateWithBag('continuation');
         $body = trim((string) $data['body']);
         abort_if($body === '' || mb_strlen($body, 'UTF-8') > (int) config('lavbe.limits.continuation_body'), 422);
         $participation->submitContinuation($request, $publicId, $body, $data['idempotency_key']);
@@ -136,6 +136,7 @@ class ParticipationController extends Controller
         $request->merge(['body' => is_string($request->input('body')) ? trim($request->input('body')) : $request->input('body')]);
         $validator = Validator::make($request->all(), [
             'body' => ['required', 'string', 'max:'.config('lavbe.limits.response_body')],
+            'replace_revision' => ['sometimes', 'integer', 'min:1'],
             'idempotency_key' => ['required', 'regex:/^[a-f0-9]{'.config('lavbe.limits.idempotency_key').'}$/'],
         ]);
         if ($validator->fails()) {
@@ -149,7 +150,7 @@ class ParticipationController extends Controller
         }
         $data = $validator->validated();
         $body = $data['body'];
-        $participation->respondToComment($request, $publicId, $commentPublicId, $body, $data['idempotency_key']);
+        $participation->respondToComment($request, $publicId, $commentPublicId, $body, $data['idempotency_key'], isset($data['replace_revision']) ? (int) $data['replace_revision'] : null);
 
         return redirect()->route('confessions.public', ['locale' => $locale, 'publicId' => $publicId])->with('status', __('participation.response_pending'));
     }
@@ -218,7 +219,11 @@ class ParticipationController extends Controller
         ])->validate();
         $deviceToken = $request->boolean('remember_device') ? $this->deviceToken($request) : null;
         $result = $participation->recoverComment($request, $commentPublicId, $data['recovery_code'], $deviceToken);
-        $response = redirect()->route('participation.comment.status', ['locale' => $locale, 'commentPublicId' => $commentPublicId]);
+        $response = response()->view('confessions.recovered', [
+            'comment' => $result['comment'], 'recoveryCode' => $result['recovery_code'],
+        ])->header('Cache-Control', ResponseHeaders::CACHE_PRIVATE_NO_STORE)
+            ->header('X-Robots-Tag', ResponseHeaders::ROBOTS_PRIVATE)
+            ->header('Referrer-Policy', ResponseHeaders::REFERRER_NO_REFERRER);
         if ($deviceToken !== null) {
             $response->headers->setCookie(cookie(
                 'lavbe_device',
@@ -242,13 +247,10 @@ class ParticipationController extends Controller
             'confirm_withdraw' => ['accepted'],
             'idempotency_key' => ['required', 'regex:/^[a-f0-9]{'.config('lavbe.limits.idempotency_key').'}$/'],
         ])->validate();
-        $parentPublicId = ConfessionComment::query()->where('public_id', $commentPublicId)->with('confession:id,public_id')->first()?->confession?->public_id;
         $participation->withdrawComment($request, $commentPublicId, $data['idempotency_key']);
-        if ($parentPublicId) {
-            return redirect()->route('confessions.public', ['locale' => $locale, 'publicId' => $parentPublicId]);
-        }
 
-        return redirect()->route('home', ['locale' => $locale]);
+        return redirect()->route('confessions.device', ['locale' => $locale, 'section' => 'comments'])
+            ->with('status', __('notebook.removed'));
     }
 
     private function limit(Request $request, string $action): ?Response

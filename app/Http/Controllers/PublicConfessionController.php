@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Confession;
 use App\Models\ConfessionComment;
 use App\Models\ConfessionContinuation;
+use App\Support\Analytics\ExternalTags;
 use App\Support\Analytics\UniqueReadCounter;
 use App\Support\Http\ResponseHeaders;
 use App\Support\Lavbe\ConfessionRecommendations;
@@ -114,15 +115,26 @@ class PublicConfessionController extends Controller
             ->appends($request->except('continuations_page'));
         abort_if($continuations->currentPage() > $continuations->lastPage(), 404);
         $ownerCanParticipate = app(GuestConfessionController::class)->canManage($request, $confession);
+        $pendingResponses = $ownerCanParticipate
+            ? DB::table('comment_response_revisions as versions')
+                ->join('comment_responses as replies', 'replies.id', '=', 'versions.response_id')
+                ->whereIn('replies.comment_id', $visibleComments->pluck('id'))
+                ->where('versions.status', 'pending')
+                ->get(['replies.comment_id', 'versions.id', 'versions.body'])->keyBy('comment_id')
+            : collect();
         $hasSupported = $participation->hasSupport($request, $confession);
         $readerCookie = $readCounter->record($request, $confession);
         $recommended = $recommendations->for($request, $confession, (string) $revision->category_key);
 
-        $response = response()->view('confessions.public', compact('confession', 'revision', 'canonical', 'description', 'category', 'localeRecord', 'comments', 'continuations', 'ownerCanParticipate', 'hasSupported', 'ownedCommentIds', 'recommended', 'threadRoot', 'threadPublicId', 'threadReplies', 'reactedCommentIds'))
+        $tags = app(ExternalTags::class);
+        $adSlot = $tags->adSlot($request, $confession, $ownerCanParticipate);
+        $response = response()->view('confessions.public', compact('adSlot', 'confession', 'revision', 'canonical', 'description', 'category', 'localeRecord', 'comments', 'continuations', 'ownerCanParticipate', 'pendingResponses', 'hasSupported', 'ownedCommentIds', 'recommended', 'threadRoot', 'threadPublicId', 'threadReplies', 'reactedCommentIds'))
             ->header('Cache-Control', ResponseHeaders::CACHE_PRIVATE_NO_STORE)
             ->header('X-Robots-Tag', ResponseHeaders::ROBOTS_INDEX)
             ->header('Referrer-Policy', ResponseHeaders::REFERRER_NO_REFERRER)
             ->header('X-Content-Type-Options', ResponseHeaders::CONTENT_TYPE_OPTIONS_NOSNIFF);
+
+        $tags->countResponse($request, $confession, $ownerCanParticipate, $adSlot !== null);
 
         return $readerCookie ? $response->withCookie($readerCookie) : $response;
     }

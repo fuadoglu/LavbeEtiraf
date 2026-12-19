@@ -13,15 +13,19 @@ function setup(initial = {}, scope = 'guest', pageLanguage = 'az') {
         removeItem: (key) => stored.delete(key),
     };
     const nodes = {};
-    for (const key of ['optIn', 'clear', 'restore', 'conflict', 'body', 'title', 'contentLocale', 'form', 'languagePicker']) {
+    for (const key of ['optIn', 'clear', 'restore', 'conflict', 'body', 'title', 'contentLocale', 'topic', 'expectation', 'reviews', 'form', 'languagePicker']) {
         nodes[key] = {
             value: '', checked: false, hidden: key === 'restore' || key === 'conflict',
-            listeners: {}, addEventListener(name, callback) { this.listeners[name] = callback; },
+            listeners: {}, addEventListener(name, callback) {
+                const previous = this.listeners[name];
+                this.listeners[name] = (...args) => { previous?.(...args); callback(...args); };
+            },
             dispatchEvent(event) { this.listeners[event.type]?.(event); },
         };
     }
     nodes.form.querySelector = (selector) => ({
-        '[data-draft-controls]': { dataset: { draftRetentionMs: String(7 * 86400000) }, querySelector: (name) => ({
+        '[type="checkbox"][name="reviews_open"]': nodes.reviews,
+        '[data-draft-controls]': { dataset: { draftRetentionMs: String(7 * 86400000), leave: 'Confirm' }, querySelector: (name) => ({
             '[data-draft-opt-in]': nodes.optIn, '[data-draft-clear]': nodes.clear,
             '[data-draft-restore]': nodes.restore, '[data-draft-conflict]': nodes.conflict,
         })[name] },
@@ -29,14 +33,16 @@ function setup(initial = {}, scope = 'guest', pageLanguage = 'az') {
     nodes.form.dataset = { confessionDraft: scope, defaultContentLanguage: pageLanguage };
     nodes.contentLocale.value = pageLanguage;
     nodes.contentLocale.options = ['az', 'de', 'pt-BR'].map((value) => ({ value }));
-    nodes.form.elements = { namedItem: (name) => ({ title: nodes.title, content_locale: nodes.contentLocale, idempotency_key: { value: 'test-key' } })[name] };
+    nodes.topic.options = [{value:'family'}];
+    nodes.expectation.options = [{value:'advice'}];
+    nodes.form.elements = { namedItem: (name) => ({ category_key: nodes.topic, response_expectation: nodes.expectation, title: nodes.title, content_locale: nodes.contentLocale, idempotency_key: { value: 'test-key' } })[name] };
     nodes.body.closest = () => nodes.form;
     const document = {
         documentElement: {},
         querySelector: (selector) => ({ '[data-character-count-input]': nodes.body, '.language-picker': nodes.languagePicker })[selector] ?? null,
         querySelectorAll: () => [], addEventListener() {},
     };
-    vm.runInNewContext(source, { document, navigator: {}, window: {}, localStorage: storage,
+    vm.runInNewContext(source, { document, navigator: {}, window: {confirm: () => false}, localStorage: storage,
         sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} }, Date,
         Event: class { constructor(type) { this.type = type; } } });
     return { nodes, stored };
@@ -126,4 +132,47 @@ test('a legacy draft matching the page language follows the next topbar language
     const restored = setup(Object.fromEntries(stored), 'guest', 'de');
     assert.equal(restored.nodes.body.value, 'Synthetic text');
     assert.equal(restored.nodes.contentLocale.value, 'de');
+});
+
+test('language switch and clear allow cancelling unsaved loss, saved drafts preserve choices', () => {
+    const {nodes, stored} = setup();
+    nodes.body.value = 'Synthetic example';
+    nodes.clear.title = 'Clear';
+    nodes.clear.listeners.click();
+    assert.equal(nodes.body.value, 'Synthetic example');
+    let prevented = false;
+    nodes.languagePicker.listeners.submit({preventDefault(){ prevented = true; }});
+    assert.ok(prevented);
+    nodes.optIn.checked = true;
+    nodes.optIn.listeners.change();
+    nodes.topic.value = 'family';
+    nodes.expectation.value = 'advice';
+    nodes.expectation.listeners.change();
+    nodes.languagePicker.listeners.submit({preventDefault(){ assert.fail('saved content should survive'); }});
+    const after = setup(Object.fromEntries(stored), 'guest', 'de').nodes;
+    assert.equal(after.topic.value, 'family');
+    assert.equal(after.expectation.value, 'advice');
+    assert.equal(after.contentLocale.value, 'de');
+});
+
+test('a stale tab cannot overwrite, uncheck or clear a newer draft before the storage event arrives', () => {
+    const key = 'lavbe-confession-draft:guest';
+    for (const action of ['input', 'clear', 'uncheck', 'submit']) {
+        const { nodes, stored } = setup();
+        nodes.body.value = 'Older text';
+        nodes.optIn.checked = true;
+        nodes.optIn.listeners.change();
+        const newer = JSON.stringify({...JSON.parse(stored.get(key)), revision: 'newer', body: 'Other tab'});
+        stored.set(key, newer);
+        if (action === 'input') nodes.body.listeners.input({});
+        if (action === 'clear') nodes.clear.listeners.click();
+        if (action === 'uncheck') {
+            nodes.optIn.checked = false;
+            nodes.optIn.listeners.change();
+        }
+        if (action === 'submit') nodes.form.listeners.submit();
+        assert.equal(stored.get(key), newer);
+        assert.equal(nodes.conflict.hidden, false);
+        assert.equal(nodes.body.value, 'Older text');
+    }
 });

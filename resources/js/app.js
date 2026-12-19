@@ -100,6 +100,15 @@
         window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {}));
     }
 
+    const languagePicker = document.querySelector('.language-picker');
+    if (languagePicker?.dataset?.storySwitch) {
+        languagePicker.addEventListener('submit', (event) => {
+            if (event.submitter?.getAttribute('aria-current') === 'true' || !window.confirm(languagePicker.dataset.storySwitch)) {
+                event.preventDefault();
+            }
+        });
+    }
+
     const characterInput = document.querySelector('[data-character-count-input]');
     const characterCount = document.querySelector('[data-character-count]');
     const draftForm = characterInput?.closest?.('[data-confession-draft]');
@@ -107,7 +116,29 @@
     const draftScope = draftForm?.dataset.confessionDraft || completedDraft?.dataset.clearConfessionDraft;
     const draftKey = `lavbe-confession-draft:${draftScope}`;
     const pendingDraftKey = `lavbe-pending-confession-draft:${draftScope}`;
+    const draftShortcut = document.querySelector('[data-device-draft]');
+    let draftSafe = false;
+    const dirty = () => characterInput?.value || draftForm?.elements.namedItem('title')?.value;
+    if (draftForm) {
+        languagePicker?.addEventListener('submit', (event) => {
+            const hasByline = draftForm.elements.namedItem('author_display_name')?.value.trim();
+            if (!hasByline && (!dirty() || draftSafe)) return;
+            const warning = draftForm.querySelector('[data-draft-controls]').dataset.leave;
+            if (warning && !window.confirm(warning)) event.preventDefault();
+        });
+    }
     try {
+        if (draftShortcut) {
+            const key = 'lavbe-confession-draft:' + draftShortcut.dataset.deviceDraft;
+            const refresh = () => {
+                const saved = JSON.parse(localStorage.getItem(key));
+                draftShortcut.hidden = !(saved?.version === 2 && saved.expiresAt > Date.now() && (saved.body || saved.title));
+                if (saved?.expiresAt <= Date.now()) localStorage.removeItem(key);
+            };
+            refresh();
+            window.addEventListener?.('storage', refresh);
+            window.addEventListener?.('pageshow', refresh);
+        }
         // Older keys mixed guest, account and staff drafts, so their owner cannot be verified.
         localStorage.removeItem('lavbe-confession-draft');
         sessionStorage.removeItem('lavbe-tab-draft');
@@ -120,6 +151,12 @@
         } else if (draftScope && draftForm) {
             const title = draftForm.elements.namedItem('title');
             const contentLanguage = draftForm.elements.namedItem('content_locale');
+            const topic = draftForm.elements.namedItem('category_key');
+            const expectation = draftForm.elements.namedItem('response_expectation');
+            const reviews = draftForm.querySelector('[type="checkbox"][name="reviews_open"]');
+            const restoreOption = (field, value) => {
+                if (field && Array.from(field.options).some(option => option.value === value)) field.value = value;
+            };
             const defaultLanguage = draftForm.dataset.defaultContentLanguage;
             let followsPageLanguage = contentLanguage?.value === defaultLanguage;
             const controls = draftForm.querySelector('[data-draft-controls]');
@@ -127,7 +164,6 @@
             const clear = controls.querySelector('[data-draft-clear]');
             const conflict = controls.querySelector('[data-draft-conflict]');
             const retention = Number(controls.dataset.draftRetentionMs);
-            const tabId = Math.random().toString(36).slice(2);
             let saved = JSON.parse(localStorage.getItem(draftKey));
             let knownRevision = saved?.revision ?? null;
             let blocked = false;
@@ -142,6 +178,10 @@
                 if (emptyForm) {
                     characterInput.value = saved.body;
                     title.value = saved.title;
+                    restoreOption(topic, saved.topic);
+                    restoreOption(expectation, saved.expectation);
+                    if (reviews && typeof saved.reviews === 'boolean') reviews.checked = saved.reviews;
+                    draftSafe = true;
                     if (contentLanguage && saved.followsPageLanguage !== true && Array.from(contentLanguage.options).some((option) => option.value === saved.contentLanguage)) {
                         contentLanguage.value = saved.contentLanguage;
                     }
@@ -149,23 +189,30 @@
                 followsPageLanguage = contentLanguage?.value === defaultLanguage
                     && !(saved.followsPageLanguage === false && saved.contentLanguage === defaultLanguage);
             }
+            // A second tab may write before its storage event reaches this page.
+            const canChangeDraft = () => {
+                if (blocked) return false;
+                const current = JSON.parse(localStorage.getItem(draftKey));
+                if ((current?.revision ?? null) === knownRevision) return true;
+                draftSafe = false;
+                blocked = true;
+                conflict.hidden = false;
+                return false;
+            };
             const saveDraft = (submission = null) => {
+                draftSafe = false;
                 try {
-                    if (!optIn.checked || blocked) return;
-                    const current = JSON.parse(localStorage.getItem(draftKey));
-                    if (current?.version === 2 && current.revision !== knownRevision && current.sourceTab !== tabId) {
-                        blocked = true;
-                        conflict.hidden = false;
-                        return;
-                    }
+                    if (!optIn.checked || !canChangeDraft()) return;
                     const body = characterInput.value;
                     if (body.trim() || title.value.trim()) {
                         const revision = Math.random().toString(36).slice(2);
                         localStorage.setItem(draftKey, JSON.stringify({
+                            topic: topic?.value, expectation: expectation?.value, reviews: reviews?.checked,
                             version: 2, body, title: title.value, contentLanguage: contentLanguage?.value, followsPageLanguage, submission,
-                            expiresAt: Date.now() + retention, sourceTab: tabId, revision,
+                            expiresAt: Date.now() + retention, revision,
                         }));
                         knownRevision = revision;
+                        draftSafe = true;
                     } else {
                         localStorage.removeItem(draftKey);
                         knownRevision = null;
@@ -178,19 +225,32 @@
                 followsPageLanguage = contentLanguage.value === defaultLanguage;
                 saveDraft();
             });
-            document.querySelector('.language-picker')?.addEventListener('submit', () => {
+            for (const field of [topic, expectation, reviews]) {
+                field?.addEventListener('change', () => saveDraft());
+            }
+            languagePicker?.addEventListener('submit', () => {
                 // Older drafts had no record of whether the language was chosen separately.
                 if (saved && typeof saved.followsPageLanguage !== 'boolean' && followsPageLanguage) saveDraft();
             });
             optIn.addEventListener('change', () => {
                 if (optIn.checked) saveDraft();
                 else {
-                    if (!blocked) localStorage.removeItem(draftKey);
+                    draftSafe = false;
+                    if (canChangeDraft()) localStorage.removeItem(draftKey);
                     knownRevision = null;
                 }
             });
             clear.addEventListener('click', () => {
+                if ((dirty() && clear.title && !window.confirm(clear.title + '?')) || !canChangeDraft()) return;
+                draftSafe = false;
                 localStorage.removeItem(draftKey);
+                if (topic) topic.value = '';
+                if (expectation) expectation.value = '';
+                if (reviews) reviews.checked = true;
+                const byline = draftForm.elements.namedItem('author_display_name');
+                if (byline) byline.value = '';
+                const age = draftForm.elements.namedItem('age_confirmed');
+                if (age) age.checked = false;
                 sessionStorage.removeItem(pendingDraftKey);
                 characterInput.value = '';
                 title.value = '';
@@ -204,6 +264,7 @@
             });
             window.addEventListener?.('storage', (event) => {
                 if (event.key === draftKey && optIn.checked && event.newValue !== event.oldValue) {
+                    draftSafe = false;
                     blocked = true;
                     conflict.hidden = false;
                 }

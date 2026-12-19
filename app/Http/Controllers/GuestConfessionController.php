@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\RequireFreshModeratorMfa;
 use App\Models\CommentOwnership;
 use App\Models\Confession;
+use App\Models\ConfessionComment;
 use App\Models\ConfessionOwnership;
 use App\Models\ConfessionRevision;
 use App\Models\ModerationAudit;
@@ -13,6 +15,8 @@ use App\Support\Http\ResponseHeaders;
 use App\Support\Lavbe\ConfessionSubmission;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Lavbe\RoutePatterns;
+use App\Support\Participation\ParticipationService;
+use App\Support\Security\GuestSession;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -49,21 +53,44 @@ class GuestConfessionController extends Controller
         $deviceHash = is_string($token) && preg_match('/^[A-Za-z0-9_-]{40,48}$/', $token) ? $this->keyedHash($token) : null;
         $legacyCookies = $this->legacyOwnerCookieHashes($request);
         $legacyCommentCookies = $this->legacyCommentCookieHashes($request);
-        $query = Confession::query()->whereRaw('1 = 0');
-        if ($deviceHash !== null) {
-            $query->orWhereHas('ownership', fn ($ownership) => $ownership
-                ->whereNull('user_id')->where('device_token_hash', $deviceHash));
+        $section = $request->query('section', 'confessions');
+        if (in_array($section, ['preferences', 'follows', 'notifications'], true)) {
+            return redirect()->route('confessions.device', ['locale' => $locale]);
         }
-        foreach ($legacyCookies as $publicId => $ownerHash) {
-            $query->orWhere(fn ($confessions) => $confessions->where('public_id', $publicId)
+        abort_unless(in_array($section, ['confessions', 'comments'], true), 404);
+        $comments = $section === 'comments';
+        $sessionHash = $this->keyedHash($request->session()->getId());
+        $user = $request->user();
+        $staffId = RequireFreshModeratorMfa::isFresh($request) ? $user->id : null;
+        $query = $comments ? ConfessionComment::query()->with('confession:id,locale') : Confession::query();
+        $query->whereHas('ownership', function ($ownership) use ($deviceHash, $sessionHash, $staffId): void {
+            $ownership->where(function ($guest) use ($deviceHash, $sessionHash): void {
+                $guest->whereNull('user_id')->where(function ($matches) use ($deviceHash, $sessionHash): void {
+                    $matches->where('session_token_hash', $sessionHash);
+                    if ($deviceHash !== null) {
+                        $matches->orWhere('device_token_hash', $deviceHash);
+                    }
+                });
+            });
+            if ($staffId !== null) {
+                $ownership->orWhere('user_id', $staffId);
+            }
+        });
+        foreach (($comments ? $legacyCommentCookies : $legacyCookies) as $publicId => $ownerHash) {
+            $query->orWhere(fn ($items) => $items->where('public_id', $publicId)
                 ->whereHas('ownership', fn ($ownership) => $ownership->whereNull('user_id')->where('owner_token_hash', $ownerHash)));
         }
-        $confessions = $query->with(['ownership', 'revisions'])->orderByDesc('created_at')
-            ->paginate((int) config('feed.page_size'));
+        $items = $query->with(['revisions' => fn ($revisions) => $revisions->orderByDesc('revision')->limit(1)])
+            ->orderByDesc('created_at')->orderByDesc('id')
+            ->paginate((int) config('feed.page_size'))->appends(['section' => $section]);
+        abort_if($items->currentPage() > $items->lastPage(), 404);
 
         return $this->privateView('confessions.device-index', [
-            'confessions' => $confessions,
-            'canForgetDevice' => $deviceHash !== null || $legacyCookies !== [] || $legacyCommentCookies !== [],
+            'items' => $items,
+            'comments' => $comments,
+            'canForgetDevice' => $deviceHash !== null || $legacyCookies !== [] || $legacyCommentCookies !== []
+                || ConfessionOwnership::whereNull('user_id')->where('session_token_hash', $sessionHash)->exists()
+                || CommentOwnership::whereNull('user_id')->where('session_token_hash', $sessionHash)->exists(),
         ]);
     }
 
@@ -74,17 +101,13 @@ class GuestConfessionController extends Controller
         $deviceHash = is_string($token) && preg_match('/^[A-Za-z0-9_-]{40,48}$/', $token) ? $this->keyedHash($token) : null;
         $legacyCookies = $this->legacyOwnerCookieHashes($request);
         $legacyCommentCookies = $this->legacyCommentCookieHashes($request);
-        $revokedCookieNames = DB::transaction(function () use ($deviceHash, $legacyCookies, $legacyCommentCookies): array {
-            if ($deviceHash === null && $legacyCookies === [] && $legacyCommentCookies === []) {
-                return [];
-            }
+        $sessionHash = $this->keyedHash($request->session()->getId());
+        $revokedCookieNames = DB::transaction(function () use ($deviceHash, $legacyCookies, $legacyCommentCookies, $sessionHash): array {
             $ownerships = ConfessionOwnership::query()->with('confession:id,public_id')->whereNull('user_id')
-                ->where(function ($query) use ($deviceHash, $legacyCookies): void {
-                    if ($deviceHash === null && $legacyCookies === []) {
-                        $query->whereRaw('1 = 0');
-                    }
+                ->where(function ($query) use ($deviceHash, $sessionHash, $legacyCookies): void {
+                    $query->where('session_token_hash', $sessionHash);
                     if ($deviceHash !== null) {
-                        $query->where('device_token_hash', $deviceHash);
+                        $query->orWhere('device_token_hash', $deviceHash);
                     }
                     foreach ($legacyCookies as $publicId => $ownerHash) {
                         $query->orWhere(fn ($legacy) => $legacy->whereHas('confession', fn ($confession) => $confession->where('public_id', $publicId))
@@ -105,12 +128,10 @@ class GuestConfessionController extends Controller
             }
 
             $commentOwnerships = CommentOwnership::query()->with('comment:id,public_id')->whereNull('user_id')
-                ->where(function ($query) use ($deviceHash, $legacyCommentCookies): void {
-                    if ($deviceHash === null && $legacyCommentCookies === []) {
-                        $query->whereRaw('1 = 0');
-                    }
+                ->where(function ($query) use ($deviceHash, $sessionHash, $legacyCommentCookies): void {
+                    $query->where('session_token_hash', $sessionHash);
                     if ($deviceHash !== null) {
-                        $query->where('device_token_hash', $deviceHash);
+                        $query->orWhere('device_token_hash', $deviceHash);
                     }
                     foreach ($legacyCommentCookies as $publicId => $ownerHash) {
                         $query->orWhere(fn ($legacy) => $legacy->whereHas('comment', fn ($comment) => $comment->where('public_id', $publicId))
@@ -137,6 +158,8 @@ class GuestConfessionController extends Controller
             array_map(fn (string $publicId): string => 'lavbe_comment_'.$publicId, array_keys($legacyCommentCookies)),
         )));
 
+        $request->session()->forget(['legacy_transfer', 'lavbe_supported', 'lavbe_support_session', 'lavbe_participation_session', 'confession_recommendations']);
+        $request->session()->regenerate(true);
         $response = redirect()->route('confessions.device', ['locale' => $locale])
             ->with('status', __('guest.device_forgotten'))
             ->header('Cache-Control', ResponseHeaders::CACHE_PRIVATE_NO_STORE)
@@ -169,7 +192,8 @@ class GuestConfessionController extends Controller
                 }
             }],
             'content_locale' => ['sometimes', 'required', 'string', Rule::in($contentCodes)],
-            'category_key' => ['nullable', 'string', Rule::in($categoryKeys)],
+            'category_key' => [$staffSubmission ? 'required' : 'nullable', 'string', Rule::in($categoryKeys)],
+            'reviews_open' => ['sometimes', 'boolean'],
             'response_expectation' => ['nullable', Rule::in(['share', 'similar', 'advice'])],
             'age_confirmed' => ['accepted'],
             'remember_device' => ['sometimes', 'accepted'],
@@ -180,6 +204,7 @@ class GuestConfessionController extends Controller
             'title.required' => __('guest.validation_title_required'),
             'title.max' => __('guest.validation_title_max'),
             'content_locale.*' => __('guest.content_language_invalid'),
+            'category_key.required' => __('guest.validation_topic'),
             'category_key.in' => __('guest.validation_topic'),
             'response_expectation.in' => __('guest.validation_expectation'),
             'idempotency_key.required' => __('guest.validation_refresh'),
@@ -188,7 +213,7 @@ class GuestConfessionController extends Controller
         ]);
 
         if ($validator->fails()) {
-            $oldInput = $request->only(['title', 'author_display_name', 'body', 'content_locale', 'category_key', 'response_expectation', 'age_confirmed', 'remember_device', 'idempotency_key']);
+            $oldInput = $request->only(['title', 'author_display_name', 'body', 'content_locale', 'category_key', 'response_expectation', 'reviews_open', 'age_confirmed', 'remember_device', 'idempotency_key']);
             $oldInput['_form_errors'] = array_map(static fn (array $messages): string => $messages[0] ?? '', $validator->errors()->messages());
             $oldInput['_focus_field'] = array_key_first($validator->errors()->messages());
 
@@ -206,13 +231,14 @@ class GuestConfessionController extends Controller
         $data['author_display_name'] = isset($data['author_display_name']) ? trim($data['author_display_name']) : null;
         $data['body'] = trim($data['body']);
         $idempotencyHash = $this->keyedHash($data['idempotency_key']);
-        $accountOwnerId = $request->user()?->id;
+        $accountOwnerId = $staffSubmission ? $request->user()->id : null;
         $rememberDevice = $accountOwnerId === null && $request->boolean('remember_device');
         $deviceToken = $rememberDevice ? ($request->cookie('lavbe_device') ?: $this->deviceTokenForSubmission($data['idempotency_key'])) : null;
         $sessionTokenHash = $this->keyedHash($request->session()->getId());
         $fingerprint = $this->keyedHash(json_encode([
             'locale' => $contentLocale,
             'owner_user_id' => $accountOwnerId,
+            ...((bool) ($data['reviews_open'] ?? true) ? [] : ['reviews_open' => false]),
             'title' => $data['title'],
             'body' => $data['body'],
             'category_key' => $data['category_key'] ?? null,
@@ -296,6 +322,7 @@ class GuestConfessionController extends Controller
             'expected_lock_version' => ['required', 'integer', 'min:1'],
             'title' => ['required', 'string', 'max:'.config('lavbe.limits.confession_title')],
             'body' => ['required', 'string', 'max:'.config('lavbe.limits.confession_body')],
+            'author_display_name' => ['nullable', 'string', 'max:'.config('lavbe.limits.author_display_name')],
         ]);
 
         DB::transaction(function () use ($request, $confession, $data): void {
@@ -305,7 +332,8 @@ class GuestConfessionController extends Controller
             $latest = $locked->revisions()->orderByDesc('revision')->firstOrFail();
             abort_unless($locked->canSubmitRevision($latest), 409);
             $locked->revisions()->where('status', 'pending')->update(['status' => 'cancelled', 'updated_at' => now()]);
-            $locked->revisions()->create($latest->only(['author_display_name', 'category_key', 'response_expectation']) + [
+            $locked->revisions()->create($latest->only(['category_key', 'response_expectation']) + [
+                'author_display_name' => array_key_exists('author_display_name', $data) ? ($data['author_display_name'] ?: null) : $latest->author_display_name,
                 'revision' => $latest->revision + 1,
                 'title' => $data['title'],
                 'body' => $data['body'],
@@ -460,7 +488,7 @@ class GuestConfessionController extends Controller
         return $this->privateView('confessions.recover', compact('publicId'));
     }
 
-    public function recover(Request $request, string $locale, string $publicId): Response|View
+    public function recover(Request $request, string $locale, ?string $publicId = null): Response|View
     {
         if ($limited = $this->rateLimited($request, 'recovery', 'guest_recovery')) {
             return $limited;
@@ -470,6 +498,10 @@ class GuestConfessionController extends Controller
             'recovery_code' => ['required', 'string', 'regex:/^[A-Za-z0-9_-]{'.config('lavbe.limits.recovery_code_min').','.config('lavbe.limits.recovery_code').'}$/'],
         ], ['recovery_code.regex' => __('guest.write_not_found'), 'recovery_code.required' => __('guest.write_not_found')]);
         if ($validator->fails()) {
+            if ($publicId === null) {
+                return redirect()->route('confessions.device', ['locale' => $locale])->withErrors($validator);
+            }
+
             return redirect()->route('confessions.recovery.form', [
                 'locale' => $locale,
                 'publicId' => $publicId,
@@ -477,6 +509,19 @@ class GuestConfessionController extends Controller
         }
         $data = $validator->validated();
 
+        if ($publicId === null) {
+            $proof = $this->keyedHash($data['recovery_code']);
+            $story = ConfessionOwnership::whereNull('user_id')->where('recovery_token_hash', $proof)->first()?->confession;
+            if (! $story) {
+                $comment = CommentOwnership::whereNull('user_id')->where('recovery_token_hash', $proof)->first()?->comment;
+                if (! $comment) {
+                    return $this->privateView('confessions.not-found', [], 404);
+                }
+
+                return app(ParticipationController::class)->recover($request, $locale, $comment->public_id, app(ParticipationService::class));
+            }
+            $publicId = $story->public_id;
+        }
         $rememberDevice = $request->boolean('remember_device');
         $deviceToken = $rememberDevice ? ($request->cookie('lavbe_device') ?: $this->deviceTokenForRecovery($data['recovery_code'])) : null;
         $rotatedRecoveryCode = $this->randomToken();
@@ -490,7 +535,7 @@ class GuestConfessionController extends Controller
                 return null;
             }
 
-            $request->session()->regenerate(true);
+            GuestSession::rotate($request);
             $newSessionHash = $this->keyedHash($request->session()->getId());
             $ownership->forceFill([
                 'session_token_hash' => $newSessionHash,
@@ -524,7 +569,8 @@ class GuestConfessionController extends Controller
         $token = $request->cookie($this->ownerCookieName($confession));
         $ownership = $confession->ownership;
         if ($ownership?->user_id !== null) {
-            return (int) $request->user()?->getAuthIdentifier() === (int) $ownership->user_id;
+            return (int) $request->user()?->getAuthIdentifier() === (int) $ownership->user_id
+                && RequireFreshModeratorMfa::isFresh($request);
         }
         $sessionHash = $ownership?->session_token_hash;
         $ownerCookieHash = $ownership?->owner_token_hash;

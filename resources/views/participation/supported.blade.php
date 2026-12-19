@@ -22,6 +22,7 @@
             </div>
         </div>
     @else
+        <p class="muted">{{ __('participation.supported_hint') }}</p>
         <div class="confession-feed feed-list"><x-feed-items :confessions="$confessions" /></div>
         <x-pagination :paginator="$confessions" />
     @endif

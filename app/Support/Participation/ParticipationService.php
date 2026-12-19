@@ -3,6 +3,7 @@
 namespace App\Support\Participation;
 
 use App\Http\Controllers\GuestConfessionController;
+use App\Http\Middleware\RequireFreshModeratorMfa;
 use App\Models\CommentOwnership;
 use App\Models\CommentResponse;
 use App\Models\Confession;
@@ -12,6 +13,7 @@ use App\Models\ConfessionParticipant;
 use App\Models\ConfessionSupportReaction;
 use App\Models\ParticipationOutbox;
 use App\Support\Lavbe\AuthorAlias;
+use App\Support\Security\GuestSession;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -25,7 +27,8 @@ class ParticipationService
             return false;
         }
         if ($ownership->user_id !== null) {
-            return (int) $request->user()?->getAuthIdentifier() === (int) $ownership->user_id;
+            return (int) $request->user()?->getAuthIdentifier() === (int) $ownership->user_id
+                && RequireFreshModeratorMfa::isFresh($request);
         }
         $sessionMatches = is_string($ownership->session_token_hash)
             && hash_equals($ownership->session_token_hash, $this->keyedHash($request->session()->getId()));
@@ -46,12 +49,12 @@ class ParticipationService
         return DB::transaction(function () use ($request, $publicId, $recoveryCode, $deviceToken): array {
             $comment = ConfessionComment::query()->where('public_id', $publicId)->lockForUpdate()->first();
             $ownership = $comment?->ownership()->lockForUpdate()->first();
-            if (! $comment || ! $ownership || ! hash_equals($ownership->recovery_token_hash, $this->keyedHash($recoveryCode))) {
+            if (! $comment || ! $ownership || $ownership->user_id !== null || ! hash_equals($ownership->recovery_token_hash, $this->keyedHash($recoveryCode))) {
                 abort(404);
             }
             $ownerToken = $this->randomToken();
             $newRecoveryCode = $this->randomToken();
-            $request->session()->regenerate(true);
+            GuestSession::rotate($request);
             $ownership->forceFill([
                 'session_token_hash' => $this->keyedHash($request->session()->getId()),
                 'owner_token_hash' => $this->keyedHash($ownerToken),
@@ -316,9 +319,9 @@ class ParticipationService
         }, (int) config('database.transaction_retries'));
     }
 
-    public function respondToComment(Request $request, string $publicId, string $commentPublicId, string $body, string $idempotencyKey): void
+    public function respondToComment(Request $request, string $publicId, string $commentPublicId, string $body, string $idempotencyKey, ?int $replaceRevision = null): void
     {
-        DB::transaction(function () use ($request, $publicId, $commentPublicId, $body, $idempotencyKey): void {
+        DB::transaction(function () use ($request, $publicId, $commentPublicId, $body, $idempotencyKey, $replaceRevision): void {
             $confession = $this->lockPublicConfession($publicId);
             abort_unless(app(GuestConfessionController::class)->canManage($request, $confession), 404);
             $comment = ConfessionComment::query()->where('public_id', $commentPublicId)->where('confession_id', $confession->id)->lockForUpdate()->firstOrFail();
@@ -333,7 +336,11 @@ class ParticipationService
             }
 
             $response = CommentResponse::query()->firstOrCreate(['comment_id' => $comment->id], ['status' => 'unpublished', 'body' => '']);
-            $response->revisions()->where('status', 'pending')->update(['status' => 'cancelled', 'updated_at' => now()]);
+            abort_unless(in_array($response->status, ['unpublished', 'rejected'], true), 409);
+            $pending = $response->revisions()->where('status', 'pending')->lockForUpdate()->first();
+            abort_unless($pending?->id === $replaceRevision, 409);
+            $pending?->forceFill(['status' => 'cancelled'])->save();
+            $response->status = 'unpublished';
             $revisionNumber = (int) $response->revisions()->max('revision') + 1;
             $response->revisions()->create(['revision' => $revisionNumber, 'body' => $body, 'status' => 'pending']);
             $response->lock_version++;
@@ -447,14 +454,14 @@ class ParticipationService
 
     private function participationHash(Request $request, Confession $confession): string
     {
-        return $this->keyedHash('participation|'.$confession->id.'|'.$request->session()->getId());
+        return $this->keyedHash('participation|'.$confession->id.'|'.$request->session()->get('lavbe_participation_session', $request->session()->getId()));
     }
 
     private function supportHash(Request $request, Confession $confession): string
     {
         $session = $request->session();
 
-        return $this->keyedHash('participation|'.$confession->id.'|'.$session->get('lavbe_support_session', $session->getId()));
+        return $this->keyedHash('participation|'.$confession->id.'|'.$session->get('lavbe_support_session', $session->get('lavbe_participation_session', $session->getId())));
     }
 
     private function enqueue(Confession $confession, string $eventType, ?int $targetId): void

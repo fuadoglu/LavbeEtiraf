@@ -60,7 +60,7 @@ class ReaderDiscoveryTest extends TestCase
         $this->assertSame(1, (int) $story->fresh()->support_count);
     }
 
-    public function test_reader_can_undo_guest_support_after_signing_in(): void
+    public function test_reader_can_undo_guest_support_after_attempting_a_retired_reader_login(): void
     {
         $story = Confession::factory()->create(['title' => 'Synthetic guest support story', 'locale' => 'en']);
         $reader = User::factory()->create();
@@ -69,7 +69,7 @@ class ReaderDiscoveryTest extends TestCase
 
         $this->post($storyUrl.'/support', ['action' => 'support', 'idempotency_key' => str_repeat('a', 32)])->assertRedirect();
         $this->withCookie($sessionCookie, session()->getId());
-        $this->post('/az/account/login', ['email' => $reader->email, 'password' => 'password'])->assertRedirect('/az/my');
+        $this->post('/az/account/login', ['email' => $reader->email, 'password' => 'password'])->assertNotFound();
         $this->withCookie($sessionCookie, session()->getId());
         $this->get('/az/supported')->assertOk()->assertSee($story->title)->assertSee($storyUrl);
         $this->get($storyUrl)->assertOk()->assertSee('name="action" value="unsupport"', false);
@@ -193,14 +193,14 @@ class ReaderDiscoveryTest extends TestCase
         $response->assertSee('href="#comment-body-new"', false);
 
         $reader = User::factory()->create(['email_verified_at' => now()]);
-        $response = $this->actingAs($reader)->get('/az/confession/'.$story->public_id)->assertOk()->assertSee(__('account.follow'));
+        $response = $this->actingAs($reader)->get('/az/confession/'.$story->public_id)->assertOk()->assertDontSee('follow-action');
         $document = new \DOMDocument;
         @$document->loadHTML('<?xml encoding="UTF-8">'.$response->getContent());
         $xpath = new \DOMXPath($document);
         $actions = $xpath->query('//div[contains(concat(" ", normalize-space(@class), " "), " confession-actions ")]')->item(0);
         $this->assertNotNull($actions);
-        $this->assertSame(4, $xpath->query('./form[contains(@class, "support-action")] | ./form[contains(@class, "follow-action")] | ./button[@data-share-button] | ./a[contains(@class, "confession-report-button")]', $actions)->length);
-        $this->assertSame(1, $xpath->query('./form[contains(@class, "follow-action")]/button', $actions)->length);
+        $this->assertSame(3, $xpath->query('./form[contains(@class, "support-action")] | ./form[contains(@class, "follow-action")] | ./button[@data-share-button] | ./a[contains(@class, "confession-report-button")]', $actions)->length);
+        $this->assertSame(0, $xpath->query('./form[contains(@class, "follow-action")]/button', $actions)->length);
     }
 
     public function test_recommendations_put_related_categories_first_and_keep_a_discovery_slot(): void

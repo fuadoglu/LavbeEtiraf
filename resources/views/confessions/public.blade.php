@@ -15,6 +15,7 @@
 
 @section('content')
     <article class="confession-detail" aria-labelledby="confession-title">
+        @if(session('status'))<x-status tone="success">{{ session('status') }}</x-status>@endif
         <nav class="confession-breadcrumb" aria-label="{{ __('lavbe.breadcrumb') }}">
             <a href="{{ route('home', ['locale' => $localeRecord['segment']]) }}">{{ __('lavbe.feed_title') }}</a>
             @if($category)
@@ -53,7 +54,6 @@
             </section>
         @endif
 
-        @php($adSlot = app(\App\Support\Analytics\ExternalTags::class)->adSlot(request(), $confession, $ownerCanParticipate))
         @if($adSlot)
             <aside class="confession-ad-slot" aria-label="{{ __('moderation.settings_ads') }}">
                 <ins class="adsbygoogle" style="display:block" data-ad-client="{{ $adSlot['client'] }}" data-ad-slot="{{ $adSlot['slot'] }}" data-ad-format="auto" data-full-width-responsive="true"></ins>
@@ -62,9 +62,8 @@
             <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
         @endif
 
-        @php($canFollow = auth()->check() && auth()->user()->hasVerifiedEmail())
         <div class="confession-controls" data-share-control>
-            <div class="confession-actions @if($canFollow) has-follow-action @endif">
+            <div class="confession-actions">
                 <form method="post" action="{{ route('confessions.support', ['locale' => $localeRecord['segment'], 'publicId' => $confession->public_id]) }}" class="participation-action support-action">
                     @csrf
                     <input type="hidden" name="action" value="{{ $hasSupported ? 'unsupport' : 'support' }}">
@@ -77,9 +76,6 @@
                         <span>{{ __($hasSupported ? 'participation.unsupport' : 'participation.support') }}</span>
                     </button>
                 </form>
-                @if($canFollow)
-                    <form method="post" action="{{ route('account.follow', ['locale' => $localeRecord['segment'], 'publicId' => $confession->public_id]) }}" class="participation-action follow-action">@csrf<button class="button button-secondary" type="submit"><x-icon name="bell" class="icon-small" /><span>{{ __('account.follow') }}</span></button></form>
-                @endif
                 <button class="button button-secondary" type="button" data-share-button
                     data-share-title="{{ $storyTitle }}"
                     data-share-url="{{ $canonical }}"
@@ -150,6 +146,9 @@
             @endif
 
             @if($confession->reviews_open)
+                @if(in_array($revision->response_expectation, ['share', 'similar', 'advice'], true))
+                    <p class="author-response"><strong>{{ __('guest.write_expectation') }}</strong> · {{ __('guest.write_'.$revision->response_expectation) }}</p>
+                @endif
                 <form id="comment-composer" method="post" action="{{ route('confessions.comments.store', ['locale' => $localeRecord['segment'], 'publicId' => $confession->public_id]) }}" class="participation-form comment-composer">
                     @csrf
                     <input type="hidden" name="comment_scope" value="inline">
@@ -157,7 +156,7 @@
                     <x-form-field :label="__('participation.comment_label')" name="body" id="comment-body-new" :error="old('comment_scope') === 'inline' ? (old('_comment_body_error') ?: $errors->first('body')) : null">
                         <textarea id="comment-body-new" name="body" maxlength="{{ config('lavbe.limits.comment_body') }}" @if(old('comment_scope') === 'inline' && (old('_comment_body_error') || $errors->has('body'))) autofocus aria-describedby="comment-body-new-description" @endif aria-invalid="{{ old('comment_scope') === 'inline' && (old('_comment_body_error') || $errors->has('body')) ? 'true' : 'false' }}" required>{{ old('comment_scope') === 'inline' ? old('body') : '' }}</textarea>
                     </x-form-field>
-                    <label class="age-confirmation"><input id="remember-comment-device" type="checkbox" name="remember_device" value="1"><span>{{ __('participation.remember_device') }}</span></label>
+                    <label class="age-confirmation"><input id="remember-comment-device" type="checkbox" @checked(old('comment_scope') === 'inline' && old('remember_device')) name="remember_device" value="1"><span>{{ __('participation.remember_device') }}</span></label>
                     <button class="button button-primary" type="submit">{{ __('participation.comment_submit') }}</button>
                 </form>
             @else
@@ -171,7 +170,9 @@
                 <form method="post" action="{{ route('confessions.continuations.store', ['locale' => $localeRecord['segment'], 'publicId' => $confession->public_id]) }}">
                     @csrf
                     <input type="hidden" name="idempotency_key" value="{{ \App\Support\Security\IdempotencyKey::generate() }}">
-                    <x-form-field :label="__('participation.continuation_label')" name="body" id="continuation-body"><textarea @if($errors->has('body')) aria-describedby="continuation-body-description" @endif aria-invalid="{{ $errors->has('body') ? 'true' : 'false' }}" id="continuation-body" name="body" maxlength="{{ config('lavbe.limits.continuation_body') }}" required></textarea></x-form-field>
+                    @php($continuationError = $errors->continuation->first('body') ?: null)
+                    <x-form-field :label="__('participation.continuation_label')" name="body" id="continuation-body" :error="$continuationError"><textarea @if($continuationError) aria-describedby="continuation-body-description" @endif aria-invalid="{{ $continuationError ? 'true' : 'false' }}" id="continuation-body" name="body" maxlength="{{ config('lavbe.limits.continuation_body') }}" required>{{ $errors->hasBag('continuation') ? old('body') : '' }}</textarea></x-form-field>
+                    @error('confirm_continuation', 'continuation')<p role="alert">{{ $message }}</p>@enderror
                     <label class="age-confirmation"><input id="confirm_continuation" type="checkbox" name="confirm_continuation" value="1" required><span>{{ __('participation.continuation_confirm') }}</span></label>
                     <button class="button button-primary" type="submit">{{ __('participation.comment_submit') }}</button>
                 </form>

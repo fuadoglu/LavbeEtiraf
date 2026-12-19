@@ -35,6 +35,7 @@ final class ConfessionSubmission
             'submission_key_hash' => $submissionKey,
             'payload_fingerprint' => $fingerprint,
             'age_confirmed_at' => now(),
+            'reviews_open' => (bool) ($data['reviews_open'] ?? true),
         ]);
 
         $revision = $confession->revisions()->create([

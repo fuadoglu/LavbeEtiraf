@@ -40,19 +40,25 @@
             <strong>{{ __('participation.author_response') }}</strong>
             <div class="confession-body">{!! nl2br(e($comment->response->publicRevision->body)) !!}</div>
         </aside>
-    @elseif($ownerCanParticipate && $comment->status === 'public')
-        <form method="post" action="{{ route('confessions.comment.response', ['locale' => $localeRecord['segment'], 'publicId' => $confession->public_id, 'commentPublicId' => $comment->public_id]) }}" class="comment-inline-form">
-            @csrf
-            <input type="hidden" name="response_comment_public_id" value="{{ $comment->public_id }}">
-            <input type="hidden" name="idempotency_key" value="{{ \App\Support\Security\IdempotencyKey::generate() }}">
-            <x-form-field :label="__('participation.author_response')" name="body" :id="'response-body-'.$comment->id" :error="$responseError">
-                <textarea id="response-body-{{ $comment->id }}" name="body" maxlength="{{ config('lavbe.limits.response_body') }}" aria-invalid="{{ $responseError ? 'true' : 'false' }}" @if($responseError) autofocus aria-describedby="response-body-{{ $comment->id }}-description" @endif required>{{ $hasOldResponse ? old('body') : '' }}</textarea>
-            </x-form-field>
-            <button class="button button-secondary" type="submit">{{ __('participation.comment_submit') }}</button>
-        </form>
+    @elseif($ownerCanParticipate && $comment->status === 'public' && $comment->response?->status !== 'hidden')
+        @php($pending = $pendingResponses->get($comment->id))
+        @if($pending && !session('status'))<p class="muted">{{ __('participation.response_pending') }}</p>@endif
+        <details class="comment-reply-composer" @if($hasOldResponse) open @endif>
+            <summary><x-icon name="message-circle" class="icon-small" />{{ __('participation.author_response') }}</summary>
+            <form method="post" action="{{ route('confessions.comment.response', ['locale' => $localeRecord['segment'], 'publicId' => $confession->public_id, 'commentPublicId' => $comment->public_id]) }}" class="comment-inline-form">
+                @csrf
+                @if($pending)<input type="hidden" name="replace_revision" value="{{ $pending->id }}">@endif
+                <input type="hidden" name="response_comment_public_id" value="{{ $comment->public_id }}">
+                <input type="hidden" name="idempotency_key" value="{{ \App\Support\Security\IdempotencyKey::generate() }}">
+                <x-form-field :label="__('participation.author_response')" name="body" :id="'response-body-'.$comment->id" :error="$responseError">
+                    <textarea id="response-body-{{ $comment->id }}" name="body" maxlength="{{ config('lavbe.limits.response_body') }}" aria-invalid="{{ $responseError ? 'true' : 'false' }}" @if($responseError) autofocus aria-describedby="response-body-{{ $comment->id }}-description" @endif required>{{ $hasOldResponse ? old('body') : $pending?->body }}</textarea>
+                </x-form-field>
+                <button class="button button-secondary" type="submit">{{ __('participation.comment_submit') }}</button>
+            </form>
+        </details>
     @endif
 
-    @if($allowReply && $commentsOpen)
+    @if($allowReply && $commentsOpen && ! $ownerCanParticipate)
         <details class="comment-reply-composer" @if($hasOldReply) open @endif>
             <summary><x-icon name="message-circle" class="icon-small" />{{ __('participation.comment_reply') }}</summary>
             <form method="post" action="{{ route('confessions.comments.store', ['locale' => $localeRecord['segment'], 'publicId' => $confession->public_id]) }}" class="participation-form">
@@ -61,9 +67,9 @@
                 <input type="hidden" name="parent_public_id" value="{{ $comment->public_id }}">
                 <input type="hidden" name="idempotency_key" value="{{ \App\Support\Security\IdempotencyKey::generate() }}">
                 <x-form-field :label="__('participation.comment_label')" name="body" :id="'reply-body-'.$comment->id" :error="$replyError">
-                <textarea id="reply-body-{{ $comment->id }}" name="body" maxlength="{{ config('lavbe.limits.comment_body') }}" @if($replyError) autofocus aria-describedby="reply-body-{{ $comment->id }}-description" @endif aria-invalid="{{ $replyError ? 'true' : 'false' }}" required>{{ $hasOldReply ? old('body') : '' }}</textarea>
+                    <textarea id="reply-body-{{ $comment->id }}" name="body" maxlength="{{ config('lavbe.limits.comment_body') }}" @if($replyError) autofocus aria-describedby="reply-body-{{ $comment->id }}-description" @endif aria-invalid="{{ $replyError ? 'true' : 'false' }}" required>{{ $hasOldReply ? old('body') : '' }}</textarea>
                 </x-form-field>
-                <label class="age-confirmation"><input id="remember-reply-{{ $comment->id }}" type="checkbox" name="remember_device" value="1"><span>{{ __('participation.remember_device') }}</span></label>
+                <label class="age-confirmation"><input id="remember-reply-{{ $comment->id }}" type="checkbox" @checked($hasOldReply && old('remember_device')) name="remember_device" value="1"><span>{{ __('participation.remember_device') }}</span></label>
                 <button class="button button-primary" type="submit">{{ __('participation.comment_submit') }}</button>
             </form>
         </details>

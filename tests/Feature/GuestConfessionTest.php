@@ -63,14 +63,14 @@ class GuestConfessionTest extends TestCase
         $response->assertDontSee('Nigar Məmmədova');
     }
 
-    public function test_signed_in_author_owns_their_submission_through_the_account(): void
+    public function test_public_submission_is_guest_owned_even_with_an_authenticated_session(): void
     {
         $user = User::factory()->create(['email_verified_at' => now()]);
         $this->actingAs($user)->post('/az/write', $this->payload())->assertCreated()
-            ->assertDontSee(__('guest.write_recovery_title'));
+            ->assertSee(__('guest.write_recovery_title'));
         $confession = Confession::query()->firstOrFail();
-        $this->assertSame($user->id, $confession->ownership()->firstOrFail()->user_id);
-        $this->get('/az/my')->assertOk()->assertSee('Synthetic title');
+        $this->assertNull($confession->ownership()->firstOrFail()->user_id);
+        $this->withCookie(config('session.cookie'), session()->getId())->get('/az/my')->assertOk()->assertSee('Synthetic title');
     }
 
     public function test_confession_author_code_has_a_database_unique_constraint(): void
@@ -190,18 +190,20 @@ class GuestConfessionTest extends TestCase
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
         $this->get('/az/my/'.$first->public_id)->assertOk()->assertSee('A synthetic private confession');
 
+        $this->app['session']->invalidate();
         $otherDeviceToken = rtrim(strtr(base64_encode(hash_hmac('sha256', 'remembered-device|'.'another-device-key-'.str_repeat('z', 32), (string) config('app.key'), true)), '+/', '-_'), '=');
         $this->withCookie('lavbe_device', $otherDeviceToken)->get('/az/my/device')->assertDontSee('Synthetic title');
         $this->assertNull($unrelated->ownership()->value('device_token_hash'));
         $this->assertSame($first->ownership->device_token_hash, $second->ownership->device_token_hash);
     }
 
-    public function test_empty_device_page_offers_writing_and_account_access(): void
+    public function test_empty_device_page_offers_writing_and_private_recovery_without_accounts(): void
     {
         $this->get('/az/my/device')
             ->assertOk()
             ->assertSee(__('guest.device_empty'))
-            ->assertSeeInOrder(['class="empty-state device-empty"', '/az/write', 'class="device-page-actions"', '/az/account/login', '/az/account/register'], false)
+            ->assertSeeInOrder(['class="empty-state device-empty"', '/az/write', 'class="device-page-actions"', '/az/my/recover'], false)
+            ->assertDontSee('/az/account/', false)
             ->assertDontSee('<details class="device-access">', false);
     }
 
@@ -405,6 +407,15 @@ class GuestConfessionTest extends TestCase
             ->assertSee('Göndərişi hazırda saxlamaq mümkün olmadı.')
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
         $this->assertDatabaseCount('confessions', 0);
+    }
+
+    public function test_guest_can_close_reviews_before_first_publication_and_cannot_change_that_choice_on_replay(): void
+    {
+        $payload = $this->payload() + ['reviews_open' => '0'];
+        $this->post('/en/write', $payload)->assertCreated();
+        $this->assertFalse(Confession::query()->sole()->reviews_open);
+        $this->post('/en/write', array_replace($payload, ['reviews_open' => '1']))->assertConflict();
+        $this->assertFalse(Confession::query()->sole()->reviews_open);
     }
 
     private function payload(string $key = 'submission-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'): array
