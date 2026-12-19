@@ -14,6 +14,12 @@ class DispatchIndexNow extends Command
     public function handle(IndexNowDispatcher $dispatcher): int
     {
         $result = $dispatcher->dispatch($this->option('limit') === null ? null : (int) $this->option('limit'));
+        if (isset($result['skipped'])) {
+            $this->info("IndexNow paused ({$result['skipped']}).");
+
+            return self::SUCCESS;
+        }
+
         $this->info("IndexNow: {$result['delivered']} accepted, {$result['retried']} retrying, {$result['failed']} failed.");
 
         return self::SUCCESS;
