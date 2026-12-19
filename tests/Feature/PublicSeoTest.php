@@ -50,7 +50,8 @@ class PublicSeoTest extends TestCase
         $this->get('/az/confession/'.$pending->public_id)->assertNotFound();
         $this->get('/az/confession/'.$hidden->public_id)->assertNotFound();
         $this->get('/az/confession/'.$withdrawn->public_id)->assertNotFound();
-        $this->get('/az/confession/'.$deleted->public_id)->assertStatus(410);
+        $this->get('/az/confession/'.$deleted->public_id)->assertStatus(410)
+            ->assertSee(__('ui.gone', [], 'az'))->assertSee('noindex,nofollow', false)->assertDontSee('terminal');
 
         config(['seo.category_min_public_items' => 1]);
         $index = $this->get('/sitemap.xml')->assertOk()->streamedContent();

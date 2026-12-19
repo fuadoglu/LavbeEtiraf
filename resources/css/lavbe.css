@@ -3,6 +3,8 @@
 @import './paper.css';
 @import './valley.css';
 @import './reading.css';
+@import './owner-journal.css';
+@import './staff-journal.css';
 
 @font-face {
     font-family: "Source Serif 4";
@@ -60,6 +62,7 @@
 
 .language-picker {
     max-block-size: min(65dvh, calc(100dvh - 5rem - var(--page-scroll-end-fallback, 0px)));
+    min-inline-size: 0;
     border-color: var(--edge);
 }
 
@@ -160,13 +163,6 @@
     min-inline-size: 0;
 }
 
-.confession-write-form .write-select > select {
-    appearance: none;
-    padding-inline-end: 2.5rem;
-    text-overflow: ellipsis;
-    cursor: pointer;
-}
-
 .write-select > .icon {
     position: absolute;
     inset-block-start: 50%;
@@ -177,11 +173,6 @@
 }
 
 @media (forced-colors: active) {
-    .confession-write-form .write-select > select {
-        appearance: auto;
-        padding-inline-end: .85rem;
-    }
-
     .write-select > .icon {
         display: none;
     }
@@ -335,9 +326,23 @@
     line-height: 1.75;
 }
 
+.reading-page .legal-section, .dialog-content .legal-section {
+    min-width: 0;
+    margin-block-start: .7rem;
+}
+:is(.reading-page, .dialog-content) .legal-section :is(h2, h3) {
+    color: var(--brand-logo-color);
+    font: 680 clamp(1.52rem, 3.6vw, 1.85rem)/1.18 var(--script);
+}
+.reading-page > p, .reading-page .legal-section p,
+.dialog-content .legal-section p, #community-rules-dialog .dialog-content > p {
+    color: var(--text);
+    font: clamp(1.05rem, 1.5vw, 1.15rem)/1.72 var(--editorial-serif);
+}
+.dialog-content .legal-section { margin-block-start: 1.25rem; }
 .reading-page > h1 {
     padding-block-end: .85rem;
-    border-block-end: 1px solid var(--line);
+    border-block-end: none;
 }
 
 :is(.write-page, .reading-page) > h2,
@@ -467,6 +472,8 @@
     border-color: var(--line);
     border-radius: var(--control-radius);
     padding: .85rem .7rem;
+    background: var(--grain), color-mix(in srgb, var(--tone) 4%, var(--surface));
+    box-shadow: var(--ink-panel-shadow);
     font-size: .91rem;
     line-height: 1.35;
     gap: .65rem;
@@ -476,12 +483,12 @@
 }
 
 .search-topics .topic-chip-label { min-inline-size: 0; }
-.search-topics .topic-chip-icon { width: 1.2rem; height: 1.2rem; }
+.search-topics .topic-chip-icon { width: 1.4rem; height: 1.4rem; }
 @media (max-width: 360px) {
     .search-topics .topic-panel { grid-template-columns: minmax(0, 1fr); }
 }
 
-.search-topics .topic-chip:hover { background: var(--ink-wash); color: var(--action); }
+.search-topics .topic-chip:hover { background: var(--ink-wash); border-color: var(--pencil-ink); color: var(--action); }
 
 @media (min-width: 601px) {
     .search-topics .topic-panel { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -495,13 +502,20 @@
 }
 
 .supported-count {
-    padding: .2rem .65rem;
-    border-radius: 999px;
-    background: var(--hint);
-    color: var(--text);
+    padding: .3rem .9rem;
+    position: relative;
+    color: var(--action);
+    font: 700 1.48rem/1.2 var(--script);
     font-variant-numeric: tabular-nums;
 }
 
+.supported-count::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--brand-accent-color);
+    mask: url("../images/ring.svg") center / 100% 100%;
+}
 .supported-empty, .device-empty, .feed-main .empty-state {
     display: grid;
     justify-items: center;
@@ -816,8 +830,18 @@
 
 .status {
     align-items: flex-start;
-    border-inline-start: .2rem solid currentColor;
-    background: var(--ink-wash);
+    border: 1px dashed var(--pencil-ink);
+    border-radius: var(--paper-radius);
+    background: var(--grain), color-mix(in srgb, var(--status-tint, var(--blue)) var(--wash), var(--surface));
+}
+.status.status-warning { --status-tint: var(--gold); }
+.status.status-success { --status-tint: var(--sage); }
+.status.status-error { --status-tint: var(--peach); }
+.status p { margin-block: .3rem 0; }
+.status > .icon { margin-block-start: .15rem; }
+.status :last-child { margin-block-end: 0; }
+.status code {
+    overflow-wrap: anywhere;
 }
 
 .status > div {
@@ -830,9 +854,19 @@
     font-variant-numeric: tabular-nums;
 }
 
-.not-found-code {
-    font: 600 clamp(3.5rem, 14vw, 6rem)/1 var(--font-body);
+.not-found {
+    padding: clamp(1.3rem, 4vw, 2.3rem);
+    border-radius: var(--paper-radius);
+    background: var(--grain), var(--surface);
+    box-shadow: var(--ink-panel-shadow);
 }
+.not-found > h1::before { left: 50%; transform: translateX(-50%); }
+.not-found .muted { margin: .5rem auto; max-width: 42ch; }
+.not-found-code {
+    font: 670 clamp(4.5rem, 16vw, 6.5rem)/1 var(--script);
+    margin: 0;
+}
+.not-found .button { margin-block-start: .65rem; }
 
 .reader-consent-banner {
     position: static;
@@ -841,19 +875,53 @@
     width: min(100% - 1.5rem, 44rem);
     margin: .85rem auto 1.4rem;
     padding: .85rem 1rem;
-    border-radius: var(--control-radius);
-    background: var(--ink-wash);
+    border-radius: var(--paper-radius);
+    background: var(--grain), color-mix(in srgb, var(--gold) var(--wash), var(--surface));
+    border: 1px dashed var(--pencil-ink);
     box-shadow: none;
 }
 
 .reader-consent-copy h2 {
     margin-block-end: .2rem;
     color: var(--brand-logo-color);
-    font: 650 1rem/1.4 var(--font-body);
+    font: 680 1.48rem/1.16 var(--script);
 }
 
 .reader-consent-copy p { font-size: .86rem; }
 .reader-consent-copy a { color: var(--action); text-decoration: underline; }
+
+.reading-page .reader-consent-settings {
+    padding: clamp(1rem, 3vw, 1.35rem);
+    background: var(--grain), var(--surface);
+    border-radius: var(--paper-radius);
+    box-shadow: var(--ink-panel-shadow);
+    gap: .75rem;
+}
+.reading-page .reader-consent-settings > h2 {
+    margin: 0;
+    font: 670 1.65rem/1.22 var(--script);
+}
+.reading-page .reader-consent-settings .reader-consent-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-top: .95rem;
+    align-items: stretch;
+}
+.reader-consent-settings .reader-consent-actions > p {
+    grid-column: 1 / -1;
+    color: var(--text);
+    font-weight: 550;
+}
+.reader-consent-settings .reader-consent-actions .button {
+    min-block-size: var(--control-size);
+    padding-inline: .45rem;
+    font-size: .92rem;
+    overflow-wrap: anywhere;
+}
+.reader-consent-settings .reader-consent-actions .button:only-of-type { grid-column: 1 / -1; }
+@media (max-width: 360px) {
+    .reading-page .reader-consent-settings .reader-consent-actions { grid-template-columns: minmax(0, 1fr); }
+}
 
 .reader-consent-banner .reader-consent-actions {
     display: grid;

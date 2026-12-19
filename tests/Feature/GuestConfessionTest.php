@@ -273,6 +273,7 @@ class GuestConfessionTest extends TestCase
         $this->post('/az/write', $payload)
             ->assertOk()
             ->assertSee('Bu göndəriş artıq qeydə alınıb')
+            ->assertSee(__('ui.back', [], 'az'))
             ->assertDontSee($secret);
         $this->assertDatabaseCount('confessions', 1);
 

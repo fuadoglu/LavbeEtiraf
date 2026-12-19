@@ -8,6 +8,8 @@
         <p>{{ __('guest.write_duplicate_body') }}</p>
         @if(request()->cookie('lavbe_owner_'.$confession->public_id))
             <a href="{{ route('confessions.status', ['locale' => $lavbeLocale['segment'], 'publicId' => $confession->public_id]) }}">{{ __('guest.write_owner_link') }}</a>
+        @else
+            <a href="{{ route('home', ['locale' => $lavbeLocale['segment']]) }}"><x-icon name="arrow-left" class="icon-small" />{{ __('ui.back') }}</a>
         @endif
     </section>
 @endsection

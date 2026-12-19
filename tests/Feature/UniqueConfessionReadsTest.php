@@ -160,6 +160,7 @@ class UniqueConfessionReadsTest extends TestCase
             '/de?sort=weekly' => '/az',
             '/az/legal/cookies?sort=weekly' => '/az/legal/cookies',
             '/az/missing-route' => '/az/missing-route',
+            '/az/report/community/comment/00000000-0000-4000-8000-000000000001' => '/az',
         ] as $source => $destination) {
             $this->post('/az/reader-consent', ['choice' => 'decline', 'return_to' => $source])
                 ->assertStatus(303)->assertRedirect($destination);

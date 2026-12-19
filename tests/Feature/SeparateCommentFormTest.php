@@ -16,8 +16,11 @@ class SeparateCommentFormTest extends TestCase
         $story = Confession::factory()->create(['public_id' => (string) Str::uuid()]);
         $detail = '/az/confession/'.$story->public_id;
         $form = $detail.'/comment';
-        $this->get($detail)->assertOk()->assertSee('id="comment-body-new"', false)->assertDontSee('id="comment-body"', false);
-        $response = $this->get($form)->assertOk()->assertSee('id="comment-body"', false)
+        config(['lavbe.limits.comment_body' => 853]);
+        $this->get($detail)->assertOk()
+            ->assertSee('id="comment-body-new" name="body" maxlength="853"', false)
+            ->assertDontSee('id="comment-body"', false);
+        $response = $this->get($form)->assertOk()->assertSee('id="comment-body" name="body" maxlength="853"', false)
             ->assertSee('name="idempotency_key"', false);
         $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame('noindex, nofollow, noarchive', $response->headers->get('X-Robots-Tag'));

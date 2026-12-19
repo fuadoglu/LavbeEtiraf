@@ -7,6 +7,7 @@ use App\Models\ConfessionContinuation;
 use App\Models\User;
 use App\Support\Lavbe\LocaleRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -15,6 +16,33 @@ use Tests\TestCase;
 class UiFoundationTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_error_pages_keep_the_local_language_status_and_safe_return_link(): void
+    {
+        foreach ([
+            403 => 'ui.forbidden', 405 => 'ui.request_failed', 410 => 'ui.gone',
+            419 => 'ui.session_expired', 422 => 'ui.request_failed', 429 => 'guest.write_too_many',
+            500 => 'ui.service_unavailable', 503 => 'ui.service_unavailable',
+        ] as $code => $key) {
+            $path = '/az/test-error-'.$code;
+            Route::get($path, fn () => abort($code, 'private exception detail'));
+            $this->get($path)->assertStatus($code)
+                ->assertSee('lang="az"', false)->assertSee(__('ui.back', [], 'az'))
+                ->assertSee(__($key, [], 'az'))->assertSee('noindex,nofollow', false)
+                ->assertDontSee('private exception detail');
+        }
+    }
+
+    public function test_password_and_preference_pages_avoid_redundant_actions(): void
+    {
+        config(['analytics.unique_read_tracking_enabled' => true]);
+        $this->get('/az/account/password/forgot')->assertOk()
+            ->assertSee('aria-current="location"', false)->assertSee('reader-consent-banner-title');
+        $this->get('/az/account/password/reset/example')->assertOk()
+            ->assertSee('aria-current="location"', false)->assertDontSee('reader-consent-banner-title');
+        $this->get('/az/legal/cookies')->assertOk()
+            ->assertSee('reader-consent-settings-title')->assertDontSee('reader-consent-banner-title');
+    }
 
     public function test_page_favicons_follow_reader_navigation_and_keep_the_brand_fallback(): void
     {
@@ -316,6 +344,9 @@ class UiFoundationTest extends TestCase
     {
         foreach (app(LocaleRegistry::class)->all() as $locale) {
             $code = $locale['code'];
+            foreach (['forbidden', 'session_expired', 'gone', 'request_failed', 'service_unavailable'] as $key) {
+                $this->assertTrue(app('translator')->hasForLocale('ui.'.$key, $code), $code.' ui.'.$key);
+            }
             $this->get('/'.$locale['segment'].'/topics/does-not-exist')
                 ->assertNotFound()
                 ->assertSee(__('ui.missing', [], $code))

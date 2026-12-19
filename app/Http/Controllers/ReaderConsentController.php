@@ -57,7 +57,11 @@ class ReaderConsentController extends Controller
 
         try {
             $route = Route::getRoutes()->match(Request::create($path));
-        } catch (HttpExceptionInterface) {
+        } catch (HttpExceptionInterface $exception) {
+            if ($exception->getStatusCode() === Response::HTTP_METHOD_NOT_ALLOWED) {
+                return route('home', ['locale' => $locale], false);
+            }
+
             return $path;
         }
 

@@ -29,7 +29,7 @@
                 <summary>{{ __('guest.topic_guide') }}</summary>
                 <ul>
                     @foreach($categories as $category)
-                        <li><div class="topic-guide-name"><x-icon :name="$category['icon']" class="icon-small" />{{ $category['label'] }}</div><span>{{ $category['description'] }}</span></li>
+                        <li data-topic="{{ $category['key'] }}"><div class="topic-guide-name"><x-icon :name="$category['icon']" class="icon-small" />{{ $category['label'] }}</div><span>{{ $category['description'] }}</span></li>
                     @endforeach
                 </ul>
             </details>

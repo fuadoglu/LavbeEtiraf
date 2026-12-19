@@ -35,7 +35,7 @@
 
         <nav class="account-sections" aria-label="{{ __('navigation.mine') }}">
             @foreach($sections as $name => [$icon, $label])
-                <a id="account-section-{{ $name }}" href="{{ route('account.home', ['locale' => $locale, 'section' => $name]) }}" @if($section === $name) aria-current="page" @endif>
+                <a id="account-section-{{ $name }}" href="{{ route('account.home', ['locale' => $locale, 'section' => $name]) }}" @if($section === $name) aria-current="page" @elseif($section === 'preferences' && $name === 'notifications') aria-current="location" @endif>
                     <x-icon :name="$icon" class="icon-small" />
                     <span>{{ $label }}</span>
                     @if($name === 'notifications' && $unreadCount > 0)
@@ -71,12 +71,15 @@
                 @endif
 
                 @forelse($items as $item)
+                    @if(in_array($section, ['confessions', 'comments'], true))
+                        @php($state = $item->status === 'unpublished' ? ($item->revisions->first()?->status ?? 'unpublished') : $item->status)
+                    @endif
                     <article class="feed-card account-item">
                         @switch($section)
                             @case('confessions')
                                 @php($segment = $locales->urlSegment($item->locale))
                                 <div class="account-item-copy">
-                                    <p class="account-item-meta"><span class="account-item-state">{{ __('state.'.$item->status) }}</span></p>
+                                    <p class="account-item-meta"><span class="account-item-state">{{ __('state.'.$state) }}</span></p>
                                     <h2><a lang="{{ $item->locale }}" href="{{ route('confessions.status', ['locale' => $segment, 'publicId' => $item->public_id]) }}">{{ $item->revisions->first()?->title ?: __('lavbe.untitled_confession') }}</a></h2>
                                 </div>
                                 @if($item->status === 'public')
@@ -85,8 +88,8 @@
                                 @break
                             @case('comments')
                                 <div class="account-item-copy">
-                                    <p class="account-item-meta"><span class="account-item-state">{{ __('state.'.$item->status) }}</span></p>
-                                    <p><a href="{{ route('participation.comment.status', ['locale' => $locales->urlSegment($item->confession->locale), 'commentPublicId' => $item->public_id]) }}">{{ \Illuminate\Support\Str::limit($item->revisions->first()?->body ?: __('account.my_comments'), (int) config('lavbe.seo_description_excerpt')) }}</a></p>
+                                    <p class="account-item-meta"><span class="account-item-state">{{ __('state.'.$state) }}</span></p>
+                                    <p><a lang="{{ $item->confession->locale }}" href="{{ route('participation.comment.status', ['locale' => $locales->urlSegment($item->confession->locale), 'commentPublicId' => $item->public_id]) }}">{{ \Illuminate\Support\Str::limit($item->revisions->first()?->body ?: __('account.my_comments'), (int) config('lavbe.seo_description_excerpt')) }}</a></p>
                                 </div>
                                 @break
                             @case('follows')

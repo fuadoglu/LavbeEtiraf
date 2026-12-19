@@ -15,7 +15,7 @@
         @csrf
         <input type="hidden" name="return_to" value="{{ request()->getPathInfo() }}">
         @if(config('analytics.unique_read_tracking_enabled'))
-            <button class="button button-primary" type="submit" name="choice" value="accept">{{ __('consent.change_allow') }}</button>
+            <button class="button button-secondary" type="submit" name="choice" value="accept">{{ __('consent.change_allow') }}</button>
         @endif
         <button class="button button-secondary" type="submit" name="choice" value="decline">{{ __('consent.change_decline') }}</button>
     </form>

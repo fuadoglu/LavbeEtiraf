@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('title', __('account.register_title'))
-@section('content')<section class="write-page"><h1>{{ __('account.register_title') }}</h1>
+@section('content')<section class="write-page account-auth"><h1>{{ __('account.register_title') }}</h1>
 <form class="write-form" method="post" action="{{ route('account.register.store', ['locale' => request()->route('locale')]) }}">@csrf
 <x-form-field :label="__('account.name')" name="name"><input id="name" type="text" name="name" maxlength="{{ config('lavbe.limits.account_name') }}" value="{{ old('name') }}" autocomplete="name" required aria-invalid="{{ $errors->has('name') ? 'true' : 'false' }}" @if($errors->has('name')) aria-describedby="name-description" @endif></x-form-field>
 <x-form-field :label="__('account.email')" name="email"><input id="email" type="email" name="email" maxlength="{{ config('lavbe.limits.account_email') }}" value="{{ old('email') }}" autocomplete="email" required aria-invalid="{{ $errors->has('email') ? 'true' : 'false' }}" @if($errors->has('email')) aria-describedby="email-description" @endif></x-form-field>

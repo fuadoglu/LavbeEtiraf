@@ -46,7 +46,7 @@
             <input type="hidden" name="response_comment_public_id" value="{{ $comment->public_id }}">
             <input type="hidden" name="idempotency_key" value="{{ \App\Support\Security\IdempotencyKey::generate() }}">
             <x-form-field :label="__('participation.author_response')" name="body" :id="'response-body-'.$comment->id" :error="$responseError">
-                <textarea id="response-body-{{ $comment->id }}" name="body" @if($responseError) autofocus aria-describedby="response-body-{{ $comment->id }}-description" @endif required>{{ $hasOldResponse ? old('body') : '' }}</textarea>
+                <textarea id="response-body-{{ $comment->id }}" name="body" maxlength="{{ config('lavbe.limits.response_body') }}" aria-invalid="{{ $responseError ? 'true' : 'false' }}" @if($responseError) autofocus aria-describedby="response-body-{{ $comment->id }}-description" @endif required>{{ $hasOldResponse ? old('body') : '' }}</textarea>
             </x-form-field>
             <button class="button button-secondary" type="submit">{{ __('participation.comment_submit') }}</button>
         </form>

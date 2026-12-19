@@ -64,3 +64,5 @@ Yoxlama: `python3 scripts/check_docs.py` 17 dilin cari mətn açarlarını və k
 ### LAV-061 · Mətnlərin redaktəsi
 
 Oxu, yazı, rəy, şikayət, hesab və bərpa ekranlarında istifadəçiyə hər dilin öz müraciət formasında xitab edilir. Başlıq məcburidir. Açıq yazı kənarda surətlənə və axtarışda görünə bilər. Hüquqi səhifələri real davranışla birlikdə yenilə. İstehsaldan əvvəl operatorun təsdiqlədiyi açıq hüquqi adı və nəzarət edilən poçt ünvanını LAVBE_OPERATOR_NAME və LAVBE_PRIVACY_EMAIL ilə qur. Hüquqi əsaslar, alıcılar, ötürmələr, məlumat növləri üzrə saxlama müddətləri və müvafiq bazarın tələbləri ayrıca təsdiqlənməlidir. Bu faktiki hüquqi baxış tərcümələrin tamamlanmasından ayrıdır.
+
+LAV-113 çərçivəsində 17 dilə əlavə edilən `ui.forbidden`, `ui.session_expired`, `ui.gone`, `ui.request_failed` və `ui.service_unavailable` mətnləri əvvəlki dil təsdiqindən sonra yazılıb. Məhsul sahibinin bu beş mətnə dil baxışı açıqdır.

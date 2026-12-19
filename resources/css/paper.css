@@ -12,6 +12,7 @@
     --blue: #adcfe3;
     --pencil-ink: color-mix(in srgb, var(--edge) 54%, transparent);
     --tape: var(--peach);
+    --tape-cut: polygon(0 0,100% 3%,98% 17%,100% 32%,98% 49%,100% 60%,99% 82%,100% 98%,0 100%,2% 83%,0 69%,2% 53%,0 37%,2% 21%);
     --wash: 16%;
 }
 
@@ -58,7 +59,7 @@ body {
     transform: translateX(-50%) rotate(var(--tilt, -4deg));
     background: radial-gradient(circle, #fff9 1.3px, transparent 1.6px) 0 0 / 9px 9px,
         color-mix(in srgb, var(--tape) 75%, transparent);
-    clip-path: polygon(0 0,100% 3%,98% 17%,100% 32%,98% 49%,100% 60%,99% 82%,100% 98%,0 100%,2% 83%,0 69%,2% 53%,0 37%,2% 21%);
+    clip-path: var(--tape-cut);
 }
 :root[data-theme="night"] :is(.feed-topic-sidebar, .story-card, .confession-heading)::before { opacity: .68; }
 
@@ -152,3 +153,200 @@ body {
     font-size: clamp(1.18rem, 4.25vw, 3.2rem);
     line-height: 1.24;
 }
+
+/* The title remains real text. The short flourish marks the start of a page. */
+:is(.write-page:not(.submission-result), .reading-page, .supported-page, .search-page, .not-found) > h1,
+.page-heading:not(.confession-heading) h1 {
+    position: relative;
+    inline-size: fit-content;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+}
+
+:is(.write-page:not(.submission-result), .supported-page, .search-page, .not-found) > h1::before,
+.page-heading:not(.confession-heading) h1::before {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    bottom: -.12em;
+    left: 0;
+    width: min(90%, 4.6em);
+    height: .18em;
+    background: var(--brand-accent-color);
+    mask: var(--pencil) center / 100% 100%;
+}
+
+/* Paper forms have one corner of tape and a clear, untinted writing surface. */
+.write-page:not(.composer-page, .submission-result) > :is(.write-form, .participation-form),
+.search-page .search-form, .page-content .supported-empty,
+.page-content .device-empty, .feed-main .empty-state {
+    --tape: var(--sage);
+    position: relative;
+    border-radius: var(--paper-radius);
+    box-shadow: var(--ink-panel-shadow);
+    background-image: var(--grain);
+}
+.search-page .search-form { --tape: var(--blue); }
+.page-content .supported-empty { --tape: var(--peach); }
+.page-content .feed-main .empty-state { --tape: var(--gold); }
+.write-page:not(.composer-page, .submission-result) > :is(.write-form, .participation-form)::before,
+.search-page .search-form::before, .page-content :is(.supported-empty, .device-empty, .feed-main .empty-state)::before {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    top: -.55rem;
+    right: 8%;
+    width: clamp(3.25rem, 16vw, 5.4rem);
+    height: 1.12rem;
+    transform: rotate(5deg);
+    background: repeating-linear-gradient(125deg, #fff4 0 3px, transparent 3px 8px), var(--tape);
+    opacity: .72;
+    clip-path: var(--tape-cut);
+}
+:root[data-theme="night"] .page-content :is(.write-form, .participation-form, .supported-empty, .device-empty, .empty-state, .search-form)::before {
+    opacity: .46;
+}
+
+.app-shell .write-select > select, .dialog .write-select > select {
+    appearance: none;
+    padding-inline-end: 2.6rem;
+    cursor: pointer;
+    text-overflow: ellipsis;
+    min-inline-size: 0;
+}
+
+@media (forced-colors: active) {
+    .app-shell .write-select > select, .dialog .write-select > select { appearance: auto; padding-inline-end: .75rem; }
+}
+
+@media (forced-colors: none) {
+    :is(.age-confirmation, .form-field) input[type="checkbox"] {
+        appearance: none;
+        display: inline-grid;
+        place-items: center;
+        flex: none;
+        cursor: pointer;
+        width: 1.25rem;
+        height: 1.25rem;
+        padding: 0;
+        margin: .1rem 0 0;
+        border: 1.5px solid var(--edge);
+        border-radius: 22% 14% 18% 12% / 15% 22% 16% 20%;
+        background: var(--surface-raised);
+    }
+    :is(.age-confirmation, .form-field) input[type="checkbox"]:checked {
+        color: var(--action-contrast);
+        background: var(--action);
+        border-color: var(--action);
+    }
+    :is(.age-confirmation, .form-field) input[type="checkbox"]:checked::before {
+        content: "";
+        width: 1rem;
+        height: 1rem;
+        background: currentColor;
+        mask: url("../images/tick.svg") center / contain no-repeat;
+    }
+}
+:is(.form-field, .age-confirmation) input[type="checkbox"][aria-invalid="true"] { border-color: var(--danger); }
+.form-field:has(> input[type="checkbox"]) > label { cursor: pointer; }
+
+.page-content:not(.page-content--moderation) .button, .dialog .button, .reader-consent-banner .button {
+    border-radius: .54rem .67rem .45rem .65rem / .66rem .45rem .72rem .5rem;
+    box-shadow: 0 2px 0 var(--line);
+}
+.button.button-primary {
+    background-image: var(--grain);
+    font-weight: 650;
+}
+:is(.app-shell, .dialog) .button:enabled:active, .app-shell a.button:active { box-shadow: none; }
+@media (hover: hover) {
+    :is(.app-shell, .dialog) .button-primary:not(:disabled):hover {
+        background-color: color-mix(in srgb, var(--action) 82%, var(--text));
+    }
+}
+
+/* Reuse pencil strokes for dividers rather than introducing extra containers. */
+.reading-page > h1, .dialog-header, .confession-controls, .recommended-story-list > li,
+.reader-consent-settings > .reader-consent-actions {
+    position: relative;
+}
+.reading-page > h1::before, .dialog-header::after, .confession-controls::after,
+.recommended-story-list > li + li::before, .reader-consent-settings > .reader-consent-actions::before {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    inset: auto 0 -.15rem;
+    height: .3rem;
+    background: var(--pencil-ink);
+    mask: var(--graphite) center / 35rem .3rem repeat-x;
+}
+.recommended-story-list > li + li::before, .reader-consent-settings > .reader-consent-actions::before {
+    inset-block: -.15rem auto;
+}
+
+/* Page numbers look circled in the margin. Keep the entire 44 px area clickable. */
+body:not(.moderation-body) .pagination-number {
+    position: relative;
+    background: transparent;
+    border-color: transparent;
+    color: var(--text);
+    font: 600 1.34rem/1 var(--script);
+    min-width: 2.75rem;
+    padding: .3rem .6rem;
+}
+body:not(.moderation-body) .pagination-number:is(:hover, .is-current) { color: var(--action); font-weight: 700; }
+body:not(.moderation-body) .pagination-number.is-current::before {
+    content: "";
+    position: absolute;
+    inset: .02rem -.07rem;
+    background: currentColor;
+    mask: url("../images/ring.svg") center / 100% 100%;
+}
+body:not(.moderation-body) .pagination-control {
+    border-radius: var(--control-radius);
+    background: var(--grain), var(--surface);
+}
+@media (forced-colors: active) {
+    .pagination-number.is-current { text-decoration: underline; }
+}
+
+/* The language list and modal panels are sheets with fixed, readable controls. */
+.site-header .language-picker {
+    border-radius: var(--paper-radius);
+    border-color: var(--pencil-ink);
+    gap: .65rem;
+    padding: 1rem;
+    background: var(--grain), var(--surface-raised);
+}
+.site-header .language-picker > label { font: 670 1.6rem/1.12 var(--script); }
+.site-header .language-picker input { padding-inline: .8rem; border-radius: var(--control-radius); }
+.language-options button[aria-current="true"] {
+    background: color-mix(in srgb, var(--sage) var(--wash), var(--surface));
+    border-radius: var(--control-radius);
+}
+.language-options button + button { margin-block-start: .2rem; }
+.language-menu .language-options .language-selected { width: 1.35rem; height: 1.35rem; }
+
+body .dialog {
+    background: var(--grain), var(--surface-raised);
+    border-radius: .9rem .74rem .95rem .7rem;
+    border-color: var(--pencil-ink);
+}
+.dialog .dialog-header {
+    position: sticky;
+    background: var(--grain), color-mix(in srgb, var(--peach) var(--wash), var(--surface));
+    border-bottom: none;
+    padding-block: .65rem;
+}
+.dialog .dialog-header h2 { font-size: clamp(1.5rem, 4vw, 1.95rem); }
+.dialog .dialog-header button { border-radius: 50%; color: var(--action); }
+.dialog .dialog-content > .write-form {
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+}
+.report-choice-actions .button { text-align: start; padding-block: .85rem; font-size: .96rem; }
+.report-choice-actions .icon { color: var(--action); }
+.dialog .dialog-content .form-field textarea { min-block-size: clamp(6rem, 24dvh, 11rem); }
+.dialog .dialog-content > :last-child { margin-bottom: 0; }

@@ -20,12 +20,15 @@
             <p class="field-description" id="search-hint">{{ __('lavbe.search_hint') }}</p>
             <div class="search-topic-filter">
                 <label for="search-category">{{ __('lavbe.search_topic_filter') }}</label>
-                <select id="search-category" name="category">
-                    <option value="">{{ __('lavbe.all_categories') }}</option>
-                    @foreach($categories as $topic)
-                        <option value="{{ $topic['key'] }}" @selected($category === $topic['key'])>{{ $topic['label'] }}</option>
-                    @endforeach
-                </select>
+                <div class="write-select">
+                    <select id="search-category" name="category">
+                        <option value="">{{ __('lavbe.all_categories') }}</option>
+                        @foreach($categories as $topic)
+                            <option value="{{ $topic['key'] }}" @selected($category === $topic['key'])>{{ $topic['label'] }}</option>
+                        @endforeach
+                    </select>
+                    <x-icon name="chevron-down" class="icon-small" />
+                </div>
             </div>
         </form>
         @if($results !== null)

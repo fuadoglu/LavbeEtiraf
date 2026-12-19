@@ -27,7 +27,9 @@ class ParticipationWorkflowTest extends TestCase
     {
         $confession = $this->publishedConfession();
         $payload = ['body' => 'A synthetic private response', 'idempotency_key' => str_repeat('a', 32)];
-        $submitted = $this->post('/en/confession/'.$confession->public_id.'/comments', $payload)->assertCreated();
+        $submitted = $this->post('/en/confession/'.$confession->public_id.'/comments', $payload)->assertCreated()
+            ->assertSee('/en/confession/'.$confession->public_id.'#comments"', false)
+            ->assertSee(__('reports.back_to_story', [], 'en'));
         preg_match('/<code dir="ltr">([A-Za-z0-9_-]{43})<\/code>/', $submitted->getContent(), $match);
         $recoveryCode = $match[1] ?? '';
         $comment = ConfessionComment::query()->with('revisions')->firstOrFail();
@@ -40,8 +42,13 @@ class ParticipationWorkflowTest extends TestCase
         $this->assertNotNull($ownerCookie);
         $this->assertNull(collect($recovered->headers->getCookies())->first(fn ($cookie) => $cookie->getName() === 'lavbe_comment_'.$comment->public_id));
         $this->withUnencryptedCookie($ownerCookie->getName(), $ownerCookie->getValue());
-        $private = $this->get('/en/comment/'.$comment->public_id)->assertOk()->assertSee('A synthetic private response');
+        $private = $this->get('/en/comment/'.$comment->public_id)->assertOk()->assertSee('A synthetic private response')
+            ->assertSee(__('participation.comment_state', ['state' => __('state.pending', [], 'en')], 'en'));
+        $private->assertSee('/en/confession/'.$confession->public_id.'#comments"', false);
         $this->assertStringContainsString('no-store', (string) $private->headers->get('Cache-Control'));
+        $confession->forceFill(['status' => 'hidden'])->save();
+        $this->get('/en/comment/'.$comment->public_id)->assertOk()
+            ->assertDontSee('/en/confession/'.$confession->public_id)->assertSee(__('ui.back', [], 'en'));
     }
 
     public function test_comment_submission_replay_with_the_same_session_and_key_creates_one_record(): void

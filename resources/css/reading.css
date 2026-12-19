@@ -34,27 +34,28 @@
     box-shadow: none;
 }
 
-.composer-page .form-field:has([data-character-count-input]) {
+:is(.composer-page, .moderation-compose) .form-field:has([data-character-count-input]) {
     grid-template-columns: minmax(0, 1fr) fit-content(48%);
     align-items: baseline;
 }
 
-.composer-page .character-counter {
+:is(.composer-page, .moderation-compose) .character-counter {
     grid-area: 1 / 2;
     margin: 0;
     line-height: 1.4;
 }
 
-.composer-page .character-counter output {
+:is(.composer-page, .moderation-compose) .character-counter output {
     color: var(--action);
     font-weight: 700;
 }
 
-.composer-page .form-field:has([data-character-count-input]) > :is(textarea, .field-description) {
+:is(.composer-page, .moderation-compose) .form-field:has([data-character-count-input]) > :is(textarea, .field-description) {
     grid-column: 1 / -1;
 }
 
 /* One faint rule per text line, carried along as the textarea scrolls. */
+.moderation-body .page-content--moderation .moderation-compose .confession-write-form .form-field textarea[data-character-count-input],
 .composer-page .confession-write-form .form-field textarea {
     --rule: color-mix(in srgb, var(--edge) 17%, transparent);
     min-height: 9rem;
@@ -68,7 +69,7 @@
     box-shadow: var(--ink-panel-shadow);
 }
 
-.composer-page .confession-write-form .form-field textarea:focus-visible {
+:is(.composer-page, .moderation-compose) .confession-write-form .form-field textarea:focus-visible {
     box-shadow: none;
 }
 
@@ -90,15 +91,22 @@
     padding-inline-start: 0;
 }
 
-.composer-page .topic-guide-name { margin-block-end: .1rem; }
-.composer-page .topic-guide-name .icon { color: var(--action); }
+.composer-page .topic-guide[open] {
+    padding: .4rem 1rem .75rem;
+    background: var(--grain), var(--surface);
+    border-radius: var(--paper-radius);
+    box-shadow: var(--ink-panel-shadow);
+}
+.composer-page .topic-guide-name { margin-block-end: .3rem; }
+.composer-page .topic-guide li { padding-block: .75rem 0; border-top: 1px dashed var(--line); }
+.composer-page .topic-guide-name .icon { color: var(--topic-ink); }
 
 .composer-page .sharing-options {
     gap: 1rem;
-    padding: 1.35rem 0;
-    border-inline: none;
-    border-radius: 0;
-    background: transparent;
+    padding: clamp(.9rem, 3vw, 1.4rem);
+    border-radius: var(--paper-radius);
+    box-shadow: var(--ink-panel-shadow);
+    background: var(--grain), color-mix(in srgb, var(--sage) var(--wash), var(--surface-raised));
 }
 
 .sharing-options > h2,
@@ -220,7 +228,18 @@
 }
 
 .confession-stats .story-stat-link:hover { background: var(--ink-wash); }
-.confession-detail .confession-controls { padding-block: .65rem 1.5rem; }
+.confession-detail .confession-controls {
+    padding-block: .6rem 1.3rem;
+    border: 0;
+}
+.confession-actions .button {
+    background-image: var(--grain);
+    box-shadow: var(--ink-panel-shadow);
+}
+.confession-actions .button .icon { color: var(--action); width: 1.23rem; height: 1.23rem; flex-basis: 1.23rem; }
+.confession-actions .button[aria-pressed="true"] { border-color: var(--action); }
+.confession-detail .confession-actions [data-share-button] .icon { color: var(--success); }
+.confession-actions .confession-report-button .icon { color: var(--warning); }
 .confession-actions .button { border-radius: var(--control-radius); }
 .confession-action-glyph { display: contents; }
 .confession-actions .support-count { order: 1; }
@@ -234,7 +253,12 @@
     margin-block-start: clamp(1.75rem, 4vw, 2.75rem);
 }
 
-.confession-detail .recommended-stories { gap: .65rem; }
+.confession-detail .recommended-stories { gap: .55rem; }
+.recommended-stories .recommended-story-list > li + li { border-top: 0; }
+.recommended-story-list .recommended-story-link {
+    font: 550 clamp(1.05rem, 1.65vw, 1.18rem)/1.45 var(--editorial-serif);
+    padding-block: .8rem;
+}
 
 .recommended-story-link {
     justify-content: space-between;
@@ -287,15 +311,18 @@
 }
 
 .confession-detail .participation-card {
-    padding-block: .85rem;
-    border-block-start: 1px solid var(--line);
+    padding: clamp(.95rem, 2.4vw, 1.35rem);
+    border: 1px solid var(--line);
+    border-radius: var(--paper-radius);
+    background: var(--grain), var(--surface);
+    box-shadow: var(--ink-panel-shadow);
 }
 
 .confession-detail .comment-reply-card {
     padding: .85rem 1rem;
     border: 0;
-    border-inline-start: 2px solid var(--line);
-    background: var(--ink-wash);
+    border-inline-start: 2px solid var(--pencil-ink);
+    background: var(--grain), color-mix(in srgb, var(--blue) var(--wash), var(--surface));
 }
 
 .confession-detail .comment-replies {
@@ -304,12 +331,33 @@
 }
 
 .confession-detail .author-response {
-    background: var(--ink-wash);
+    background: var(--grain), color-mix(in srgb, var(--sage) var(--wash), var(--surface));
     border: 0;
     border-radius: var(--control-radius);
 }
 
+.confession-comments .confession-body { font: 1.075rem/1.62 var(--editorial-serif); }
+.confession-comments > .muted { margin: 0; }
+.confession-comments .comment-reply-composer { border-block-start: 1px dashed var(--line); padding-block-start: .32rem; }
 .confession-detail .comment-card-actions { font-size: .9rem; }
+.confession-detail .comment-reaction { padding-inline: .75rem; }
+.confession-detail .comment-card-actions .comment-reaction .icon { color: var(--action); }
+.confession-detail .comment-reaction[aria-pressed="true"] { border-color: var(--action); }
+.confession-comments .comment-composer {
+    background: var(--grain), color-mix(in srgb, var(--peach) var(--wash), var(--surface));
+    padding: clamp(.85rem, 2.4vw, 1.25rem);
+    border: 1px solid var(--line);
+    border-radius: var(--paper-radius);
+}
+:is(.confession-detail, .write-page) .participation-form .form-field textarea,
+.dialog-content .write-form .form-field textarea, .write-page:not(.composer-page) > .write-form .form-field textarea {
+    --rule: color-mix(in srgb, var(--edge) 14%, transparent);
+    font: 1.06rem/1.75 var(--editorial-serif);
+    background-image: linear-gradient(transparent calc(100% - 1px), var(--rule) 0), var(--grain);
+    background-size: 100% 1lh, auto;
+    background-origin: content-box;
+    background-attachment: local;
+}
 .confession-detail .comment-card-actions a { color: var(--muted); }
 .confession-detail .comment-card-actions a:hover { text-decoration: underline; }
 

@@ -185,7 +185,9 @@ class ParticipationController extends Controller
 
     public function commentStatus(Request $request, string $locale, string $commentPublicId, ParticipationService $participation): Response
     {
-        $comment = ConfessionComment::query()->with(['confession', 'revisions' => fn ($query) => $query->orderByDesc('revision')->limit(1)])
+        $comment = ConfessionComment::query()
+            ->with(['confession', 'revisions' => fn ($query) => $query->orderByDesc('revision')->limit(1)])
+            ->withExists(['confession as has_public_story' => fn ($query) => $query->public()])
             ->where('public_id', $commentPublicId)->firstOrFail();
         abort_unless($participation->ownsComment($request, $comment), 404);
 

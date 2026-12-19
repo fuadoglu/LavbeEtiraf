@@ -69,6 +69,12 @@ Axtarış sahəsi və düymə yan-yana yerləşir. İlk açılışda axtarış n
 
 Axtarış, şikayət, hesab, moderasiya və 404 başlıqları eyni tipoqrafik qaydaya tabedir. Hüquqi səhifələrdə abzaslar aralıdır. Şikayət və etiraz qərarlarında uzun düymələr dar ekranda yeni sətrə keçir. Köməkçi mətni olan səhv sahənin sərhədi xəbərdarlıq rəngini saxlayır. İlk mobil ziyarətdə oxunuş ölçümünün hər iki seçimi eyni enli sahələrə yerləşir.
 
+## Şəxsi səhifələr və nəticələr
+
+- Hesaba giriş, parol və bərpa ekranlarında “Mənim” bölməsi aktivdir. Rəyin ayrıca yazı səhifəsi oxu bölməsinə aiddir. Rəyin gözləyən və ya rədd edilmiş versiyasının vəziyyəti cari dildə göstərilir. Geri çəkilə bilməyən rəy üçün bu əməl təklif edilmir.
+- Şikayət forması rəy üçün rəyçinin açıq kodunu, etiraf üçün başlığı göstərir. Formanı dialoqda və ayrıca səhifədə yoxla. Şikayət göndərdikdən sonra keçid müvafiq etirafa, rəy göndərdikdən sonra müzakirəyə qaytarır. Təsdiq səhifəsində kuki seçimi göndərişi təkrarlamamalıdır. Parol keçidinin tokeni geri dönüş sahəsinə yazılmır.
+- 4xx ekranı nömrəni, qısa izahı və etiraflara qayıdışı göstərir. Silinmiş etiraf 410 cavabını saxlayır. 5xx səhifəsi sessiyadan, bazadan və frontend yığımından asılı olmadan açılır. Hər iki halda istisnanın daxili mətni göstərilmir və səhifə indekslənmir. Oflayn görünüş lokal mətnlə, lələk nişanı və yenidən cəhd düyməsi ilə işləyir.
+
 ## Heyət paneli
 
 Masaüstündə hesab və bölmə qrupları sol sütunda, iş sahəsi sağda qalır. Dar ekranda eyni HTML keçidləri cari bölməni göstərən native açılan menyuda görünür. Menyu klik və fokus üçün animasiya gözlətmir. Panelin fon və səthləri oxucu saytının gündüz və gecə palitrasını paylaşır. Növbə, şikayət və etiraz kartları eyni metadata, başlıq və əməliyyat sırasından istifadə edir. Açıq iş detalında geri keçid və ayrıca qərar səthi, bağlı şikayət və etirazda isə qərarın tamamlandığını göstərən status var. Filtr və yazı formalarının ölçü qaydası [dizayn sistemində](design-system.md) müəyyən edilir.
