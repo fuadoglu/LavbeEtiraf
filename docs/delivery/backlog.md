@@ -666,3 +666,9 @@ Daxili səhifələr də eyni dəftər üslubunda hazırlanır. Hesab və şəxsi
 **Issue:** [#238](https://github.com/fuadoglu/LavbeEtiraf/issues/238). **Asılılıq:** LAV-112, LAV-113. **Qəbul:** OWN-02, OWN-03, OWN-06, OWN-07, OWN-09, OWN-10, ACC-06, MOD-14, PWA-03, LOC-04, ADV-05, SEO-10, OPS-05, OPS-08.
 
 [İcra ardıcıllığı](guest-first.md) bu qərarın əhatəsini göstərir. Əvvəlki mərhələlərdəki oxucu hesabı, izləmə, bildiriş və hesabdan asılı giriş qeydləri tarixçədir. Qüvvədə olan qərar oxucunun yazılarına sessiya, könüllü brauzer yaddaşı və hər yazı üçün ayrıca bərpa kodu ilə girişidir. Hesablar yalnız heyət üçündür.
+
+## LAV-115 · Çoxdilli axtarış və ölkələr üzrə hesabat
+
+**Issue:** [#240](https://github.com/fuadoglu/LavbeEtiraf/issues/240). **Asılılıq:** LAV-114. **Qəbul:** SEO-01, SEO-02, SEO-03, SEO-08, SEO-10, SEO-11, SEO-12, SEO-13, SEO-14.
+
+İlkin HTML və XML-də eyni dil keçidləri, kökdən təqdim edilən dil xəritələri, izləmə parametrləri daşımayan səhifələmə və yalnız açıq versiyadan strukturlaşdırılmış məlumat nəzərdə tutulur. IndexNow dəyişiklikləri toplu göndərir. Google inteqrasiyası üçün [əməliyyat qaydaları](search-automation.md) təqdimat, gündəlik hesabat və limitli yoxlamanı ayırır. Buraxılış sübutları, xarici xidmətlərin qəbul vəziyyəti və həqiqi ziyarətlər ayrıca ölçülür.
