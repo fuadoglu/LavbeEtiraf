@@ -79,8 +79,7 @@
             @endif
             <details class="workspace-queue-filters panel-summary">
                 <summary><x-icon name="list-filter" class="icon-small" />{{ __('moderation.workspace_filters') }} <x-icon name="chevron-down" class="icon-small" /></summary>
-                <form class="workspace-toolbar workspace-toolbar--queue workspace-toolbar--wide" method="post" action="{{ route('moderation.queue.search', ['locale' => $locale]) }}">
-                    @csrf
+                <x-moderation-filters class="workspace-toolbar--queue workspace-toolbar--wide" method="post" :action="route('moderation.queue.search', ['locale' => $locale])">
                     <x-form-field :label="__('moderation.search_moderation')" name="q">
                         <input id="q" name="q" type="search" value="{{ $search }}" maxlength="{{ config('lavbe.limits.confession_title') }}">
                     </x-form-field>
@@ -101,20 +100,17 @@
                         </select>
                     </x-form-field>
                     <x-moderation-assignment-filter :filter="$filter" />
-                    <button class="button button-secondary" type="submit">{{ __('moderation.workspace_filter') }}</button>
-                </form>
+                </x-moderation-filters>
             </details>
         </div>
 
-        <div class="workspace-results panel-scope">
-            <h2>{{ __('moderation.'.$states[$selectedState]) }}
-                @if($selected) · {{ $languageNames[$selected] }} @endif
-                @if($topic) · {{ $topics[$topic] }} @endif
-                @if($filter->value !== 'all') · {{ $filter->options[$filter->value] }} @endif
-                @if($search !== '') · <bdi>{{ $search }}</bdi> @endif
-            </h2>
-            <span>{{ __('moderation.workspace_results', ['count' => $items->total()]) }}</span>
-        </div>
+        <x-moderation-results :paginator="$items">
+            {{ __('moderation.'.$states[$selectedState]) }}
+            @if($selected) · {{ $languageNames[$selected] }} @endif
+            @if($topic) · {{ $topics[$topic] }} @endif
+            @if($filter->value !== 'all') · {{ $filter->options[$filter->value] }} @endif
+            @if($search !== '') · <bdi>{{ $search }}</bdi> @endif
+        </x-moderation-results>
         <div class="moderation-list">
             @forelse($items as $item)
                 @php($category = $item->category_key ? app(\App\Support\Lavbe\LocaleRegistry::class)->category($item->category_key) : null)

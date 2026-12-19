@@ -1,3 +1,4 @@
+<x-moderation-results :paginator="$items">{{ __('automation.'.$state) }}</x-moderation-results>
 @forelse($items as $item)
     <article class="moderation-panel">
         <div class="moderation-card-meta"><span class="moderation-pill">{{ __('automation.'.$item->status) }}</span>{{ $topics[$item->category] }} · {{ __('automation.'.$item->kind) }} · {{ $item->created_at }}</div>

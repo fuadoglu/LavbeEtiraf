@@ -4,7 +4,7 @@
 
 @section('content')
     <x-moderation-shell :title="__('moderation.reports_queue')">
-        <form method="get" class="workspace-toolbar workspace-toolbar--cases" action="{{ route('moderation.reports', ['locale' => request()->route('locale')]) }}">
+        <x-moderation-filters :action="route('moderation.reports', ['locale' => request()->route('locale')])">
             <x-form-field name="state" :label="__('moderation.state')">
                 <select id="state" name="state">
                     @foreach(['pending' => 'state_review', 'resolved' => 'state_closed'] as $key => $label)
@@ -22,12 +22,10 @@
             </x-form-field>
             @include('moderation._language')
             <x-moderation-assignment-filter :filter="$filter" />
-            <button class="button button-secondary" type="submit">{{ __('moderation.workspace_filter') }}</button>
-        </form>
-        <div class="workspace-results">
-            <h2>{{ __($state === 'pending' ? 'moderation.state_review' : 'moderation.state_closed') }}</h2>
-            <span>{{ __('moderation.workspace_results', ['count' => $items->total()]) }}</span>
-        </div>
+        </x-moderation-filters>
+        <x-moderation-results :paginator="$items">
+            {{ __($state === 'pending' ? 'moderation.state_review' : 'moderation.state_closed') }}
+        </x-moderation-results>
         <div class="moderation-list">
             @forelse($items as $group)
                 <x-moderation-case :title="$group->confession->title ?: __('moderation.untitled')">

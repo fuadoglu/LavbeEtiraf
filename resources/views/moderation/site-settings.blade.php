@@ -11,7 +11,7 @@
             $record = $tags->publisherRecord($settings);
         @endphp
         <x-slot:actions>
-            <a class="button button-secondary" href="{{ route('moderation.growth', ['locale' => request()->route('locale')]) }}">{{ __('growth.title') }}</a>
+            <a class="button button-secondary" href="{{ route('moderation.growth', ['locale' => request()->route('locale')]) }}"><x-icon name="search" class="icon-small" />{{ __('growth.title') }}</a>
         </x-slot:actions>
         @isset($differentFields)
             <x-status tone="error">{{ __('growth.conflict') }} {{ implode(' · ', $differentFields) }}</x-status>
@@ -25,7 +25,7 @@
             <input type="hidden" name="expected_lock_version" value="{{ old('_form_errors.expected_lock_version') ? $settings->lock_version : old('expected_lock_version', $settings->lock_version) }}">
             <div class="moderation-content-column">
                 <section class="moderation-panel" aria-labelledby="ga4-heading">
-                    <header class="moderation-panel-heading workspace-settings-heading">
+                    <header class="moderation-panel-heading">
                         <h2 id="ga4-heading">{{ __('moderation.settings_ga4') }}</h2>
                         <span @class(['moderation-pill', 'moderation-pill--inactive' => (bool) $analyticsBlock])>{{ __($analyticsBlock ?? 'moderation.workspace_enabled') }}</span>
                     </header>
@@ -36,7 +36,7 @@
                     <label class="age-confirmation"><input type="checkbox" name="ga4_enabled" value="1" @checked(session()->hasOldInput('expected_lock_version') ? old('ga4_enabled') : $settings->ga4_enabled)><span>{{ __('moderation.settings_ga4_enabled') }}</span></label>
                 </section>
                 <section class="moderation-panel" aria-labelledby="publisher-heading">
-                    <header class="moderation-panel-heading workspace-settings-heading">
+                    <header class="moderation-panel-heading">
                         <h2 id="publisher-heading">ads.txt</h2>
                         @if($record)
                             <a href="{{ route('ads.txt') }}" target="_blank" rel="noopener noreferrer">/ads.txt</a>
@@ -49,7 +49,7 @@
                 </section>
             </div>
             <section class="moderation-panel" aria-labelledby="ads-heading">
-                <header class="moderation-panel-heading workspace-settings-heading">
+                <header class="moderation-panel-heading">
                     <h2 id="ads-heading">{{ __('moderation.settings_ads') }}</h2>
                     <span @class(['moderation-pill', 'moderation-pill--inactive' => (bool) $adBlock])>{{ __($adBlock ? 'growth.'.$adBlock : 'moderation.workspace_enabled') }}</span>
                 </header>

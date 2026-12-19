@@ -42,7 +42,7 @@
     <aside class="moderation-sidebar">
         <details class="moderation-menu" data-moderation-menu="(max-width: 900px)" open>
             <summary>
-                <span class="workspace-nav-icon"><x-icon :name="$currentSection['icon']" class="icon-small" /></span>
+                <span class="workspace-nav-icon"><x-icon name="menu" class="icon-small" /></span>
                 <span class="workspace-nav-label">{{ __('moderation.workspace_navigation') }}</span>
                 <x-icon name="chevron-down" class="icon-small moderation-menu-chevron" />
             </summary>
@@ -66,13 +66,18 @@
         </form>
     </aside>
     <section class="moderation-main" aria-labelledby="moderation-page-title">
-        @isset($back)<div class="moderation-back">{{ $back }}</div>@endisset
-        <header class="moderation-heading">
-            <h1 id="moderation-page-title">{{ $title }}</h1>
-            @isset($actions)<div class="moderation-actions workspace-heading-actions">{{ $actions }}</div>@endisset
-        </header>
-        @if(session('status'))<x-status tone="success">{{ session('status') }}</x-status>@endif
-        @error('assignment')<x-status tone="error">{{ $message }}</x-status>@enderror
-        {{ $slot }}
+        <x-moderation-heading :title="$title" :icon="$currentSection['icon']">
+            @isset($back)
+                <a {{ $back->attributes->class(['button', 'button-secondary', 'moderation-back']) }}>
+                    <x-icon name="arrow-left" class="icon-small" />{{ $back }}
+                </a>
+            @endisset
+            {{ $actions ?? '' }}
+        </x-moderation-heading>
+        <div class="workspace-body">
+            @if(session('status'))<x-status tone="success">{{ session('status') }}</x-status>@endif
+            @error('assignment')<x-status tone="error">{{ $message }}</x-status>@enderror
+            {{ $slot }}
+        </div>
     </section>
 </div>

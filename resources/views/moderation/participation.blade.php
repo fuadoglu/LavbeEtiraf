@@ -10,7 +10,10 @@
         $heading = ($pending ? 'pending' : ($state === 'hidden' ? 'hidden' : 'visible')).'_'.$section;
     @endphp
     <x-moderation-shell :title="__('moderation.participation_queue')">
-        <form method="get" class="workspace-toolbar workspace-toolbar--cases" action="{{ $url }}">
+        @if($target)
+            <x-slot:back :href="route('moderation.participation', ['locale' => $locale] + $context)">{{ __('moderation.back_to_queue') }}</x-slot:back>
+        @endif
+        <x-moderation-filters :action="$url">
             <x-form-field name="type" :label="__('panel.type')">
                 <select id="type" name="type">
                     @foreach(['comment', 'response', 'continuation'] as $option)
@@ -26,13 +29,11 @@
                 </select>
             </x-form-field>
             @include('moderation._language')
-            <button type="submit" class="button button-secondary">{{ __('moderation.workspace_filter') }}</button>
-        </form>
-        <section class="participation-section moderation-participation-section">
-            <div class="workspace-results">
-                <h2 id="{{ $heading }}">{{ __('moderation.'.$heading) }} · {{ $items->total() }}</h2>
-                @if($target)<a href="{{ route('moderation.participation', ['locale' => $locale] + $context) }}">{{ __('moderation.back_to_queue') }}</a>@endif
-            </div>
+        </x-moderation-filters>
+        <x-moderation-results :paginator="$items" :id="$heading">
+            {{ __('moderation.'.$heading) }}
+        </x-moderation-results>
+        <div class="moderation-list moderation-participation-section">
             @forelse($items as $item)
                 @php
                     $parent = $type === 'response' ? $item->comment->confession : $item->confession;
@@ -87,9 +88,9 @@
                     @endif
                 </article>
             @empty
-                <x-moderation-empty compact>{{ __('moderation.workspace_empty') }}</x-moderation-empty>
+                <x-moderation-empty>{{ __('moderation.workspace_empty') }}</x-moderation-empty>
             @endforelse
-            <x-pagination :paginator="$items" :fragment="$heading" />
-        </section>
+        </div>
+        <x-pagination :paginator="$items" :fragment="$heading" />
     </x-moderation-shell>
 @endsection

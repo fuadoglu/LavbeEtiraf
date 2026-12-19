@@ -14,9 +14,7 @@
         $canDelete = $isAdmin && in_array($confession->status, ['unpublished', 'public', 'withdrawn', 'hidden'], true);
     @endphp
     <x-moderation-shell :title="__('moderation.revision_title')">
-        <x-slot:back>
-            <a href="{{ route('moderation.queue', ['locale' => request()->route('locale')] + $back).(isset($back['position']) ? '#row-'.$back['position'] : '') }}"><x-icon name="arrow-left" class="icon-small" />{{ __('moderation.back_to_queue') }}</a>
-        </x-slot:back>
+        <x-slot:back :href="route('moderation.queue', ['locale' => request()->route('locale')] + $back).(isset($back['position']) ? '#row-'.$back['position'] : '')">{{ __('moderation.back_to_queue') }}</x-slot:back>
         @if($canReview)
             <x-moderation-assignment :case="$confession" kind="confession" />
         @endif

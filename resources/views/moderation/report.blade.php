@@ -5,9 +5,7 @@
 @section('content')
     @php($back = \App\Support\Moderation\StaffDestination::safeQuery('moderation.reports', (array) request()->query('back', [])))
     <x-moderation-shell :title="__('moderation.open_report')">
-        <x-slot:back>
-            <a href="{{ route('moderation.reports', ['locale' => request()->route('locale')] + $back) }}"><x-icon name="arrow-left" class="icon-small" />{{ __('moderation.reports_queue') }}</a>
-        </x-slot:back>
+        <x-slot:back :href="route('moderation.reports', ['locale' => request()->route('locale')] + $back)">{{ __('moderation.reports_queue') }}</x-slot:back>
         @if($group->status === 'pending')
             <x-moderation-assignment :case="$group" kind="report_group" />
         @endif
