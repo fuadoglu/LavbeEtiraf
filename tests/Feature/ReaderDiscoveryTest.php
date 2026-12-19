@@ -237,7 +237,7 @@ class ReaderDiscoveryTest extends TestCase
             'public_id' => (string) Str::uuid(), 'locale' => 'az', 'category_key' => 'relationships', 'title' => 'Məktub tapdım',
         ]);
         $alternative = Confession::factory()->create([
-            'public_id' => (string) Str::uuid(), 'locale' => 'az', 'category_key' => 'relationships', 'title' => 'İlk görüş',
+            'public_id' => (string) Str::uuid(), 'locale' => 'az', 'category_key' => 'relationships', 'title' => 'İlk görüş', 'unique_read_count' => 1500, 'support_count' => 15,
         ]);
         foreach (['grief', 'work'] as $category) {
             Confession::factory()->create(['public_id' => (string) Str::uuid(), 'locale' => 'az', 'category_key' => $category]);
@@ -257,6 +257,53 @@ class ReaderDiscoveryTest extends TestCase
         $this->assertSame($new, session('confession_recommendations')[$source->id]);
     }
 
+    public function test_recommendations_keep_fiction_separate_even_with_stale_session_ids(): void
+    {
+        $reader = Confession::factory()->create(['origin' => 'guest']);
+        $fiction = Confession::factory()->create(['origin' => 'ai']);
+        $humanOption = Confession::factory()->create(['origin' => 'staff', 'category_key' => 'work', 'title' => 'Synthetic human option']);
+        $aiOption = Confession::factory()->create(['origin' => 'ai', 'category_key' => 'work', 'title' => 'Synthetic fiction option']);
+        $this->withSession(['confession_recommendations' => [
+            $reader->id => [$aiOption->id], $fiction->id => [$humanOption->id],
+        ]]);
+        $this->get('/az/confession/'.$reader->public_id)->assertOk()->assertSee($humanOption->title)->assertDontSee($aiOption->title);
+        $this->get('/az/confession/'.$fiction->public_id)->assertOk()->assertSee($aiOption->title)->assertDontSee($humanOption->title);
+    }
+
+    public function test_recommendations_use_bounded_aggregates_on_title_ties_and_preserve_unread_priority(): void
+    {
+        $story = Confession::factory()->create();
+        $options = ['category_key' => 'work', 'origin' => 'guest'];
+        $first = Confession::factory()->create($options + ['title' => 'Synthetic option A', 'support_count' => 1]);
+        $second = Confession::factory()->create($options + ['title' => 'Synthetic option B', 'support_count' => 1, 'unique_read_count' => 70]);
+        $third = Confession::factory()->create($options + ['title' => 'Synthetic option C', 'support_count' => 10]);
+        $path = '/az/confession/'.$story->public_id;
+        $this->get($path, ['Sec-Purpose' => 'prefetch'])->assertOk()->assertSessionMissing('confession_recommendations');
+        $this->get($path)->assertOk()->assertSee($third->title)->assertDontSee($second->title)->assertDontSee($first->title);
+        $this->get('/az/confession/'.$third->public_id)->assertOk();
+        $this->get($path)->assertOk()->assertSee($second->title)->assertDontSee($third->title)->assertDontSee($first->title);
+        $first->update(['support_count' => 50]);
+        $this->get($path)->assertOk()->assertSee($second->title)->assertDontSee($first->title);
+    }
+
+    public function test_pool_reserves_recent_slots_then_fills_with_supported_stories_within_the_limit(): void
+    {
+        config(['cache.default' => 'array', 'lavbe.recommendation_pool_per_category' => 4]);
+        Cache::flush();
+        $source = Confession::factory()->create();
+        $ids = [];
+        for ($i = 0; $i < 12; $i++) {
+            $candidate = Confession::factory()->create([
+                'category_key' => 'work', 'published_at' => now()->subDays($i), 'support_count' => $i,
+            ]);
+            $ids[] = $candidate->id;
+        }
+        $this->get('/az/confession/'.$source->public_id)->assertOk();
+        $pool = Cache::get('lavbe:recommendations:v3:az:0:4');
+        $this->assertSame([$ids[0], $ids[1], $ids[11], $ids[10]], $pool['work']);
+        $this->assertSame([$ids[11]], session('confession_recommendations')[$source->id]);
+    }
+
     public function test_recommendation_pool_is_cached_but_hidden_candidates_are_rechecked(): void
     {
         config(['cache.default' => 'array']);
@@ -269,7 +316,9 @@ class ReaderDiscoveryTest extends TestCase
         ]);
         $rankingQueries = 0;
         DB::listen(function ($query) use (&$rankingQueries): void {
-            if (str_contains(strtolower($query->sql), 'row_number() over')) {
+            if (str_contains($query->sql, 'recommendation_candidates')) {
+                $this->assertStringNotContainsString('row_number()', strtolower($query->sql));
+                $this->assertSame(2 * count(config('lavbe.recommendation_related_categories')), substr_count(strtolower($query->sql), 'limit '));
                 $rankingQueries++;
             }
         });

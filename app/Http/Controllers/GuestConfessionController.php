@@ -15,6 +15,7 @@ use App\Support\Http\ResponseHeaders;
 use App\Support\Lavbe\ConfessionSubmission;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Lavbe\RoutePatterns;
+use App\Support\Moderation\EditorialCalendar;
 use App\Support\Participation\ParticipationService;
 use App\Support\Security\GuestSession;
 use Illuminate\Database\QueryException;
@@ -176,7 +177,8 @@ class GuestConfessionController extends Controller
     public function store(Request $request, string $locale, LocaleRegistry $locales): Response|View
     {
         abort_unless($locales->bySegment($locale), 404);
-        $staffSubmission = $request->routeIs('moderation.confessions.store');
+        $scheduled = $request->routeIs('moderation.calendar.store');
+        $staffSubmission = $scheduled || $request->routeIs('moderation.confessions.store');
         if ($limited = $this->rateLimited($request, 'submission', 'guest_submission')) {
             return $limited;
         }
@@ -196,9 +198,12 @@ class GuestConfessionController extends Controller
             'reviews_open' => ['sometimes', 'boolean'],
             'response_expectation' => ['nullable', Rule::in(['share', 'similar', 'advice'])],
             'age_confirmed' => ['accepted'],
+            'publish_at' => $scheduled ? ['required', 'string', 'date_format:Y-m-d\TH:i', 'after:now',
+                'before_or_equal:'.now()->addDays(config('moderation.calendar.days'))->toDateTimeString()] : ['prohibited'],
             'remember_device' => ['sometimes', 'accepted'],
             'idempotency_key' => ['required', 'string', 'regex:/^[A-Za-z0-9_-]{'.config('lavbe.limits.guest_idempotency_min').','.config('lavbe.limits.guest_idempotency').'}$/'],
         ], [
+            'publish_at.*' => __('calendar.window', ['days' => config('moderation.calendar.days')]),
             'body.required' => __('guest.validation_body_required'),
             'age_confirmed.accepted' => __('guest.validation_age_required'),
             'title.required' => __('guest.validation_title_required'),
@@ -214,10 +219,15 @@ class GuestConfessionController extends Controller
 
         if ($validator->fails()) {
             $oldInput = $request->only(['title', 'author_display_name', 'body', 'content_locale', 'category_key', 'response_expectation', 'reviews_open', 'age_confirmed', 'remember_device', 'idempotency_key']);
+            if ($scheduled && is_string($request->input('publish_at'))) {
+                $oldInput['publish_at'] = $request->input('publish_at');
+            }
             $oldInput['_form_errors'] = array_map(static fn (array $messages): string => $messages[0] ?? '', $validator->errors()->messages());
             $oldInput['_focus_field'] = array_key_first($validator->errors()->messages());
 
-            return redirect()->route($request->routeIs('moderation.confessions.store') ? 'moderation.confessions.create' : 'confessions.create', ['locale' => $locale])
+            $destination = $staffSubmission ? 'moderation.confessions.create' : 'confessions.create';
+
+            return redirect()->route($scheduled ? 'moderation.calendar' : $destination, ['locale' => $locale])
                 ->withErrors($validator)
                 ->withInput($oldInput);
         }
@@ -246,6 +256,15 @@ class GuestConfessionController extends Controller
             'author_display_name' => trim((string) ($request->input('author_display_name') ?? '')),
             'age_confirmed' => true,
         ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+
+        if ($scheduled) {
+            app(EditorialCalendar::class)->schedule(
+                $request->user(), $data, $contentLocale, $this->keyedHash('calendar:'.$accountOwnerId.':'.$idempotencyHash),
+                $this->keyedHash($fingerprint.'|'.$data['publish_at']),
+            );
+
+            return redirect()->route('moderation.calendar', ['locale' => $locale])->with('calendar_status', 'scheduled');
+        }
 
         for ($aliasAttempt = 0; $aliasAttempt < 5; $aliasAttempt++) {
             try {
@@ -639,7 +658,9 @@ class GuestConfessionController extends Controller
     private function rateLimited(Request $request, string $action, string $limitKey): ?Response
     {
         $limit = config('lavbe.rate_limits.actions.'.$limitKey);
-        $identity = $action.'|'.(string) $request->ip();
+        $identity = $request->routeIs('moderation.*')
+            ? $action.'|staff|'.$request->user()->id
+            : $action.'|'.(string) $request->ip();
         $key = 'lavbe:guest-rate:'.hash_hmac('sha256', $identity, (string) config('app.key'));
         if (RateLimiter::tooManyAttempts($key, $limit['attempts'])) {
             return $this->privateView('confessions.limited', [], 429)

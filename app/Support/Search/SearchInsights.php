@@ -4,11 +4,12 @@ namespace App\Support\Search;
 
 use App\Models\Confession;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 final readonly class SearchInsights
 {
-    public function __construct(private SearchConsoleClient $client) {}
+    public function __construct(private SearchConsoleClient $client, private TopicDemand $demand) {}
 
     /**
      * The first observed PASS measures inspection latency too, never Google's exact index time.
@@ -67,7 +68,7 @@ final readonly class SearchInsights
         }, (int) config('database.transaction_retries'));
     }
 
-    public function report(string $locale): array
+    public function report(string $locale, ?string $month = null, ?string $country = null, ?Collection $coverage = null): array
     {
         $site = $this->client->siteKey();
         $now = now();
@@ -90,6 +91,8 @@ final readonly class SearchInsights
             ->selectRaw('checks.reason, COUNT(*) AS total')->groupBy('checks.reason')->orderByDesc('total')
             ->pluck('total', 'reason');
 
-        return compact('locale', 'windows', 'reasons');
+        $topics = $month && $coverage !== null ? $this->demand->plan($locale, $month, $country, $coverage) : collect();
+
+        return compact('locale', 'windows', 'reasons', 'topics');
     }
 }

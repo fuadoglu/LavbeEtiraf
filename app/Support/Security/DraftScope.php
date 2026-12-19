@@ -13,6 +13,9 @@ final class DraftScope
         }
 
         $context = $request->routeIs('moderation.*') ? 'staff' : 'account';
+        if ($request->routeIs('moderation.calendar*')) {
+            $context = 'calendar';
+        }
 
         return hash_hmac('sha256', 'draft:'.$context.':'.$request->user()->id, (string) config('app.key'));
     }

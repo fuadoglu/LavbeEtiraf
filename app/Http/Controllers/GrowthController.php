@@ -24,7 +24,6 @@ final class GrowthController extends Controller
         $month = $request->query('month') ?? DB::table('growth_months')->max('month') ?? now()->format('Y-m');
         abort_unless(is_string($month) && preg_match('/^[0-9]{4}-(0[1-9]|1[0-2])$/D', $month), 404);
         $countryReport = $this->countryReport($request, $month, array_column($locales->all(), 'code'));
-        $searchInsights = app(SearchInsights::class)->report($countryReport['language'] ?? app()->getLocale());
         $providerCost = config('operations.costs_enabled') ? DB::table('provider_costs')
             ->where('project_hash', hash('sha256', (string) config('operations.cost_project')))->where('month', $month)->first() : null;
         $metrics = DB::table('growth_months')->where('month', $month)->get()->keyBy('locale');
@@ -64,6 +63,8 @@ final class GrowthController extends Controller
             ];
         }
 
+        $insightLocale = $countryReport['language'] ?? app()->getLocale();
+        $searchInsights = app(SearchInsights::class)->report($insightLocale, $month, $countryReport['country'], $coverage[$insightLocale]['topics']);
         $indexNowReady = $dispatcher->configurationIsValid();
         $delivery = $dispatcher->events()
             ->selectRaw('MAX(d.delivered_at) AS last_delivery, COUNT(d.failed_at) AS failed,
@@ -127,7 +128,10 @@ final class GrowthController extends Controller
         abort_unless(is_string($page) && preg_match('/^[1-9][0-9]{0,5}$/D', $page), 404);
 
         $query = DB::table('growth_search_countries')->where('month', $month)->whereIn('locale', $languages);
-        $countries = (clone $query)->distinct()->pluck('country')->mapWithKeys(function (string $code): array {
+        $regions = array_flip(config('adsense.regions'));
+        $markets = DB::table('adsense_regions')->where('month', $month)->distinct()->pluck('region')
+            ->map(fn ($code) => $regions[$code] ?? null)->filter();
+        $countries = (clone $query)->distinct()->pluck('country')->merge($markets)->unique()->mapWithKeys(function (string $code): array {
             $name = class_exists(\Locale::class) ? \Locale::getDisplayRegion('und-'.$code, app()->getLocale()) : null;
 
             return [$code => $name && $name !== $code ? $name.' ('.$code.')' : $code];

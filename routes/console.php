@@ -74,3 +74,8 @@ Schedule::command('lavbe:produce --limit=0')->dailyAt('00:05')
     ->timezone(config('automation.production.timezone'))
     ->when(fn (): bool => DB::table('ai_production_tasks')->whereIn('status', ['draft', 'reserved'])->exists())
     ->withoutOverlapping(10);
+
+JobStatus::track('calendar', Schedule::command('lavbe:publish-scheduled')->everyMinute()
+    ->when(fn (): bool => app()->isProduction() && ! config('app.debug')
+        && DB::table('editorial_calendar')->where('status', 'scheduled')->where('publish_at', '<=', now())->exists())
+    ->withoutOverlapping(5));

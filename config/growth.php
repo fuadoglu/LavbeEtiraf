@@ -10,6 +10,7 @@ return [
         'heartbeat' => 5,
         'ai_generation' => 35,
         'ai_review' => 5,
+        'adsense' => 35 * 24 * 60,
         'costs' => 35 * 24 * 60,
         'cache' => 26 * 60,
         'readers' => 26 * 60,

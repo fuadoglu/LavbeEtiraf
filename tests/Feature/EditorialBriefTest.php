@@ -37,10 +37,14 @@ final class EditorialBriefTest extends TestCase
             foreach (['voice', 'form', 'perspective', 'opening', 'ending', 'setting', 'tension', 'min_chars'] as $axis) {
                 $this->assertCount(6, array_unique(array_column($briefs, $axis)), $locale.' '.$axis);
             }
-            $reference = collect($briefs)->whereNotNull('reference')->sole();
-            $this->assertSame('https', parse_url($reference['reference'], PHP_URL_SCHEME));
-            $this->assertTrue(EditorialBrief::instructions($reference)['sourced_detail']);
-            $this->assertArrayNotHasKey('reference', EditorialBrief::instructions($reference));
+            $references = array_map(fn ($set) => collect($set)->whereNotNull('reference')->sole(), [$briefs, $second]);
+            $this->assertCount(2, array_unique(array_column($references, 'reference')));
+            $this->assertCount(12, array_unique(array_column([...$briefs, ...$second], 'setting')));
+            foreach ($references as $reference) {
+                $this->assertSame('https', parse_url($reference['reference'], PHP_URL_SCHEME));
+                $this->assertTrue(EditorialBrief::instructions($reference)['sourced_detail']);
+                $this->assertArrayNotHasKey('reference', EditorialBrief::instructions($reference));
+            }
             $this->assertSame(match ($locale) {
                 'ja' => 653, 'ko' => 943, default => 1450,
             }, max(array_column($briefs, 'max_chars')));
@@ -85,11 +89,23 @@ final class EditorialBriefTest extends TestCase
         $task->locale = 'az';
         $translated = ['title' => 'Fincan', 'body' => 'Köhnə fincanı qutuda gizlətdim.', 'premise' => 'regret mug hide sibling'];
         $this->assertNull(Draft::validate($task, $translated)->store($task));
-        foreach (['sibling hide cup regret', 'sibling hide mug regret box'] as $premise) {
+        foreach (['sibling hide cup regret', 'sibling hide mug regret box',
+            'brother conceal cup remorse', 'sister stash teacup guilt kitchen move'] as $premise) {
             $this->assertNull(Draft::validate($task, ['premise' => $premise] + $translated)->store($task));
         }
         $this->assertNotNull(Draft::validate($task, ['premise' => 'sibling hide letter fear'] + $translated)->store($task));
+        $this->assertNotNull(Draft::validate($task, ['premise' => 'brother conceal letter anxiety'] + $translated)->store($task));
+        $this->assertNotNull(Draft::validate($task, ['premise' => 'brother conceal cup remorse kitchen move friend'] + $translated)->store($task));
         $this->assertStringNotContainsString('sibling', $first['premise_signatures']);
+    }
+
+    public function test_concept_terms_are_distinct_and_fit_the_existing_premise_contract(): void
+    {
+        $terms = array_merge(...config('premise.concepts'));
+        $this->assertSame(array_unique($terms), $terms);
+        foreach ($terms as $term) {
+            $this->assertMatchesRegularExpression('/^[a-z]{2,24}$/D', $term);
+        }
     }
 
     public function test_language_mismatch_and_repeated_filler_are_not_stored(): void

@@ -6,6 +6,7 @@ use App\Models\ModeratorGrant;
 use App\Support\Automation\Budget;
 use App\Support\Automation\Engine;
 use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Moderation\ModeratorMfaService;
 use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Support\Facades\DB;
@@ -58,6 +59,26 @@ final class ReleaseChecks
         return is_array($notices) ? array_filter($notices, fn ($v) => is_string($v) && trim($v) !== '') : [];
     }
 
+    private static function readableMfa(): bool
+    {
+        $service = app(ModeratorMfaService::class);
+        $grants = ModeratorGrant::query()->where('is_active', true)->whereNull('revoked_at')
+            ->with('user.moderatorMfa')->lazyById(100);
+        try {
+            foreach ($grants as $grant) {
+                $mfa = $grant->user?->moderatorMfa;
+                if (! $mfa?->confirmed_at || ! $mfa->secret_ciphertext
+                    || ! preg_match('/^[A-Z2-7]{32}$/D', $service->decryptSecret($mfa->secret_ciphertext))) {
+                    return false;
+                }
+            }
+        } catch (\RuntimeException) {
+            return false;
+        }
+
+        return true;
+    }
+
     public static function checks(): array
     {
         $grants = ModeratorGrant::query()->where('is_active', true)->whereNull('revoked_at');
@@ -75,7 +96,8 @@ final class ReleaseChecks
             'mfa' => ! config('moderation.local_skip_mfa') && ! config('moderation.allow_bootstrap')
                 && strlen((string) $mfa) === 32 && config('app.key') !== 'base64:'.base64_encode($mfa)
                 && (clone $grants)->exists()
-                && ! $grants->whereDoesntHave('user.moderatorMfa', fn ($q) => $q->whereNotNull('confirmed_at')->whereNotNull('secret_ciphertext'))->exists(),
+                && self::readableMfa(),
+            'alerts' => filter_var(config('operations.alert_to'), FILTER_VALIDATE_EMAIL) !== false,
             'ai_configuration' => ! config('automation.enabled') || (Engine::ready()
                 && Budget::monthly()['cap'] > 0),
             'mail' => config('mail.default') === 'smtp' && filled(config('mail.mailers.smtp.host')),

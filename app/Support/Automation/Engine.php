@@ -6,6 +6,7 @@ use App\Support\Automation\Production\EditorialBrief;
 use App\Support\Automation\Production\Planner;
 use App\Support\Automation\Review\LocalRisk;
 use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Operations\ReleaseChecks;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
@@ -31,7 +32,7 @@ class Engine
     {
         return [
             'server' => config('automation.enabled') === true && (app()->environment('testing')
-                || (app()->environment('production') && ! config('app.debug'))),
+                || (app()->environment('production') && ! config('app.debug') && ! ReleaseChecks::hasDemo())),
             'credential' => trim((string) config('automation.key')) !== '',
             'model' => preg_match('/^[a-zA-Z0-9._:-]{1,120}$/D', (string) config('automation.model')) === 1
                 && preg_match('/^[a-zA-Z0-9._:-]{1,128}$/D', (string) config('automation.policy')) === 1,

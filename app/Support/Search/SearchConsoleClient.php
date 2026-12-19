@@ -100,6 +100,23 @@ final class SearchConsoleClient
         return $response->json();
     }
 
+    /** @return array{impressions: int, clicks: int} */
+    public static function counts(array $row): array
+    {
+        foreach (['impressions', 'clicks'] as $key) {
+            $value = $row[$key] ?? null;
+            if (! is_int($value) && ! (is_float($value) && $value < PHP_INT_MAX && floor($value) === $value)
+                || $value < 0) {
+                throw new RuntimeException;
+            }
+        }
+        if ($row['clicks'] > $row['impressions']) {
+            throw new RuntimeException;
+        }
+
+        return ['impressions' => (int) $row['impressions'], 'clicks' => (int) $row['clicks']];
+    }
+
     /** @return array{indexed: bool, reason: ?string} */
     public function inspect(string $url, #[\SensitiveParameter] string $token): array
     {

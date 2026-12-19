@@ -7,6 +7,7 @@ use App\Models\ModerationAudit;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Search\SearchConsoleClient;
 use App\Support\Search\SearchInsights;
+use App\Support\Search\TopicDemand;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -18,15 +19,23 @@ final class SyncSearchConsole extends Command
 {
     protected $signature = 'lavbe:search-console {month : YYYY-MM} {--locale=}
                             {--countries : Also fetch clicks and impressions by country for each language}
+                            {--topics : Include the opt-in topic sample for a single locale}
                             {--inspect : Check all current public story URLs within the configured limit}';
 
     protected $description = 'Read aggregate search performance by language. Inspection is opt-in and limited to the current month.';
 
-    public function handle(LocaleRegistry $locales, SearchConsoleClient $client): int
+    public function handle(LocaleRegistry $locales, SearchConsoleClient $client, TopicDemand $demand): int
     {
         $month = $this->argument('month');
         $now = now('America/Los_Angeles');
         $inspect = $this->option('inspect');
+        $topics = $this->option('topics');
+        if ($topics && (! config('seo.topic_demand_enabled') || ! $this->option('locale'))) {
+            $this->error('Topic sampling requires SEARCH_CONSOLE_TOPICS and a single --locale.');
+
+            return self::INVALID;
+        }
+        $sample = [];
         $languages = array_filter($locales->all(), fn ($lang) => $this->option('locale') === null
             || in_array($this->option('locale'), [$lang['segment'], $lang['code']], true));
 
@@ -50,7 +59,7 @@ final class SyncSearchConsole extends Command
                 $prefix = $client->origin().'/'.$language['segment'];
                 $payload = [
                     'startDate' => $first->toDateString(), 'endDate' => $last->toDateString(),
-                    'type' => 'web', 'dataState' => 'final', 'aggregationType' => 'byPage',
+                    'type' => 'web', 'dataState' => 'final', 'aggregationType' => 'auto',
                     'dimensionFilterGroups' => [['filters' => [[
                         'dimension' => 'page', 'operator' => 'includingRegex',
                         'expression' => '^'.preg_quote($client->origin()).'/'.$language['segment'].'(/|[?]|$)',
@@ -65,7 +74,10 @@ final class SyncSearchConsole extends Command
                 $row = ['locale' => $language['code'], 'month' => $month, 'search_updated_at' => now()];
                 if ($stats !== null) {
                     $row += $stats;
-                    if ($this->option('countries')) {
+                    if ($topics) {
+                        $sample = $demand->sample($language, $payload, $token);
+                    }
+                    if ($this->option('countries') || $topics) {
                         // Keep independently reported totals even when Google omits country rows.
                         $countries[$language['code']] = $this->reportRows($client, $payload + ['dimensions' => ['country']], $token);
                     }
@@ -98,13 +110,23 @@ final class SyncSearchConsole extends Command
         }
 
         if ($rows) {
-            $saved = DB::transaction(function () use ($rows, $month, $countries, $inspections, $client): bool {
+            $saved = DB::transaction(function () use ($rows, $month, $countries, $inspections, $client, $sample): bool {
                 if (! SearchInsights::record($client->siteKey(), $inspections)) {
                     return false;
                 }
                 foreach ($rows as $row) {
                     DB::table('growth_months')->upsert([$row], ['month', 'locale'],
                         array_values(array_diff(array_keys($row), ['month', 'locale'])));
+                    if ($sample) {
+                        $scope = ['site_key' => $client->siteKey(), 'month' => $month, 'locale' => $row['locale']];
+                        DB::table('growth_search_topics')->where($scope)->delete();
+                        foreach (array_chunk($sample, 100) as $chunk) {
+                            DB::table('growth_search_topics')->insert(array_map(
+                                fn (array $entry) => $entry + $scope + ['fetched_at' => $row['search_updated_at']],
+                                $chunk,
+                            ));
+                        }
+                    }
                     $breakdown = $countries[$row['locale']] ?? [];
                     if ($breakdown) {
                         $scope = ['month' => $month, 'locale' => $row['locale']];
@@ -116,7 +138,7 @@ final class SyncSearchConsole extends Command
                     }
                 }
                 ModerationAudit::query()->create([
-                    'actor_user_id' => null, 'grant_snapshot' => ['source' => 'search_console_cli', 'country_rows' => array_sum(array_map('count', $countries))],
+                    'actor_user_id' => null, 'grant_snapshot' => ['source' => 'search_console_cli', 'topic_rows' => count($sample), 'country_rows' => array_sum(array_map('count', $countries))],
                     'target_type' => 'site_setting', 'target_key' => 'growth_search',
                     'decision' => 'import_metrics', 'reason_code' => 'search_console',
                     'reason' => $month.' / '.count($rows), 'previous_state' => 'metrics',
@@ -152,11 +174,7 @@ final class SyncSearchConsole extends Command
 
         $result = [];
         foreach ($rows as $row) {
-            if (! is_array($row) || ! $this->countValue($row['impressions'] ?? null)
-                || ! $this->countValue($row['clicks'] ?? null) || $row['clicks'] > $row['impressions']) {
-                throw new RuntimeException;
-            }
-            $counts = ['impressions' => (int) $row['impressions'], 'clicks' => (int) $row['clicks']];
+            $counts = SearchConsoleClient::counts($row);
             if (! $countries) {
                 $result[] = $counts;
 
@@ -175,11 +193,5 @@ final class SyncSearchConsole extends Command
         }
 
         return array_values($result);
-    }
-
-    private function countValue(mixed $value): bool
-    {
-        return (is_int($value) && $value >= 0)
-            || (is_float($value) && $value >= 0 && $value < PHP_INT_MAX && floor($value) === $value);
     }
 }

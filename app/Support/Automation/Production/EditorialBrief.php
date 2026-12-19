@@ -33,15 +33,16 @@ final class EditorialBrief
         // Each dimension has its own shuffled deck. A retry of the same slot
         // keeps the brief, and the first six stories get six distinct voices.
         $seed = implode('|', [$day, $locale, $category, $kind]);
-        $pick = static function (string $axis, array $values) use ($seed, $slot) {
-            $round = intdiv($slot - 1, count($values));
+        $pick = static function (string $axis, array $values, ?int $position = null) use ($seed, $slot) {
+            $position ??= $slot;
+            $round = intdiv($position - 1, count($values));
             $order = [];
             foreach ($values as $index => $value) {
                 $order[$index] = hash_hmac('sha256', "editorial|$seed|$axis|$round|$index", config('app.key'));
             }
             asort($order);
 
-            return $values[array_keys($order)[($slot - 1) % count($values)]];
+            return $values[array_keys($order)[($position - 1) % count($values)]];
         };
 
         [$min, $max] = $pick('length', self::LENGTHS[$kind]);
@@ -63,11 +64,12 @@ final class EditorialBrief
             return $brief + array_fill_keys(array_keys(self::DIMENSIONS), null);
         }
         // Each six-story cycle contains five everyday scenes and one sourced scene.
-        $cycle = intdiv($slot - 1, 6);
-        $scenes = $cycle % 2 === 0 ? $profile['scenes'] : $profile['more_scenes'];
-        $brief['setting'] = $pick('setting', [$profile['detail'], ...$scenes]);
-        if ($brief['setting'] === $profile['detail']) {
-            $brief['reference'] = $profile['reference'];
+        $cycle = intdiv($slot - 1, 6) + 1;
+        $scenes = $pick('scene-pack', [$profile['scenes'], $profile['more_scenes']], $cycle);
+        $fact = $pick('fact', $profile['facts'], $cycle);
+        $brief['setting'] = $pick('setting', [$fact['setting'], ...$scenes]);
+        if ($brief['setting'] === $fact['setting']) {
+            $brief['reference'] = $fact['reference'];
         }
         foreach (self::DIMENSIONS as $key => $values) {
             $brief[$key] = $pick($key, $values);

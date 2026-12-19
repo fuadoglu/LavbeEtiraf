@@ -701,6 +701,6 @@ Heyət panelinin naviqasiyası, başlıqları, formaları və bütün cihaz enl�
 
 ## LAV-120 · Buraxılış öncəsi əməliyyat, kəşf və gəlir auditi
 
-**Issue:** [#250](https://github.com/fuadoglu/LavbeEtiraf/issues/250). **Asılılıq:** LAV-115, LAV-116, LAV-117, LAV-118. **Qəbul:** OPS-09, SEO-15, ADV-07, ADV-08, AI-07, MOD-16, DISC-01, DISC-03.
+**Issue:** [#250](https://github.com/fuadoglu/LavbeEtiraf/issues/250). **Asılılıq:** LAV-115, LAV-116, LAV-117, LAV-118. **Qəbul:** OPS-09, SEO-15, ADV-07, ADV-08, AI-07, MOD-16, DISC-01, DISC-02, DISC-03.
 
 Əvvəl boş dillərin axtarışa çıxmasını, xarici mühitə çıxışı, razılığın geri alınmasını, yayım məlumatlarını və bərpanı yoxla. Sonra idarəetmə, büdcə, ölçmə və reklamı, ardınca planlı nəşr, axtarış, tövsiyə və hesabatı inkişaf etdir. Canlı xidmətlər və hostinq ayrıca qərar tələb edir.

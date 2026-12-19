@@ -1,6 +1,7 @@
 """Run a synthetic backup/replay and parallel HTTP drill. Never targets a configured DB or domain."""
 from concurrent.futures import ThreadPoolExecutor
 import base64
+import json
 from http.cookiejar import CookieJar
 import os
 from pathlib import Path
@@ -121,6 +122,28 @@ def drill(work, sock):
     if sql(f"SELECT status FROM confessions WHERE public_id='{story}'", "recovered") != "hidden":
         raise RuntimeError("Visibility replay failed")
     print(f"Isolated MariaDB restore and visibility replay passed in {time.monotonic()-start:.2f}s")
+
+    # Use another empty schema. Smoke tests and rollback must never see the developer's DB.
+    run(*mysql, "-e", "CREATE DATABASE suite;")
+    env.update(DB_DATABASE="suite", APP_ENV="testing", CACHE_STORE="array", SESSION_DRIVER="array",
+               DB_HOST="127.0.0.1", DB_PORT="1", MODERATOR_LOCAL_SKIP_MFA="false")
+    run("php", "artisan", "migrate", "--force")
+    result = run("php", "vendor/bin/phpunit", "--do-not-cache-result", "--group=mysql")
+    if result.startswith(b"{"):
+        report = json.loads(result)
+        if report["tests"] == 0 or report["result"] != "passed":
+            raise RuntimeError("Database test group failed")
+        print(f"MariaDB suite passed ({report['tests']} tests, {report['assertions']} assertions)")
+    else:
+        print("MariaDB suite passed")
+    audit_steps = len(list((ROOT / "database/migrations").glob("2026_12_22_*.php")))
+    if not audit_steps:
+        raise RuntimeError("Missing release migrations")
+    run("php", "artisan", "migrate:rollback", f"--step={audit_steps}", "--force")
+    run("php", "artisan", "migrate", "--force")
+    if sql("SELECT COUNT(*) FROM editorial_calendar", "suite") != "0":
+        raise RuntimeError("Unexpected state after migration replay")
+    print("Rollback and reapplication passed")
 
 
 def main():

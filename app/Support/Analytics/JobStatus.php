@@ -37,6 +37,7 @@ final class JobStatus
                 'state' => match (true) {
                     $name === 'ai_generation' && ! $automation?->generate,
                     $name === 'ai_review' && (! $automation?->review || ! Engine::reviewDisclosed()),
+                    $name === 'adsense' && ! config('adsense.enabled'),
                     $name === 'costs' && ! config('operations.costs_enabled'),
                     str_starts_with($name, 'search_') && ! SearchConsoleClient::enabled($name),
                     $name === 'indexnow' && ! $indexNowReady,

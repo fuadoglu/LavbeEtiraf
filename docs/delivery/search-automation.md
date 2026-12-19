@@ -11,7 +11,7 @@
 
 ## Səlahiyyətli operatorun birdəfəlik hazırlığı
 
-1. Buraxılış təsdiqindən sonra ictimai HTTPS domenini, `APP_ENV=production`, `APP_DEBUG=false` və yalnız həmin saytın kökünü göstərən `APP_URL` dəyərini yoxla. Hər iki yeni hesabat miqrasiyasını tətbiq et. Staging mühitini girişlə qoru. Bu işin lokal sınağına canlı xidmət tələb edilmir.
+1. Buraxılış təsdiqindən sonra ictimai HTTPS domenini, `APP_ENV=production`, `APP_DEBUG=false` və yalnız həmin saytın kökünü göstərən `APP_URL` dəyərini yoxla. Gözləyən miqrasiyaları tətbiq et. Staging mühitini girişlə qoru. Bu işin lokal sınağına canlı xidmət tələb edilmir.
 2. `/robots.txt`, `/sitemap.xml`, dolu dillərin xəritələri və təsdiqli yazılar anonim HTTP sorğusu ilə oxunmalıdır. `python3 scripts/check_seo_release.py https://<host>` tam 17 dili yoxlayır. Mərhələli buraxılışda `--allow-empty` əlavə et. Bu seçim boş dillərin indeksdən çıxarılmasını da yoxlayır və neçə dildə oxucu yazısı olduğunu ayrıca göstərir. `php artisan lavbe:seo-audit --locale=az` açıq siyahının hamısını həmin dildə yoxlayır. Tam audit böyük saytda trafiki nəzərə alaraq ayrıca başladılır.
 3. Google Search Console və Bing Webmaster Tools-da mülkiyyəti təsdiqlə. `SEARCH_CONSOLE_PROPERTY` üçün dəqiq HTTPS prefiksini son / ilə və ya həmin host üçün `sc-domain:<host>` yaz. Yeni hostda köhnə mülkiyyət təkrar işlədilmir. Canlı konfiqurasiya və sirlər repoya, jurnala və komanda sətrinə yazılmır.
 4. Google Search Console API-ni səlahiyyətli layihədə aç. [OAuth qaydası](https://developers.google.com/identity/protocols/oauth2/web-server#offline) ilə alınmış `SEARCH_CONSOLE_CLIENT_ID`, `SEARCH_CONSOLE_CLIENT_SECRET` və `SEARCH_CONSOLE_REFRESH_TOKEN` dəyərlərini məxfi saxlayıcıdan ötür. Yeniləmə tokeni olduqda qısamüddətli giriş tokeni sorğu işi üçün alınır və tətbiq onu daimi yaddaşa yazmır. Yeniləmə tokeni yoxdursa `SEARCH_CONSOLE_ACCESS_TOKEN` yalnız qüvvədə olduğu müddətdə işləyir.
@@ -41,6 +41,18 @@ Orta müddət cari versiyanın ictimai yenilənmə vaxtından ilk müşahidə ed
 Səbəblər son 28 gündə yoxlanmış bütün cari açıq yazıların son nəticələrinə aiddir. [Google-un standart statusları](https://developers.google.com/webmaster-tools/v1/urlInspection.index/UrlInspectionResult) əsasında robots.txt, noindex, 404, digər əldəetmə xətası, indeksdən kənarda qalma və ümumi xəta ayrılır. Sərbəst izahlar, Google-un seçdiyi URL və sorğunun xam cavabı saxlanılmır. Əl ilə `--inspect` yoxlamasında sorğu zamanı hər hansı versiya dəyişərsə həmin hesabat yazılmır.
 
 [Search Analytics](https://developers.google.com/webmaster-tools/v1/searchanalytics/query) veb axtarışını dilin URL prefiksi ilə süzür. Ölkə ziyarətçinin axtarış bazarını göstərir. Müəllifin yaşadığı ölkə bu məlumatdan müəyyən edilmir. Ölkə sətirləri natamam ola bilər. Dil üzrə yekun müstəqil sorğudan alınır. Ay, dil, üçhərfli ölkə kodu, klik, göstərim və alınma vaxtı saxlanır. CTR kliklərin göstərimlərə faiz nisbətidir. Manual təkrar yoxlama üçün `php artisan lavbe:search-console 2026-11 --locale=pt-BR --countries` əmrində ayı dəyiş.
+
+### Mövzular üzrə məzmun planı
+
+Admin aylıq hesabatda 17 dildən birini seçərək 12 mövzunun hazırkı məzmun çatışmazlığını görə bilir. Bu rəqəm kateqoriyanın sayt xəritəsinə daxil olması üçün lazım olan açıq oxucu yazılarının sayıdır. Ölkə və hesabat ayı bu sayın hesablandığı cari dil lentini dəyişmir. Çatışmazlıq olduqda tövsiyə könüllü paylaşım üçün dəvətdir. Həddə çatmış mövzular üçün oxşar təcrübə axtarışı, müzakirə sualı və ya klik almayan yazıların başlıq və xülasəsinin yoxlanması təklif edilə bilər. Bu yekun redaksiya qərarı deyil. Plan avtomatik mətn yaratmır və dərc etmir.
+
+Mövzu üzrə Google seçməsi standartda sönülüdür. Mülkiyyət təsdiqləndikdən və kvota yoxlandıqdan sonra `SEARCH_CONSOLE_TOPICS=true` konfiqurasiyası gündəlik dil hesabatına ölkə və mövzu üzrə ölçmə əlavə edir. Əl ilə `php artisan lavbe:search-console 2026-11 --locale=az --topics` əmri bir ay və bir dil üçündür. Yekun hesabat boşdursa əlavə sorğu göndərilmir. Aktiv olduqda hər dil və ay üçün ölkə hesabatından əlavə ən çox üç [Search Analytics](https://developers.google.com/webmaster-tools/v1/searchanalytics/query) sorğusu gedir. Hər biri ən çox 500 səhifə və ölkə cütünü alır. Səhifəyə görə filtrdə `aggregationType=auto`, seçmənin cavabında `byPage` gözlənilir.
+
+1. Ümumi seçmə mövzu səhifələrini və etirafları əhatə edir. Yalnız cari dilin təsdiqli açıq oxucu yazıları və kataloqdakı mövzular sayılır. AI mətnləri və tanınmayan ünvanlar çıxarılır.
+2. Digər iki seçmədə Google sorğunu məsləhət və oxşar təcrübə ilə bağlı ifadələrə görə süzür. Hər dil üçün ifadələr `config/search_intents.php` faylındadır. İfadələrin uyğunluğu niyyət barədə ipucudur. Bir axtarış hər iki seçməyə düşə bilər.
+3. Hər seçmədə Google klikə görə üstün sətirləri ayrıca verir. Göstərimləri toplamaq, həmin qrupların faizlərini bir-biri ilə tutuşdurmaq və ya bütün bazara şamil etmək düzgün deyil. Ölkə seçimi yalnız axtarış göstəricilərinə təsir edir. Yekun dil hesabatı ayrıca alınır.
+
+Sorğu mətnləri cavab ölçülərinə daxil edilmir. URL yalnız yaddaşda cari mövzu ilə əlaqələndirilir. Saxlanılan nəticədə saytın texniki açarı, ay, dil, ölkə, mövzu, qrup, cəmi klik, göstərim və yenilənmə vaxtı var. Beşdən az göstərimi olan qrup saxlanılmır. Boş seçmə əvvəlki seçməni yeniləmir. Xəta zamanı həmin dil və ay üçün heç bir dəyişiklik yazılmır. Tarixə və əhatəyə baxmadan çatışmayan məlumatı sıfır sayma.
 
 ## Xəta və dayandırma
 

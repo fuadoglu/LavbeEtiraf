@@ -90,7 +90,7 @@ class SearchConsoleTest extends TestCase
         Http::assertSentCount(7);
         Http::assertSent(fn ($r) => ($r['dimensions'] ?? null) === ['country']
             && $r['startDate'] === '2026-12-01' && $r['dataState'] === 'final'
-            && $r['aggregationType'] === 'byPage' && $r['type'] === 'web'
+            && $r['aggregationType'] === 'auto' && $r['type'] === 'web'
             && str_contains(data_get($r->data(), 'dimensionFilterGroups.0.filters.0.expression', ''), '/pt-br(/|[?]|$)'));
     }
 

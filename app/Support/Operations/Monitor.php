@@ -47,6 +47,10 @@ final readonly class Monitor
                 $alerts[] = 'reports_'.$priority;
             }
         }
+        if (DB::table('editorial_calendar')->where('status', 'scheduled')->where('publish_at', '<=', now()->subMinutes(config('operations.heartbeat_minutes')))->exists()
+            || DB::table('editorial_calendar')->where('status', 'blocked')->where('updated_at', '>=', now()->subMinutes(config('operations.incident_minutes')))->exists()) {
+            $alerts[] = 'calendar';
+        }
         if (config('automation.enabled')) {
             $budget = Budget::monthly();
             if ($budget['threshold']) {

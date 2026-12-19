@@ -49,6 +49,7 @@
                                 'heartbeat' => 'Cron',
                                 'ai_generation' => __('automation.generate'),
                                 'ai_review' => __('automation.review'),
+                                'adsense' => 'AdSense API',
                                 'costs' => 'OpenAI Costs API',
                                 default => __('growth.'.$key),
                             } }}</dt>
@@ -148,6 +149,8 @@
         @endif
         @include('moderation.search-insights')
         @include('moderation._public-traffic', ['trafficMonth' => $month, 'trafficLocale' => $countryReport['language'] ?? null])
+        @include('moderation.adsense-report')
+        @include('moderation.staff-outcomes')
         <section class="moderation-panel growth-panel">
             <header class="moderation-panel-heading"><h2>SEO · {{ __('moderation.all_languages') }}</h2></header>
             <p class="field-description">{{ __('growth.topics', ['count' => $minimum]) }}</p>

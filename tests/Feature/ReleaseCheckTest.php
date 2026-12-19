@@ -3,6 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Confession;
+use App\Models\ModeratorGrant;
+use App\Models\ModeratorMfa;
+use App\Models\User;
+use App\Support\Moderation\ModeratorMfaService;
 use App\Support\Operations\ReleaseChecks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -35,6 +39,22 @@ class ReleaseCheckTest extends TestCase
         $this->get('/sitemap.xml')->assertStatus(503);
         $this->get('/ready')->assertStatus(503);
         $this->assertDatabaseCount('confessions', 1);
+    }
+
+    public function test_mfa_preflight_must_read_active_enrollments_and_alerts_need_a_valid_address(): void
+    {
+        $user = User::factory()->create();
+        ModeratorGrant::query()->create(['user_id' => $user->id, 'role' => 'admin', 'locale' => '*', 'reason' => 'Synthetic release test']);
+        config(['moderation.mfa_key' => base64_encode(random_bytes(32)), 'moderation.local_skip_mfa' => false,
+            'moderation.allow_bootstrap' => false, 'operations.alert_to' => 'invalid']);
+        $service = app(ModeratorMfaService::class);
+        ModeratorMfa::query()->create(['user_id' => $user->id, 'confirmed_at' => now(),
+            'secret_ciphertext' => $service->encryptSecret($service->newSecret())]);
+        $this->assertTrue(ReleaseChecks::checks()['mfa']);
+        $this->assertFalse(ReleaseChecks::checks()['alerts']);
+        config(['moderation.mfa_key' => base64_encode(random_bytes(32)), 'operations.alert_to' => 'notify@example.test']);
+        $this->assertFalse(ReleaseChecks::checks()['mfa']);
+        $this->assertTrue(ReleaseChecks::checks()['alerts']);
     }
 
     public function test_technical_readiness_is_separate_from_release_and_policy_checks(): void

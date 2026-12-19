@@ -55,6 +55,12 @@ final class AutomationReviewTest extends TestCase
         $this->assertDatabaseCount('automation_usage', 0);
         config(['app.debug' => false]);
         $this->assertTrue(Engine::ready());
+
+        Confession::factory()->create(['submission_key_hash' => hash('sha256', 'lavbe-local-az-demo-v2|grief')]);
+        $this->assertFalse(Engine::ready());
+        $this->assertNull(app(Engine::class)->assess('az', 'confession', 'Synthetic example.'));
+        Http::assertNothingSent();
+        $this->assertDatabaseCount('automation_usage', 0);
     }
 
     public function test_testing_transport_accepts_only_stubbed_responses(): void

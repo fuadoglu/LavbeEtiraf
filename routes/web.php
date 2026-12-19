@@ -330,6 +330,10 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
                 Route::post('/email', [ModeratorProfileController::class, 'requestEmailChange'])->name('email');
                 Route::post('/email/confirm', [ModeratorProfileController::class, 'confirmEmailChange'])->name('email.confirm');
             });
+            Route::get('/calendar', [ModerationController::class, 'createConfession'])->name('moderation.calendar');
+            Route::post('/calendar', [GuestConfessionController::class, 'store'])->name('moderation.calendar.store');
+            Route::post('/calendar/{entry}/cancel', [ModerationController::class, 'cancelScheduled'])
+                ->whereNumber('entry')->name('moderation.calendar.cancel');
             Route::get('/growth', [GrowthController::class, 'index'])->name('moderation.growth');
             Route::post('/growth', [GrowthController::class, 'import'])->name('moderation.growth.import');
             Route::get('/settings', [SiteIntegrationController::class, 'edit'])->name('moderation.settings');

@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Support\Analytics\JobStatus;
 use App\Support\Automation\Budget;
+use App\Support\Operations\ReleaseChecks;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +24,7 @@ final class ReconcileCosts extends Command
         $key = getenv('LAVBE_COSTS_ADMIN_KEY');
         $project = config('operations.cost_project');
         $month = $this->argument('month') ?? now('UTC')->subMonthNoOverflow()->format('Y-m');
-        if (! app()->isProduction() || config('app.debug') || ! config('operations.costs_enabled')
+        if (! app()->isProduction() || config('app.debug') || ! config('operations.costs_enabled') || ReleaseChecks::hasDemo()
             || ! is_string($key) || trim($key) === '' || ! preg_match('/^proj_[A-Za-z0-9_-]{1,128}$/D', (string) $project)
             || ! preg_match('/^20[0-9]{2}-(0[1-9]|1[0-2])$/D', $month) || $month >= now('UTC')->format('Y-m')) {
             $this->warn('Check the CLI environment, project and completed UTC month.');

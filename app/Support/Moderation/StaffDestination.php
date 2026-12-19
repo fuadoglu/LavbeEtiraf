@@ -15,7 +15,7 @@ final class StaffDestination
         'moderation.queue', 'moderation.participation', 'moderation.reports', 'moderation.reports.show',
         'moderation.appeals', 'moderation.appeals.show', 'moderation.grants', 'moderation.audit',
         'moderation.show', 'moderation.profile', 'moderation.settings', 'moderation.growth',
-        'moderation.confessions.create', 'moderation.bulk.create', 'moderation.automation',
+        'moderation.confessions.create', 'moderation.calendar', 'moderation.bulk.create', 'moderation.automation',
     ];
 
     private const ACTION_DESTINATIONS = [
@@ -24,6 +24,8 @@ final class StaffDestination
         'moderation.automation.draft' => 'moderation.automation',
         'moderation.automation.sample' => 'moderation.automation',
         'moderation.queue.search' => 'moderation.queue',
+        'moderation.calendar.store' => 'moderation.calendar',
+        'moderation.calendar.cancel' => 'moderation.calendar',
         'moderation.confessions.store' => 'moderation.confessions.create',
         'moderation.bulk.preview' => 'moderation.bulk.create',
         'moderation.bulk.publish' => 'moderation.bulk.create',

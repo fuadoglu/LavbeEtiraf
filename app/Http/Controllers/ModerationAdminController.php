@@ -7,6 +7,7 @@ use App\Models\ModeratorGrant;
 use App\Models\User;
 use App\Support\Http\ResponseHeaders;
 use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Moderation\EditorialCalendar;
 use App\Support\Moderation\StaffDestination;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -41,7 +42,7 @@ class ModerationAdminController extends Controller
     public function audit(Request $request): Response
     {
         $type = $request->query('type') ?? '';
-        $types = ['confession', 'comment', 'continuation', 'response', 'report_group', 'appeal', 'moderator_grant', 'site_setting', 'staff_bulk_import', 'staff_profile', 'production_rule', 'production_task'];
+        $types = ['confession', 'comment', 'continuation', 'response', 'report_group', 'appeal', 'moderator_grant', 'site_setting', 'staff_bulk_import', 'staff_profile', 'production_rule', 'production_task', 'calendar'];
         abort_unless(in_array($type, ['', ...$types], true), 404);
         $inputs = Validator::make($request->query(), [
             'actor' => ['nullable', 'integer', 'min:1'],
@@ -166,6 +167,9 @@ class ModerationAdminController extends Controller
                 'reason' => $reason,
                 'revoked_at' => now(),
             ])->save();
+            if ($grant->role === 'admin') {
+                app(EditorialCalendar::class)->blockForRevokedGrant($grant->id, $request->user()->id);
+            }
             $this->auditGrantChange($request, $grant, 'revoke', $previousState, 'inactive', $reason, $idempotencyHash, $fingerprint);
         }, (int) config('database.transaction_retries'));
 

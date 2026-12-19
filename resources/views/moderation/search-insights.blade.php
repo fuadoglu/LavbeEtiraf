@@ -11,6 +11,9 @@
                 @endforeach
             </select>
         </x-form-field>
+        @if($countryReport['country'])
+            <input type="hidden" name="country" value="{{ $countryReport['country'] }}">
+        @endif
     </x-moderation-filters>
     <p class="field-description">{{ __('insights.note') }}</p>
     @foreach($searchInsights['windows'] as $days => $window)
@@ -44,4 +47,48 @@
             @endforeach
         </dl>
     @endif
+    <details id="growth-topics" @if(request()->hasAny(['country', 'language'])) open @endif>
+        <summary>{{ __('insights.topics') }} · {{ $month }} · {{ $countryReport['country'] ?? __('growth.all_countries') }}</summary>
+        @if($countryReport['countries']->isNotEmpty())
+            <x-moderation-filters :action="route('moderation.growth', $params).'#growth-topics'">
+                <input type="hidden" name="month" value="{{ $month }}">
+                <input type="hidden" name="language" value="{{ $searchInsights['locale'] }}">
+                <x-form-field name="country" id="insights-country" :label="__('growth.country')">
+                    <select id="insights-country" name="country">
+                        <option value="">{{ __('growth.all_countries') }}</option>
+                        @foreach($countryReport['countries'] as $key => $name)
+                            <option value="{{ $key }}" @selected($countryReport['country'] === $key)>{{ $name }}</option>
+                        @endforeach
+                    </select>
+                </x-form-field>
+            </x-moderation-filters>
+        @endif
+        <p class="field-description">{{ __('growth.topics', ['count' => $minimum]) }}</p>
+        <p class="field-description">{{ __('insights.sample') }}</p>
+        @foreach($searchInsights['topics'] as $topic)
+            <article class="growth-country">
+                <header>
+                    <strong>{{ $topic['label'] }}</strong>
+                    @if($topic['updated'])
+                        <small>{{ __('growth.updated') }} · {{ $topic['updated'] }}</small>
+                    @endif
+                </header>
+                <dl class="growth-stats">
+                    <div><dt>{{ __('insights.gap') }}</dt><dd @class(['growth-alert' => $topic['gap']])>{{ $topic['gap'] }}</dd></div>
+                    @if($topic['updated'])
+                        <div><dt>{{ __('growth.impressions') }}</dt><dd>{{ $topic['impressions'] ?? $unknown }}</dd></div>
+                        <div><dt>{{ __('growth.clicks') }}</dt><dd>{{ $topic['clicks'] ?? $unknown }}</dd></div>
+                        <div><dt>CTR</dt><dd>{{ $topic['impressions'] ? number_format(100 * $topic['clicks'] / $topic['impressions'], 2).'%' : $unknown }}</dd></div>
+                        <div><dt>{{ __('insights.advice') }}</dt><dd>{{ $topic['advice'] ?? $unknown }}</dd></div>
+                        <div><dt>{{ __('insights.peers') }}</dt><dd>{{ $topic['peers'] ?? $unknown }}</dd></div>
+                    @else
+                        <div><dt>{{ __('growth.search_console') }}</dt><dd>{{ $unknown }}</dd></div>
+                    @endif
+                </dl>
+                @if($topic['suggestion'])
+                    <p class="field-description">{{ __('insights.'.$topic['suggestion']) }}</p>
+                @endif
+            </article>
+        @endforeach
+    </details>
 </section>
