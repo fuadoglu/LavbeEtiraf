@@ -357,13 +357,13 @@
     width: min(100% - 2rem, 48rem);
 }
 
-.search-page > .page-heading {
+.search-page > .page-heading:not([data-category-art]) {
     display: flex;
     align-items: center;
     gap: .75rem;
 }
 
-.search-page > .page-heading::before, .empty-mark {
+.search-page > .page-heading:not([data-category-art])::before, .empty-mark {
     content: "";
     display: block;
     flex: none;
@@ -372,7 +372,7 @@
     background: url("../images/valley-spots.webp") 100% 100% / 200% 200% no-repeat;
 }
 
-.search-page > .page-heading::before {
+.search-page > .page-heading:not([data-category-art])::before {
     width: clamp(3.2rem, 6vw, 4rem);
     background-position: 100% 0;
 }

@@ -46,7 +46,10 @@
             'feed-heading--illustrated' => ! $topic,
             'feed-heading--populated' => $confessions->isNotEmpty() && ! $topic,
         ])>
-            <div class="feed-introduction">
+            <div class="feed-introduction" @if($topic) data-category-art="{{ $category }}" @endif>
+                @if($topic)
+                    <x-category-art :category="$category" />
+                @endif
                 @if($subtopic !== null)
                     <nav class="subtopic-trail" aria-label="{{ __('lavbe.breadcrumb') }}">
                         <a href="{{ route('home', ['locale' => $lavbeLocale['segment']]) }}">{{ __('lavbe.feed_title') }}</a>

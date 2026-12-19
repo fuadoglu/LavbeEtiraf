@@ -710,3 +710,9 @@ Heyət panelinin naviqasiyası, başlıqları, formaları və bütün cihaz enl�
 **Issue:** [#252](https://github.com/fuadoglu/LavbeEtiraf/issues/252). **Asılılıq:** LAV-120. **Qəbul:** LOC-08, DISC-04, SEO-16, AI-08.
 
 17 dil üçün ölkə üzrə axtarış ifadələrini araşdır, menyu adı ilə SEO başlığını ayır. Sabit 12 kateqoriyanı qoruyaraq onların altında avtomatik alt mövzu seçimi, redaktor düzəlişi və ilk açıq yazıdan oxuma keçidi yarat. Yazısız mövzuları da ideya kimi göstər. İndeksləməyə yalnız kifayət qədər fərqli, açıq yazısı olan səhifələri təklif et. Etiraf və axtarış formalarına könüllü alt mövzu seçimi əlavə et. Yazı seçimində moderator düzəlişini, müəllif seçimini və sonra avtomatik uyğunluğu nəzərə al.
+
+## LAV-122 · Kateqoriya başlıqlarında xatirə dəftəri rəsmləri
+
+**Issue:** [#254](https://github.com/fuadoglu/LavbeEtiraf/issues/254). **Asılılıq:** LAV-121. **Qəbul:** UI-43.
+
+12 kateqoriyanın hər birinə [iki fərqli akvarel rəsmi](../ui/illustrations.md) əlavə et. Başlıqda və alt mövzuya keçəndə eyni cüt görünsün. Səhifə yalnız həmin mövzunun rəsmlərini yükləsin. Mətnin, keçidlərin və ana səhifənin mövcud görünüşünü qoru.
