@@ -475,6 +475,14 @@
 }
 .workspace-toolbar--queue:not(:has(#language)) > .form-field:has(#q) { grid-column: span 2; }
 .workspace-toolbar--wide:not(.workspace-toolbar--queue) > .button { grid-column: 1 / -1; }
+/* Keep four- and five-control filters readable before the sidebar collapses. */
+@container workspace (44rem < width <= 62rem) {
+    .workspace-toolbar:not(.workspace-toolbar--wide):has(select):has(> :nth-child(4 of .form-field, label, .button)) {
+        grid-auto-flow: row;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .workspace-toolbar:not(.workspace-toolbar--wide) > .button:nth-child(5 of .form-field, label, .button) { grid-column: 1 / -1; }
+}
 @container workspace (max-width: 44rem) {
     .workspace-toolbar {
         grid-auto-flow: row;
@@ -486,6 +494,7 @@
     .workspace-toolbar > .button:nth-child(odd of .form-field:not(:has(#q)), label, .button) { grid-column: 1 / -1; }
 }
 @container workspace (max-width: 27rem) {
+    .workspace-toolbar:has(select) > :is(.form-field, label, .button),
     .workspace-toolbar > .form-field:has(input:is([type="date"], [type="month"], [type="file"])),
     .workspace-toolbar:has(input[type="month"]) > .button { grid-column: 1 / -1; }
     .workspace-toolbar { --staff-control-padding: .3rem; }

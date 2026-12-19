@@ -10,6 +10,9 @@
         $isPublicRevision = $publicRevision && $publicRevision->id === $revision->id;
         $canHide = $isPublicRevision && in_array($confession->status, ['public', 'withdrawn'], true);
         $canRestore = $isPublicRevision && $confession->status === 'hidden';
+        $declining = $canReview && in_array(old('decision'), ['request_changes', 'reject'], true);
+        $note = is_string(old('internal_note')) ? old('internal_note') : '';
+        $state = $isPublicRevision ? $confession->status : $revision->status;
         $action = $canReview ? 'approve' : ($canHide ? 'hide' : 'restore');
         $canDelete = $isAdmin && in_array($confession->status, ['unpublished', 'public', 'withdrawn', 'hidden'], true);
     @endphp
@@ -39,7 +42,7 @@
                     @if($canReview && $topic && $revision->subtopic_key)
                         <div><dt>{{ __('topics.label') }}</dt><dd>{{ app(\App\Support\Lavbe\Subtopics::class)->label($revision->category_key, $revision->subtopic_key, app()->getLocale()) }}</dd></div>
                     @endif
-                    <div><dt>{{ __('moderation.state') }}</dt><dd>{{ $revision->status === 'pending' ? __('moderation.state_review') : ($confession->status === 'public' ? __('moderation.state_public') : ($confession->status === 'hidden' ? __('moderation.state_hidden') : $confession->status)) }}</dd></div>
+                    <div><dt>{{ __('moderation.state') }}</dt><dd>{{ __('state.'.$state) }}</dd></div>
                 </dl>
                 <article class="moderation-story">
                     <div class="moderation-story-label">{{ __('moderation.revision_title') }}</div>
@@ -71,13 +74,13 @@
                     @else
                         <input type="hidden" name="reason_code" value="acceptable">
                     @endif
-                    <details class="workspace-inline-details" @if($errors->has('internal_note')) open @endif>
+                    <details class="workspace-inline-details" @if(!$declining && $errors->has('internal_note')) open @endif>
                         <summary>{{ __('moderation.internal_note') }}</summary>
-                        <textarea id="internal_note" name="internal_note" aria-label="{{ __('moderation.internal_note') }}" @if($errors->has('internal_note')) aria-describedby="internal_note-description" aria-invalid="true" @endif rows="3" maxlength="{{ config('lavbe.limits.moderation_internal_note') }}">{{ old('internal_note') }}</textarea>
-                        @error('internal_note')<p class="field-description" id="internal_note-description">{{ $message }}</p>@enderror
+                        <textarea id="internal_note" name="internal_note" aria-label="{{ __('moderation.internal_note') }}" @if(!$declining && $errors->has('internal_note')) aria-describedby="internal_note-description" aria-invalid="true" @endif rows="3" maxlength="{{ config('lavbe.limits.moderation_internal_note') }}">{{ $declining ? '' : $note }}</textarea>
+                        @if(!$declining)@error('internal_note')<p class="field-description" id="internal_note-description">{{ $message }}</p>@enderror @endif
                     </details>
                     @if($canRestore)
-                        <x-form-field :label="__('moderation.restore_reviewed')" name="restore_reviewed"><input id="restore_reviewed" @if($errors->has('restore_reviewed')) aria-describedby="restore_reviewed-description" aria-invalid="true" @endif type="checkbox" name="restore_reviewed" value="1" @checked(old('restore_reviewed'))></x-form-field>
+                        <x-form-field :label="__('moderation.restore_reviewed')" name="restore_reviewed"><input id="restore_reviewed" @if($errors->has('restore_reviewed')) aria-describedby="restore_reviewed-description" aria-invalid="true" @endif type="checkbox" name="restore_reviewed" value="1" required @checked(old('restore_reviewed'))></x-form-field>
                     @endif
                     @if($canReview)
                         <x-form-field :label="__('moderation.topic')" name="category_key">
@@ -99,7 +102,7 @@
                     @endif
                 </form>
                 @if($canReview)
-                    <details class="workspace-inline-details panel-reject" @if($errors->hasAny(['author_message', 'reason_code'])) open @endif>
+                    <details class="workspace-inline-details panel-reject" @if($declining || $errors->hasAny(['author_message', 'reason_code'])) open @endif>
                         <summary>{{ __('moderation.request_changes') }} / {{ __('moderation.reject') }}</summary>
                         <form method="post" class="moderation-decision-form" action="{{ route('moderation.decide', ['locale' => request()->route('locale'), 'confessionId' => $confession->id, 'back' => $back]) }}">
                             @csrf
@@ -108,10 +111,10 @@
                             <input type="hidden" name="idempotency_key" value="{{ \App\Support\Security\IdempotencyKey::generate() }}">
                             @include('moderation._decision-reason', ['reasonDecision' => 'reject'])
                             <x-form-field :label="__('moderation.author_message')" name="author_message" :hint="__('moderation.author_message_required')">
-                                <textarea required aria-describedby="author_message-description" aria-invalid="{{ $errors->has('author_message') ? 'true' : 'false' }}" id="author_message" name="author_message" rows="4" maxlength="{{ config('lavbe.limits.moderation_author_message') }}">{{ old('author_message') }}</textarea>
+                                <textarea required aria-describedby="author_message-description" aria-invalid="{{ $errors->has('author_message') ? 'true' : 'false' }}" id="author_message" name="author_message" rows="4" maxlength="{{ config('lavbe.limits.moderation_author_message') }}">{{ is_string(old('author_message')) ? old('author_message') : '' }}</textarea>
                             </x-form-field>
-                            <x-form-field :label="__('moderation.internal_note')" id="decline-note" name="internal_note">
-                                <textarea name="internal_note" id="decline-note" rows="2" maxlength="{{ config('lavbe.limits.moderation_internal_note') }}"></textarea>
+                            <x-form-field :label="__('moderation.internal_note')" id="decline-note" name="internal_note" :error="$declining ? $errors->first('internal_note') : ''">
+                                <textarea name="internal_note" id="decline-note" @if($declining && $errors->has('internal_note')) aria-describedby="decline-note-description" aria-invalid="true" @endif rows="2" maxlength="{{ config('lavbe.limits.moderation_internal_note') }}">{{ $declining ? $note : '' }}</textarea>
                             </x-form-field>
                             @foreach(['request_changes', 'reject'] as $option)
                                 <button class="button button-secondary" name="decision" value="{{ $option }}" type="submit">{{ __('moderation.'.$option) }}</button>

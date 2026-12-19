@@ -160,7 +160,11 @@ class ModerationController extends Controller
 
     private function lookupScope(Request $request): string
     {
-        return 'moderation:lookup:'.$request->user()->id.':'.hash('sha256', $request->session()->getId()).':';
+        // The session ID rotates on every MFA renewal. Keep title searches bound
+        // to this login without retaining the previous session ID or the query.
+        $scope = $request->session()->remember(StaffDestination::SEARCH_SCOPE, static fn () => bin2hex(random_bytes(32)));
+
+        return 'moderation:lookup:'.$request->user()->id.':'.$scope.':';
     }
 
     /** Use the same permission and revision rules as the actual AI review screen. */
@@ -369,18 +373,20 @@ class ModerationController extends Controller
             'expected_lock_version' => ['required', 'integer', 'min:1'],
             'decision' => ['required', 'in:approve,request_changes,reject,hide,restore,terminal_delete'],
             'reason_code' => ['required', 'in:acceptable,privacy,harassment,threat,spam,explicit,legal,other'],
-            'author_message' => ['nullable', 'string', 'max:'.config('lavbe.limits.moderation_author_message')],
+            'author_message' => ['required_if:decision,request_changes,reject', 'nullable', 'string', 'max:'.config('lavbe.limits.moderation_author_message')],
             'internal_note' => ['nullable', 'string', 'max:'.config('lavbe.limits.moderation_internal_note')],
             'idempotency_key' => ['required', 'string', 'regex:/^[a-f0-9]{'.config('lavbe.limits.idempotency_key').'}$/'],
-            'restore_reviewed' => ['sometimes', 'accepted'],
+            'restore_reviewed' => ['exclude_unless:decision,restore', 'accepted_if:decision,restore'],
             'confirm_terminal_delete' => ['exclude_unless:decision,terminal_delete', 'accepted_if:decision,terminal_delete'],
             'category_key' => ['exclude_unless:decision,approve', 'nullable', 'string', Rule::in(array_column($locales->catalog()['categories'], 'key'))],
             'content_locale' => ['exclude_unless:decision,approve', 'nullable', 'string', Rule::in(array_column($locales->all(), 'code'))],
-        ], ['content_locale.*' => __('guest.content_language_invalid'), 'category_key.*' => __('staffflow.category')])->validate();
+        ], [
+            'content_locale.*' => __('guest.content_language_invalid'),
+            'category_key.*' => __('staffflow.category'),
+            'author_message.required_if' => __('moderation.author_message_required'),
+            'restore_reviewed.*' => __('moderation.restore_reviewed'),
+        ])->validate();
         abort_unless(DecisionReasons::allows($data['decision'], $data['reason_code']), 422);
-        if (in_array($data['decision'], ['request_changes', 'reject'], true) && trim((string) ($data['author_message'] ?? '')) === '') {
-            return back()->withErrors(['author_message' => __('moderation.author_message_required')]);
-        }
 
         $moderation->decide(
             $request->user(),

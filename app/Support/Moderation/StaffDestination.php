@@ -9,6 +9,13 @@ final class StaffDestination
 {
     public const SESSION_KEY = 'moderator.mfa_return';
 
+    public const SEARCH_SCOPE = 'moderator.search_scope';
+
+    public const AUDIT_TYPES = [
+        'confession', 'comment', 'continuation', 'response', 'report_group', 'appeal',
+        'moderator_grant', 'site_setting', 'staff_bulk_import', 'staff_profile', 'production_rule', 'production_task', 'calendar',
+    ];
+
     public const AUDIT_TARGET = '/^(?:[1-9][0-9]{0,18}|[0-9a-f-]{36}|integrations|automation|growth_ads|growth_search)$/Di';
 
     private const GET_ROUTES = [
@@ -118,10 +125,7 @@ final class StaffDestination
         if ($name === 'moderation.reports' && in_array($query['priority'] ?? null, ['urgent', 'legal', 'normal'], true)) {
             $safe['priority'] = $query['priority'];
         }
-        if ($name === 'moderation.audit' && in_array($query['type'] ?? null, [
-            'confession', 'comment', 'continuation', 'response', 'report_group', 'appeal',
-            'moderator_grant', 'site_setting', 'staff_bulk_import', 'staff_profile', 'production_rule', 'production_task',
-        ], true)) {
+        if ($name === 'moderation.audit' && in_array($query['type'] ?? null, self::AUDIT_TYPES, true)) {
             $safe['type'] = $query['type'];
         }
         if ($name === 'moderation.audit') {
@@ -141,7 +145,7 @@ final class StaffDestination
         $numbers = match ($name) {
             'moderation.show' => ['revision_id'],
             'moderation.queue' => ['queue_page', 'position'],
-            'moderation.automation' => ['page'],
+            'moderation.automation', 'moderation.calendar' => ['page'],
             'moderation.reports' => ['reports_page'],
             'moderation.reports.show' => ['submissions_page'],
             'moderation.appeals' => ['appeals_page'],
