@@ -21,7 +21,20 @@
                 <div><dt>{{ __('moderation.settings_ga4') }}</dt><dd>{{ __(config('external_tags.ready') && $settings->ga4_enabled && $settings->ga4_measurement_id ? 'moderation.workspace_enabled' : 'moderation.workspace_disabled') }}</dd></div>
             </dl>
             <p class="field-description">{{ __('growth.consent') }}</p>
-            <details>
+            @php($needsRecovery = $delivery->failed || collect($jobs)->contains(fn($job) => in_array($job['state'], ['late', 'failed'], true)))
+            @if($issues || $needsRecovery)
+                <div class="field-description" role="status">
+                    <p>{{ __('panel.recovery') }}</p>
+                    @foreach($issues as $code => $fields)
+                        <p>
+                            <a href="#growth-check-{{ $code }}" lang="{{ $code }}">{{ $coverage[$code]['name'] }}</a>
+                            · {{ implode(' · ', array_map(fn ($field) => $field === 'indexnow' ? 'IndexNow' : __('growth.'.$field), $fields)) }}
+                            <br><code>php artisan lavbe:seo-audit --locale={{ $code }}</code>
+                        </p>
+                    @endforeach
+                </div>
+            @endif
+            <details @if($needsRecovery) open @endif>
                 <summary>IndexNow · {{ __('growth.jobs') }}</summary>
                 <dl class="growth-stats">
                     @foreach(['last_delivery', 'pending', 'retrying', 'failed', 'oldest'] as $key)
@@ -38,7 +51,7 @@
                                     'off' => __('moderation.workspace_disabled'),
                                     default => __('growth.'.$info['state']),
                                 } }}
-                                @if($info['last'])<br><small>{{ $info['last'] }}</small>@endif
+                                <br><small>{{ __('panel.last_success') }} · {{ $info['last'] ?? $unknown }}</small>
                             </dd>
                         </div>
                     @endforeach
@@ -117,6 +130,7 @@
                 <details>
                     <summary>
                         <strong lang="{{ $code }}">{{ $data['name'] }}</strong> · {{ $data['total'] }} ·
+                        @if($data['ai']){{ __('automation.ai') }} {{ $data['ai'] }} · @endif
                         {{ __('moderation.topic') }} {{ $data['topics']->filter(fn ($n, $key) => $key && $n >= $minimum)->count() }}/{{ count($categories) }}
                     </summary>
                     <dl class="growth-stats">
@@ -135,7 +149,7 @@
                             <dd>{{ $data['sample'] ? $data['sample']->indexed_count.' / '.$data['sample']->checked_count : $unknown }}</dd>
                         </div>
                     </dl>
-                    <h3>SEO · {{ $check?->checked_at ?? $unknown }}</h3>
+                    <h3 id="growth-check-{{ $code }}" tabindex="-1">SEO · {{ $check?->checked_at ?? $unknown }}</h3>
                     @if($check)
                         <dl class="growth-stats">
                             @foreach(['checked', 'unavailable', 'wrong_canonical', 'not_indexable', 'missing_link', 'sitemap_errors'] as $field)

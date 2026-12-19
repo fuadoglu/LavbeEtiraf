@@ -672,3 +672,9 @@ Daxili səhifələr də eyni dəftər üslubunda hazırlanır. Hesab və şəxsi
 **Issue:** [#240](https://github.com/fuadoglu/LavbeEtiraf/issues/240). **Asılılıq:** LAV-114. **Qəbul:** SEO-01, SEO-02, SEO-03, SEO-08, SEO-10, SEO-11, SEO-12, SEO-13, SEO-14.
 
 İlkin HTML və XML-də eyni dil keçidləri, kökdən təqdim edilən dil xəritələri, izləmə parametrləri daşımayan səhifələmə və yalnız açıq versiyadan strukturlaşdırılmış məlumat nəzərdə tutulur. IndexNow dəyişiklikləri toplu göndərir. Google inteqrasiyası üçün [əməliyyat qaydaları](search-automation.md) təqdimat, gündəlik hesabat və limitli yoxlamanı ayırır. Buraxılış sübutları, xarici xidmətlərin qəbul vəziyyəti və həqiqi ziyarətlər ayrıca ölçülür.
+
+## LAV-116 · Heyət növbəsi, gündəlik məzmun planı və AI baxışı
+
+**Issue:** [#242](https://github.com/fuadoglu/LavbeEtiraf/issues/242). **Asılılıq:** LAV-114, LAV-115. **Qəbul:** MOD-15, UI-41, AI-01, AI-02, AI-03, AI-04.
+
+Əvvəlki mərhələlərdə təsvir olunan əl ilə moderasiya əsas rejim olaraq qalır. Məhdud avtomatik təsdiq yalnız yeni etirafın və əsas rəyin ilk versiyasına şamil olunur. Əvvəlcə paneldə qərar və səbəbin uyğunluğu, şikayətin cari baxış müddəti, filtrə qayıdış və CSV önbaxışı yoxlanır. Sonra [AI iş sahəsində](staff-automation.md) mənbə, boş yer və büdcə hesablanır. Uydurma hekayə və müzakirə sualı hazırlamaq, onları yayımlamaq, qonaq yazılarını qiymətləndirmək və təsdiqləmək dörd ayrı icazədir. Hamısı ilkin olaraq bağlıdır. Sınaq məlumatı canlı pilot üçün sübut sayılmır. İctimai yayım, provayder seçiminin təsdiqi və faktiki məlumat ötürülməsi ayrıca operator qərarıdır.

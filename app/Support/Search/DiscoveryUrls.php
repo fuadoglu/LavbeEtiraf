@@ -26,7 +26,7 @@ final readonly class DiscoveryUrls
         $minimum = max(1, (int) config('seo.category_min_public_items'));
         if ($category !== null && $knownCounts === null) {
             $knownCounts = [];
-            $counts = Confession::query()->public()->where('category_key', $category)
+            $counts = Confession::query()->public()->where('origin', '!=', 'ai')->where('category_key', $category)
                 ->selectRaw('locale, COUNT(*) AS total')->groupBy('locale')->get();
             foreach ($counts as $count) {
                 $knownCounts[$count->locale][$category] = (int) $count->total;

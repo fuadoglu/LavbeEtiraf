@@ -1,0 +1,248 @@
+<?php
+
+namespace App\Support\Automation\Production;
+
+use App\Models\ModerationAudit;
+use App\Models\ModeratorGrant;
+use App\Models\User;
+use App\Support\Lavbe\LocaleRegistry;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+final class Planner
+{
+    public const KINDS = ['confession', 'comment'];
+
+    public function __construct(private LocaleRegistry $catalog) {}
+
+    private function start(): Carbon
+    {
+        return now()->setTimezone(config('automation.production.timezone') ?: config('feed.week_timezone'))->startOfDay();
+    }
+
+    public function day(): string
+    {
+        return $this->start()->toDateString();
+    }
+
+    // Match the lock order of settings, rule updates and provider budget reservations.
+    // This is also the cross-language daily cap lock. Never held during HTTP.
+    public function lock(?User $admin = null): void
+    {
+        $controls = DB::table('automation_controls')->where('id', 1);
+        if (DB::connection()->getDriverName() === 'sqlite') {
+            // SQLite ignores FOR UPDATE. Acquire the writer slot before reading
+            // the plan so overlapping ticks cannot deadlock on lock upgrade.
+            $controls->update(['version' => DB::raw('version')]);
+        }
+        $controls->lockForUpdate()->firstOrFail();
+        if ($admin) {
+            abort_unless(ModeratorGrant::activeForLocale($admin, '*')->where('role', 'admin')->lockForUpdate()->first(), 404);
+        }
+    }
+
+    public function setRule(User $admin, string $locale, string $category, string $kind, int $minimum, int $maximum, ?int $ceiling = null): void
+    {
+        $scope = compact('locale', 'category', 'kind');
+        $ceiling ??= $maximum;
+        $this->validateRule($locale, $category, $kind, $minimum, $maximum, $ceiling);
+        DB::transaction(function () use ($admin, $scope, $minimum, $maximum, $ceiling) {
+            $this->lock($admin);
+            $values = compact('minimum', 'maximum', 'ceiling');
+            DB::table('ai_production_rules')->updateOrInsert($scope, $values + ['updated_at' => now()]);
+            ModerationAudit::query()->create([
+                'actor_user_id' => $admin->id, 'target_type' => 'production_rule',
+                'target_key' => implode('/', $scope), 'decision' => 'production_rule',
+                'grant_snapshot' => ['role' => 'admin'] + $scope + $values,
+                'request_id' => (string) Str::uuid(), 'created_at' => now(),
+            ]);
+            $this->synchronize();
+        }, (int) config('database.transaction_retries'));
+    }
+
+    private function validateRule(string $locale, string $category, string $kind, int $minimum, int $maximum, int $ceiling): void
+    {
+        abort_unless(in_array($kind, self::KINDS, true)
+            && ($locale === '*' ? $category === '*' : in_array($locale, array_column($this->catalog->all(), 'code'), true))
+            && ($category === '*' || $this->catalog->category($category))
+            && $minimum >= 0 && $minimum <= $maximum && $maximum <= (int) config('automation.production.max_target', 25)
+            && $ceiling >= 0 && $ceiling <= $maximum, 422);
+    }
+
+    public function preview(string $locale, string $category, string $kind, int $minimum, int $maximum, ?int $ceiling = null): array
+    {
+        $ceiling ??= $maximum;
+        $this->validateRule($locale, $category, $kind, $minimum, $maximum, $ceiling);
+        $proposal = (object) compact('locale', 'category', 'kind', 'minimum', 'maximum', 'ceiling');
+        $affected = $total = $ai = 0;
+        foreach ($this->rules($proposal) as $row) {
+            if ($row['kind'] === $kind) {
+                $affected += (int) $row['affected'];
+                $total += $row['maximum'];
+                $ai += $row['ceiling'];
+            }
+        }
+
+        return ['affected' => $affected, 'maximum' => $total, 'ceiling' => min($ai, $this->limit())];
+    }
+
+    private function rules(?object $proposal = null): iterable
+    {
+        $rules = [];
+        foreach (DB::table('ai_production_rules')->get() as $rule) {
+            $rules[$rule->kind][$rule->locale][$rule->category] = $rule;
+        }
+        if ($proposal) {
+            $rules[$proposal->kind][$proposal->locale][$proposal->category] = $proposal;
+        }
+        foreach (array_column($this->catalog->all(), 'code') as $locale) {
+            foreach (array_column($this->catalog->catalog()['categories'], 'key') as $category) {
+                foreach (self::KINDS as $kind) {
+                    $rule = $rules[$kind][$locale][$category] ?? $rules[$kind][$locale]['*'] ?? $rules[$kind]['*']['*'];
+                    $source = $rule->locale === '*' ? 'global' : ($rule->category === '*' ? 'language' : 'pair');
+                    yield compact('locale', 'category', 'kind', 'source') + [
+                        'minimum' => (int) $rule->minimum, 'maximum' => (int) $rule->maximum,
+                        'ceiling' => (int) $rule->ceiling, 'affected' => $rule === $proposal,
+                    ];
+                }
+            }
+        }
+    }
+
+    public function limit(): int
+    {
+        return max(0, (int) config('automation.production.daily_limit', 25));
+    }
+
+    /** Pace both aggregate and individual limits so real posts can fill today's target. */
+    public function due(int $limit): int
+    {
+        $start = $this->start();
+        $duration = $start->copy()->addDay()->timestamp - $start->timestamp;
+        $elapsed = now()->timestamp - $start->timestamp;
+
+        return min($limit, 1 + intdiv($limit * $elapsed, $duration));
+    }
+
+    /** Read-only projection; target remains stable before and after the scheduler runs. */
+    public function rows(): array
+    {
+        $day = $this->day();
+        $stored = [];
+        foreach (DB::table('ai_production_days')->where('day', $day)->get() as $item) {
+            $stored[$item->kind][$item->locale][$item->category] = (int) $item->target;
+        }
+        $counts = $this->supply();
+        $rows = [];
+        foreach ($this->rules() as $rule) {
+            ['locale' => $locale, 'category' => $category, 'kind' => $kind, 'minimum' => $min, 'maximum' => $max] = $rule;
+            $saved = $stored[$kind][$locale][$category] ?? null;
+            // A range edit recalculates today's projection without rolling the dice again.
+            $seed = hash_hmac('sha256', "$day|$locale|$category|$kind", (string) config('app.key'));
+            $target = $min + (int) floor(hexdec(substr($seed, 0, 8)) / 4294967296 * (1 + $max - $min));
+            $row = $rule + ($counts[$kind][$locale][$category] ?? []) + [
+                'guest' => 0, 'staff' => 0, 'unknown' => 0, 'ai' => 0, 'reserved' => 0, 'pending' => 0, 'attempts' => 0,
+            ];
+            // Pending human contributions hold at most one place, for a short grace period.
+            $capacity = max(0, min($target - $row['guest'] - $row['staff'] - min(1, $row['pending']), $rule['ceiling']) - $row['ai']);
+            $remaining = max(0, $capacity - $row['reserved']);
+            $rows[] = $row + compact('target', 'capacity', 'remaining', 'saved');
+        }
+
+        return $rows;
+    }
+
+    /** Called only inside lock(). No delayed production from yesterday is retained. */
+    public function synchronize(): array
+    {
+        $day = $this->day();
+        DB::table('ai_production_tasks')->whereIn('status', ['reserved', 'draft'])
+            ->where(fn ($q) => $q->where('day', '!=', $day)->orWhere('lease_until', '<=', now()))
+            ->update(['status' => 'expired', 'ciphertext' => null, 'lease_until' => null, 'updated_at' => now()]);
+        $rows = $this->rows();
+        $updates = [];
+        $cancelled = [];
+        $free = max(0, $this->limit() - array_sum(array_column($rows, 'ai')));
+        $capacities = [];
+        foreach ($rows as $row) {
+            $capacities[$row['locale']][$row['category']][$row['kind']] = $row['capacity'];
+            if ($row['saved'] !== $row['target']) {
+                $updates[] = ['day' => $day] + array_intersect_key($row, array_flip(['locale', 'category', 'kind', 'target']));
+            }
+        }
+        foreach (array_chunk($updates, 150) as $chunk) {
+            DB::table('ai_production_days')->upsert($chunk, ['day', 'locale', 'category', 'kind'], ['target']);
+        }
+
+        // Keep earlier reservations first. A new guest contribution or a lower cap
+        // releases excess reservations even when no one visits the drafts screen.
+        if (array_sum(array_column($rows, 'reserved')) > 0) {
+            $active = DB::table('ai_production_tasks')->where('day', $day)->whereIn('status', ['reserved', 'draft'])
+                ->orderBy('id')->lockForUpdate()->get(['id', 'locale', 'category', 'kind']);
+            foreach ($active as $task) {
+                if ($free > 0 && $capacities[$task->locale][$task->category][$task->kind] > 0) {
+                    $capacities[$task->locale][$task->category][$task->kind]--;
+                    $free--;
+                } else {
+                    $cancelled[] = $task->id;
+                }
+            }
+        }
+        if ($cancelled) {
+            DB::table('ai_production_tasks')->whereIn('id', $cancelled)
+                ->update(['status' => 'skipped', 'lease_until' => null, 'ciphertext' => null, 'updated_at' => now()]);
+
+            return $this->rows();
+        }
+
+        return $rows;
+    }
+
+    private function supply(): array
+    {
+        $start = $this->start();
+        $zone = config('app.timezone');
+        $from = $start->copy()->setTimezone($zone);
+        $until = $start->copy()->addDay()->setTimezone($zone);
+        $counts = [];
+        foreach (self::KINDS as $kind) {
+            $story = $kind === 'confession';
+            $table = $story ? 'confessions' : 'confession_comments';
+            $query = DB::table("$table as t");
+            if (! $story) {
+                $query->join('confessions as parent', 't.confession_id', '=', 'parent.id');
+            }
+            $group = $story ? 't' : 'parent';
+            $published = (clone $query)->where('t.first_published_at', '>=', $from)->where('t.first_published_at', '<', $until)
+                ->selectRaw("$group.locale, $group.category_key as category, t.origin, count(*) as total")
+                ->groupBy("$group.locale", "$group.category_key", 't.origin')->get();
+            foreach ($published as $item) {
+                $counts[$kind][$item->locale][$item->category][$item->origin] = (int) $item->total;
+            }
+            $revision = $story ? 'confession_revisions' : 'confession_comment_revisions';
+            $key = $story ? 'confession_id' : 'comment_id';
+            $category = $story ? 'r.category_key' : 'parent.category_key';
+            $pending = $query->join("$revision as r", "r.$key", '=', 't.id')
+                ->whereNull('t.first_published_at')->where('t.status', 'unpublished')->where('r.status', 'pending')
+                ->whereIn('t.origin', ['guest', 'staff'])->where('r.created_at', '>=', now()->subMinutes(config('production.pending_grace_minutes')))
+                ->selectRaw("$group.locale, $category as category, count(*) as total")->groupBy("$group.locale", $category)->get();
+            foreach ($pending as $item) {
+                $counts[$kind][$item->locale][$item->category]['pending'] = (int) $item->total;
+            }
+        }
+        $tasks = DB::table('ai_production_tasks')->where('day', $this->day())
+            ->selectRaw("kind, locale, category, count(*) as attempts, count(published_at) as releases,
+                sum(case when status in ('draft','reserved') then 1 else 0 end) as held")
+            ->groupBy('kind', 'locale', 'category')->get();
+        foreach ($tasks as $task) {
+            $bucket = &$counts[$task->kind][$task->locale][$task->category];
+            $bucket['attempts'] = (int) $task->attempts;
+            $bucket['reserved'] = (int) $task->held;
+            $bucket['ai'] = max($bucket['ai'] ?? 0, (int) $task->releases);
+            unset($bucket);
+        }
+
+        return $counts;
+    }
+}

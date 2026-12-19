@@ -1,0 +1,60 @@
+/* A short list of neighbours stays alongside the current case on wide screens. */
+.review-context, .review-neighbours { min-inline-size: 0; }
+.review-neighbours { display: none; }
+@media (min-width: 901px) {
+    .review-context {
+        display: grid;
+        grid-template-columns: clamp(10rem, 16vw, 13rem) minmax(0, 1fr);
+        align-items: start;
+        gap: var(--staff-stack-gap);
+    }
+
+    .review-neighbours {
+        display: grid;
+        gap: .2rem;
+        padding: .35rem;
+        font-size: .9rem;
+        line-height: 1.38;
+        overflow-wrap: anywhere;
+        border-radius: var(--staff-control-radius);
+        border: 1px solid var(--line);
+        background: var(--surface);
+    }
+
+    .review-neighbours > strong, .review-neighbours a {
+        display: block;
+        min-inline-size: 0;
+        padding: .55rem .65rem;
+        border-radius: var(--staff-control-radius);
+    }
+
+    .review-neighbours a { text-decoration: none; color: inherit; }
+    .review-neighbours a:is(:hover, :focus-visible) { background: var(--ink-wash); }
+    .review-neighbours a[aria-current] { background: var(--hint); color: var(--action); font-weight: 650; }
+    .review-neighbours small { display: block; color: var(--muted); margin-block-end: .15rem; }
+    .review-neighbours bdi { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+}
+
+@media (min-width: 901px) and (max-width: 1210px) {
+    .review-context .moderation-detail-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+.review-alerts {
+    display: grid;
+    gap: .25rem;
+    margin-block-start: .85rem;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+}
+
+.review-alerts a {
+    display: flex;
+    gap: .5rem;
+    align-items: center;
+    justify-content: space-between;
+    min-block-size: var(--staff-control-size);
+    border-block-start: 1px solid var(--line);
+    color: var(--action);
+}
+
+.review-alerts .review-priority, .panel-overview .panel-summary.review-has-alerts > summary { color: var(--danger); }

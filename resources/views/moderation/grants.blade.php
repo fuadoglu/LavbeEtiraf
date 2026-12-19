@@ -8,7 +8,6 @@
             <section class="moderation-panel" aria-labelledby="grant-add-title">
                 <header class="moderation-panel-heading">
                     <h2 id="grant-add-title">{{ __('moderation.grant_submit') }}</h2>
-                    <p>{{ __('moderation.grant_admin_locale') }}</p>
                 </header>
                 <form method="post" action="{{ route('moderation.grants.search', ['locale' => request()->route('locale')]) }}" class="moderation-search">
                     @csrf
@@ -27,10 +26,17 @@
                             @foreach($users as $user)<option value="{{ $user->id }}" @selected((string) old('user_id') === (string) $user->id)>{{ $user->email }}</option>@endforeach
                         </select>
                     </x-form-field>
-                    <div class="moderation-form-row">
-                        <x-form-field :label="__('moderation.grant_role')" name="role"><select id="role" name="role" @if($errors->has('role')) aria-describedby="role-description" @endif aria-invalid="{{ $errors->has('role') ? 'true' : 'false' }}" required><option value="moderator" @selected(old('role') === 'moderator')>{{ __('moderation.grant_moderator') }}</option><option value="admin" @selected(old('role') === 'admin')>{{ __('moderation.grant_admin') }}</option></select></x-form-field>
-                        <x-form-field :label="__('moderation.grant_language')" name="locale"><select id="locale" name="locale" @if($errors->has('locale')) aria-describedby="locale-description" @endif aria-invalid="{{ $errors->has('locale') ? 'true' : 'false' }}" required>@foreach(app(\App\Support\Lavbe\LocaleRegistry::class)->all() as $language)<option value="{{ $language['code'] }}" @selected(old('locale') === $language['code'])>{{ $language['native'] }}</option>@endforeach<option value="*" @selected(old('locale') === '*')>*</option></select></x-form-field>
-                    </div>
+                    <x-form-field name="access" :label="__('moderation.grant_role').' · '.__('moderation.grant_language')">
+                        <select id="access" name="access" required>
+                            <option value="">—</option>
+                            <optgroup label="{{ __('moderation.grant_moderator') }}">
+                                @foreach(app(\App\Support\Lavbe\LocaleRegistry::class)->all() as $language)
+                                    <option value="{{ $language['code'] }}" @selected(old('access') === $language['code'])>{{ __('moderation.grant_moderator') }} · {{ $language['native'] }}</option>
+                                @endforeach
+                            </optgroup>
+                            <option value="*" @selected(old('access') === '*')>{{ __('moderation.grant_admin') }} · {{ __('moderation.all_languages') }}</option>
+                        </select>
+                    </x-form-field>
                     <x-form-field :label="__('moderation.grant_reason')" name="reason"><textarea id="reason" name="reason" rows="3" @if($errors->has('reason')) aria-describedby="reason-description" @endif aria-invalid="{{ $errors->has('reason') ? 'true' : 'false' }}" minlength="{{ config('lavbe.limits.moderation_reason_min') }}" maxlength="{{ config('lavbe.limits.moderation_reason') }}" required>{{ old('reason') }}</textarea></x-form-field>
                     <button class="button button-primary" type="submit" @disabled($users->isEmpty())>{{ __('moderation.grant_submit') }}</button>
                 </form>

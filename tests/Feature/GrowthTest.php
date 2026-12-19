@@ -199,6 +199,25 @@ final class GrowthTest extends TestCase
         ]);
     }
 
+    public function test_admin_sees_affected_languages_and_recovery_without_counting_fiction_in_topic_eligibility(): void
+    {
+        $this->staff();
+        Http::preventStrayRequests();
+        Confession::factory()->create(['locale' => 'az', 'category_key' => 'family', 'origin' => 'guest']);
+        Confession::factory()->create(['locale' => 'az', 'category_key' => 'family', 'origin' => 'ai']);
+        DB::table('seo_check_results')->insert(['locale' => 'az', 'checked_at' => now(), 'checked' => 2,
+            'unavailable' => 0, 'wrong_canonical' => 1, 'not_indexable' => 0, 'missing_link' => 0, 'sitemap_errors' => 0]);
+        JobStatus::record('cache', true);
+        JobStatus::record('cache', false);
+        $response = $this->get('/az/moderation/growth')->assertOk()->assertSee(__('panel.recovery'))
+            ->assertSee(__('panel.last_success'))->assertSee('php artisan lavbe:seo-audit --locale=az')
+            ->assertDontSee('php artisan lavbe:seo-audit --locale=en')
+            ->assertViewHas('issues', ['az' => ['wrong_canonical']]);
+        $this->assertEquals(2, $response->viewData('coverage')['az']['total']);
+        $this->assertEquals(1, $response->viewData('coverage')['az']['topics']['family']);
+        Http::assertNothingSent();
+    }
+
     public function test_health_only_reports_success_when_observed_and_recovers_after_late_or_failed_runs(): void
     {
         $this->assertSame('off', JobStatus::snapshot(false)['indexnow']['state']);

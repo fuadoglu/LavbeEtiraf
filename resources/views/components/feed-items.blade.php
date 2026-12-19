@@ -7,12 +7,12 @@
             <div class="story-byline">
                 <x-valley-mark :identity="$confession->public_id" />
                 <div>
-                    <bdi class="story-author">{{ $confession->author_alias }}</bdi>
+                    <bdi class="story-author">{{ $confession->origin === 'ai' ? __('automation.story_label') : $confession->author_alias }}</bdi>
                     <time datetime="{{ $confession->published_at->toIso8601String() }}" lang="{{ app()->getLocale() }}">{{ $confession->published_at->locale(app()->getLocale())->translatedFormat('j M Y') }}</time>
                 </div>
             </div>
             @if($topic && $confession->category_key !== $activeCategory)
-                <a class="story-topic" data-topic="{{ $confession->category_key }}" href="{{ route('topic.show', ['locale' => $lavbeLocale['segment'], 'category' => $confession->category_key, 'sort' => $sort]) }}">
+                <a class="story-topic" data-topic="{{ $confession->category_key }}" href="{{ route($confession->origin === 'ai' ? 'fiction' : 'topic.show', ['locale' => $lavbeLocale['segment'], 'category' => $confession->category_key, 'sort' => $sort]) }}">
                     <x-icon :name="$topic['icon']" class="icon-small" />{{ $topic['labels'][app()->getLocale()] ?? $topic['labels']['en'] }}
                 </a>
             @endif

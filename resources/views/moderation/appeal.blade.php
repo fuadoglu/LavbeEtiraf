@@ -3,9 +3,10 @@
 @section('title', __('moderation.open_appeal'))
 
 @section('content')
+    @php($back = \App\Support\Moderation\StaffDestination::safeQuery('moderation.appeals', (array) request()->query('back', [])))
     <x-moderation-shell :title="__('moderation.open_appeal')">
         <x-slot:back>
-            <a href="{{ route('moderation.appeals', ['locale' => request()->route('locale')]) }}"><x-icon name="arrow-left" class="icon-small" />{{ __('moderation.appeals_queue') }}</a>
+            <a href="{{ route('moderation.appeals', ['locale' => request()->route('locale')] + $back) }}"><x-icon name="arrow-left" class="icon-small" />{{ __('moderation.appeals_queue') }}</a>
         </x-slot:back>
         @if($appeal->status === 'pending')
             <x-moderation-assignment :case="$appeal" kind="appeal" />
@@ -21,7 +22,7 @@
             <section class="moderation-decision-panel" aria-labelledby="appeal-decision-heading">
                 <h2 id="appeal-decision-heading">{{ __('moderation.decision') }}</h2>
                 @if($appeal->status === 'pending')
-                <form class="moderation-decision-form" method="post" action="{{ route('moderation.appeals.decide', ['locale' => request()->route('locale'), 'appealId' => $appeal->id]) }}">
+                <form class="moderation-decision-form" method="post" action="{{ route('moderation.appeals.decide', ['locale' => request()->route('locale'), 'appealId' => $appeal->id, 'back' => $back]) }}">
                     @csrf
                     <input type="hidden" name="expected_appeal_lock_version" value="{{ $appeal->lock_version }}">
                     <input type="hidden" name="expected_parent_lock_version" value="{{ $appeal->confession->lock_version }}">

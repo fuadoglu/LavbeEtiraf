@@ -69,7 +69,8 @@ class ReportService
                         'confession_id' => $confession->id,
                         'channel' => $channel,
                         'status' => 'pending',
-                        'priority' => $channel === 'legal' ? 'legal' : ($reasonCode === 'threat' ? 'urgent' : 'normal'),
+                        'priority' => 'normal',
+                        'review_started_at' => now(),
                         'report_count' => 0,
                         'last_reason_code' => $reasonCode,
                         'lock_version' => 1,
@@ -97,10 +98,17 @@ class ReportService
                     'created_at' => now(),
                 ]);
 
-                $priority = $channel === 'legal' ? 'legal' : ($reasonCode === 'threat' ? 'urgent' : $group->priority);
+                $reopened = $group->status !== 'pending';
+                $urgent = $reopened ? null : $group->urgent_reason;
+                if ($channel === 'community' && ($reasonCode === 'threat' || ($reasonCode === 'privacy' && ! $urgent))) {
+                    $urgent = $reasonCode;
+                }
+                $priority = $channel === 'legal' ? 'legal' : ($urgent ? 'urgent' : 'normal');
                 $group->forceFill([
                     'status' => 'pending',
                     'priority' => $priority,
+                    'urgent_reason' => $urgent,
+                    'review_started_at' => $reopened ? now() : ($group->review_started_at ?? $group->first_reported_at),
                     'report_count' => $group->report_count + 1,
                     'last_reason_code' => $reasonCode,
                     'last_reported_at' => now(),

@@ -107,11 +107,14 @@ function initPlanner(guide) {
         };
         prompt.value = config.template.replace(/\{(total|pairs|topics|lengths)\}/g, (_, key) => placeholders[key]);
         note.textContent = config.messages.sample.replace('{total}', count);
-        example.textContent = [config.header, ...pairs.map(([language, topic]) => {
+        example.textContent = [config.header, ...pairs.flatMap(([language, topic, amount]) => {
             const sample = config.languages[language];
             const title = topic === config.family ? sample.title : config.topics[topic].labels[language];
             const body = topic === config.family ? sample.body : sample.sample;
-            return [language, topic, csvField(title), csvField(body)].join(',');
+            return Array.from({ length: amount }, (_, index) => {
+                const suffix = topic === config.family && index === 0 ? '' : ' · ' + title + ' #' + (index + 1);
+                return [language, topic, csvField(title), csvField(body + suffix)].join(',');
+            });
         })].join('\n');
     }
 

@@ -23,7 +23,7 @@
             </article>
         @endif
         @if($latest?->status === 'pending' && $confession->status === 'public')
-            <x-status>{{ __('guest.write_pending_body') }}</x-status>
+            <x-status>{{ __(\App\Support\Automation\Engine::reviewDisclosed() ? 'automation.notice' : 'guest.write_pending_body') }}</x-status>
         @endif
         @if($latest && in_array($latest->status, ['changes_requested', 'rejected'], true))
             <x-status>

@@ -31,7 +31,7 @@
         'empty' => __('bulk_plan.select_required'),
         'limit' => __('bulk_plan.count_limit', ['limit' => $maxRows]),
         'min' => __('bulk_plan.count_min', ['min' => '{min}']),
-        'sample' => __('bulk_plan.sample_note', ['count' => '{total}']),
+        'sample' => __('panel.example', ['count' => '{total}']),
     ];
     $bandNames = array_map(fn ($key) => __('bulk_plan.'.$key), array_keys($bands));
     $bandRanges = array_values($bands);
@@ -47,10 +47,13 @@
     ]);
     $quote = fn (string $value): string => '"'.str_replace('"', '""', $value).'"';
     $example = $header;
-    foreach ($pairRows as [$language, $topic]) {
+    foreach ($pairRows as [$language, $topic, $amount]) {
         $sampleTitle = $topic === $defaultCategory ? $languageOptions[$language]['title'] : $topicOptions[$topic]['labels'][$language];
         $sampleBody = $topic === $defaultCategory ? $languageOptions[$language]['body'] : $languageOptions[$language]['sample'];
-        $example .= "\n".$language.','.$topic.','.$quote($sampleTitle).','.$quote($sampleBody);
+        for ($number = 1; $number <= $amount; $number++) {
+            $suffix = $topic === $defaultCategory && $number === 1 ? '' : ' · '.$sampleTitle.' #'.$number;
+            $example .= "\n".$language.','.$topic.','.$quote($sampleTitle).','.$quote($sampleBody.$suffix);
+        }
     }
     $planner = [
         'template' => $template, 'header' => $header, 'limit' => $maxRows, 'messages' => $messages,
@@ -124,7 +127,7 @@
         </div>
         <details class="workspace-inline-details">
             <summary>{{ __('bulk_guide.example') }}</summary>
-            <p data-bulk-sample-note>{{ __('bulk_plan.sample_note', ['count' => $count]) }}</p>
+            <p data-bulk-sample-note>{{ __('panel.example', ['count' => $count]) }}</p>
             <pre class="workspace-csv-example" tabindex="0" data-csv-example><code>{{ $example }}</code></pre>
         </details>
     </div>

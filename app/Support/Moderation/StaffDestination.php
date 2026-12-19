@@ -9,16 +9,20 @@ final class StaffDestination
 {
     public const SESSION_KEY = 'moderator.mfa_return';
 
-    public const AUDIT_TARGET = '/^(?:[1-9][0-9]{0,18}|[0-9a-f-]{36}|integrations|growth_ads|growth_search)$/Di';
+    public const AUDIT_TARGET = '/^(?:[1-9][0-9]{0,18}|[0-9a-f-]{36}|integrations|automation|growth_ads|growth_search)$/Di';
 
     private const GET_ROUTES = [
         'moderation.queue', 'moderation.participation', 'moderation.reports', 'moderation.reports.show',
         'moderation.appeals', 'moderation.appeals.show', 'moderation.grants', 'moderation.audit',
         'moderation.show', 'moderation.profile', 'moderation.settings', 'moderation.growth',
-        'moderation.confessions.create', 'moderation.bulk.create',
+        'moderation.confessions.create', 'moderation.bulk.create', 'moderation.automation',
     ];
 
     private const ACTION_DESTINATIONS = [
+        'moderation.automation.rule' => 'moderation.automation',
+        'moderation.automation.settings' => 'moderation.automation',
+        'moderation.automation.draft' => 'moderation.automation',
+        'moderation.automation.sample' => 'moderation.automation',
         'moderation.queue.search' => 'moderation.queue',
         'moderation.confessions.store' => 'moderation.confessions.create',
         'moderation.bulk.preview' => 'moderation.bulk.create',
@@ -62,15 +66,33 @@ final class StaffDestination
         return route($name, $parameters + self::safeQuery($name, $query), false);
     }
 
-    private static function safeQuery(string $name, array $query): array
+    public static function safeQuery(string $name, array $query): array
     {
         $states = match ($name) {
             'moderation.queue' => ['review', 'public', 'hidden', 'withdrawn', 'closed', 'ads'],
-            'moderation.participation' => ['public', 'hidden'],
+            'moderation.participation' => ['pending', 'public', 'hidden'],
+            'moderation.automation' => ['reserved', 'draft', 'published', 'skipped', 'failed', 'withdrawn', 'expired', 'urgent', 'sample'],
             'moderation.reports', 'moderation.appeals' => ['pending', 'resolved'],
             default => [],
         };
         $safe = [];
+        $list = match ($name) {
+            'moderation.show' => 'moderation.queue',
+            'moderation.reports.show' => 'moderation.reports',
+            'moderation.appeals.show' => 'moderation.appeals',
+            default => null,
+        };
+        if ($list && is_array($query['back'] ?? null)) {
+            $safe['back'] = self::safeQuery($list, $query['back']);
+        }
+        if ($name === 'moderation.automation') {
+            if (in_array($query['section'] ?? null, ['plan', 'drafts', 'review', 'settings'], true)) {
+                $safe['section'] = $query['section'];
+            }
+            if (in_array($query['kind'] ?? null, ['confession', 'comment'], true)) {
+                $safe['kind'] = $query['kind'];
+            }
+        }
         if ($name === 'moderation.growth' && is_string($query['month'] ?? null) && preg_match('/^[0-9]{4}-(0[1-9]|1[0-2])$/D', $query['month'])) {
             $safe['month'] = $query['month'];
         }
@@ -81,13 +103,13 @@ final class StaffDestination
             && is_string($query['assignment'] ?? null) && preg_match('/^(?:all|mine|unassigned|staff-[1-9][0-9]{0,18})$/D', $query['assignment'])) {
             $safe['assignment'] = $query['assignment'];
         }
-        if (in_array($name, ['moderation.queue', 'moderation.reports', 'moderation.appeals', 'moderation.participation', 'moderation.growth'], true) && in_array($query['language'] ?? null, array_column(app(LocaleRegistry::class)->all(), 'code'), true)) {
+        if (in_array($name, ['moderation.queue', 'moderation.reports', 'moderation.appeals', 'moderation.participation', 'moderation.growth', 'moderation.automation'], true) && in_array($query['language'] ?? null, array_column(app(LocaleRegistry::class)->all(), 'code'), true)) {
             $safe['language'] = $query['language'];
         }
         if ($name === 'moderation.growth' && is_string($query['country'] ?? null) && preg_match('/^[A-Z]{3}$/D', $query['country'])) {
             $safe['country'] = $query['country'];
         }
-        if ($name === 'moderation.queue' && is_string($query['topic'] ?? null) && app(LocaleRegistry::class)->category($query['topic'])) {
+        if (in_array($name, ['moderation.queue', 'moderation.automation'], true) && is_string($query['topic'] ?? null) && app(LocaleRegistry::class)->category($query['topic'])) {
             $safe['topic'] = $query['topic'];
         }
         if ($name === 'moderation.reports' && in_array($query['priority'] ?? null, ['urgent', 'legal', 'normal'], true)) {
@@ -95,7 +117,7 @@ final class StaffDestination
         }
         if ($name === 'moderation.audit' && in_array($query['type'] ?? null, [
             'confession', 'comment', 'continuation', 'response', 'report_group', 'appeal',
-            'moderator_grant', 'site_setting', 'staff_bulk_import', 'staff_profile',
+            'moderator_grant', 'site_setting', 'staff_bulk_import', 'staff_profile', 'production_rule', 'production_task',
         ], true)) {
             $safe['type'] = $query['type'];
         }
@@ -107,9 +129,16 @@ final class StaffDestination
                 }
             }
         }
+        if ($name === 'moderation.participation' && in_array($query['type'] ?? null, ['comment', 'response', 'continuation'], true)) {
+            $safe['type'] = $query['type'];
+        }
+        if ($name === 'moderation.queue' && is_string($query['lookup'] ?? null) && preg_match('/^[a-f0-9]{32}$/D', $query['lookup'])) {
+            $safe['lookup'] = $query['lookup'];
+        }
         $numbers = match ($name) {
             'moderation.show' => ['revision_id'],
-            'moderation.queue' => ['queue_page'],
+            'moderation.queue' => ['queue_page', 'position'],
+            'moderation.automation' => ['page'],
             'moderation.reports' => ['reports_page'],
             'moderation.reports.show' => ['submissions_page'],
             'moderation.appeals' => ['appeals_page'],
@@ -117,7 +146,7 @@ final class StaffDestination
             'moderation.grants' => ['grants_page', 'users_page'],
             'moderation.growth' => ['countries_page'],
             'moderation.participation' => [
-                'pending_comments_page', 'visible_comments_page', 'pending_continuations_page',
+                'target', 'page', 'pending_comments_page', 'visible_comments_page', 'pending_continuations_page',
                 'visible_continuations_page', 'pending_responses_page', 'visible_responses_page',
             ],
             default => [],

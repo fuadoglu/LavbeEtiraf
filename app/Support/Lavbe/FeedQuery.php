@@ -10,13 +10,29 @@ use Illuminate\Support\Facades\DB;
 class FeedQuery
 {
     /** @return Builder<Confession> */
+    private function collection(string $locale, ?string $category, bool $fiction): Builder
+    {
+        return Confession::query()->public()->where('confessions.locale', $locale)
+            ->where('confessions.origin', $fiction ? '=' : '!=', 'ai')
+            ->when($category !== null, fn ($query) => $query->where('confessions.category_key', $category));
+    }
+
+    public function hasFiction(string $locale, ?string $category): bool
+    {
+        return $this->collection($locale, $category, true)->exists();
+    }
+
+    /** @return Builder<Confession> */
+    public function fiction(string $locale, ?string $category): Builder
+    {
+        return $this->collection($locale, $category, true)->select('confessions.*')->withPublicActivity()
+            ->orderByDesc('confessions.published_at')->orderByDesc('confessions.id');
+    }
+
+    /** @return Builder<Confession> */
     public function build(string $locale, ?string $category, string $order): Builder
     {
-        $query = Confession::query()->public()->where('locale', $locale)->select('confessions.*')->withPublicActivity();
-
-        if ($category !== null) {
-            $query->where('category_key', $category);
-        }
+        $query = $this->collection($locale, $category, false)->select('confessions.*')->withPublicActivity();
 
         if ($order === 'weekly') {
             $now = now();
@@ -33,6 +49,7 @@ class FeedQuery
                 })
                 ->select('reactions.confession_id')->selectRaw('COUNT(*) AS supports')
                 ->where('ranked_confessions.locale', $locale)
+                ->where('ranked_confessions.origin', '!=', 'ai')
                 ->where('ranked_confessions.status', 'public')
                 ->whereNotNull('ranked_confessions.published_at')
                 ->where('reactions.is_active', true)
@@ -51,8 +68,10 @@ class FeedQuery
                 })
                 ->select('comments.confession_id')->selectRaw('COUNT(DISTINCT comments.author_alias) AS commenters')
                 ->where('ranked_confessions.locale', $locale)
+                ->where('ranked_confessions.origin', '!=', 'ai')
                 ->where('ranked_confessions.status', 'public')
                 ->whereNotNull('ranked_confessions.published_at')
+                ->where('comments.origin', '!=', 'ai')
                 ->where('comments.status', 'public')
                 ->whereNotNull('comments.published_at')
                 ->groupBy('comments.confession_id');

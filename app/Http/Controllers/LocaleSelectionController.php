@@ -13,7 +13,7 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 class LocaleSelectionController extends Controller
 {
     private const RETURN_ROUTES = [
-        'home', 'topic.show', 'search', 'confessions.create', 'confessions.supported',
+        'home', 'topic.show', 'fiction', 'search', 'confessions.create', 'confessions.supported',
         'confessions.device', 'my.index', 'legacy.start', 'legal.page',
         'moderation.login', 'moderation.setup',
     ];
@@ -62,11 +62,11 @@ class LocaleSelectionController extends Controller
         }
 
         $parameters = ['locale' => $selected] + $route->parameters();
-        if ($name === 'topic.show' && ! $locales->category($parameters['category'])) {
+        if (in_array($name, ['topic.show', 'fiction'], true) && isset($parameters['category']) && ! $locales->category($parameters['category'])) {
             return $fallback;
         }
-        if (in_array($name, ['home', 'topic.show'], true)) {
-            if (is_string($query['sort'] ?? null) && array_key_exists($query['sort'], config('lavbe.feed_orders'))) {
+        if (in_array($name, ['home', 'topic.show', 'fiction'], true)) {
+            if ($name !== 'fiction' && is_string($query['sort'] ?? null) && array_key_exists($query['sort'], config('lavbe.feed_orders'))) {
                 $parameters['sort'] = $query['sort'];
             }
             if ($current === $selected && is_string($query['page'] ?? null)

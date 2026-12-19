@@ -12,7 +12,7 @@
 <article id="comment-{{ $comment->public_id }}" class="participation-card comment-card{{ $nested ? ' comment-reply-card' : '' }}">
     <header class="comment-card-header">
         <p class="story-meta">
-            <bdi>{{ $comment->author_alias }}</bdi>
+            <bdi>{{ $comment->origin === 'ai' ? __('automation.question_label') : $comment->author_alias }}</bdi>
             <time datetime="{{ $comment->published_at->toAtomString() }}" lang="{{ $localeRecord['code'] }}">{{ $comment->published_at->locale($localeRecord['code'])->translatedFormat('j F Y') }}</time>
         </p>
     </header>

@@ -14,7 +14,7 @@
         <strong>{{ $assigned ? $case->staffAssignee?->name : __('moderation.assignment_unassigned') }}</strong>
     </div>
     @if(!$assigned || $canRelease)
-        <form method="post" action="{{ route('moderation.assignment', ['locale' => request()->route('locale'), 'kind' => $kind, 'caseId' => $case->id]) }}">
+        <form method="post" action="{{ route('moderation.assignment', ['locale' => request()->route('locale'), 'kind' => $kind, 'caseId' => $case->id] + \App\Support\Moderation\StaffDestination::safeQuery(request()->route()->getName(), request()->query())) }}">
             @csrf
             <button type="submit" name="assignment" value="{{ $assigned ? 'release' : 'claim' }}" class="button button-secondary">
                 {{ __($assigned ? 'moderation.assignment_release' : 'moderation.assignment_claim') }}

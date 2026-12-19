@@ -28,6 +28,7 @@ class Confession extends Model
     }
 
     protected $fillable = [
+        'origin', 'first_published_at',
         'locale', 'category_key', 'status', 'title', 'body', 'excerpt', 'published_at', 'public_updated_at',
         'public_id', 'author_alias', 'response_expectation', 'submission_key_hash', 'payload_fingerprint',
         'age_confirmed_at', 'public_revision_id', 'lock_version', 'visibility_version', 'ever_public', 'deleted_at', 'republish_requested_at',
@@ -37,6 +38,7 @@ class Confession extends Model
     protected function casts(): array
     {
         return [
+            'first_published_at' => 'immutable_datetime',
             'published_at' => 'immutable_datetime',
             'public_updated_at' => 'immutable_datetime',
             'age_confirmed_at' => 'immutable_datetime',
@@ -106,7 +108,7 @@ class Confession extends Model
     public function scopeWithPublicActivity(Builder $query): Builder
     {
         return $query
-            ->withCount(['comments as public_comment_count' => fn ($comments) => $comments->publicApproved()->whereNull('parent_comment_id')])
+            ->withCount(['comments as public_comment_count' => fn ($comments) => $comments->publicApproved()->where('origin', '!=', 'ai')->whereNull('parent_comment_id')])
             ->withCount(['continuations as public_continuation_count' => fn ($continuations) => $continuations
                 ->where('status', 'public')->whereNotNull('public_revision_id')
                 ->whereHas('publicRevision', fn ($revision) => $revision->where('status', 'approved')

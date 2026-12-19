@@ -1,15 +1,14 @@
 (() => {
-    const workspaceFilters = document.querySelector('[data-workspace-filters]');
-    if (workspaceFilters && window.matchMedia) {
-        const compact = window.matchMedia('(max-width: 700px)');
-        const syncFilterDisclosure = () => {
-            workspaceFilters.open = !compact.matches || workspaceFilters.hasAttribute('data-filters-applied');
-        };
-        syncFilterDisclosure();
-        compact.addEventListener?.('change', syncFilterDisclosure);
-    }
-
     const moderationMenu = document.querySelector('[data-moderation-menu]');
+    const queueReturn = moderationMenu && document.querySelector('[data-queue-focus]');
+    if (queueReturn) {
+        window.requestAnimationFrame?.(() => {
+            // Respect any interaction that happened before this frame.
+            if (document.activeElement !== document.body && document.activeElement !== queueReturn) return;
+            queueReturn.focus({ preventScroll: true });
+            queueReturn.closest('.workspace-queue-row')?.scrollIntoView({ block: 'center', behavior: 'instant' });
+        });
+    }
     if (moderationMenu && window.matchMedia) {
         const compact = window.matchMedia(moderationMenu.dataset.moderationMenu);
         const summary = moderationMenu.querySelector('summary');

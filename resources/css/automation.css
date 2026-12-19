@@ -1,0 +1,96 @@
+/* Keep operational controls on the same grid and palette as the other staff screens. */
+.moderation-body .studio,
+.moderation-body .studio-settings {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    overflow-wrap: anywhere;
+}
+.moderation-body .studio * { min-width: 0; }
+.moderation-body .studio :is(.studio-tabs,.studio-fields,.studio-switches,.studio-topics,.studio-stats) {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .65rem;
+}
+.moderation-body .studio-tabs a,
+.moderation-body .studio-notice {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .6rem .8rem;
+    font-size: var(--font-meta-size);
+}
+.moderation-body .studio-tabs a {
+    min-height: var(--staff-control-size, 3rem);
+    justify-content: center;
+    text-align: center;
+    text-decoration: none;
+    border-radius: var(--control-radius);
+    border: 1px solid var(--line);
+    background-color: var(--surface);
+    color: var(--text);
+}
+.moderation-body .studio-tabs a:hover,
+.moderation-body .studio-topics a:hover { background-color: var(--ink-wash); }
+.moderation-body .studio-tabs [aria-current],
+.moderation-body .studio-topics [aria-current] {
+    background-color: color-mix(in srgb,var(--peach) 34%,var(--surface));
+    color: var(--brand-logo-color);
+    border-color: var(--pencil-ink);
+    font-weight: 650;
+}
+.moderation-body .studio-notice {
+    border-radius: var(--control-radius);
+    background: var(--ink-wash);
+}
+.moderation-body .studio .icon { flex: none; }
+.moderation-body .studio-fields { align-items: end; }
+.moderation-body .studio-fields label { display: grid; gap: .38rem; font-weight: 600; }
+.moderation-body .studio-fields :is(select,input) { width: 100%; max-width: 100%; font-weight: 400; }
+.moderation-body .studio .moderation-panel {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    gap: .85rem;
+    margin: 0;
+}
+.moderation-body .studio :is(.moderation-panel-heading,.studio-stats) { margin: 0; }
+.moderation-body .studio .moderation-panel-heading { flex-wrap: wrap; gap: .6rem; }
+.moderation-body .studio .moderation-panel-heading h2 { margin: 0; }
+.moderation-body .studio .studio-stats > div {
+    background: var(--ink-wash);
+    padding: .72rem;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    border-radius: var(--control-radius);
+}
+.moderation-body .studio-today .studio-stats > div:nth-child(2) { background: color-mix(in srgb,var(--sage) 34%,var(--surface)); }
+.moderation-body .studio-today .studio-stats > div:nth-child(4) { background: color-mix(in srgb,var(--lilac) 34%,var(--surface)); }
+.moderation-body .studio .studio-stats dt { font-size: var(--font-meta-size); color: var(--text); }
+.moderation-body .studio .studio-stats dd { font-size: 1.38rem; margin: .3rem 0 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+.moderation-body .studio-rule { border-top: 1px dashed var(--line); }
+.moderation-body .studio-rule summary { padding: .85rem 0; min-height: 3rem; cursor: pointer; }
+.moderation-body .studio-preview { border-color: var(--action); }
+.moderation-body .studio :is(.studio-switches,.studio-topics,.studio-cost) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.moderation-body .studio-topics a { padding: .7rem; text-decoration: none; color: inherit; border: 1px dashed var(--line); border-radius: var(--control-radius); }
+.moderation-body .studio small { display: block; font-size: var(--font-meta-size); font-weight: 400; color: var(--muted); }
+.moderation-body .studio :is(.studio-switches,.studio-locale,.studio-draft) label {
+    display: flex;
+    gap: .65rem;
+    align-items: center;
+    min-height: 2.8rem;
+}
+.moderation-body .studio input[type=checkbox] { flex-shrink: 0; }
+.moderation-body .studio-locale { display: grid; grid-template-columns: 1.5fr 1fr 1fr; border-top: 1px dashed var(--line); }
+.moderation-body .studio-draft { display: grid; gap: .75rem; }
+.moderation-body .studio .confession-body { white-space: pre-line; }
+@media(max-width: 1100px) {
+    .moderation-body .studio :is(.studio-tabs,.studio-fields,.studio-stats) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media(max-width: 600px) {
+    .moderation-body .studio :is(.studio-switches,.studio-topics,.studio-cost) { grid-template-columns: minmax(0,1fr); }
+    .moderation-body .studio-locale { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .moderation-body .studio-locale label:first-child { grid-column: 1/-1; }
+    .moderation-body .studio-tabs a { padding: .45rem; }
+}

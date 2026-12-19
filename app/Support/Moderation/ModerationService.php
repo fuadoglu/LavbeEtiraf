@@ -14,6 +14,9 @@ use App\Models\ModerationAudit;
 use App\Models\ModerationOutbox;
 use App\Models\ModeratorGrant;
 use App\Models\User;
+use App\Support\Automation\Engine;
+use App\Support\Automation\Review\ReviewCandidate;
+use App\Support\Automation\Review\ReviewMonitor;
 use App\Support\Lavbe\LocaleRegistry;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -42,7 +45,7 @@ class ModerationService
         bool $terminalDeleteConfirmed = false,
     ): array {
         abort_unless(in_array($decision, self::DECISIONS, true), 422);
-        abort_unless(in_array($reasonCode, ['acceptable', 'privacy', 'harassment', 'threat', 'spam', 'explicit', 'legal', 'other'], true), 422);
+        abort_unless(DecisionReasons::allows($decision, $reasonCode), 422);
         $idempotencyHash = hash_hmac('sha256', 'moderation|'.$actor->id.'|'.$idempotencyKey, (string) config('app.key'));
         $payloadFingerprint = hash_hmac('sha256', json_encode([
             'confession_id' => $confessionId,
@@ -137,19 +140,7 @@ class ModerationService
                         $confession->republish_requested_at = null;
                     }
                     if ($decision === 'approve') {
-                        $confession->forceFill([
-                            'status' => 'public',
-                            'title' => $revision->title ?? '',
-                            'body' => $revision->body,
-                            'excerpt' => Str::limit(trim(preg_replace('/\s+/u', ' ', $revision->body) ?? ''), (int) config('lavbe.seo_description_excerpt'), ''),
-                            'category_key' => $revision->category_key,
-                            'response_expectation' => $revision->response_expectation,
-                            'public_revision_id' => $revision->id,
-                            'published_at' => $confession->published_at ?? now(),
-                            'public_updated_at' => now(),
-                            'ever_public' => true,
-                            'republish_requested_at' => null,
-                        ]);
+                        $this->publishStory($confession, $revision);
                         $eventType = 'publish';
                     }
                 } elseif ($decision === 'hide') {
@@ -211,6 +202,10 @@ class ModerationService
                     'created_at' => now(),
                 ]);
 
+                if ($confession->origin === 'guest') {
+                    $corrected = $revision->id !== $revisionId || $previousLocale !== $confession->locale;
+                    ReviewMonitor::observe('confession', $revisionId, $corrected ? 'corrected' : $decision, $revision->created_at);
+                }
                 if ($eventType !== null) {
                     $this->queueOutbox($confession, $eventType, $decision === 'approve' ? $revision : null);
                 }
@@ -242,6 +237,7 @@ class ModerationService
     ): void {
         abort_unless(in_array($type, ['comment', 'response', 'continuation'], true), 422);
         abort_unless(in_array($decision, ['approve', 'reject', 'hide', 'restore'], true), 422);
+        abort_unless(DecisionReasons::allows($decision, $reasonCode), 422);
         $targetMeta = $this->participationTarget($type, $targetId);
         $confessionId = $targetMeta['confession_id'];
         $idempotencyHash = hash_hmac('sha256', 'participation-moderation|'.$actor->id.'|'.$type.'|'.$idempotencyKey, (string) config('app.key'));
@@ -272,12 +268,7 @@ class ModerationService
             if ($decision === 'approve') {
                 abort_unless($target->status === 'unpublished' && $revision->status === 'pending', 409);
                 $revision->forceFill(['status' => 'approved', 'reviewed_by_user_id' => $actor->id, 'reviewed_at' => now()])->save();
-                $target->forceFill([
-                    'status' => 'public',
-                    'body' => $revision->body,
-                    'public_revision_id' => $revision->id,
-                    'published_at' => now(),
-                ]);
+                $this->publishParticipation($target, $revision, $type);
                 $eventType = $type === 'comment' ? 'comment_activity' : 'publish_'.$type;
             } elseif ($decision === 'reject') {
                 abort_unless($target->status === 'unpublished' && $revision->status === 'pending', 409);
@@ -353,10 +344,110 @@ class ModerationService
                 'request_id' => $requestId,
                 'created_at' => now(),
             ]);
+            if ($type === 'comment' && $target->origin === 'guest') {
+                ReviewMonitor::observe($type, $revisionId, $decision, $revision->created_at);
+            }
             if ($type === 'continuation' && $eventType !== null && $confession->status === 'public') {
                 $this->queueOutbox($confession, 'update_continuation', null);
             }
         }, (int) config('database.transaction_retries'));
+    }
+
+    private function publishStory(Confession $confession, ConfessionRevision $revision): void
+    {
+        $confession->forceFill([
+            'status' => 'public',
+            'title' => $revision->title ?? '',
+            'body' => $revision->body,
+            'excerpt' => Str::limit(trim(preg_replace('/\s+/u', ' ', $revision->body) ?? ''), (int) config('lavbe.seo_description_excerpt'), ''),
+            'category_key' => $revision->category_key,
+            'response_expectation' => $revision->response_expectation,
+            'public_revision_id' => $revision->id,
+            'published_at' => $confession->published_at ?? now(),
+            'first_published_at' => $confession->first_published_at ?? $confession->published_at ?? now(),
+            'public_updated_at' => now(),
+            'ever_public' => true,
+            'republish_requested_at' => null,
+        ]);
+    }
+
+    private function publishParticipation(ConfessionComment|ConfessionContinuation|CommentResponse $target, ConfessionCommentRevision|ConfessionContinuationRevision|CommentResponseRevision $revision, string $type): void
+    {
+        $target->forceFill([
+            'status' => 'public',
+            'body' => $revision->body,
+            'public_revision_id' => $revision->id,
+            'published_at' => now(),
+            ...($type === 'comment' ? ['first_published_at' => $target->first_published_at ?? now()] : []),
+        ]);
+    }
+
+    /**
+     * Restricted system principal. No user account, messages, category changes, adverse actions or ad privileges.
+     * The caller can only supply an ephemeral observation ID from the current transaction.
+     */
+    public function approveReviewed(int $reviewId): bool
+    {
+        if (DB::transactionLevel() === 0) {
+            return false;
+        }
+        $row = DB::table('ai_reviews')->where('id', $reviewId)->where('state', 'eligible')
+            ->where('verdict', 'safe')->where('reason', 'acceptable')->lockForUpdate()->first();
+        if (! $row || ! app(Engine::class)->enabled('approve', $row->locale, $row->kind)
+            || $row->scope !== ReviewMonitor::scope($row->locale, $row->kind)) {
+            return false;
+        }
+
+        $pilot = DB::table('ai_review_pilots')->where('scope', $row->scope)->lockForUpdate()->first();
+        if (! $pilot || $pilot->stopped_at || ! ReviewMonitor::summary($row->locale, $row->kind)['qualified']) {
+            return false;
+        }
+        $candidate = ReviewCandidate::lock($row);
+        if (! $candidate || $candidate->risk() !== null) {
+            return false;
+        }
+        $parent = $candidate->parent;
+        $target = $candidate->target;
+        $revision = $candidate->revision;
+        $story = $target instanceof Confession;
+        $revision->forceFill(['status' => 'approved', 'reviewed_by_user_id' => null, 'reviewed_at' => now()])->save();
+        if ($story) {
+            $this->publishStory($parent, $revision);
+        } else {
+            $this->publishParticipation($target, $revision, 'comment');
+            $target->lock_version++;
+            $target->visibility_version++;
+            $target->save();
+        }
+        $parent->lock_version++;
+        $parent->visibility_version++;
+        $parent->save();
+
+        ModerationAudit::query()->create([
+            'actor_user_id' => null,
+            'grant_snapshot' => [
+                'role' => 'automation', 'locale' => $row->locale, 'review_id' => $row->id,
+                'model' => $row->model, 'policy' => $row->policy,
+            ],
+            'target_type' => $row->kind, 'target_key' => (string) $target->id,
+            'target_public_id' => $parent->public_id, 'revision_id' => $revision->id,
+            'decision' => $story ? 'approve' : 'approve_comment',
+            'reason_code' => 'acceptable', 'reason' => 'acceptable',
+            'previous_state' => 'unpublished', 'new_state' => 'public',
+            'expected_lock_version' => $row->target_version, 'resulting_lock_version' => $target->lock_version,
+            'new_public_revision_hash' => $story ? $this->revisionHash($revision) : null,
+            'idempotency_hash' => hash('sha256', 'pilot|'.$row->kind.'|'.$revision->id),
+            'request_id' => (string) Str::uuid(), 'created_at' => now(),
+        ]);
+        if ($story) {
+            $this->queueOutbox($parent, 'publish', $revision);
+        }
+        DB::table('ai_reviews')->where('id', $reviewId)->update([
+            'state' => 'approved', 'sample' => random_int(1, 100) <= (int) config('review.sample_percent'),
+            'wait_seconds' => ReviewMonitor::wait($revision->created_at),
+        ]);
+
+        return true;
     }
 
     /** @return array{confession_id: int} */

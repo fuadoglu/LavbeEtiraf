@@ -41,7 +41,7 @@ class ModerationAdminController extends Controller
     public function audit(Request $request): Response
     {
         $type = $request->query('type') ?? '';
-        $types = ['confession', 'comment', 'continuation', 'response', 'report_group', 'appeal', 'moderator_grant', 'site_setting', 'staff_bulk_import', 'staff_profile'];
+        $types = ['confession', 'comment', 'continuation', 'response', 'report_group', 'appeal', 'moderator_grant', 'site_setting', 'staff_bulk_import', 'staff_profile', 'production_rule', 'production_task'];
         abort_unless(in_array($type, ['', ...$types], true), 404);
         $inputs = Validator::make($request->query(), [
             'actor' => ['nullable', 'integer', 'min:1'],
@@ -79,6 +79,10 @@ class ModerationAdminController extends Controller
 
     public function store(Request $request, string $locale, LocaleRegistry $locales): Response
     {
+        if ($request->has('access')) {
+            abort_if($request->hasAny(['role', 'locale']), 422);
+            $request->merge(['role' => $request->input('access') === '*' ? 'admin' : 'moderator', 'locale' => $request->input('access')]);
+        }
         $data = Validator::make($request->all(), [
             'user_id' => ['required', 'integer', 'min:1'],
             'role' => ['required', 'in:moderator,admin'],

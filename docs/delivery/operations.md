@@ -12,6 +12,7 @@ Cari texniki tapıntılar, məsul şəxslər və buraxılışa hazırlıq ardıc
 | Axtarış | Operator və development | Search Console, Bing, XML/dil auditləri və IndexNow sınaq hadisəsi |
 | Ölçüm | Operator və development | İstehsal GA4 və CMP doğrulaması, şəbəkə məxfilik testi, consent rəddində davranış |
 | AdSense aktivləşdirmə | Operator | Verified domen, uyğun consent, ads.txt və mobil yerləşim, Policy Center yoxlaması |
+| AI xidmətinin ayrıca aktivləşdirilməsi | Operator və moderasiya rəhbəri | [İş qaydası](staff-automation.md) üzrə məlumat axını, hüquqi əsas və lazım olan razılıq, bildirişin UTC vaxtı, model və qiymət yoxlaması, büdcə, sınaq qrupu üzrə sübut və dayandırma məşqi. Bunlar yoxdursa xidmət bağlı qalır. |
 | Tam buraxılış | Məhsul sahibi | İşlədilmiş qəbul matrisi, real shared hosting smoke/yük, restore və rollback sübutu |
 
 PWA manifesti və təhlükəsiz ümumi offline fallback tətbiq olunur; şəxsi səhifələr offline cache-ə düşməməlidir. Quraşdırma, iOS/Android ikon davranışı və airplane-mode axını real staging domenində cihazlarla sınaqdan keçirilməyənədək təsdiqlənmiş sayılmır. AdSense, CMP və GA4 üçün də canlı inteqrasiya burada təsdiqlənməyib; monetizasiya və ölçmə xarici razılıqla ayrıca yoxlanmalıdır. Məhsulun mövcud funksiyaları reklamsız işə hazır ola bilər. AdSense-in xarici təsdiqi reklam açarından asılı buraxılış əməliyyatıdır. Şəxsi operator qeydləri və real xidmət məlumatı açıq repoda saxlanmır. Əsas seçim Aİ regionunda məlumatın yeri aydın olan shared hostingdir. Faktiki provayder təsdiqlənənədək istehsal qabiliyyəti barədə iddia yoxdur.
@@ -28,6 +29,8 @@ Lokal inkişafda moderatorun MFA addımını müvəqqəti ötürmək üçün `.e
 
 Oxucu bildirişlərinin göndərişi dayandırılıb. Köhnə növbəni yenidən işə salma. [Keçid qaydaları](guest-first.md) və yazı sahibliyi ayrıca yoxlanır. Hosting cron-u hər dəqiqə `php /path/to/app/artisan schedule:run` çağırmalıdır. `lavbe:indexnow` yalnız moderasiya outbox-dakı etirafın public URL dəyişikliklərini göndərir; key/HTTPS host konfiqurasiyası yoxdursa deaktiv qalır, müvəqqəti xətaları məhdud artan fasilə ilə təkrar edir. Uğursuz göndərişdə mətn deyil, sabit xəta kodu və cəhd sayı qalır.
 
+Miqrasiyadan sonra AI idarəetməsində bütün icazələrin bağlı, büdcələrin sıfır olduğunu yeni quraşdırmada yoxla. Yenilənən mühitdə əvvəlki ayarları ayrıca yoxla. Saytın buraxılışı AI-nin aktivləşdirilməsinə icazə vermir. [AI iş sahəsi](staff-automation.md) üçün cron eyni planlayıcıdan istifadə edir. Lokal və staging mühitində real sorğu açılmır.
+
 ## Rollback və insident
 
 `/up` PHP prosesinin cavabını, `/ready` isə verilənlər bazası bağlantısını, tətbiq miqrasiyalarını və əsas oxu cədvəllərini yoxlayır. Trafiki qəbul etmək üçün `/ready` 200 qaytarmalıdır. Problem zamanı 503 və sabit JSON statusu verilir. Monitorinqə real oxu və sitemap sorğusunu da daxil et.
@@ -36,6 +39,7 @@ Axtarış indeksini quran miqrasiyanı yazı əməliyyatları dayandıqdan sonra
 
 - Köhnə kod və asset-lər üçün geri dönüş versiyası saxla. Geriyə uyğun olmayan DB əməliyyatını əvvəlcədən planlaşdır. Backup yenidən açılmazdan əvvəl silinmə/gizlətmə jurnalı tətbiq olunur. Bərpa testini izolə mühitdə apar.
 - Şəxsi məlumat ifşası zamanı səlahiyyətli moderator dərhal gizlədir. Açıq HTML, XML, preview və cache yoxlanır. Uyğun olduqda axtarış platformasının silmə kanalı ilə əməliyyat aparılır.
+- AI səhvi zamanı admin bütün avtomatlaşdırmanı dayandırır. Artıq yayımlanmış materialı ayrıca yoxlayır, zəruri hallarda AI paketini geri çəkir və ya problemli qonaq yazısını moderasiya qaydası ilə gizlədir.
 - AdSense riski yarananda qlobal reklam açarı söndürülür və keş yenilənir. Məxfilik və təhlükəsizlik insidenti operator proseduruna ötürülür.
 - Cron və göndəriş növbəsinin son uğuru, gecikmiş şikayətin yaşı, sitemap uyğunsuzluğu, 5xx və backup sağlamlığı yoxlanılır. Sessiya və mətn loglanmır.
 

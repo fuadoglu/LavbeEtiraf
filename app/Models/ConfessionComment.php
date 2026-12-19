@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class ConfessionComment extends Model
 {
     protected $fillable = [
+        'origin', 'first_published_at',
         'confession_id', 'parent_comment_id', 'public_id', 'status', 'author_alias', 'body', 'public_revision_id', 'lock_version',
         'visibility_version', 'reaction_count', 'published_at', 'idempotency_hash', 'idempotency_fingerprint',
     ];
@@ -18,6 +19,7 @@ class ConfessionComment extends Model
     protected function casts(): array
     {
         return [
+            'first_published_at' => 'immutable_datetime',
             'published_at' => 'immutable_datetime',
             'lock_version' => 'integer',
             'visibility_version' => 'integer',

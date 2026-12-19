@@ -95,12 +95,12 @@ class SitemapController extends Controller
     private function localeStats(): array
     {
         $stats = ['totals' => [], 'categories' => []];
-        foreach ($this->publicQuery()->select('locale', 'category_key')->selectRaw('COUNT(*) AS total')
+        foreach ($this->publicQuery()->select('locale', 'category_key')->selectRaw('COUNT(*) AS total, SUM(CASE WHEN origin = ? THEN 0 ELSE 1 END) AS human_total', ['ai'])
             ->groupBy('locale', 'category_key')->get() as $row) {
             $total = (int) $row->total;
             $stats['totals'][$row->locale] = ($stats['totals'][$row->locale] ?? 0) + $total;
             if ($row->category_key !== null) {
-                $stats['categories'][$row->locale][$row->category_key] = $total;
+                $stats['categories'][$row->locale][$row->category_key] = (int) $row->human_total;
             }
         }
 

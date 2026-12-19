@@ -85,6 +85,28 @@ class ReportsAndAppealsTest extends TestCase
         $this->assertNull($group->fresh()->resolution);
     }
 
+    public function test_privacy_and_threat_signals_are_urgent_until_resolution_then_the_clock_restarts(): void
+    {
+        [$story] = $this->publicConfession();
+        $url = $this->reportUrl('confession', $story->public_id);
+        $this->post($url, $this->reportPayload('privacy'))->assertStatus(202);
+        $group = ReportGroup::query()->sole();
+        $first = $group->first_reported_at;
+        $this->assertSame('urgent', $group->priority);
+        $this->assertSame('privacy', $group->urgent_reason);
+        $this->travel(1)->hour();
+        $this->post($url, $this->reportPayload('threat'))->assertStatus(202);
+        $this->assertSame('threat', $group->refresh()->urgent_reason);
+        $this->assertTrue($first->equalTo($group->review_started_at));
+        $group->update(['status' => 'resolved', 'resolved_at' => now(), 'resolution' => 'dismissed']);
+        $this->travel(2)->days();
+        $this->post($url, $this->reportPayload('spam'))->assertStatus(202);
+        $this->assertSame('normal', $group->refresh()->priority);
+        $this->assertNull($group->urgent_reason);
+        $this->assertTrue($first->equalTo($group->first_reported_at));
+        $this->assertTrue($group->review_started_at->equalTo($group->last_reported_at));
+    }
+
     public function test_report_queue_requires_fresh_mfa_and_only_shows_granted_languages(): void
     {
         [$confession] = $this->publicConfession();

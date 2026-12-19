@@ -9,7 +9,7 @@
             <h1 id="write-title">{{ __('guest.write_title') }}</h1>
             <div class="write-disclosure" role="note">
                 <x-icon name="shield-check" />
-                <p><strong>{{ __('guest.write_anonymous') }}</strong> {{ __('guest.write_public_search_notice') }}</p>
+                <p><strong>{{ __('guest.write_anonymous') }}</strong> {{ __(\App\Support\Automation\Engine::reviewDisclosed() ? 'automation.notice' : 'guest.write_public_search_notice') }}</p>
             </div>
         </header>
 

@@ -192,6 +192,7 @@ class ParticipationService
             $recoveryCode = $this->randomToken();
             $ownerToken = $this->randomToken();
             $comment = ConfessionComment::query()->create([
+                'origin' => $request->user() && RequireFreshModeratorMfa::isFresh($request) ? 'staff' : 'guest',
                 'confession_id' => $confession->id,
                 'parent_comment_id' => $parent?->id,
                 'public_id' => (string) Str::uuid(),

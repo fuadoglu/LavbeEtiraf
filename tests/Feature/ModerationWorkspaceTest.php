@@ -9,7 +9,9 @@ use App\Models\ModeratorGrant;
 use App\Models\ModeratorMfa;
 use App\Models\ReportGroup;
 use App\Models\User;
+use App\Support\Automation\Engine;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -200,6 +202,161 @@ class ModerationWorkspaceTest extends TestCase
         $this->assertDatabaseCount('moderation_audits', 5);
         $this->accessAs($other);
         $this->get($url)->assertNotFound();
+    }
+
+    public function test_mismatched_decisions_are_rejected_without_audit_or_publication(): void
+    {
+        $this->accessAs($this->staff('az'));
+        $story = $this->pending('az', 'Synthetic review')->refresh();
+        $decision = ['expected_lock_version' => $story->lock_version, 'idempotency_key' => bin2hex(random_bytes(16)),
+            'revision_id' => $story->revisions()->sole()->id];
+        $path = '/az/moderation/confessions/'.$story->id.'/decision';
+        $this->post($path, $decision + ['decision' => 'approve', 'reason_code' => 'spam'])->assertUnprocessable();
+        $this->post($path, $decision + ['decision' => 'reject', 'reason_code' => 'acceptable', 'author_message' => 'Test'])->assertUnprocessable();
+        $parent = Confession::factory()->create(['locale' => 'az'])->refresh();
+        $comment = $parent->comments()->create(['body' => '', 'status' => 'unpublished', 'author_alias' => 'Reader', 'public_id' => (string) Str::uuid()])->refresh();
+        $revision = $comment->revisions()->create(['revision' => 1, 'body' => 'Synthetic comment', 'status' => 'pending']);
+        $this->post('/az/moderation/participation/comment/'.$comment->id.'/decision', [
+            'expected_parent_lock_version' => $parent->lock_version, 'expected_lock_version' => $comment->lock_version,
+            'decision' => 'reject', 'reason_code' => 'acceptable', 'revision_id' => $revision->id, 'idempotency_key' => bin2hex(random_bytes(16)),
+        ])->assertUnprocessable();
+        $this->assertSame('pending', $revision->refresh()->status);
+        $this->assertSame('pending', $story->revisions()->sole()->status);
+        $this->assertDatabaseCount('moderation_audits', 0);
+        $this->assertDatabaseCount('moderation_outbox', 0);
+    }
+
+    public function test_participation_filters_one_queue_and_blocks_restoration_before_parent(): void
+    {
+        $this->accessAs($this->staff('az'));
+        $story = Confession::factory()->create(['locale' => 'az'])->refresh();
+        $parent = $story->comments()->create(['status' => 'hidden', 'body' => '', 'author_alias' => 'Reader', 'public_id' => (string) Str::uuid()]);
+        $reply = $story->comments()->create(['status' => 'hidden', 'body' => '', 'author_alias' => 'Reply', 'parent_comment_id' => $parent->id, 'public_id' => (string) Str::uuid()]);
+        foreach ([$parent, $reply] as $entry) {
+            $revision = $entry->revisions()->create(['revision' => 1, 'body' => 'Context '.$entry->id, 'status' => 'approved']);
+            $entry->update(['public_revision_id' => $revision->id]);
+        }
+        $story->continuations()->create(['body' => '', 'status' => 'unpublished', 'public_id' => (string) Str::uuid()])
+            ->revisions()->create(['revision' => 1, 'body' => 'Synthetic continuation', 'status' => 'pending']);
+        $path = '/az/moderation/participation';
+        $this->get($path.'?type=comment&state=hidden&target='.$reply->id)->assertOk()
+            ->assertSee('Context '.$parent->id)->assertSee('Context '.$reply->id)->assertSee(__('panel.parent_hidden'))
+            ->assertDontSee('Synthetic continuation')->assertDontSee('value="restore"', false);
+        $this->get($path.'?type=continuation&state=pending')->assertOk()->assertSee('Synthetic continuation')->assertDontSee('Context '.$reply->id);
+        $this->get($path.'?type=comment&state=pending')->assertOk()->assertDontSee('Synthetic continuation');
+        $this->get($path.'?type=comment&state=hidden&target[]='.$parent->id)->assertNotFound();
+    }
+
+    public function test_private_search_and_filters_survive_next_and_shortened_pages(): void
+    {
+        config(['lavbe.pagination.moderation' => 1]);
+        $actor = $this->staff('*');
+        $this->accessAs($actor);
+        $first = $this->pending('az', 'Synthetic matching first');
+        $second = $this->pending('az', 'Synthetic matching second')->refresh();
+        $this->pending('en', 'Synthetic matching in another language');
+        $this->pending('az', 'Unrelated title');
+        $result = $this->post('/az/moderation/search', ['language' => 'az', 'topic' => 'family', 'q' => 'matching', 'queue_page' => '2'])->assertOk();
+        $this->withCookie(config('session.cookie'), session()->getId());
+        $context = $result->viewData('context');
+        $this->assertArrayHasKey('lookup', $context);
+        $this->assertArrayNotHasKey('q', $context);
+        $this->assertSame($second->id, $result->viewData('items')->first()->id);
+        $url = '/az/moderation/confessions/'.$second->id.'/decision?'.http_build_query(['back' => $context + ['position' => 1, 'q' => 'private']]);
+        $response = $this->post($url, ['expected_lock_version' => $second->lock_version, 'revision_id' => $second->revisions()->sole()->id,
+            'decision' => 'approve', 'reason_code' => 'acceptable', 'idempotency_key' => bin2hex(random_bytes(16)), 'next' => 1])->assertRedirect();
+        $this->assertStringNotContainsString('private', $response->headers->get('Location'));
+        $page = $this->get($response->headers->get('Location'))->assertRedirect();
+        $next = $this->get($page->headers->get('Location'))->assertRedirect();
+        $this->assertStringContainsString('/confessions/'.$first->id.'?', $next->headers->get('Location'));
+        $this->get($next->headers->get('Location'))->assertOk()->assertSee('Synthetic matching first')->assertSee(__('panel.next'));
+        $this->travel(config('moderation.lookup_minutes') + 1)->minutes();
+        $this->get('/az/moderation?lookup='.$context['lookup'])->assertGone();
+    }
+
+    public function test_neighbours_follow_the_private_queue_and_return_focus_to_the_correct_row(): void
+    {
+        $this->accessAs($this->staff('az'));
+        $stories = collect(range(1, 7))->map(fn ($i) => $this->pending('az', "Synthetic cluster $i"));
+        $this->pending('en', 'Synthetic cluster forbidden');
+        $this->pending('az', 'Other title');
+        $result = $this->post('/az/moderation/search', ['q' => 'cluster', 'language' => 'az', 'topic' => 'family'])->assertOk();
+        $this->withCookie(config('session.cookie'), session()->getId());
+        $context = ['position' => '6'] + $result->viewData('context');
+        $case = '/az/moderation/confessions/'.$stories[5]->id.'?';
+        $page = $this->get($case.http_build_query(['back' => $context]))->assertOk()
+            ->assertSee('class="review-neighbours"', false)->assertSee('Synthetic cluster 7')
+            ->assertDontSee('Synthetic cluster 1')->assertDontSee('forbidden')->assertDontSee('Other title');
+        $this->assertCount(5, $page->viewData('relatedCases'));
+        $this->assertSame($stories[5]->id, $page->viewData('relatedCases')[5]->id);
+        $this->assertDoesNotMatchRegularExpression('/href="[^"]*cluster/i', $page->getContent());
+        $returned = $this->get('/az/moderation?'.http_build_query($context))->assertOk();
+        $this->assertMatchesRegularExpression('/id="row-6"\s+data-queue-focus autofocus/', $returned->getContent());
+        $this->get('/az/moderation?position=10')->assertOk()->assertViewHas('focusRow', 8);
+        $this->get($case.http_build_query(['back' => ['language' => 'en'] + $context]))->assertNotFound();
+        $this->get($case.http_build_query(['back' => ['state' => 'ads'] + $context]))->assertNotFound();
+        $this->travel(config('moderation.lookup_minutes') + 1)->minutes();
+        $this->get($case.http_build_query(['back' => $context]))->assertGone();
+    }
+
+    public function test_compact_summary_uses_active_review_cases_by_language_and_restricts_stalled_requests_to_admin(): void
+    {
+        foreach (['az', 'en'] as $language) {
+            foreach ([false, true] as $sample) {
+                $story = $sample ? Confession::factory()->create(['locale' => $language])->refresh() : $this->pending($language, 'Sample risk');
+                DB::table('ai_reviews')->insert([
+                    'scope' => hash('sha256', $language), 'state' => $sample ? 'approved' : 'local',
+                    'verdict' => $sample ? 'safe' : 'urgent', 'sample' => $sample, 'kind' => 'confession',
+                    'model' => 'test', 'policy' => 'test', 'locale' => $language, 'target_id' => $story->id,
+                    'confession_id' => $story->id, 'parent_version' => 1, 'target_version' => 1,
+                    'revision_id' => $story->revisions()->sole()->id, 'created_at' => now(),
+                ]);
+            }
+        }
+        DB::table('automation_usage')->insert(['day' => Engine::today(), 'purpose' => 'review', 'kind' => 'confession',
+            'locale' => 'az', 'model' => 'synthetic', 'status' => 'reserved', 'reserved_cents' => 1, 'created_at' => now()->subMinutes(10)]);
+        $this->accessAs($this->staff('az'));
+        $page = $this->get('/az/moderation')->assertOk()->assertViewHas('stalled', 0)
+            ->assertSee('state=urgent')->assertSee('state=sample');
+        $this->assertSame(['az', 'az'], $page->viewData('aiCases')->pluck('language')->all());
+        $this->accessAs($this->staff('*'));
+        $admin = $this->get('/az/moderation?language=en')->assertOk()->assertViewHas('stalled', 1)->assertSee(__('panel.stalled'));
+        $this->assertSame(['en', 'en'], $admin->viewData('aiCases')->pluck('language')->all());
+    }
+
+    public function test_plan_example_matches_selected_pairs_and_rows_can_be_corrected_and_rechecked(): void
+    {
+        $this->accessAs($this->staff('az'));
+        $url = '/az/moderation/bulk-write/preview';
+        $plan = ['import_mode' => 'planned', 'languages' => ['az'], 'topics' => ['work', 'friends'], 'total' => 5, 'age_confirmed' => 1];
+        $result = $this->post($url, $plan + ['intent' => 'plan'])->assertOk();
+        $dom = new \DOMDocument;
+        @$dom->loadHTML('<?xml encoding="UTF-8">'.$result->getContent());
+        $csv = (new \DOMXPath($dom))->query('//pre[@data-csv-example]')->item(0)->textContent;
+        $batch = $this->post($url, $plan + ['csv' => $csv])->assertOk()->assertViewHas('exampleBatch', true);
+        $this->assertCount(5, array_unique(array_column($batch->viewData('rows'), 'body')));
+        $this->post('/az/moderation/bulk-write/publish', ['preview' => $batch->viewData('token')])->assertUnprocessable();
+        $header = 'locale,category,title,body';
+        $rows = $this->post($url, ['csv' => $header."\naz,work,,Example\naz,friends,Title,Text\naz,friends,Skipped,Skip", 'age_confirmed' => 1])
+            ->assertUnprocessable()->assertSee('records[0]')->viewData('records');
+        $rows[0] = 'az,work,Corrected,Example';
+        $rechecked = $this->post($url, $plan + ['header' => $header, 'records' => $rows, 'skip' => ['2']])->assertOk();
+        $this->assertSame(['Corrected', 'Title'], array_column($rechecked->viewData('rows'), 'title'));
+        $this->assertDatabaseCount('confessions', 0);
+    }
+
+    public function test_combined_staff_role_selection_applies_only_valid_grants(): void
+    {
+        $target = $this->staff('az');
+        $this->accessAs($this->staff('*'));
+        $url = '/az/moderation/grants';
+        $this->get($url)->assertOk()->assertSee('name="access"', false)->assertDontSee('name="role"', false);
+        $data = ['user_id' => $target->id, 'reason' => 'Synthetic staff access'];
+        $this->post($url, $data + ['access' => 'fr', 'idempotency_key' => bin2hex(random_bytes(16))])->assertRedirect();
+        $this->assertDatabaseHas('moderator_grants', ['role' => 'moderator', 'locale' => 'fr', 'user_id' => $target->id]);
+        $this->post($url, $data + ['access' => '*', 'role' => 'moderator', 'idempotency_key' => bin2hex(random_bytes(16))])->assertUnprocessable();
+        $this->post($url, $data + ['access' => '*', 'idempotency_key' => bin2hex(random_bytes(16))])->assertRedirect();
+        $this->assertDatabaseHas('moderator_grants', ['role' => 'admin', 'locale' => '*', 'user_id' => $target->id]);
     }
 
     private function staff(string $locale): User
