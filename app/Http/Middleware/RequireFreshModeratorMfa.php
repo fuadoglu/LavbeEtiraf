@@ -29,17 +29,39 @@ class RequireFreshModeratorMfa
 
         $verifiedAt = (int) $request->session()->get('moderator.mfa_verified_at', 0);
         $verifiedUser = (int) $request->session()->get('moderator.mfa_user_id', 0);
-        $age = time() - $verifiedAt;
+        $now = now()->timestamp;
+        $age = $now - $verifiedAt;
+        $expiresAt = $request->session()->get('moderator.mfa_expires_at');
+        // A deployment must never extend sessions issued under the previous policy.
+        $withinWindow = $expiresAt === null
+            ? $age <= (int) config('moderation.mfa_fresh_seconds')
+            : is_int($expiresAt) && $now < $expiresAt && $age < (int) config('moderation.mfa_session_hours') * 3600;
 
-        return $verifiedUser === (int) $user->id && $age >= 0 && $age <= (int) config('moderation.mfa_fresh_seconds')
+        return $verifiedUser === (int) $user->id && $age >= 0 && $withinWindow
             && $user->moderatorMfa()->whereNotNull('confirmed_at')->exists();
+    }
+
+    private function needsReverification(Request $request): bool
+    {
+        if ($request->isMethodSafe() || LocalMfaBypass::enabled()
+            || now()->timestamp - (int) $request->session()->get('moderator.mfa_verified_at') <= (int) config('moderation.mfa_fresh_seconds')) {
+            return false;
+        }
+
+        return $request->routeIs('moderation.profile.*', 'moderation.grants.store', 'moderation.grants.revoke',
+            'moderation.settings.update', 'moderation.automation.rule')
+            || ($request->routeIs('moderation.automation.settings') && $request->input('action') !== 'stop')
+            || ($request->routeIs('moderation.decide') && $request->input('decision') === 'terminal_delete');
     }
 
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
-        if (! self::isFresh($request)) {
-            $request->session()->forget(['moderator.mfa_verified_at', 'moderator.mfa_user_id']);
+        $verified = self::isFresh($request);
+        if (! $verified || $this->needsReverification($request)) {
+            if (! $verified) {
+                $request->session()->forget(['moderator.mfa_verified_at', 'moderator.mfa_user_id', 'moderator.mfa_expires_at']);
+            }
             $action = ! $request->isMethodSafe();
             $locale = $request->route('locale');
             if ($user && $request->routeIs('moderation.bulk.publish')) {
