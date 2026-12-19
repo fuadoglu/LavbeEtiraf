@@ -5,9 +5,7 @@
 @section('content')
     @php($back = \App\Support\Moderation\StaffDestination::safeQuery('moderation.appeals', (array) request()->query('back', [])))
     <x-moderation-shell :title="__('moderation.open_appeal')">
-        <x-slot:back>
-            <a href="{{ route('moderation.appeals', ['locale' => request()->route('locale')] + $back) }}"><x-icon name="arrow-left" class="icon-small" />{{ __('moderation.appeals_queue') }}</a>
-        </x-slot:back>
+        <x-slot:back :href="route('moderation.appeals', ['locale' => request()->route('locale')] + $back)">{{ __('moderation.appeals_queue') }}</x-slot:back>
         @if($appeal->status === 'pending')
             <x-moderation-assignment :case="$appeal" kind="appeal" />
         @endif

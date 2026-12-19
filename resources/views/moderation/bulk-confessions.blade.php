@@ -10,7 +10,7 @@
 @section('content')
     <x-moderation-shell :title="__('moderation.bulk_title')">
         @if(isset($errorsList))
-            <x-status tone="danger">
+            <x-status tone="error">
                 <ul>@foreach($errorsList as $problem)<li>{{ $problem }}</li>@endforeach</ul>
             </x-status>
         @endif

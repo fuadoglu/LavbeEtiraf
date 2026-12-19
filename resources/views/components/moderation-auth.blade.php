@@ -1,11 +1,10 @@
 @props(['title', 'intro'])
 @section('page-icon', 'shield-check')
 
-<section class="write-page moderation-auth" aria-labelledby="moderation-auth-title">
-    <header class="moderation-auth-heading">
-        <span class="moderation-auth-icon"><x-icon name="shield-check" /></span>
-        <h1 id="moderation-auth-title">{{ $title }}</h1>
+<section class="moderation-auth" aria-labelledby="moderation-auth-title">
+    <div class="moderation-auth-heading">
+        <x-moderation-heading :title="$title" icon="shield-check" id="moderation-auth-title" />
         <p>{{ $intro }}</p>
-    </header>
+    </div>
     {{ $slot }}
 </section>

@@ -10,6 +10,7 @@
     </dl>
     <p class="field-description">{{ __('automation.matched') }} · {{ $metrics['safe'] }} / {{ config('review.min_safe_comparisons') }} · {{ config('automation.policy') }}</p>
 </section>
+<x-moderation-results :paginator="$items">{{ __('automation.'.$kind) }}</x-moderation-results>
 @forelse($items as $item)
     <article class="moderation-panel">
         <div class="moderation-card-meta"><span class="moderation-pill">{{ __('automation.'.$state) }}</span>{{ $languages[$item->locale] }} · {{ $item->created_at }}</div>

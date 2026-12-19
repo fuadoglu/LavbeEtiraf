@@ -10,7 +10,7 @@
             $minimum = (int) config('seo.category_min_public_items');
         @endphp
         <x-slot:actions>
-            <a class="button button-secondary" href="{{ route('moderation.settings', ['locale' => request()->route('locale')]) }}">{{ __('moderation.settings_title') }}</a>
+            <a class="button button-secondary" href="{{ route('moderation.settings', ['locale' => request()->route('locale')]) }}"><x-icon name="settings-2" class="icon-small" />{{ __('moderation.settings_title') }}</a>
         </x-slot:actions>
         <section class="moderation-panel growth-panel">
             <header class="moderation-panel-heading"><h2>{{ __('growth.health') }}</h2></header>
@@ -61,16 +61,15 @@
         </section>
         <section class="moderation-panel growth-panel">
             <header class="moderation-panel-heading"><h2>Search Console · AdSense</h2></header>
-            <form class="growth-controls" method="get" action="{{ route('moderation.growth', $params) }}">
+            <x-moderation-filters :action="route('moderation.growth', $params)">
                 <x-form-field name="month" :label="__('growth.month')" :error="null">
                     <input type="month" name="month" id="month" required max="{{ now()->format('Y-m') }}" value="{{ $month }}">
                 </x-form-field>
-                <button class="button button-secondary">{{ __('moderation.workspace_filter') }}</button>
-            </form>
+            </x-moderation-filters>
             <details id="growth-countries" @if(request()->hasAny(['country', 'language', 'countries_page'])) open @endif>
                 <summary>{{ __('growth.countries') }} · {{ $month }}</summary>
                 <p class="field-description">{{ __('growth.country_note') }}</p>
-                <form class="growth-controls" method="get" action="{{ route('moderation.growth', $params) }}#growth-countries">
+                <x-moderation-filters :action="route('moderation.growth', $params).'#growth-countries'">
                     <input type="hidden" name="month" value="{{ $month }}">
                     <x-form-field name="country" :label="__('growth.country')">
                         <select id="country" name="country">
@@ -85,8 +84,7 @@
                         'selected' => $countryReport['language'],
                         'languageNames' => array_map(fn ($item) => $item['name'], $coverage),
                     ])
-                    <button class="button button-secondary">{{ __('moderation.workspace_filter') }}</button>
-                </form>
+                </x-moderation-filters>
                 @forelse($countryReport['rows'] as $row)
                     <article class="growth-country">
                         <header>
@@ -113,7 +111,7 @@
                 <p>AdSense<br><code>{{ implode(',', \App\Support\Analytics\MonthlyReports::ADS) }}</code></p>
                 <p>AdSense · Active View<br><code>{{ implode(',', \App\Support\Analytics\MonthlyReports::ADS_VIEWABILITY) }}</code></p>
                 <p class="field-description">{{ __('monetization.metrics') }}</p>
-                <form class="growth-controls" method="post" action="{{ route('moderation.growth.import', $params) }}" enctype="multipart/form-data">
+                <form class="workspace-toolbar" method="post" action="{{ route('moderation.growth.import', $params) }}" enctype="multipart/form-data">
                     @csrf
                     <x-form-field name="month" id="upload-month" :label="__('growth.month')">
                         <input type="month" name="month" id="upload-month" required max="{{ now()->format('Y-m') }}" value="{{ $month }}" @if(old('_form_errors.month') || $errors->has('month')) aria-invalid="true" aria-describedby="upload-month-description" @endif>

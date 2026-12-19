@@ -5,7 +5,7 @@
     align-items: start;
     gap: var(--staff-stack-gap);
 }
-.studio .moderation-panel-heading, .studio-log, .studio-chips {
+.studio-log, .studio-chips {
     display: flex;
     align-items: center;
     flex-wrap: wrap;

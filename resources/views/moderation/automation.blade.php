@@ -20,7 +20,7 @@
         @endif
         <div class="studio">
             @if($admin)
-                <nav class="studio-tabs" aria-label="{{ __('automation.title') }}">
+                <nav class="workspace-tabs" aria-label="{{ __('automation.title') }}">
                     @foreach($tabs as $tab=>$icon)
                         <a href="{{ $url(['section'=>$tab]) }}" @if($section===$tab) aria-current="page" @endif>
                             <x-icon :name="$icon" class="icon-small" /><span>{{ __('automation.'.$tab) }}</span>
@@ -37,7 +37,7 @@
                 </div>
             @endif
             @if($section !== 'settings')
-                <form method="get" class="studio-fields studio-filter" action="{{ route('moderation.automation',$route) }}">
+                <x-moderation-filters :action="route('moderation.automation', $route)">
                     <input type="hidden" name="section" value="{{ $section }}">
                     <label>{{ __('moderation.target_language') }}
                         <select name="language">
@@ -65,8 +65,7 @@
                             </select>
                         </label>
                     @endif
-                    <button type="submit" class="button button-secondary">{{ __('moderation.workspace_filter') }}</button>
-                </form>
+                </x-moderation-filters>
             @endif
             @include('moderation.automation.'.$section)
         </div>

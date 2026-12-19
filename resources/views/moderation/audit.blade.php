@@ -47,7 +47,7 @@
 
 @section('content')
     <x-moderation-shell :title="__('moderation.audit_title')">
-        <form class="workspace-toolbar workspace-toolbar--cases workspace-toolbar--wide" method="get" action="{{ route('moderation.audit', ['locale' => request()->route('locale')]) }}">
+        <x-moderation-filters class="workspace-toolbar--wide" :action="route('moderation.audit', ['locale' => request()->route('locale')])" :submit="__('lavbe.search_submit')">
             <x-form-field :label="__('moderation.topic')" name="type">
                 <select id="type" name="type">
                     <option value="">—</option>
@@ -75,8 +75,11 @@
                     <input type="date" id="{{ $field }}" name="{{ $field }}" value="{{ $filters[$field] ?? '' }}">
                 </x-form-field>
             @endforeach
-            <button type="submit" class="button button-secondary">{{ __('lavbe.search_submit') }}</button>
-        </form>
+        </x-moderation-filters>
+        <x-moderation-results :paginator="$entries">
+            {{ $type !== '' ? $typeName($type) : __('moderation.assignment_all') }}
+            @if(!empty($filters['decision'])) · {{ $decisionName($filters['decision']) }} @endif
+        </x-moderation-results>
         <div class="moderation-list">
             @forelse($entries as $entry)
                 <article class="moderation-card moderation-audit-entry">
