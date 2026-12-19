@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Support\Http\ResponseHeaders;
 use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Search\DiscoveryUrls;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Response as IlluminateResponse;
 use Illuminate\Support\Carbon;
@@ -16,45 +17,49 @@ class SitemapController extends Controller
 
     public function index(LocaleRegistry $locales): StreamedResponse
     {
-        $base = rtrim((string) config('app.url'), '/');
         $localesList = $locales->all();
         $stats = $this->localeStats();
 
-        return response()->stream(function () use ($localesList, $base, $stats): void {
+        return response()->stream(function () use ($localesList, $stats): void {
             echo '<?xml version="1.0" encoding="UTF-8"?>';
             echo '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
             foreach ($localesList as $locale) {
                 foreach (range(1, $this->pageCount($locale['segment'], $stats)) as $page) {
-                    $path = '/'.$locale['segment'].'/sitemap-'.$page.'.xml';
-                    echo '<sitemap><loc>'.$this->xml($base.$path).'</loc></sitemap>';
+                    echo '<sitemap><loc>'.$this->xml(DiscoveryUrls::sitemap($locale['segment'], $page)).'</loc></sitemap>';
                 }
             }
             echo '</sitemapindex>';
         }, 200, ['Content-Type' => ResponseHeaders::CONTENT_TYPE_XML, 'Cache-Control' => ResponseHeaders::CACHE_PUBLIC_REVALIDATE]);
     }
 
-    public function locale(string $locale, int $page, LocaleRegistry $locales): StreamedResponse
+    public function locale(string $locale, int|string $page, LocaleRegistry $locales, DiscoveryUrls $discovery): StreamedResponse
     {
         $localeRecord = $locales->bySegment($locale);
-        abort_unless($localeRecord, 404);
+        abort_unless($localeRecord && filter_var($page, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false, 404);
+        $page = (int) $page;
         $stats = $this->localeStats();
         abort_unless($page >= 1 && $page <= $this->pageCount($locale, $stats), 404);
         $counts = $page === 1 ? $stats['categories'] : [];
-        $categories = $page === 1 ? $this->eligibleCategories($locale, $locales, $counts) : [];
-        $alternates = $locales->all();
+        $landings = [];
+        if ($page === 1) {
+            $code = $localeRecord['code'];
+            $landings[] = $discovery->alternates();
+            foreach ($locales->catalog()['categories'] as $category) {
+                $links = $discovery->alternates($category['key'], $counts);
+                if (isset($links[$code])) {
+                    $landings[] = $links;
+                }
+            }
+        }
         $base = rtrim((string) config('app.url'), '/');
         $perPage = $this->confessionPageSize();
         $offset = ($page - 1) * $perPage;
 
-        return response()->stream(function () use ($locale, $categories, $alternates, $base, $page, $counts, $offset, $perPage): void {
+        return response()->stream(function () use ($locale, $localeRecord, $landings, $base, $offset, $perPage): void {
             echo '<?xml version="1.0" encoding="UTF-8"?>';
             echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">';
-            if ($page === 1) {
-                $this->writeAlternateUrl($base.'/'.$locale, $alternates, $base);
-                foreach ($categories as $category) {
-                    $categoryAlternates = $this->categoryAlternates($category['key'], $alternates, $counts);
-                    $this->writeAlternateUrl($base.'/'.$locale.'/topics/'.$category['key'], $categoryAlternates, $base, $category['key']);
-                }
+            foreach ($landings as $links) {
+                $this->writeAlternateUrl($links[$localeRecord['code']], $links);
             }
             foreach ($this->confessionRows($locale, $offset, $perPage) as $row) {
                 $path = '/'.$locale.'/confession/'.$row->public_id;
@@ -77,40 +82,13 @@ class SitemapController extends Controller
         return response($body, 200, ['Content-Type' => ResponseHeaders::CONTENT_TYPE_TEXT, 'Cache-Control' => ResponseHeaders::CACHE_PUBLIC_MAX_AGE_PREFIX.(int) config('seo.robots_cache_seconds')]);
     }
 
-    private function writeAlternateUrl(string $url, array $locales, string $base, ?string $category = null): void
+    private function writeAlternateUrl(string $url, array $links): void
     {
         echo '<url><loc>'.$this->xml($url).'</loc>';
-        foreach ($locales as $locale) {
-            $path = '/'.$locale['segment'].($category === null ? '' : '/topics/'.$category);
-            echo '<xhtml:link rel="alternate" hreflang="'.$this->xml($locale['code']).'" href="'.$this->xml($base.$path).'"/>';
-        }
-        $fallback = collect($locales)->firstWhere('code', 'en');
-        if ($fallback) {
-            echo '<xhtml:link rel="alternate" hreflang="x-default" href="'.$this->xml($base.'/'.$fallback['segment'].($category === null ? '' : '/topics/'.$category)).'"/>';
+        foreach ($links as $code => $href) {
+            echo '<xhtml:link rel="alternate" hreflang="'.$this->xml($code).'" href="'.$this->xml($href).'"/>';
         }
         echo '</url>';
-    }
-
-    /** @return list<array{key: string}> */
-    private function eligibleCategories(string $locale, LocaleRegistry $locales, array $counts): array
-    {
-        $minimum = (int) config('seo.category_min_public_items');
-        $eligible = [];
-        foreach ($locales->catalog()['categories'] as $category) {
-            $count = $counts[app(LocaleRegistry::class)->contentCode($locale)][$category['key']] ?? 0;
-            if ($count >= $minimum) {
-                $eligible[] = ['key' => $category['key']];
-            }
-        }
-
-        return $eligible;
-    }
-
-    private function categoryAlternates(string $category, array $locales, array $counts): array
-    {
-        $minimum = (int) config('seo.category_min_public_items');
-
-        return array_values(array_filter($locales, fn (array $locale): bool => ($counts[$locale['code']][$category] ?? 0) >= $minimum));
     }
 
     /** @return array{totals: array<string, int>, categories: array<string, array<string, int>>} */

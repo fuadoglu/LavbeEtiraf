@@ -55,12 +55,15 @@ class PublicConfessionController extends Controller
             ? ConfessionComment::query()->publicApproved()->where('confession_id', $confession->id)
                 ->whereNull('parent_comment_id')->where('public_id', $threadPublicId)->first()
             : null;
+        // Only carry valid discussion state forward, never tracking or arbitrary query data.
+        $pages = array_intersect_key($request->query(), array_flip(['comments_page', 'continuations_page']));
+        $thread = $threadRoot ? ['thread' => $threadRoot->public_id] : [];
         $threadReplies = $threadRoot
             ? ConfessionComment::query()->publicApproved()->where('parent_comment_id', $threadRoot->id)->with([
                 'publicRevision', 'response.publicRevision', 'ownership',
             ])->orderBy('published_at')->orderBy('id')
                 ->paginate((int) config('lavbe.pagination.comment_replies'), ['*'], 'reply_page')
-                ->appends($request->except('reply_page'))
+                ->appends($pages + $thread)
             : null;
         abort_if($threadReplies && $threadReplies->currentPage() > $threadReplies->lastPage(), 404);
         $comments = ConfessionComment::query()->publicApproved()->with([
@@ -70,7 +73,7 @@ class PublicConfessionController extends Controller
         ])->where('confession_id', $confession->id)->whereNull('parent_comment_id')
             ->orderBy('published_at')->orderBy('id')
             ->paginate((int) config('lavbe.pagination.comments'), ['*'], 'comments_page')
-            ->appends($request->except('reply_page'));
+            ->appends($pages);
         abort_if($comments->currentPage() > $comments->lastPage(), 404);
         $replyCounts = DB::table('confession_comments as replies')
             ->join('confession_comment_revisions as revisions', function ($join): void {
@@ -112,7 +115,7 @@ class PublicConfessionController extends Controller
                 ->whereColumn('confession_continuation_revisions.continuation_id', 'confession_continuations.id'))
             ->orderBy('published_at')->orderBy('id')
             ->paginate((int) config('lavbe.pagination.continuations'), ['*'], 'continuations_page')
-            ->appends($request->except('continuations_page'));
+            ->appends($pages + $thread + ($threadRoot ? $request->only('reply_page') : []));
         abort_if($continuations->currentPage() > $continuations->lastPage(), 404);
         $ownerCanParticipate = app(GuestConfessionController::class)->canManage($request, $confession);
         $pendingResponses = $ownerCanParticipate
@@ -128,7 +131,7 @@ class PublicConfessionController extends Controller
 
         $tags = app(ExternalTags::class);
         $adSlot = $tags->adSlot($request, $confession, $ownerCanParticipate);
-        $response = response()->view('confessions.public', compact('adSlot', 'confession', 'revision', 'canonical', 'description', 'category', 'localeRecord', 'comments', 'continuations', 'ownerCanParticipate', 'pendingResponses', 'hasSupported', 'ownedCommentIds', 'recommended', 'threadRoot', 'threadPublicId', 'threadReplies', 'reactedCommentIds'))
+        $response = response()->view('confessions.public', compact('adSlot', 'pages', 'confession', 'revision', 'canonical', 'description', 'category', 'localeRecord', 'comments', 'continuations', 'ownerCanParticipate', 'pendingResponses', 'hasSupported', 'ownedCommentIds', 'recommended', 'threadRoot', 'threadPublicId', 'threadReplies', 'reactedCommentIds'))
             ->header('Cache-Control', ResponseHeaders::CACHE_PRIVATE_NO_STORE)
             ->header('X-Robots-Tag', ResponseHeaders::ROBOTS_INDEX)
             ->header('Referrer-Policy', ResponseHeaders::REFERRER_NO_REFERRER)

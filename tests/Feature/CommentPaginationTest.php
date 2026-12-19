@@ -23,6 +23,8 @@ class CommentPaginationTest extends TestCase
         $path = '/az/confession/'.$story->public_id;
         $first = $this->get($path)->assertOk()->assertSee('Synthetic comment 0')->assertSee('Synthetic comment 1')->assertDontSee('Synthetic comment 2');
         $first->assertSee('comments_page=2#comments-heading', false);
+        $this->get($path.'?utm_source=sample&thread=invalid')->assertOk()
+            ->assertSee('href="http://localhost'.$path.'?comments_page=2#comments-heading"', false);
         $this->assertStringContainsString('no-store', $first->headers->get('Cache-Control'));
         $this->get($path.'?comments_page=2')->assertOk()->assertSee('Synthetic comment 2')->assertSee('Synthetic comment 3')->assertDontSee('Synthetic comment 4');
         $target = $comments[2];

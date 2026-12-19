@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Confession;
 use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Search\DiscoveryUrls;
 use DOMDocument;
 use DOMXPath;
 use Illuminate\Console\Command;
@@ -54,7 +55,7 @@ final class AuditSeo extends Command
         $part = 1;
         $sitemap = [];
         do {
-            $path = $base.'/sitemap-'.$part.'.xml';
+            $path = DiscoveryUrls::sitemap($language['segment'], $part);
             $result['sitemap_errors'] += (int) (($index[$path] ?? 0) !== 1);
             $urls = $this->locations($path, 'urlset');
             if ($part === 1 && ($urls[$base] ?? 0) !== 1) {
@@ -66,7 +67,7 @@ final class AuditSeo extends Command
                 }
             }
             $part++;
-        } while (isset($index[$base.'/sitemap-'.$part.'.xml']) && $part <= count($index));
+        } while (isset($index[DiscoveryUrls::sitemap($language['segment'], $part)]) && $part <= count($index));
 
         // The default feed has a stable secondary ID order when publication times match.
         $stories->select(['public_id'])->orderByDesc('published_at')->orderByDesc('id')

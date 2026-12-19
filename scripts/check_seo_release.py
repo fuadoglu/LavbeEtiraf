@@ -27,6 +27,8 @@ class Page(HTMLParser):
         super().__init__()
         self.lang = None
         self.canonical = []
+        self.alternates = []
+        self.has_structured_data = False
         self.meta = {}
         self.has_story_body = False
         self.feed(document)
@@ -37,6 +39,10 @@ class Page(HTMLParser):
             self.lang = attr.get("lang")
         if tag == "link" and attr.get("rel") == "canonical":
             self.canonical.append(attr.get("href"))
+        if tag == "link" and attr.get("rel") == "alternate" and "hreflang" in attr:
+            self.alternates.append((attr.get("hreflang"), attr.get("href")))
+        if tag == "script" and attr.get("type") == "application/ld+json":
+            self.has_structured_data = True
         if tag == "meta":
             key = attr.get("name") or attr.get("property")
             if key:
@@ -86,13 +92,15 @@ def check_page(url, code, label):
     return page
 
 
-def check_locale(origin, locale, index):
+def check_locale(origin, locale, index, alternates):
     code = locale["code"]
     segment = locale["segment"]
     base = f"{origin}/{segment}"
     try:
-        check_page(base, code, "feed")
-        child = f"{base}/sitemap-1.xml"
+        feed = check_page(base, code, "feed")
+        require(len(feed.alternates) == len(alternates) and dict(feed.alternates) == alternates,
+                "incorrect feed hreflang links")
+        child = f"{origin}/sitemap-{segment}-1.xml"
         require(child in index, "first locale sitemap absent from sitemap index")
         entries = sitemap(child, "urlset", "locale sitemap")
         locations = [entry.findtext(NS + "loc") for entry in entries.findall(NS + "url")]
@@ -101,6 +109,8 @@ def check_locale(origin, locale, index):
         story = next((url for url in locations if url and story_pattern.fullmatch(url)), None)
         require(story is not None, "locale sitemap contains no confession sample")
         page = check_page(story, code, "confession sample")
+        require(not page.alternates, "unexpected language variants on individual confession")
+        require(page.has_structured_data, "missing structured page data")
         require(page.has_story_body, "confession sample has no server-rendered body")
         require(page.meta.get("og:url") == [story], "confession sample Open Graph URL mismatch")
         return code, None
@@ -118,7 +128,10 @@ def main():
         parsed.scheme != "https" and not (parsed.scheme == "http" and parsed.hostname in {"localhost", "127.0.0.1"})
     ):
         parser.error("provide a canonical origin without a path")
-    locales = json.loads(CATALOG.read_text(encoding="utf-8"))["locales"]
+    catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
+    locales = catalog["locales"]
+    alternates = {item["code"]: origin + "/" + item["segment"] for item in locales}
+    alternates["x-default"] = alternates[catalog["first_visit"]["fallback"]]
     try:
         robots, _ = fetch(origin + "/robots.txt", "robots.txt")
         require(f"Sitemap: {origin}/sitemap.xml" in robots.splitlines(), "robots.txt sitemap mismatch")
@@ -128,7 +141,7 @@ def main():
         print(exc, file=sys.stderr)
         return 1
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as executor:
-        results = list(executor.map(lambda locale: check_locale(origin, locale, children), locales))
+        results = list(executor.map(lambda locale: check_locale(origin, locale, children, alternates), locales))
     for code, error in results:
         print(f"{code}: {'OK' if error is None else error}")
     passed = sum(error is None for _, error in results)

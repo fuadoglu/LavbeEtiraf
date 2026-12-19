@@ -7,7 +7,7 @@
 @endphp
 @if($canReturn && config('analytics.unique_read_tracking_enabled') && ! in_array($readerConsent, ['accepted', 'declined'], true))
     <aside class="reader-consent-banner" role="region" aria-labelledby="reader-consent-banner-title">
-        <div class="reader-consent-copy">
+        <div class="reader-consent-copy" data-nosnippet>
             <h2 id="reader-consent-banner-title">{{ __('consent.banner_title') }}</h2>
             <p>
                 {{ __('consent.banner_body', ['retention_days' => config('analytics.unique_read_retention_days')]) }}
