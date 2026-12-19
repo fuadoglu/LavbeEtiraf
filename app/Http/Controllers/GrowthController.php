@@ -9,6 +9,7 @@ use App\Support\Analytics\JobStatus;
 use App\Support\Analytics\MonthlyReports;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Search\IndexNowDispatcher;
+use App\Support\Search\SearchConsoleClient;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +22,17 @@ final class GrowthController extends Controller
     {
         $month = $request->query('month') ?? DB::table('growth_months')->max('month') ?? now()->format('Y-m');
         abort_unless(is_string($month) && preg_match('/^[0-9]{4}-(0[1-9]|1[0-2])$/D', $month), 404);
+        $countryReport = $this->countryReport($request, $month, array_column($locales->all(), 'code'));
         $metrics = DB::table('growth_months')->where('month', $month)->get()->keyBy('locale');
+        $sample = Confession::query()->public()
+            ->join('search_url_checks as checks', function ($join): void {
+                $join->on('checks.confession_id', '=', 'confessions.id')
+                    ->on('checks.visibility_version', '=', 'confessions.visibility_version');
+            })
+            ->where('checks.site_key', app(SearchConsoleClient::class)->siteKey())
+            ->where('checks.checked_at', '>=', now()->subDays(7))
+            ->selectRaw('confessions.locale, COUNT(*) as checked_count, SUM(checks.indexed) as indexed_count')
+            ->groupBy('confessions.locale')->get()->keyBy('locale');
         $checks = DB::table('seo_check_results')->get()->keyBy('locale');
         $counts = Confession::query()->public()
             ->selectRaw('locale, category_key, COUNT(*) AS items')
@@ -40,15 +51,14 @@ final class GrowthController extends Controller
                 'titles' => $duplicates[$code] ?? 0,
                 'bodies' => $sameText[$code] ?? 0,
                 'ads' => $ads[$code] ?? [],
+                'sample' => $sample->get($code),
                 'check' => $checks->get($code),
                 'metrics' => $metrics->get($code),
             ];
         }
 
         $indexNowReady = $dispatcher->configurationIsValid();
-        $delivery = DB::table('moderation_outbox AS o')
-            ->leftJoin('indexnow_deliveries AS d', 'd.moderation_outbox_id', '=', 'o.id')
-            ->whereIn('o.event_type', IndexNowDispatcher::EVENT_TYPES)
+        $delivery = $dispatcher->events()
             ->selectRaw('MAX(d.delivered_at) AS last_delivery, COUNT(d.failed_at) AS failed,
                 COUNT(CASE WHEN d.delivered_at IS NULL AND d.failed_at IS NULL THEN 1 END) AS pending,
                 COUNT(CASE WHEN d.next_attempt_at IS NOT NULL AND d.attempts > 0 THEN 1 END) AS retrying,
@@ -60,7 +70,7 @@ final class GrowthController extends Controller
         $adBlock = $tags->settingsBlock($settings);
 
         return view('moderation.growth', compact(
-            'month', 'coverage', 'categories', 'delivery', 'jobs', 'adBlock', 'settings',
+            'month', 'coverage', 'categories', 'delivery', 'jobs', 'adBlock', 'settings', 'countryReport',
         ));
     }
 
@@ -81,6 +91,31 @@ final class GrowthController extends Controller
 
         return redirect()->route('moderation.growth', ['locale' => $locale, 'month' => $request->input('month')])
             ->with('status', __('growth.imported'));
+    }
+
+    private function countryReport(Request $request, string $month, array $languages): array
+    {
+        $language = $request->query('language');
+        $country = $request->query('country');
+        $page = $request->query('countries_page', '1');
+        abort_if($language !== null && ! in_array($language, $languages, true), 404);
+        abort_if($country !== null && (! is_string($country) || ! preg_match('/^[A-Z]{3}$/D', $country)), 404);
+        abort_unless(is_string($page) && preg_match('/^[1-9][0-9]{0,5}$/D', $page), 404);
+
+        $query = DB::table('growth_search_countries')->where('month', $month)->whereIn('locale', $languages);
+        $countries = (clone $query)->distinct()->pluck('country')->mapWithKeys(function (string $code): array {
+            $name = class_exists(\Locale::class) ? \Locale::getDisplayRegion('und-'.$code, app()->getLocale()) : null;
+
+            return [$code => $name && $name !== $code ? $name.' ('.$code.')' : $code];
+        })->sort();
+        $rows = $query->when($language, fn ($q) => $q->where('locale', $language))
+            ->when($country, fn ($q) => $q->where('country', $country))
+            ->orderByDesc('clicks')->orderByDesc('impressions')->orderBy('country')->orderBy('locale')
+            ->paginate((int) config('lavbe.pagination.moderation'), ['*'], 'countries_page', (int) $page)
+            ->appends(array_filter(compact('month', 'language', 'country')));
+        abort_if($rows->currentPage() > $rows->lastPage(), 404);
+
+        return compact('language', 'country', 'countries', 'rows');
     }
 
     private function duplicates(string $column): array

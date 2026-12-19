@@ -45,4 +45,13 @@ return [
     'consent' => 'Reklam razılıq tələb edir və müəllifə göstərilmir. Təsdiq göstərimə zəmanət vermir.',
     'measured' => 'Razılıqlı oxu səhifələri',
     'with_ad' => 'Reklam kodu olan səhifələr',
+    'search_console' => 'Google Search Console',
+    'search_sitemap' => 'Google · Sitemap',
+    'search_inspect' => 'Google · URL Inspection',
+    'countries' => 'Ölkələr üzrə axtarış',
+    'country' => 'Ölkə',
+    'all_countries' => 'Bütün ölkələr',
+    'country_note' => 'Google bəzi ölkələrin məlumatını göstərməyə bilər. Buna görə cəm dil üzrə yekundan fərqlənə bilər.',
+    'updated' => 'Yenilənib',
+    'inspection_sample' => 'Google URL Inspection · indekslənən / yoxlanılan (son 7 gün)',
 ];

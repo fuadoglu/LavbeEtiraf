@@ -45,4 +45,13 @@ return [
     'consent' => '広告掲載には同意が必要です。投稿者本人には表示されません。承認後も表示されない場合があります。',
     'measured' => '同意済みの閲覧ページ',
     'with_ad' => '広告コードのあるページ',
+    'search_console' => 'Google Search Console',
+    'search_sitemap' => 'Google · Sitemap',
+    'search_inspect' => 'Google · URL Inspection',
+    'countries' => '国別の検索状況',
+    'country' => '国',
+    'all_countries' => 'すべての国',
+    'country_note' => 'Google では一部の国が表示されない場合があります。そのため、合計が言語別の集計値と一致しないことがあります。',
+    'updated' => '更新日時',
+    'inspection_sample' => 'Google URL Inspection · インデックス登録済み / 検査済み（過去7日間）',
 ];

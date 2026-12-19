@@ -45,4 +45,13 @@ return [
     'consent' => 'Reklamlar onay gerektirir ve yazara gösterilmez. Uygunluk, gösterim garantisi vermez.',
     'measured' => 'İzinli okuma sayfaları',
     'with_ad' => 'Reklam kodu içeren sayfalar',
+    'search_console' => 'Google Search Console',
+    'search_sitemap' => 'Google · Sitemap',
+    'search_inspect' => 'Google · URL Inspection',
+    'countries' => 'Ülkelere göre arama trafiği',
+    'country' => 'Ülke',
+    'all_countries' => 'Tüm ülkeler',
+    'country_note' => 'Google bazı ülkelerin verilerini göstermeyebilir. Bu nedenle toplam, dil bazındaki toplamdan farklı olabilir.',
+    'updated' => 'Güncelleme',
+    'inspection_sample' => 'Google URL Inspection · dizine eklenen / kontrol edilen (son 7 gün)',
 ];

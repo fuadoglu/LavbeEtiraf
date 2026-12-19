@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Support\Analytics\ExternalTags;
 use App\Support\Analytics\JobStatus;
 use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Search\SearchConsoleClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -88,6 +89,50 @@ final class GrowthTest extends TestCase
             $this->post($excludedUrl.'/ads', ['eligible' => '1', 'expected_visibility_version' => $excluded->visibility_version])->assertStatus(409);
         }
         $this->assertSame(0, $pending());
+    }
+
+    public function test_inspection_counts_exclude_unpublished_outdated_foreign_and_old_samples(): void
+    {
+        $this->staff();
+        $site = app(SearchConsoleClient::class)->siteKey();
+        foreach (['pass', 'fail', 'old', 'replaced', 'withdrawn', 'foreign'] as $case) {
+            $story = Confession::factory()->create(['locale' => 'az', 'status' => $case === 'withdrawn' ? 'withdrawn' : 'public']);
+            DB::table('search_url_checks')->insert([
+                'confession_id' => $story->id,
+                'site_key' => $case === 'foreign' ? str_repeat('a', 64) : $site,
+                'visibility_version' => $case === 'replaced' ? 0 : $story->fresh()->visibility_version,
+                'indexed' => $case !== 'fail',
+                'checked_at' => $case === 'old' ? now()->subDays(8) : now(),
+            ]);
+        }
+        $this->get('/en/moderation/growth')->assertOk()->assertSee('<dd>1 / 2</dd>', false);
+    }
+
+    public function test_country_report_is_filtered_by_month_country_and_language_and_keeps_its_pagination(): void
+    {
+        $this->staff();
+        Http::preventStrayRequests();
+        config(['lavbe.pagination.moderation' => 1]);
+        foreach ([
+            ['2026-11', 'pt-BR', 'BRA', 120, 24], ['2026-12', 'pt-BR', 'BRA', 80, 12],
+            ['2026-12', 'pt-BR', 'USA', 40, 11], ['2026-12', 'en', 'USA', 0, 0],
+        ] as [$month, $locale, $country, $impressions, $clicks]) {
+            DB::table('growth_search_countries')->insert(compact('month', 'locale', 'country', 'impressions', 'clicks')
+                + ['fetched_at' => now()]);
+        }
+        $url = '/en/moderation/growth?month=2026-12';
+        $this->get($url.'&language=pt-BR')->assertOk()->assertSee('15.00%')->assertDontSee('27.50%')
+            ->assertSee('language=pt-BR&amp;countries_page=2#growth-countries', false);
+        $this->get($url.'&language=pt-BR&countries_page=2')->assertOk()->assertSee('27.50%')->assertDontSee('15.00%');
+        $this->get($url.'&language=pt-BR&country=USA')->assertOk()->assertSee('27.50%')->assertDontSee('15.00%');
+        $this->get($url.'&country=USA&countries_page=2')->assertOk()->assertDontSee('27.50%');
+        $this->get('/en/moderation/growth?month=2026-11')->assertOk()->assertSee('20.00%')->assertDontSee('15.00%');
+        foreach (['country[]=BRA', 'country=Brazil', 'language=nope', 'countries_page=-1', 'countries_page=4'] as $invalid) {
+            $this->get($url.'&'.$invalid)->assertNotFound();
+        }
+        $this->post('/en/language', ['locale' => 'az', 'return_to' => $url.'&language=pt-BR&country=USA&countries_page=1&extra=synthetic'])
+            ->assertRedirect('/az/moderation/growth?month=2026-12&language=pt-BR&country=USA&countries_page=1');
+        Http::assertNothingSent();
     }
 
     public function test_admin_gets_actionable_field_errors_and_conflict_does_not_overwrite_newer_values(): void
@@ -177,11 +222,11 @@ final class GrowthTest extends TestCase
         $feed = $this->get('/en')->assertOk()->getContent();
         $detail = $this->get($path)->assertOk()->getContent();
         $index = $this->get('/sitemap.xml')->streamedContent();
-        $map = $this->get('/en/sitemap-1.xml')->streamedContent();
+        $map = $this->get('/sitemap-en-1.xml')->streamedContent();
         Http::preventStrayRequests();
         Http::fake([
             'http://localhost/sitemap.xml' => Http::sequence()->push($index)->push($index),
-            'http://localhost/en/sitemap-1.xml' => Http::sequence()->push($map)->push('<urlset/>'),
+            'http://localhost/sitemap-en-1.xml' => Http::sequence()->push($map)->push('<urlset/>'),
             'http://localhost/en' => Http::sequence()->push($feed)->push('<html></html>'),
             'http://localhost'.$path => Http::sequence()->push($detail)->push(str_replace('rel="canonical"', 'rel="alternate"', $detail), 200, ['X-Robots-Tag' => 'noindex']),
         ]);

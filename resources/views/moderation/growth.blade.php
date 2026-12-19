@@ -54,6 +54,44 @@
                 </x-form-field>
                 <button class="button button-secondary">{{ __('moderation.workspace_filter') }}</button>
             </form>
+            <details id="growth-countries" @if(request()->hasAny(['country', 'language', 'countries_page'])) open @endif>
+                <summary>{{ __('growth.countries') }} · {{ $month }}</summary>
+                <p class="field-description">{{ __('growth.country_note') }}</p>
+                <form class="growth-controls" method="get" action="{{ route('moderation.growth', $params) }}#growth-countries">
+                    <input type="hidden" name="month" value="{{ $month }}">
+                    <x-form-field name="country" :label="__('growth.country')">
+                        <select id="country" name="country">
+                            <option value="">{{ __('growth.all_countries') }}</option>
+                            @foreach($countryReport['countries'] as $key => $name)
+                                <option value="{{ $key }}" @selected($countryReport['country'] === $key)>{{ $name }}</option>
+                            @endforeach
+                        </select>
+                    </x-form-field>
+                    @include('moderation._language', [
+                        'allowed' => collect(array_keys($coverage)),
+                        'selected' => $countryReport['language'],
+                        'languageNames' => array_map(fn ($item) => $item['name'], $coverage),
+                    ])
+                    <button class="button button-secondary">{{ __('moderation.workspace_filter') }}</button>
+                </form>
+                @forelse($countryReport['rows'] as $row)
+                    <article class="growth-country">
+                        <header>
+                            <strong>{{ $countryReport['countries'][$row->country] ?? $row->country }}</strong>
+                            · <span lang="{{ $row->locale }}">{{ $coverage[$row->locale]['name'] }}</span>
+                            <small>{{ __('growth.updated') }} · {{ $row->fetched_at }}</small>
+                        </header>
+                        <dl class="growth-stats">
+                            <div><dt>{{ __('growth.clicks') }}</dt><dd>{{ $row->clicks }}</dd></div>
+                            <div><dt>{{ __('growth.impressions') }}</dt><dd>{{ $row->impressions }}</dd></div>
+                            <div><dt>CTR</dt><dd>{{ $row->impressions ? number_format(100 * $row->clicks / $row->impressions, 2).'%' : $unknown }}</dd></div>
+                        </dl>
+                    </article>
+                @empty
+                    <p>{{ $unknown }}</p>
+                @endforelse
+                <x-pagination :paginator="$countryReport['rows']" fragment="growth-countries" />
+            </details>
             <details @if($errors->any() || old('_form_errors')) open @endif>
                 <summary>{{ __('growth.import') }}</summary>
                 <p class="field-description">{{ __('growth.instructions') }}</p>
@@ -91,6 +129,12 @@
                         @endforeach
                     </dl>
                     @php($check = $data['check'])
+                    <dl class="growth-stats">
+                        <div>
+                            <dt>{{ __('growth.inspection_sample') }}</dt>
+                            <dd>{{ $data['sample'] ? $data['sample']->indexed_count.' / '.$data['sample']->checked_count : $unknown }}</dd>
+                        </div>
+                    </dl>
                     <h3>SEO · {{ $check?->checked_at ?? $unknown }}</h3>
                     @if($check)
                         <dl class="growth-stats">

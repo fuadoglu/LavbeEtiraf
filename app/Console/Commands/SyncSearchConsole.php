@@ -5,34 +5,31 @@ namespace App\Console\Commands;
 use App\Models\Confession;
 use App\Models\ModerationAudit;
 use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Search\SearchConsoleClient;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
 
 final class SyncSearchConsole extends Command
 {
-    protected $signature = 'lavbe:search-console {month : YYYY-MM} {--locale=} {--inspect : Check all current public story URLs within the configured limit}';
+    protected $signature = 'lavbe:search-console {month : YYYY-MM} {--locale=}
+                            {--countries : Also fetch clicks and impressions by country for each language}
+                            {--inspect : Check all current public story URLs within the configured limit}';
 
     protected $description = 'Read aggregate search performance by language. Inspection is opt-in and limited to the current month.';
 
-    public function handle(LocaleRegistry $locales): int
+    public function handle(LocaleRegistry $locales, SearchConsoleClient $client): int
     {
-        $property = trim((string) config('services.search_console.property'));
-        $token = trim((string) config('services.search_console.token'));
-        $base = rtrim((string) config('app.url'), '/');
-        $host = parse_url($base, PHP_URL_HOST);
         $month = $this->argument('month');
         $now = now('America/Los_Angeles');
         $inspect = $this->option('inspect');
         $languages = array_filter($locales->all(), fn ($lang) => $this->option('locale') === null
             || in_array($this->option('locale'), [$lang['segment'], $lang['code']], true));
 
-        if (! $host || $base !== 'https://'.$host || $token === ''
-            || ! in_array($property, [$base.'/', 'sc-domain:'.$host], true)
+        if (! $client->configured()
             || ! $languages || ! preg_match('/^20\d{2}-(0[1-9]|1[0-2])$/D', $month)
             || $month > $now->format('Y-m') || ($inspect && $month !== $now->format('Y-m'))) {
             $this->error('Check the HTTPS origin, Search Console property, credentials, locale and month.');
@@ -44,30 +41,32 @@ final class SyncSearchConsole extends Command
         $last = $first->copy()->endOfMonth()->min($now);
         $remaining = max(0, (int) config('services.search_console.inspection_limit'));
         $rows = [];
+        $countries = [];
         try {
+            $token = $client->accessToken();
             foreach ($languages as $language) {
-                $prefix = $base.'/'.$language['segment'];
-                $report = $this->query(config('services.search_console.analytics_url').rawurlencode($property).'/searchAnalytics/query', [
+                $prefix = $client->origin().'/'.$language['segment'];
+                $payload = [
                     'startDate' => $first->toDateString(), 'endDate' => $last->toDateString(),
                     'type' => 'web', 'dataState' => 'final', 'aggregationType' => 'byPage',
                     'dimensionFilterGroups' => [['filters' => [[
                         'dimension' => 'page', 'operator' => 'includingRegex',
-                        'expression' => '^'.preg_quote($base).'/'.$language['segment'].'(/|[?]|$)',
+                        'expression' => '^'.preg_quote($client->origin()).'/'.$language['segment'].'(/|[?]|$)',
                     ]]]],
-                ], $token);
-                $stats = $report['rows'][0] ?? null;
-                if ($stats === null && ($report['responseAggregationType'] ?? null) === 'byPage') {
-                    // No returned data must not silently replace an earlier report with zeros.
-                    if (! $inspect) {
-                        continue;
-                    }
-                } elseif (! is_array($stats) || ! $this->countValue($stats['impressions'] ?? null)
-                    || ! $this->countValue($stats['clicks'] ?? null) || $stats['clicks'] > $stats['impressions']) {
-                    throw new RuntimeException;
+                ];
+                $totals = $this->reportRows($client, $payload, $token);
+                $stats = $totals[0] ?? null;
+                // No returned data must not silently replace an earlier report with zeros.
+                if ($stats === null && ! $inspect) {
+                    continue;
                 }
                 $row = ['locale' => $language['code'], 'month' => $month, 'search_updated_at' => now()];
                 if ($stats !== null) {
-                    $row += ['impressions' => (int) $stats['impressions'], 'clicks' => (int) $stats['clicks']];
+                    $row += $stats;
+                    if ($this->option('countries')) {
+                        // Keep independently reported totals even when Google omits country rows.
+                        $countries[$language['code']] = $this->reportRows($client, $payload + ['dimensions' => ['country']], $token);
+                    }
                 }
                 if ($inspect) {
                     $ids = Confession::query()->public()->where('locale', $language['code'])
@@ -80,13 +79,7 @@ final class SyncSearchConsole extends Command
                     $remaining -= $ids->count();
                     $row['indexed_pages'] = 0;
                     foreach ($ids as $id) {
-                        $inspection = $this->query(config('services.search_console.inspection_url'), [
-                            'siteUrl' => $property, 'inspectionUrl' => $prefix.'/confession/'.$id,
-                        ], $token);
-                        $verdict = data_get($inspection, 'inspectionResult.indexStatusResult.verdict');
-                        if (! in_array($verdict, ['PASS', 'FAIL', 'NEUTRAL'], true)) {
-                            throw new RuntimeException;
-                        }
+                        $verdict = $client->inspect($prefix.'/confession/'.$id, $token);
                         $row['indexed_pages'] += (int) ($verdict === 'PASS');
                     }
                 }
@@ -99,13 +92,22 @@ final class SyncSearchConsole extends Command
         }
 
         if ($rows) {
-            DB::transaction(function () use ($rows, $month): void {
+            DB::transaction(function () use ($rows, $month, $countries): void {
                 foreach ($rows as $row) {
                     DB::table('growth_months')->upsert([$row], ['month', 'locale'],
                         array_values(array_diff(array_keys($row), ['month', 'locale'])));
+                    $breakdown = $countries[$row['locale']] ?? [];
+                    if ($breakdown) {
+                        $scope = ['month' => $month, 'locale' => $row['locale']];
+                        DB::table('growth_search_countries')->where($scope)->delete();
+                        DB::table('growth_search_countries')->insert(array_map(
+                            fn (array $entry) => $entry + $scope + ['fetched_at' => $row['search_updated_at']],
+                            $breakdown,
+                        ));
+                    }
                 }
                 ModerationAudit::query()->create([
-                    'actor_user_id' => null, 'grant_snapshot' => ['source' => 'search_console_cli'],
+                    'actor_user_id' => null, 'grant_snapshot' => ['source' => 'search_console_cli', 'country_rows' => array_sum(array_map('count', $countries))],
                     'target_type' => 'site_setting', 'target_key' => 'growth_search',
                     'decision' => 'import_metrics', 'reason_code' => 'search_console',
                     'reason' => $month.' / '.count($rows), 'previous_state' => 'metrics',
@@ -118,19 +120,50 @@ final class SyncSearchConsole extends Command
         return self::SUCCESS;
     }
 
-    private function countValue(mixed $value): bool
+    private function reportRows(SearchConsoleClient $client, array $payload, #[\SensitiveParameter] string $token): array
     {
-        return (is_int($value) || is_float($value)) && $value >= 0 && $value <= PHP_INT_MAX && floor($value) == $value;
-    }
-
-    private function query(string $url, array $payload, string $token): array
-    {
-        $result = Http::acceptJson()->withToken($token)->withoutRedirecting()
-            ->connectTimeout(5)->timeout(15)->post($url, $payload);
-        if (! $result->ok() || ! is_array($result->json())) {
+        $report = $client->analytics($payload, $token);
+        $rows = array_key_exists('rows', $report) ? $report['rows'] : [];
+        $countries = isset($payload['dimensions']);
+        // ISO country codes fit in one page under the API's default 1,000-row limit.
+        if (! is_array($rows) || ! array_is_list($rows) || count($rows) > ($countries ? 1000 : 1)) {
+            throw new RuntimeException;
+        }
+        $aggregation = $report['responseAggregationType'] ?? null;
+        if ($aggregation !== 'byPage' && ($aggregation !== null || ! $rows)) {
             throw new RuntimeException;
         }
 
-        return $result->json();
+        $result = [];
+        foreach ($rows as $row) {
+            if (! is_array($row) || ! $this->countValue($row['impressions'] ?? null)
+                || ! $this->countValue($row['clicks'] ?? null) || $row['clicks'] > $row['impressions']) {
+                throw new RuntimeException;
+            }
+            $counts = ['impressions' => (int) $row['impressions'], 'clicks' => (int) $row['clicks']];
+            if (! $countries) {
+                $result[] = $counts;
+
+                continue;
+            }
+            $keys = $row['keys'] ?? null;
+            if (! is_array($keys) || count($keys) !== 1 || ! is_string($keys[0] ?? null)
+                || ! preg_match('/^[a-zA-Z]{3}$/D', $keys[0])) {
+                throw new RuntimeException;
+            }
+            $code = strtoupper($keys[0]);
+            if (isset($result[$code])) {
+                throw new RuntimeException;
+            }
+            $result[$code] = $counts + ['country' => $code];
+        }
+
+        return array_values($result);
+    }
+
+    private function countValue(mixed $value): bool
+    {
+        return (is_int($value) && $value >= 0)
+            || (is_float($value) && $value >= 0 && $value < PHP_INT_MAX && floor($value) === $value);
     }
 }

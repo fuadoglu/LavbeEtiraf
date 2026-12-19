@@ -45,4 +45,13 @@ return [
     'consent' => 'Annonser krever samtykke og vises ikke for forfatteren. Godkjenning garanterer ingen visning.',
     'measured' => 'Lesesider med samtykke',
     'with_ad' => 'Sider med annonsekode',
+    'search_console' => 'Google Search Console',
+    'search_sitemap' => 'Google · Sitemap',
+    'search_inspect' => 'Google · URL Inspection',
+    'countries' => 'Søketrafikk per land',
+    'country' => 'Land',
+    'all_countries' => 'Alle land',
+    'country_note' => 'Google viser ikke alltid alle land. Summen kan derfor avvike fra totalen for språket.',
+    'updated' => 'Oppdatert',
+    'inspection_sample' => 'Google URL Inspection · indeksert / kontrollert (siste 7 dager)',
 ];

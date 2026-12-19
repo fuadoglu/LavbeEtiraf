@@ -45,4 +45,13 @@ return [
     'consent' => '광고에는 동의가 필요하며 작성자에게는 표시되지 않습니다. 승인해도 노출이 보장되지는 않습니다.',
     'measured' => '동의한 읽기 페이지',
     'with_ad' => '광고 코드가 있는 페이지',
+    'search_console' => 'Google Search Console',
+    'search_sitemap' => 'Google · Sitemap',
+    'search_inspect' => 'Google · URL Inspection',
+    'countries' => '국가별 검색 실적',
+    'country' => '국가',
+    'all_countries' => '모든 국가',
+    'country_note' => 'Google에서 일부 국가의 데이터를 제공하지 않을 수 있어 합계가 언어별 총계와 다를 수 있습니다.',
+    'updated' => '업데이트',
+    'inspection_sample' => 'Google URL Inspection · 색인 생성됨 / 검사함 (최근 7일)',
 ];

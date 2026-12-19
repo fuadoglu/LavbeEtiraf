@@ -3,6 +3,9 @@
 return [
     'max_upload_kb' => 16,
     'job_tolerance_minutes' => [
+        'search_console' => 28 * 60,
+        'search_sitemap' => 2 * 60,
+        'search_inspect' => 26 * 60,
         'indexnow' => 5,
         'cache' => 26 * 60,
         'readers' => 26 * 60,

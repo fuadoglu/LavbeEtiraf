@@ -45,4 +45,13 @@ return [
     'consent' => 'La publicité nécessite un consentement et reste masquée pour l’auteur. L’approbation ne garantit pas d’impression.',
     'measured' => 'Pages de lecture avec accord',
     'with_ad' => 'Pages avec code publicitaire',
+    'search_console' => 'Google Search Console',
+    'search_sitemap' => 'Google · Sitemap',
+    'search_inspect' => 'Google · URL Inspection',
+    'countries' => 'Recherche par pays',
+    'country' => 'Pays',
+    'all_countries' => 'Tous les pays',
+    'country_note' => 'Google peut omettre certains pays. La somme peut donc différer du total par langue.',
+    'updated' => 'Mise à jour',
+    'inspection_sample' => 'Google URL Inspection · pages indexées / vérifiées (7 derniers jours)',
 ];

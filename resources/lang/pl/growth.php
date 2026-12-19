@@ -45,4 +45,13 @@ return [
     'consent' => 'Reklamy wymagają zgody i są ukryte przed autorem. Zatwierdzenie nie gwarantuje wyświetlenia.',
     'measured' => 'Strony odczytane za zgodą',
     'with_ad' => 'Strony z kodem reklamowym',
+    'search_console' => 'Google Search Console',
+    'search_sitemap' => 'Google · Sitemap',
+    'search_inspect' => 'Google · URL Inspection',
+    'countries' => 'Ruch z wyszukiwarki według kraju',
+    'country' => 'Kraj',
+    'all_countries' => 'Wszystkie kraje',
+    'country_note' => 'Google może pomijać niektóre kraje, więc suma może różnić się od wyniku dla danego języka.',
+    'updated' => 'Aktualizacja',
+    'inspection_sample' => 'Google URL Inspection · strony zindeksowane / sprawdzone (ostatnie 7 dni)',
 ];
