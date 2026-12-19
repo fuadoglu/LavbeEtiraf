@@ -6,6 +6,8 @@
 
 ## Cari vəziyyət
 
+[17 dil üzrə açar söz araşdırması](docs/delivery/keyword-research.md) 12 sabit kateqoriya daxilində 72 alt mövzunun seçimini izah edir. Mövcud bazada sxemi yenilədikdən sonra `php artisan lavbe:subtopics` ilə namizədləri say, `php artisan lavbe:subtopics --apply` ilə indeksi qur. [Keçid yoxlaması](docs/delivery/operations.md) daxili sınaq üçündür.
+
 [Çoxdilli axtarışın avtomatlaşdırılması](docs/delivery/search-automation.md) səhifə kəşfini, IndexNow göndərişlərini, Google Search Console yoxlamasını və ölkə hesabatlarını izah edir. Xarici Google cədvəli standart olaraq bağlıdır.
 
 Oxucu qeydiyyatı, istifadəçi girişi və izləmə bildirişləri ləğv edilib. Hesablar yalnız heyətə aiddir. Adminin hesabat səhifəsi `/{locale}/moderation/growth` ünvanındadır. [Yoxlama və ölçmə qaydaları](docs/delivery/guest-first.md) lokal hesabat, Search Console və reklam idxalını izah edir.

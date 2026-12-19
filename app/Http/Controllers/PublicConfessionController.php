@@ -13,6 +13,7 @@ use App\Support\Lavbe\ConfessionRecommendations;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Lavbe\RoutePatterns;
 use App\Support\Lavbe\SearchDescription;
+use App\Support\Lavbe\Subtopics;
 use App\Support\Participation\ParticipationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -64,6 +65,14 @@ class PublicConfessionController extends Controller
         $revision = $confession->publicRevision;
         $description = SearchDescription::fromApprovedText($revision->body);
         $category = $locales->category((string) $revision->category_key);
+        $topics = app(Subtopics::class);
+        $key = $category ? $topics->publicKey($confession) : null;
+        $subtopic = $key ? [
+            'name' => $topics->label($revision->category_key, $key, $localeRecord['code']),
+            'item' => rtrim((string) config('app.url'), '/').route('subtopic.show', [
+                'locale' => $locale, 'category' => $revision->category_key, 'subtopic' => $key,
+            ], false),
+        ] : null;
         $threadPublicId = $request->query('thread');
         $threadRoot = is_string($threadPublicId) && preg_match('/^'.RoutePatterns::UUID_V4.'$/D', $threadPublicId)
             ? ConfessionComment::query()->publicApproved()->where('confession_id', $confession->id)
@@ -147,7 +156,7 @@ class PublicConfessionController extends Controller
         $adSlot = $tags->adSlot($request, $confession, $ownerCanParticipate);
         $storyMeasurementId = ! $confession->reviews_open && ! $ownerCanParticipate ? $tags->analytics($request) : null;
         $hasExternalTags = $adSlot !== null || $storyMeasurementId !== null;
-        $response = response()->view('confessions.public', compact('storyMeasurementId', 'hasExternalTags', 'adSlot', 'pages', 'confession', 'revision', 'canonical', 'description', 'category', 'localeRecord', 'comments', 'continuations', 'ownerCanParticipate', 'pendingResponses', 'hasSupported', 'ownedCommentIds', 'recommended', 'threadRoot', 'threadPublicId', 'threadReplies', 'reactedCommentIds'))
+        $response = response()->view('confessions.public', compact('storyMeasurementId', 'hasExternalTags', 'adSlot', 'pages', 'confession', 'revision', 'canonical', 'description', 'category', 'subtopic', 'localeRecord', 'comments', 'continuations', 'ownerCanParticipate', 'pendingResponses', 'hasSupported', 'ownedCommentIds', 'recommended', 'threadRoot', 'threadPublicId', 'threadReplies', 'reactedCommentIds'))
             ->header('Cache-Control', ResponseHeaders::CACHE_PRIVATE_NO_STORE)
             ->header('X-Robots-Tag', ResponseHeaders::ROBOTS_INDEX)
             ->header('Referrer-Policy', ResponseHeaders::REFERRER_NO_REFERRER)

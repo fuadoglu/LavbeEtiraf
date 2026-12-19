@@ -3,6 +3,7 @@
 namespace App\Support\Automation\Production;
 
 use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Lavbe\Subtopics;
 use InvalidArgumentException;
 
 final class EditorialBrief
@@ -62,6 +63,21 @@ final class EditorialBrief
             $brief['focus'] = $pick('focus', ['a choice', 'a detail', 'an alternative', 'a turning point', 'an unspoken feeling']);
 
             return $brief + array_fill_keys(array_keys(self::DIMENSIONS), null);
+        }
+        $topics = app(Subtopics::class);
+        $keys = $topics->keys($category);
+        if ($keys) {
+            // Swap only the first two places when the previous deck ends on the
+            // new opening subject. The final place stays stable across retries.
+            $size = count($keys);
+            $offset = ($slot - 1) % $size;
+            $start = $slot - $offset;
+            $position = $size <= 2 ? $offset + 1 : $slot;
+            if ($size > 2 && $start > 1 && $offset < 2
+                && $pick('subject', $keys, $start - 1) === $pick('subject', $keys, $start)) {
+                $position = $start + 1 - $offset;
+            }
+            $brief['subject'] = $topics->label($category, $pick('subject', $keys, $position), $locale);
         }
         // Each six-story cycle contains five everyday scenes and one sourced scene.
         $cycle = intdiv($slot - 1, 6) + 1;

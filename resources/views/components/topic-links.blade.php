@@ -5,6 +5,6 @@
         <a class="topic-chip" href="{{ route('home', ['locale' => $currentLocale['segment'], 'sort' => $sort]) }}" @if(!$selected) aria-current="page" @endif><x-icon name="layers" class="icon-small topic-chip-icon" /><span class="topic-chip-all">{{ __('lavbe.all_categories') }}</span></a>
     @endif
     @foreach($categories as $category)
-        <a class="topic-chip" data-topic="{{ $category['key'] }}" href="{{ route('topic.show', ['locale' => $currentLocale['segment'], 'category' => $category['key'], 'sort' => $sort]) }}" @if($selected === $category['key']) aria-current="page" @endif><x-icon :name="$category['icon']" class="icon-small topic-chip-icon" /><span class="topic-chip-label">{{ $category['label'] }}</span></a>
+        <a class="topic-chip" data-topic="{{ $category['key'] }}" href="{{ route('topic.show', ['locale' => $currentLocale['segment'], 'category' => $category['key'], 'sort' => $sort]) }}" @if($selected === $category['key']) aria-current="{{ request()->routeIs('subtopic.show') ? 'location' : 'page' }}" @endif><x-icon :name="$category['icon']" class="icon-small topic-chip-icon" /><span class="topic-chip-label">{{ $category['label'] }}</span></a>
     @endforeach
 </nav>

@@ -31,17 +31,17 @@ Dil seçici ilk ekranda cari dili işarələyir. Desktop header-də bayraqla yan
 | Açar | Azərbaycanca | English | Məna (AZ) | SVG ikonu |
 |---|---|---|---|---|
 | relationships | Sevgi və münasibətlər | Love & Relationships | Gizli sevgi, evlilik, yaxınlıq, qısqanclıq, xəyanət və ayrılıq. | heart-handshake |
-| family | Ailə arasında | Family Ties | Valideyn, bacı-qardaş və qohumlarla münasibət, ailə sirri, borcluluq hissi və şəxsi sərhədlər. | house |
+| family | Ailə və qohumlar | Family & Relatives | Valideyn, bacı-qardaş və qohumlarla münasibət, ailə sirri, borcluluq hissi və şəxsi sərhədlər. | house |
 | friends | Dostluq və etibar | Friendship & Trust | Dost sirri, paxıllıq, birtərəfli dostluq, çevrədən kənarda qalmaq və böyüdükcə yadlaşmaq. | users-round |
-| money | Pul və dolanışıq | Money & Making Ends Meet | Borc, gizli xərclər, maaş fərqi, ailəyə maddi kömək və pulun münasibətlərə təsiri. | wallet |
-| work | İşdə başıma gələnlər | Things That Happen at Work | Rəhbər və həmkarlar, haqsızlıq, səhv, ambisiya, işsizlik və uğurun görünməyən tərəfi. | briefcase-business |
-| identity | Özümə də deyə bilmədiklərim | Things I Can’t Even Tell Myself | Adını qoymaq çətin olan hisslər, kimlik, tənhalıq, özünəinam və daxili ziddiyyətlər. | fingerprint |
+| money | Pul, borc və dolanışıq | Money, Debt & Bills | Borc, gizli xərclər, maaş fərqi, ailəyə maddi kömək və pulun münasibətlərə təsiri. | wallet |
+| work | İş və karyera | Work & Careers | Rəhbər və həmkarlar, haqsızlıq, səhv, ambisiya, işsizlik və uğurun görünməyən tərəfi. | briefcase-business |
+| identity | Duyğular və daxili dünyam | Feelings & Identity | Adını qoymaq çətin olan hisslər, kimlik, tənhalıq, özünəinam və daxili ziddiyyətlər. | fingerprint |
 | grief | Valideyn olmaq | Being a Parent | Övlad böyütmək, valideyn olmaq istəyi və tərəddüdü, səbir, məsuliyyət və öz uşaqlığından qalanlar. | baby |
 | education | Məktəb və tələbə həyatı | School & Student Life | İmtahan, müəllim, ixtisas seçimi, uğursuzluq qorxusu və tələbəlikdə aidiyyət hissi. | graduation-cap |
 | wellbeing | Bədənim və sağlamlığım | My Body & Health | Görünüş, xəstəlik, fiziki və psixoloji sağlamlıq, başqalarının görə bilmədiyi çətinliklər. | heart-pulse |
-| everyday | Aramızda qalsın | Between Us | Gündəlik həyatın xırda sirləri, gülməli vərdişlər, yöndəmsiz anlar və gözlənilməz yaxşılıqlar. | coffee |
-| values | Vicdan və inanclar | Conscience & Beliefs | Doğru bildiyinlə etdiyin arasındakı fərq, din, ənənə, bağışlamaq, susmaq və sözünü demək. | compass |
-| life-changes | İtirdiklərim və yeni başlanğıclar | Loss & New Beginnings | Yas, həsrət, köç, geridə qalan həyat və ayrılıqdan sonra özünə yer tapmaq. | signpost |
+| everyday | Gizli və gülməli etiraflar | Secrets & Funny Stories | Gündəlik həyatın xırda sirləri, gülməli vərdişlər, yöndəmsiz anlar və gözlənilməz yaxşılıqlar. | coffee |
+| values | Vicdan, peşmanlıq və inanclar | Conscience, Regret & Beliefs | Doğru bildiyinlə etdiyin arasındakı fərq, din, ənənə, bağışlamaq, susmaq və sözünü demək. | compass |
+| life-changes | İtkilər və yeni başlanğıclar | Loss & New Beginnings | Yas, həsrət, köç, geridə qalan həyat və ayrılıqdan sonra özünə yer tapmaq. | signpost |
 
 Etirafın əsas mövzusu seçilir. Borc və dolanışıq əsasdırsa `money`, dostluqdakı etibar və kənarda qalmaq əsasdırsa `friends`, romantik yaxınlıq və ayrılıq əsasdırsa `relationships` seçilir. Valideynlik və övlad böyütmək `grief` sabit daxili açarı altında, yas, həsrət, köç və yeni həyata uyğunlaşma isə `life-changes` altında yerləşir. `grief` açarı URL və tətbiq müqaviləsi sabit qalsın deyə saxlanmış tarixi texniki açardır; istifadəçiyə valideynlik adı göstərilir. Mövcud `grief` etirafları `life-changes` kateqoriyasına bir dəfəlik migration ilə keçir. Digər kateqoriyalar istifadəçinin verdiyi yeni mövzu sərhədlərinə uyğun olaraq eyni açarla davam edir.
 
@@ -66,3 +66,9 @@ Yoxlama: `python3 scripts/check_docs.py` 17 dilin cari mətn açarlarını və k
 Oxu, yazı, rəy, şikayət, hesab və bərpa ekranlarında istifadəçiyə hər dilin öz müraciət formasında xitab edilir. Başlıq məcburidir. Açıq yazı kənarda surətlənə və axtarışda görünə bilər. Hüquqi səhifələri real davranışla birlikdə yenilə. İstehsaldan əvvəl operatorun təsdiqlədiyi açıq hüquqi adı və nəzarət edilən poçt ünvanını LAVBE_OPERATOR_NAME və LAVBE_PRIVACY_EMAIL ilə qur. Hüquqi əsaslar, alıcılar, ötürmələr, məlumat növləri üzrə saxlama müddətləri və müvafiq bazarın tələbləri ayrıca təsdiqlənməlidir. Bu faktiki hüquqi baxış tərcümələrin tamamlanmasından ayrıdır.
 
 LAV-113 çərçivəsində 17 dilə əlavə edilən `ui.forbidden`, `ui.session_expired`, `ui.gone`, `ui.request_failed` və `ui.service_unavailable` mətnləri əvvəlki dil təsdiqindən sonra yazılıb. Məhsul sahibinin bu beş mətnə dil baxışı açıqdır.
+
+### LAV-121 · Kateqoriyalar və alt mövzular
+
+Menyudakı 12 kateqoriyanın qısa adları `spec/catalog.json` faylında qalır. [Alt mövzular kataloqu](../spec/subtopics.json) 72 sabit açarı kateqoriyalara bağlayır. Tarixi `grief` açarı valideynliyə, `life-changes` isə itkilərə və yeni başlanğıclara aiddir.
+
+Hər dilin `resources/lang/<locale>/topics.php` faylında kateqoriya səhifələrinin geniş başlıqları, alt mövzuların adları, mətnin mövzuya uyğunluğunu müəyyənləşdirmək üçün təbii ifadələr və səhifə şablonları var. Tərcümədə `:topic` və `:category` dəyişənlərini saxla. Nümunə ifadələr redaksiya seçimidir. Onların hər biri üçün axtarış həcmi barədə məlumat yoxdur. Yeni mətnlər üzrə məhsul sahibinin dil baxışı açıqdır.

@@ -13,6 +13,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 NS = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+XHTML = "{http://www.w3.org/1999/xhtml}"
 CATALOG = Path(__file__).resolve().parents[1] / "spec" / "catalog.json"
 TIMEOUT = 15
 
@@ -28,6 +29,7 @@ class Page(HTMLParser):
         self.lang = None
         self.canonical = []
         self.alternates = []
+        self.topic_links = set()
         self.has_structured_data = False
         self.meta = {}
         self.has_story_body = False
@@ -55,6 +57,8 @@ class Page(HTMLParser):
             self.empty_feed = True
         if tag == "a" and (attr.get("href") or "").endswith("/fiction"):
             self.has_fiction = True
+        if tag == "a" and "/topics/" in (attr.get("href") or ""):
+            self.topic_links.add(attr["href"])
 
 
 def fetch(url, label):
@@ -101,6 +105,26 @@ def check_page(url, code, label, allow_empty=False):
     return page
 
 
+def check_subtopic(base, code, entries):
+    """Sample a local, qualified subtopic if the sitemap advertises one."""
+    pattern = re.compile(re.escape(base) + r"/topics/[a-z-]+/[a-z-]+")
+    for entry in entries.findall(NS + "url"):
+        url = entry.findtext(NS + "loc") or ""
+        if not pattern.fullmatch(url):
+            continue
+        page = check_page(url, code, "subtopic")
+        require(not page.empty_feed and page.has_structured_data, "incomplete subtopic page")
+        require(page.meta.get("og:url") == [url], "subtopic Open Graph URL mismatch")
+        links = [(link.get("hreflang"), link.get("href")) for link in entry.findall(XHTML + "link")
+                 if link.get("rel") == "alternate"]
+        require((code, url) in links and len(set(links)) == len(page.alternates) == len(links)
+                and set(page.alternates) == set(links), "subtopic hreflang mismatch")
+        parent_url = url.rsplit("/", 1)[0]
+        parent = check_page(parent_url, code, "category")
+        require(url in parent.topic_links and parent_url in page.topic_links, "subtopic navigation mismatch")
+        return
+
+
 def check_locale(origin, locale, index, alternates, feed):
     code = locale["code"]
     segment = locale["segment"]
@@ -117,6 +141,7 @@ def check_locale(origin, locale, index, alternates, feed):
         entries = sitemap(child, "urlset", "locale sitemap")
         locations = [entry.findtext(NS + "loc") for entry in entries.findall(NS + "url")]
         require(locations.count(base) == int(not feed.empty_feed), "incorrect locale feed count in sitemap")
+        check_subtopic(base, code, entries)
         story_pattern = re.compile(re.escape(base) + r"/confession/[a-zA-Z0-9_-]+")
         story = next((url for url in locations if url and story_pattern.fullmatch(url)), None)
         require(story is not None, "locale sitemap contains no confession sample")

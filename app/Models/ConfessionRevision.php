@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Lavbe\SubtopicIndex;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
@@ -17,6 +18,11 @@ class ConfessionRevision extends Model
                 if ($revision->isDirty($field)) {
                     throw new LogicException('Confession revision content is immutable.');
                 }
+            }
+        });
+        static::updated(static function (self $revision): void {
+            if ($revision->wasChanged('status') && $revision->confession()->where('public_revision_id', $revision->id)->exists()) {
+                app(SubtopicIndex::class)->refresh($revision->confession_id);
             }
         });
     }

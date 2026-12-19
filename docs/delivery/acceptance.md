@@ -157,3 +157,7 @@ Test nəticəsini PR-a əlavə et: mühit, əmr və nəticə. Avtomatik test, br
 | AI-07 | Aylıq nəzarət və keyfiyyət | İki gündəlik büdcə ümumi aylıq həddi keçmir. Hədd, çatışmayan istifadə məlumatı, redaktor qiyməti, təkrar süjet və mənbəli yerli detallar yoxlanır. |
 | MOD-16 | Planlı nəşr və heyət göstəriciləri | Planlı yazı vaxtından əvvəl açılmır. İcazə itirildikdə yayım bloklanır. Eyni iş təkrar yayımlanmır. Hesabat yalnız adminə açıqdır. |
 | DISC-03 | Məzmunun inkişafı | Müşahidə edilmiş indeks vəziyyəti və boş mövzular dil üzrə ayrılır. Tövsiyələr iştirak göstəricilərini nəzərə alır, məxfi və təkrar yazılar siyahıya düşmür. |
+| LOC-08 | Yerli mövzular | 17 dilin hər biri üzrə 12 kateqoriya, 72 alt mövzu, başlıq, ifadə nümunələri və ölkə üzrə araşdırma var. Təkliflər həcm kimi göstərilmir. |
+| DISC-04 | Alt mövzular | Kateqoriya və mövzu uyğunluğu yoxlanır. Hər təsdiqlənmiş versiyanın ən çox bir əsas alt mövzusu olur. Təkrar mətnlər həddə bir dəfə sayılır. |
+| SEO-16 | Dolu səhifələr | Kateqoriya URL-ləri dəyişmir. Ancaq həddi keçən dil və mövzu cütləri üçün SSR səhifəsi, daxili keçid, canonical, dil alternativləri və xəritə qeydi var. Gizlətmə dərhal nəzərə alınır. |
+| AI-08 | Mövzu seçimi | Qonaq əlavə sahə doldurmur. Yerli model uyğunluq zəifdirsə seçim etmir. İnsan düzəlişi üstün tutulur. Məxfi mətn xaricə əlavə göndərilmir. |

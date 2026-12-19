@@ -704,3 +704,9 @@ Heyət panelinin naviqasiyası, başlıqları, formaları və bütün cihaz enl�
 **Issue:** [#250](https://github.com/fuadoglu/LavbeEtiraf/issues/250). **Asılılıq:** LAV-115, LAV-116, LAV-117, LAV-118. **Qəbul:** OPS-09, SEO-15, ADV-07, ADV-08, AI-07, MOD-16, DISC-01, DISC-02, DISC-03.
 
 Əvvəl boş dillərin axtarışa çıxmasını, xarici mühitə çıxışı, razılığın geri alınmasını, yayım məlumatlarını və bərpanı yoxla. Sonra idarəetmə, büdcə, ölçmə və reklamı, ardınca planlı nəşr, axtarış, tövsiyə və hesabatı inkişaf etdir. Canlı xidmətlər və hostinq ayrıca qərar tələb edir.
+
+## LAV-121 · Çoxdilli axtarış ifadələri və alt mövzular
+
+**Issue:** [#252](https://github.com/fuadoglu/LavbeEtiraf/issues/252). **Asılılıq:** LAV-120. **Qəbul:** LOC-08, DISC-04, SEO-16, AI-08.
+
+17 dil üçün ölkə üzrə axtarış ifadələrini araşdır, menyu adı ilə SEO başlığını ayır. Sabit 12 kateqoriyanı qoruyaraq onların altında avtomatik alt mövzu seçimi, redaktor düzəlişi və kifayət qədər fərqli, açıq yazısı olan səhifələrin kəşfini qur. Qonaqdan əlavə sahə tələb etmə.

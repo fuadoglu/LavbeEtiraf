@@ -65,10 +65,18 @@
         @endif
         <p class="field-description">{{ __('growth.topics', ['count' => $minimum]) }}</p>
         <p class="field-description">{{ __('insights.sample') }}</p>
+        <p class="field-description">{{ __('topic_tools.note') }}</p>
         @foreach($searchInsights['topics'] as $topic)
             <article class="growth-country">
                 <header>
                     <strong>{{ $topic['label'] }}</strong>
+                    <small>{{ __('topic_tools.query') }} · <bdi lang="{{ $searchInsights['locale'] }}">{{ $topic['example'] }}</bdi></small>
+                    <small>
+                        {{ __('topic_tools.published') }} · {{ $topic['published']->count() }}/{{ $topic['available'] }}
+                        @foreach($topic['published'] as $url => $name)
+                            · <a lang="{{ $searchInsights['locale'] }}" href="{{ $url }}">{{ $name }}</a>
+                        @endforeach
+                    </small>
                     @if($topic['updated'])
                         <small>{{ __('growth.updated') }} · {{ $topic['updated'] }}</small>
                     @endif

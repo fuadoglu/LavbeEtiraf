@@ -29,6 +29,7 @@ final class StaffDestination
         'moderation.confessions.store' => 'moderation.confessions.create',
         'moderation.bulk.preview' => 'moderation.bulk.create',
         'moderation.bulk.publish' => 'moderation.bulk.create',
+        'moderation.subtopic' => 'moderation.show',
         'moderation.decide' => 'moderation.show',
         'moderation.confessions.ads' => 'moderation.show',
         'moderation.reports.decide' => 'moderation.reports.show',

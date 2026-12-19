@@ -4,11 +4,13 @@ use App\Http\Controllers\AppealController;
 use App\Http\Controllers\AutomationController;
 use App\Http\Controllers\BulkConfessionController;
 use App\Http\Controllers\ExternalConsentController;
+use App\Http\Controllers\FeedController;
 use App\Http\Controllers\GrowthController;
 use App\Http\Controllers\GuestConfessionController;
 use App\Http\Controllers\IndexNowKeyController;
 use App\Http\Controllers\LegacyTransferController;
 use App\Http\Controllers\LocaleSelectionController;
+use App\Http\Controllers\ModerateSubtopicController;
 use App\Http\Controllers\ModerationAdminController;
 use App\Http\Controllers\ModerationAssignmentController;
 use App\Http\Controllers\ModerationController;
@@ -29,8 +31,6 @@ use App\Http\Middleware\RequireModeratorAccount;
 use App\Http\Middleware\RequireModeratorAdmin;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\ValidatePaginationParameters;
-use App\Support\Analytics\ExternalTags;
-use App\Support\Analytics\FeedAds;
 use App\Support\Http\ResponseHeaders;
 use App\Support\Lavbe\ConfessionSearch;
 use App\Support\Lavbe\FeedQuery;
@@ -65,43 +65,7 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
         return 'throttle:'.$limit['attempts'].','.$limit['decay_minutes'].','.$key;
     };
 
-    Route::get('/', function (string $locale, Request $request, LocaleRegistry $locales, FeedQuery $feed) {
-        abort_unless($locales->bySegment($locale), 404);
-        $sort = $request->query('sort', 'new');
-        abort_unless(in_array($sort, array_keys(config('lavbe.feed_orders')), true), 404);
-        $category = $request->query('category');
-        if ($category !== null) {
-            return redirect()->route('topic.show', ['locale' => $request->route('locale'), 'category' => $category, 'sort' => $sort]);
-        }
-
-        $categories = collect($locales->catalog()['categories'])
-            ->map(fn (array $item): array => ['key' => $item['key'], 'label' => $item['labels'][app()->getLocale()] ?? $item['labels']['en'], 'icon' => $item['icon']])
-            ->all();
-
-        $pageSize = (int) config('feed.page_size');
-        $confessions = $feed->build(app()->getLocale(), $category, $sort)->paginate($pageSize)
-            ->appends($sort === 'new' ? [] : ['sort' => $sort]);
-        abort_if($confessions->currentPage() > $confessions->lastPage(), 404);
-
-        $canonical = route('home', ['locale' => $locale], false).($confessions->currentPage() > 1 ? '?page='.$confessions->currentPage() : '');
-
-        $adSlot = app(FeedAds::class)->forPage($request, $confessions, $category, $sort);
-        $response = response()->view('home', [
-            'adSlot' => $adSlot,
-            'category' => $category,
-            'sort' => $sort,
-            'locale' => $request->attributes->get('lavbe.locale'),
-            'categories' => $categories,
-            'confessions' => $confessions,
-            'canonical' => $canonical,
-            'hasFiction' => $feed->hasFiction(app()->getLocale(), $category),
-            'categoryIndexable' => $confessions->total() > 0,
-        ]);
-
-        return $adSlot || app(ExternalTags::class)->analytics($request)
-            ? $response->header('Cache-Control', ResponseHeaders::CACHE_PRIVATE_NO_STORE)
-            : $response;
-    })->middleware(NormalizeFeedPage::class)->name('home');
+    Route::get('/', FeedController::class)->middleware(NormalizeFeedPage::class)->name('home');
 
     Route::get('/fiction/{category?}', function (string $locale, LocaleRegistry $locales, FeedQuery $feed, ?string $category = null) {
         $language = $locales->bySegment($locale);
@@ -184,38 +148,9 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
         Route::post('/moderation/setup', [StaffSetupController::class, 'store'])->middleware($routeThrottle('staff_setup'))->name('moderation.setup.store');
     });
 
-    Route::get('/topics/{category}', function (string $locale, string $category, Request $request, LocaleRegistry $locales, FeedQuery $feed) {
-        abort_unless($locales->bySegment($locale), 404);
-        abort_unless($locales->category($category), 404);
-        $sort = $request->query('sort', 'new');
-        abort_unless(in_array($sort, array_keys(config('lavbe.feed_orders')), true), 404);
-
-        $pageSize = (int) config('feed.page_size');
-        $confessions = $feed->build(app()->getLocale(), $category, $sort)->paginate($pageSize)
-            ->appends($sort === 'new' ? [] : ['sort' => $sort]);
-        abort_if($confessions->currentPage() > $confessions->lastPage(), 404);
-
-        $canonical = route('topic.show', ['locale' => $locale, 'category' => $category], false).($confessions->currentPage() > 1 ? '?page='.$confessions->currentPage() : '');
-
-        $adSlot = app(FeedAds::class)->forPage($request, $confessions, $category, $sort);
-        $response = response()->view('home', [
-            'adSlot' => $adSlot,
-            'category' => $category,
-            'sort' => $sort,
-            'locale' => $request->attributes->get('lavbe.locale'),
-            'categories' => collect($locales->catalog()['categories'])
-                ->map(fn (array $item): array => ['key' => $item['key'], 'label' => $item['labels'][app()->getLocale()] ?? $item['labels']['en'], 'icon' => $item['icon']])
-                ->all(),
-            'confessions' => $confessions,
-            'canonical' => $canonical,
-            'hasFiction' => $feed->hasFiction(app()->getLocale(), $category),
-            'categoryIndexable' => $confessions->total() >= max(1, (int) config('seo.category_min_public_items')),
-        ]);
-
-        return $adSlot || app(ExternalTags::class)->analytics($request)
-            ? $response->header('Cache-Control', ResponseHeaders::CACHE_PRIVATE_NO_STORE)
-            : $response;
-    })->middleware(NormalizeFeedPage::class)->name('topic.show');
+    Route::get('/topics/{category}', FeedController::class)->middleware(NormalizeFeedPage::class)->name('topic.show');
+    Route::get('/topics/{category}/{subtopic}', FeedController::class)
+        ->where('subtopic', '[a-z-]+')->middleware(NormalizeFeedPage::class)->name('subtopic.show');
 
     Route::match(['GET', 'POST'], '/search', function (string $locale, Request $request, LocaleRegistry $locales, ReaderConsentController $readerConsent) {
         abort_unless($locales->bySegment($locale), 404);
@@ -315,6 +250,8 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
             ->where(['type' => 'comment|response|continuation', 'targetId' => '[0-9]+'])
             ->name('moderation.participation.decide');
         Route::get('/confessions/{confessionId}', [ModerationController::class, 'show'])->whereNumber('confessionId')->name('moderation.show');
+        Route::post('/confessions/{confessionId}/subtopic', ModerateSubtopicController::class)
+            ->whereNumber('confessionId')->name('moderation.subtopic');
         Route::post('/confessions/{confessionId}/decision', [ModerationController::class, 'decide'])->whereNumber('confessionId')->name('moderation.decide');
 
         Route::get('/automation', [AutomationController::class, 'index'])->name('moderation.automation');

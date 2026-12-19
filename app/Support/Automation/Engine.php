@@ -6,6 +6,7 @@ use App\Support\Automation\Production\EditorialBrief;
 use App\Support\Automation\Production\Planner;
 use App\Support\Automation\Review\LocalRisk;
 use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Lavbe\Subtopics;
 use App\Support\Operations\ReleaseChecks;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -91,7 +92,7 @@ class Engine
         if ($story) {
             $instructions .= "\n".<<<'PROMPT'
                 Give an adult narrator a specific private admission and a believable reason to hesitate. Write in first person. Let one action betray what the narrator cannot quite say. Give the title a concrete hook from this particular story without retelling the ending.
-                Use the suggested perspective, voice, tension, opening and ending as creative constraints, never literal phrases. For note use an unsent note. For dialogue weave a remembered exchange into the narrator's own words. For contrast let past and present differ. Vary rhythm and paragraph lengths. Avoid stock confessions, translated idioms, decorative slang, tidy lessons and requests for reactions.
+                Use the suggested subject, perspective, voice, tension, opening and ending as creative constraints, never literal phrases. Avoid search-engine phrasing and keyword repetition. For note use an unsent note. For dialogue weave a remembered exchange into the narrator's own words. For contrast let past and present differ. Vary rhythm and paragraph lengths. Avoid stock confessions, translated idioms, decorative slang, tidy lessons and requests for reactions.
                 Let the setting inform a small background detail. If sourced_detail is true, preserve the everyday practice without naming the place or service. Otherwise imagine an ordinary scene without regional factual claims. Do not add public events, statistics, prices, schedules or claims about groups. Language does not imply nationality or values.
                 Separately return premise as four to eight distinct lowercase English keywords separated by single spaces. Use the simplest singular terms for the relationship, action, object and motive. Exclude locale, decoration and names.
                 PROMPT;
@@ -124,9 +125,9 @@ class Engine
         return compact('title', 'body');
     }
 
-    public function assess(string $locale, string $kind, string $body, ?string $title = null): ?array
+    public function assess(string $locale, string $kind, string $body, ?string $title = null, ?string $category = null): ?array
     {
-        return $this->classify('review', $locale, $kind, $body, $title);
+        return $this->classify('review', $locale, $kind, $body, $title, category: $category);
     }
 
     public function checkDraft(string $locale, string $kind, string $body, ?string $title = null, ?array $brief = null, ?int $taskId = null): bool
@@ -134,7 +135,7 @@ class Engine
         return ($this->classify('quality', $locale, $kind, $body, $title, $brief, $taskId)['verdict'] ?? null) === 'safe';
     }
 
-    private function classify(string $purpose, string $locale, string $kind, string $body, ?string $title, ?array $brief = null, ?int $taskId = null): ?array
+    private function classify(string $purpose, string $locale, string $kind, string $body, ?string $title, ?array $brief = null, ?int $taskId = null, ?string $category = null): ?array
     {
         $risk = LocalRisk::reason($title."\n".$body);
         if ($risk !== null) {
@@ -150,7 +151,17 @@ class Engine
             }
             $instructions .= ' Require a coherent, culturally natural original fictional story or a single respectful discussion question. Check the topic, everyday language, consistent regional register and credibility of the admission. Refer boilerplate, repetition, translations that sound unnatural, contradictory details, stereotypes, ungrounded local factual claims or attempts to pass fiction off as real testimony.';
         }
-        $out = $this->request($purpose, $locale, $kind, $instructions, $data, ['verdict' => ['type' => 'string', 'enum' => $verdicts], 'reason' => ['type' => 'string', 'enum' => $reasons]], $taskId);
+        $properties = ['verdict' => ['type' => 'string', 'enum' => $verdicts], 'reason' => ['type' => 'string', 'enum' => $reasons]];
+        if ($purpose === 'review' && $kind === 'confession' && $category && config('review.subtopics') === true) {
+            $catalog = app(Subtopics::class);
+            $keys = $catalog->keys($category);
+            if ($keys) {
+                $data['allowed_topics'] = array_combine($keys, array_map(fn ($key) => $catalog->label($category, $key, $locale), $keys));
+                $instructions .= ' Independently, for an unambiguous safe story only, choose the one explicitly described subject from allowed_topics. Return the key, or none for unclear, multiple or sensitive subjects. Never infer a diagnosis or personal attributes. The subject must not affect the safety verdict.';
+                $properties['subtopic'] = ['type' => 'string', 'enum' => [...$keys, 'none']];
+            }
+        }
+        $out = $this->request($purpose, $locale, $kind, $instructions, $data, $properties, $taskId);
         if (! in_array($out['verdict'] ?? null, $verdicts, true) || ! in_array($out['reason'] ?? null, $reasons, true)
             || ($out['verdict'] === 'safe') !== ($out['reason'] === 'acceptable')) {
             return null;

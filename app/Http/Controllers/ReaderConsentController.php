@@ -65,7 +65,7 @@ class ReaderConsentController extends Controller
             return $path;
         }
 
-        if (! in_array($route->getName(), ['home', 'topic.show', 'fiction'], true)) {
+        if (! in_array($route->getName(), ['home', 'topic.show', 'subtopic.show', 'fiction'], true)) {
             return $path;
         }
 

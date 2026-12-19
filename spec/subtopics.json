@@ -1,0 +1,98 @@
+{
+    "relationships": [
+        "infidelity",
+        "breakup",
+        "secret-love",
+        "unrequited-love",
+        "marriage",
+        "jealousy",
+        "divorce"
+    ],
+    "family": [
+        "mother",
+        "father",
+        "siblings",
+        "pressure",
+        "family-secrets",
+        "relatives"
+    ],
+    "friends": [
+        "betrayal",
+        "envy",
+        "one-sided",
+        "loneliness",
+        "growing-apart"
+    ],
+    "money": [
+        "loans",
+        "debt",
+        "expenses",
+        "making-ends-meet",
+        "family-support",
+        "salary"
+    ],
+    "work": [
+        "boss",
+        "coworkers",
+        "unemployment",
+        "quitting",
+        "burnout",
+        "unfairness"
+    ],
+    "identity": [
+        "lonely",
+        "self-esteem",
+        "fear",
+        "shame",
+        "self-acceptance",
+        "belonging"
+    ],
+    "grief": [
+        "motherhood",
+        "fatherhood",
+        "having-children",
+        "raising-children",
+        "patience",
+        "parental-guilt"
+    ],
+    "education": [
+        "exams",
+        "university",
+        "teachers",
+        "major",
+        "classmates",
+        "failure"
+    ],
+    "wellbeing": [
+        "appearance",
+        "weight",
+        "illness",
+        "mental-health",
+        "sleep",
+        "fatigue"
+    ],
+    "everyday": [
+        "funny",
+        "embarrassing",
+        "habits",
+        "little-secrets",
+        "kindness",
+        "misunderstandings"
+    ],
+    "values": [
+        "guilt",
+        "regret",
+        "religion",
+        "forgiveness",
+        "tradition",
+        "silence"
+    ],
+    "life-changes": [
+        "bereavement",
+        "longing",
+        "moving",
+        "migration",
+        "starting-over",
+        "after-breakup"
+    ]
+}

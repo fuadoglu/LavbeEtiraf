@@ -5,13 +5,14 @@ namespace App\Support\Search;
 use App\Models\Confession;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Lavbe\RoutePatterns;
+use App\Support\Lavbe\Subtopics;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 final readonly class TopicDemand
 {
-    public function __construct(private SearchConsoleClient $client, private LocaleRegistry $catalog) {}
+    public function __construct(private SearchConsoleClient $client, private LocaleRegistry $catalog, private Subtopics $subtopics) {}
 
     // Request page and market, never query text. The provider selects the
     // highest-click rows independently for each intent. Samples can overlap.
@@ -19,7 +20,7 @@ final readonly class TopicDemand
     {
         $locale = $language['code'];
         $prefix = $this->client->origin().'/'.$language['segment'].'/';
-        $path = '(topics/[a-z-]+|confession/'.RoutePatterns::UUID_V4.')';
+        $path = '(topics/[a-z-]+(?:/[a-z-]+)?|confession/'.RoutePatterns::UUID_V4.')';
         $scope = '^'.preg_quote($prefix).$path.'$';
         $payload['dimensions'] = ['page', 'country'];
         $payload['rowLimit'] = min(1000, max(1, (int) config('seo.topic_demand_row_limit')));
@@ -48,6 +49,7 @@ final readonly class TopicDemand
     private function aggregate(array $rows, string $scope, string $locale, string $intent): array
     {
         $observed = $ids = [];
+        $eligible = null;
         foreach ($rows as $row) {
             $keys = $row['keys'] ?? null;
             if (! is_array($keys) || count($keys) !== 2 || ! is_string($keys[0] ?? null)
@@ -56,7 +58,15 @@ final readonly class TopicDemand
                 throw new RuntimeException;
             }
             $country = strtoupper($keys[1]);
-            [$type, $key] = explode('/', $match[1]);
+            $parts = explode('/', $match[1]);
+            [$type, $key] = $parts;
+            if ($type === 'topics' && isset($parts[2])) {
+                // Include qualified subtopic pages in the parent rollup without increasing API requests.
+                $eligible ??= $this->subtopics->eligible(locale: $locale);
+                if (! isset($eligible[$locale][$key][$parts[2]])) {
+                    continue;
+                }
+            }
             if (isset($observed[$match[1]][$country])) {
                 throw new RuntimeException;
             }
@@ -104,7 +114,9 @@ final readonly class TopicDemand
             ->selectRaw('category_key, intent, SUM(impressions) AS impressions, SUM(clicks) AS clicks, MAX(fetched_at) AS fetched_at')
             ->groupBy('category_key', 'intent')->get()->groupBy('category_key');
 
-        return collect($this->catalog->catalog()['categories'])->mapWithKeys(function ($topic) use ($coverage, $samples) {
+        $published = $this->subtopics->eligible(locale: $locale)[$locale] ?? [];
+
+        return collect($this->catalog->catalog()['categories'])->mapWithKeys(function ($topic) use ($coverage, $samples, $locale, $published) {
             $key = $topic['key'];
             $metrics = $samples->get($key, collect())->keyBy('intent');
             $all = $metrics->get('all');
@@ -114,6 +126,11 @@ final readonly class TopicDemand
 
             return [$key => [
                 'label' => $topic['labels'][app()->getLocale()], 'gap' => $gap,
+                'example' => trans('topic_tools.examples.'.$key, [], $locale),
+                'available' => count($this->subtopics->keys($key)),
+                'published' => collect($published[$key] ?? [])->sortDesc()->mapWithKeys(fn ($count, $slug) => [
+                    route('subtopic.show', ['locale' => $this->catalog->urlSegment($locale), 'category' => $key, 'subtopic' => $slug]) => $this->subtopics->label($key, $slug, $locale),
+                ]),
                 'impressions' => $all?->impressions, 'clicks' => $all?->clicks,
                 'advice' => $advice, 'peers' => $peers, 'updated' => $metrics->max('fetched_at'),
                 'suggestion' => match (true) {

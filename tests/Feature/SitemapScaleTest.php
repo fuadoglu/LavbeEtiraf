@@ -28,7 +28,8 @@ class SitemapScaleTest extends TestCase
         $counts = $queries->filter(fn ($sql) => str_contains(strtolower($sql), 'count(*)'));
         $this->assertCount(1, $counts); // One grouped query supplies page and category counts.
         $reads = $queries->filter(fn ($sql) => str_contains($sql, 'public_id'));
-        $this->assertCount(4, $reads); // Three bounded reads plus end detection.
+        $this->assertCount(3, $reads); // The grouped count eliminates the empty end probe.
+        $this->assertCount(1, $queries->filter(fn ($sql) => str_contains($sql, 'confession_subtopics')));
         foreach ($reads as $sql) {
             $this->assertStringContainsString('limit 2', $sql);
         }

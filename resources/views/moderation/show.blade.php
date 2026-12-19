@@ -118,6 +118,9 @@
                 @endif
             </section>
             @endif
+            @if($isPublicRevision && $confession->status === 'public' && $confession->origin !== 'ai' && $topic)
+                @include('moderation._subtopic')
+            @endif
             @if($canDelete)
                 <details class="moderation-panel workspace-danger" @if($errors->has('confirm_terminal_delete')) open @endif>
                     <summary><x-icon name="triangle-alert" class="icon-small" />{{ __('moderation.terminal_delete') }}</summary>

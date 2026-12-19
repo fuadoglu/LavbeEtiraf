@@ -30,9 +30,11 @@ class FeedQuery
     }
 
     /** @return Builder<Confession> */
-    public function build(string $locale, ?string $category, string $order): Builder
+    public function build(string $locale, ?string $category, string $order, ?string $subtopic = null): Builder
     {
-        $query = $this->collection($locale, $category, false)->select('confessions.*')->withPublicActivity();
+        $query = $subtopic === null ? $this->collection($locale, $category, false)
+            : app(Subtopics::class)->stories($locale, $category, $subtopic);
+        $query->select('confessions.*')->withPublicActivity();
 
         if ($order === 'weekly') {
             $now = now();

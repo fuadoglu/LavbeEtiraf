@@ -34,6 +34,7 @@
         default => $state && Lang::has('automation.'.$state) ? __('automation.'.$state) : ($state ?: '—'),
     };
     $decisionName = static fn ($action) => match (true) {
+        $action === 'set_subtopic' => __('topic_tools.label'),
         in_array($action, ['scheduled', 'published', 'cancelled', 'blocked'], true) => __('calendar.'.$action),
         $action === 'sample_ok' => __('automation.sample_ok'),
         $action === 'automation_stop' => __('automation.stop'),

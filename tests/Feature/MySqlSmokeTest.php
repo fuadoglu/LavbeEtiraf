@@ -8,6 +8,7 @@ use App\Models\ConfessionOwnership;
 use App\Models\ModeratorGrant;
 use App\Models\ReportGroup;
 use App\Models\User;
+use App\Support\Lavbe\SubtopicIndex;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Group;
@@ -16,6 +17,28 @@ use Tests\TestCase;
 #[Group('mysql')]
 class MySqlSmokeTest extends TestCase
 {
+    public function test_archives_count_distinct_current_revisions_and_disappear_on_withdrawal(): void
+    {
+        DB::beginTransaction();
+        try {
+            $index = app(SubtopicIndex::class);
+            $path = '/az/topics/family/mother';
+            foreach ([1, 2, 3, 4, 4, 5] as $i) {
+                $item = Confession::factory()->create(['body' => 'Synthetic archive fixture '.$i]);
+                $index->override($item->id, $item->public_revision_id, 'mother');
+            }
+            $this->assertSame(5, $this->get($path)->assertOk()->viewData('confessions')->total());
+            $this->get($path.'?sort=popular')->assertOk();
+            $this->get('/az/confession/'.$item->public_id)->assertOk()->assertSee($path);
+            $this->assertStringContainsString($path, $this->get('/az/sitemap-1.xml')->streamedContent());
+            $item->forceFill(['status' => 'withdrawn'])->save();
+            $this->get($path)->assertNotFound();
+            $this->assertStringNotContainsString($path, $this->get('/az/sitemap-1.xml')->streamedContent());
+        } finally {
+            DB::rollBack();
+        }
+    }
+
     public function test_indexed_search_uses_literal_fragments_on_mysql_and_mariadb(): void
     {
         DB::beginTransaction();
