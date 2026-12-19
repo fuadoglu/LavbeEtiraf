@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'browse' => 'Storie per tema',
+    'ideas' => 'Spunti per scrivere',
+    'all' => 'Tutte',
     'page_title' => ':topic · Confessioni dalla sezione «:category»',
     'description' => 'Nella sezione «:category» trovi le storie sul tema «:topic». Leggi cosa hanno vissuto altre persone e cosa hanno tenuto per sé.',
     'titles' => [

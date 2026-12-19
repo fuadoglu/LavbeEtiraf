@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'browse' => 'Geschichten nach Thema',
+    'ideas' => 'Ideen zum Schreiben',
+    'all' => 'Alle',
     'page_title' => ':topic · Geschichten über :category',
     'description' => 'In der Rubrik „:category“ erzählen Menschen, was sie zum Thema „:topic“ erlebt haben und was sie lange für sich behielten.',
     'titles' => [

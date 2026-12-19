@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'browse' => 'Relatos por tema',
+    'ideas' => 'Ideias para escrever',
+    'all' => 'Todos',
     'page_title' => ':topic · Relatos em “:category”',
     'description' => 'Na seção “:category”, leia relatos sobre “:topic” e descubra o que outras pessoas viveram e guardaram para si por tanto tempo.',
     'titles' => [

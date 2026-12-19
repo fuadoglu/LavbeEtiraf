@@ -40,11 +40,13 @@ final readonly class DiscoveryUrls
         return $this->links($category, $eligible);
     }
 
-    /** @param array<string, array<string, array<string, int>>> $eligible */
-    public function subtopicAlternates(string $category, string $subtopic, array $eligible): array
+    /** @param array<string, array<string, array<string, int>>> $counts */
+    public function subtopicAlternates(string $category, string $subtopic, array $counts): array
     {
-        return $this->links($category, array_filter($eligible,
-            static fn (array $groups): bool => isset($groups[$category][$subtopic])
+        $minimum = $this->topics->indexingMinimum();
+
+        return $this->links($category, array_filter($counts,
+            static fn (array $groups): bool => ($groups[$category][$subtopic] ?? 0) >= $minimum
         ), $subtopic);
     }
 

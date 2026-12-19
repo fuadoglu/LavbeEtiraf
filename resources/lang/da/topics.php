@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'browse' => 'Læs historier efter emne',
+    'ideas' => 'Idéer til at skrive',
+    'all' => 'Alle',
     'page_title' => ':topic · Historier fra »:category«',
     'description' => 'I kategorien »:category« deler læsere deres oplevelser med temaet »:topic«. Læs, hvad andre længe har holdt for sig selv.',
     'titles' => [

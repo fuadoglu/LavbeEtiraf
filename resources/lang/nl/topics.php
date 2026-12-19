@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'browse' => 'Verhalen per thema',
+    'ideas' => 'Schrijfideeën',
+    'all' => 'Alles',
     'page_title' => ':topic · Verhalen uit de rubriek ‘:category’',
     'description' => 'Lees in de rubriek ‘:category’ de persoonlijke verhalen over ‘:topic’. Ontdek wat anderen meemaakten en lang voor zich hielden.',
     'titles' => [

@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'browse' => 'Explore stories',
+    'ideas' => 'Writing ideas',
+    'all' => 'All',
     'page_title' => ':topic · :category confessions',
     'description' => 'Read personal stories about :topic in our :category section. Discover what people lived through and what they finally felt ready to share.',
     'titles' => [

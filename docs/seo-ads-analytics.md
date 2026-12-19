@@ -8,7 +8,7 @@
 |---|---|---|
 | Dil lenti | `/ru/` | Dilə məxsus HTML, daxili keçid və öz canonical ünvanı. Boş lent `noindex` alır və sitemap ilə dil alternativlərinə daxil edilmir. |
 | Kateqoriya | `/ru/topics/family` | Eyni dil və reyestrdəki sabit kateqoriya açarı, kifayət qədər məzmun varsa indeksə açıq |
-| Alt mövzu | `/ru/topics/family/mother` | Eyni dildə beş fərqli uyğun mətn olduqda ayrıca HTML, canonical, daxili keçidlər və sitemap. Digər hallarda 404. Reklam yeri ayrılmır. |
+| Alt mövzu | `/ru/topics/family/mother` | İlk uyğun yazı ilə HTML, canonical və daxili keçid açılır. 1–4 fərqli mətndə `noindex,follow`, 5 fərqli mətndən indeksləmə və sitemap. Boş bölmənin ünvanı 404 qaytarır. Reklam yeri ayrılmır. |
 | Etiraf | `/ru/confession/7k4m2` | Orijinal dil, sabit opaque ID, 200, öz canonical ünvanı, tam HTML |
 | Növbəti lent səhifəsi | `/ru/?page=2` | Standart Yeni axınında ayrıca botların izləyə bildiyi HTML və öz canonical ünvanı |
 | Axtarış və sıralama kombinasiyası | `/ru/?sort=weekly` | Sitemap xaricində, indeksdən kənar saxlanır. Əsas kateqoriya və etiraf linkləri standart lentdən əlçatandır. |

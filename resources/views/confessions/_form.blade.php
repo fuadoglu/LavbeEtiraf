@@ -19,17 +19,22 @@
                     <select @if(old('_form_errors.category_key') || $errors->has('category_key')) aria-describedby="category_key-description" @endif aria-invalid="{{ old('_form_errors.category_key') || $errors->has('category_key') ? 'true' : 'false' }}" id="category_key" name="category_key" @required(request()->routeIs('moderation.*'))>
                         <option value="">—</option>
                         @foreach($categories as $category)
-                            <option value="{{ $category['key'] }}" @selected(old('category_key') === $category['key'])>{{ $category['label'] }}</option>
+                            <option value="{{ $category['key'] }}" @selected(old('category_key', $initialCategory ?? null) === $category['key'])>{{ $category['label'] }}</option>
                         @endforeach
                     </select>
                     <x-icon name="chevron-down" class="icon-small" />
                 </div>
             </x-form-field>
+            @php($topicCatalog = app(\App\Support\Lavbe\Subtopics::class))
             <details class="topic-guide">
                 <summary>{{ __('guest.topic_guide') }}</summary>
                 <ul>
                     @foreach($categories as $category)
-                        <li data-topic="{{ $category['key'] }}"><div class="topic-guide-name"><x-icon :name="$category['icon']" class="icon-small" />{{ $category['label'] }}</div><span>{{ $category['description'] }}</span></li>
+                        <li data-topic="{{ $category['key'] }}">
+                            <div class="topic-guide-name"><x-icon :name="$category['icon']" class="icon-small" />{{ $category['label'] }}</div>
+                            <span>{{ $category['description'] }}</span>
+                            <span class="topic-guide-ideas">{{ implode(' · ', $topicCatalog->labels($category['key'], $lavbeLocale['code'])) }}</span>
+                        </li>
                     @endforeach
                 </ul>
             </details>

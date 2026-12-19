@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'browse' => '주제별로 읽기',
+    'ideas' => '글쓰기 주제',
+    'all' => '전체',
     'page_title' => ':topic 이야기 · :category',
     'description' => '‘:category’에서 ‘:topic’에 관해 독자들이 직접 쓴 글을 읽어 보세요. 그때 어떤 일을 겪었고 어떤 마음을 숨겨 왔는지 담았어요.',
     'titles' => [

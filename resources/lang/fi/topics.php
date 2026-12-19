@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'browse' => 'Tarinoita aiheittain',
+    'ideas' => 'Kirjoitusideoita',
+    'all' => 'Kaikki',
     'page_title' => ':topic · Tarinoita osiossa ”:category”',
     'description' => 'Lue lukijoiden omia kokemuksia aiheesta ”:topic”. Osiossa ”:category” ihmiset kertovat asioista, joista on ollut vaikea puhua.',
     'titles' => [

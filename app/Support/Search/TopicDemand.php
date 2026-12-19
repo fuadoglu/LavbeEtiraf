@@ -114,7 +114,7 @@ final readonly class TopicDemand
             ->selectRaw('category_key, intent, SUM(impressions) AS impressions, SUM(clicks) AS clicks, MAX(fetched_at) AS fetched_at')
             ->groupBy('category_key', 'intent')->get()->groupBy('category_key');
 
-        $published = $this->subtopics->eligible(locale: $locale)[$locale] ?? [];
+        $published = $this->subtopics->published(locale: $locale)[$locale] ?? [];
 
         return collect($this->catalog->catalog()['categories'])->mapWithKeys(function ($topic) use ($coverage, $samples, $locale, $published) {
             $key = $topic['key'];

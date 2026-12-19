@@ -38,7 +38,7 @@ class SubtopicDiscoveryTest extends TestCase
         return $story;
     }
 
-    public function test_only_distinct_public_stories_unlock_the_archive_breadcrumb_and_sitemap(): void
+    public function test_first_story_unlocks_reading_but_only_distinct_public_stories_unlock_indexing(): void
     {
         $family = app(LocaleRegistry::class)->category('family');
         $topics = app(Subtopics::class);
@@ -47,15 +47,16 @@ class SubtopicDiscoveryTest extends TestCase
         $sibling = $this->story(key: 'father');
         $detail = '/en/confession/'.$first->public_id;
         $url = 'http://localhost'.self::PATH;
-        $this->get(self::PATH)->assertNotFound();
+        $this->get(self::PATH)->assertOk()->assertSee('noindex,follow')
+            ->assertDontSee('hreflang=')->assertDontSee('CollectionPage');
         $this->get('/en/topics/family')->assertOk()->assertSee($topics->title('family', 'en'))
-            ->assertSee($family['labels']['en'])->assertDontSee(self::PATH);
-        $this->get($detail)->assertOk()->assertDontSee(self::PATH);
+            ->assertSee($family['labels']['en'])->assertSee(self::PATH);
+        $this->get($detail)->assertOk()->assertSee(self::PATH);
         $this->assertStringNotContainsString(self::PATH, $this->get('/en/sitemap-1.xml')->streamedContent());
 
         $second = $this->story();
         $this->get('/en/topics/family')->assertOk()->assertSee('href="'.$url.'"', false)
-            ->assertSee($topics->label('family', 'mother', 'en'))->assertDontSee('/en/topics/family/father');
+            ->assertSee($topics->label('family', 'mother', 'en'))->assertSee('/en/topics/family/father');
         $this->get($detail)->assertOk()->assertSee('href="'.$url.'"', false)->assertSee('"item":"'.$url.'"', false);
         $archive = $this->get(self::PATH)->assertOk()->assertSee($topics->pageTitle('family', 'mother', 'en'))
             ->assertSee($topics->description('family', 'mother', 'en'))
@@ -71,10 +72,53 @@ class SubtopicDiscoveryTest extends TestCase
 
         // Simulate a stale index row without invoking the model's cleanup hook.
         DB::table('confessions')->where('id', $second->id)->update(['status' => 'withdrawn']);
+        $this->get(self::PATH)->assertOk()->assertSee('noindex,follow')
+            ->assertDontSee('hreflang=')->assertDontSee('CollectionPage');
+        $this->get($detail)->assertOk()->assertSee(self::PATH);
+        $this->get('/en/topics/family')->assertOk()->assertSee(self::PATH);
+        DB::table('confessions')->whereIn('id', [$first->id, $duplicate->id])->update(['status' => 'hidden']);
         $this->get(self::PATH)->assertNotFound();
-        $this->get($detail)->assertOk()->assertDontSee(self::PATH);
-        $this->get('/en/topics/family')->assertOk()->assertDontSee(self::PATH);
+        $this->get('/en/topics/family')->assertOk()->assertDontSee(self::PATH)
+            ->assertSee($topics->label('family', 'mother', 'en'));
         $this->assertStringNotContainsString(self::PATH, $this->get('/en/sitemap-1.xml')->streamedContent());
+    }
+
+    public function test_every_language_shows_all_topics_as_ideas_on_empty_categories_and_in_the_writing_guide(): void
+    {
+        $topics = app(Subtopics::class);
+        $catalogue = app(LocaleRegistry::class);
+        foreach ($catalogue->all() as $language) {
+            $root = '/'.$language['segment'];
+            $guide = $this->get($root.'/write')->assertOk();
+            $seen = 0;
+            foreach ($catalogue->catalog()['categories'] as $category) {
+                $key = $category['key'];
+                $path = $root.'/topics/'.$key;
+                $page = $this->get($path.'?sort=new')->assertOk()->assertSee('noindex,follow')
+                    ->assertSee($root.'/write?category='.$key)->assertDontSee($path.'/')
+                    ->assertSee(trans('topics.ideas', [], $language['code']));
+                foreach ($topics->labels($key, $language['code']) as $label) {
+                    $page->assertSee($label);
+                    $guide->assertSee($label);
+                    $seen++;
+                }
+            }
+            $this->assertSame(72, $seen);
+        }
+    }
+
+    public function test_reading_and_writing_links_preserve_their_context(): void
+    {
+        $this->story();
+        $this->get('/en/topics/family?sort=popular')->assertOk()
+            ->assertSee(self::PATH.'?sort=popular')->assertSee('/en/write?category=family');
+        $this->get('/en/write?category=family')->assertOk()
+            ->assertSee('value="family" selected', false);
+        $this->get('/en/write?category=unknown')->assertOk()->assertDontSee('value="unknown"', false);
+        $this->post('/en/language', ['locale' => 'az', 'return_to' => '/en/write?category=family&extra=1'])
+            ->assertRedirect('/az/write?category=family');
+        $this->post('/en/language', ['locale' => 'az', 'return_to' => '/en/write?category=unknown'])
+            ->assertRedirect('/az/write');
     }
 
     public function test_stale_assignments_cannot_publish_pending_private_mismatched_or_ai_stories(): void
@@ -126,14 +170,14 @@ class SubtopicDiscoveryTest extends TestCase
         }
 
         $return = self::PATH.'?sort=popular&page=2&ignore=x';
-        foreach (['pt-br' => $paths['pt-BR'].'?sort=popular', 'de' => '/de/topics/family', 'tr' => '/tr'] as $locale => $destination) {
+        foreach (['pt-br' => $paths['pt-BR'].'?sort=popular', 'de' => '/de/topics/family/mother?sort=popular', 'tr' => '/tr'] as $locale => $destination) {
             $this->post('/en/language', ['locale' => $locale, 'return_to' => $return])
                 ->assertStatus(303)->assertRedirect($destination);
         }
         $this->post('/en/reader-consent', ['choice' => 'decline', 'return_to' => $return])
             ->assertStatus(303)->assertRedirect(self::PATH.'?sort=popular&page=2');
         $this->get(self::PATH.'?page=1')->assertStatus(301)->assertRedirect(self::PATH);
-        foreach (['/en/topics/family/loans', '/en/topics/unknown/mother', '/en/topics/family/other', '/de/topics/family/mother',
+        foreach (['/en/topics/family/loans', '/en/topics/unknown/mother', '/en/topics/family/other', '/de/topics/family/father',
             self::PATH.'?page=0', self::PATH.'?page=3', self::PATH.'?sort=invalid'] as $bad) {
             $this->get($bad)->assertNotFound();
         }

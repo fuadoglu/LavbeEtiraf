@@ -16,7 +16,7 @@ Dərc olunmuş yazıda yerli təsnifçi həmin kateqoriyanın dil nümunələrin
 
 `LAVBE_AI_REVIEW_SUBTOPICS=false` ilkin vəziyyətdir. Yalnız icazəli OpenAI baxışında bu parametr açıldıqda eyni sorğuya uyğun açarlar və boş seçim əlavə edilir. Avtomatik təsdiq üçün dəyişən qiymətləndirmə çərçivəsində müqayisə yenilənməlidir. Yalnız təsdiqlənən etirafın yerli seçimi boşdursa provayderin uyğun təklifi qəbul edilir. Xətalı cavab insan baxışında qalır. Ayrı xidmət çağırışı yoxdur. Mövcud sorğunun token sərfi dəyişə bilər.
 
-Yaradıcılıq planında alt mövzular dil və kateqoriyaya uyğun növbələşir. Hədəf, büdcə, insan yazılarına görə azalma və dərc səlahiyyətləri dəyişmir. Süni mətn alt mövzunun açılma həddini doldurmur.
+Yaradıcılıq planında alt mövzular dil və kateqoriyaya uyğun növbələşir. Hədəf, büdcə, insan yazılarına görə azalma və dərc səlahiyyətləri dəyişmir. Süni mətn alt mövzu siyahısına daxil edilmir və indeksləmə həddini doldurmur.
 
 ## Gündəlik plan
 

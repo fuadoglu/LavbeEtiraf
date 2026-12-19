@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'browse' => 'Oxuya biləcəyin mövzular',
+    'ideas' => 'Yazmaq üçün mövzular',
+    'all' => 'Hamısı',
     'page_title' => ':topic · :category',
     'description' => '“:category” bölməsində “:topic” haqqında yazılmış etirafları oxu. Başqalarının bənzər anlarda nə hiss etdiyini öz sözlərindən öyrən.',
     'titles' => [

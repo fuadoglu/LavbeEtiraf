@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'browse' => 'Konulara göre itiraflar',
+    'ideas' => 'Yazabileceğin konular',
+    'all' => 'Tümü',
     'page_title' => ':topic · :category üzerine itiraflar',
     'description' => '“:category” bölümünde “:topic” hakkında yazılanları oku. Başkalarının benzer anlarda neler yaşadığını kendi ağızlarından öğren.',
     'titles' => [

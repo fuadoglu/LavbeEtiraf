@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'browse' => 'Confesiones por tema',
+    'ideas' => 'Ideas para escribir',
+    'all' => 'Todas',
     'page_title' => ':topic · Confesiones de la sección «:category»',
     'description' => 'Descubre qué han vivido otras personas en los relatos sobre «:topic» de nuestra sección «:category». Lee lo que por fin se atrevieron a contar.',
     'titles' => [

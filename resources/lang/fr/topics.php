@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'browse' => 'Confidences par thème',
+    'ideas' => 'Idées pour écrire',
+    'all' => 'Tout',
     'page_title' => ':topic · Témoignages de la rubrique « :category »',
     'description' => 'Dans la rubrique « :category », découvrez les confidences de personnes qui racontent leur vécu autour du thème « :topic ».',
     'titles' => [

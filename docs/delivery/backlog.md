@@ -709,4 +709,4 @@ Heyət panelinin naviqasiyası, başlıqları, formaları və bütün cihaz enl�
 
 **Issue:** [#252](https://github.com/fuadoglu/LavbeEtiraf/issues/252). **Asılılıq:** LAV-120. **Qəbul:** LOC-08, DISC-04, SEO-16, AI-08.
 
-17 dil üçün ölkə üzrə axtarış ifadələrini araşdır, menyu adı ilə SEO başlığını ayır. Sabit 12 kateqoriyanı qoruyaraq onların altında avtomatik alt mövzu seçimi, redaktor düzəlişi və kifayət qədər fərqli, açıq yazısı olan səhifələrin kəşfini qur. Qonaqdan əlavə sahə tələb etmə.
+17 dil üçün ölkə üzrə axtarış ifadələrini araşdır, menyu adı ilə SEO başlığını ayır. Sabit 12 kateqoriyanı qoruyaraq onların altında avtomatik alt mövzu seçimi, redaktor düzəlişi və ilk açıq yazıdan oxuma keçidi yarat. Yazısız mövzuları da ideya kimi göstər. İndeksləməyə yalnız kifayət qədər fərqli, açıq yazısı olan səhifələri təklif et. Qonaqdan əlavə sahə tələb etmə.

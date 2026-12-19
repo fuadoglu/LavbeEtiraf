@@ -17,7 +17,7 @@ use Tests\TestCase;
 #[Group('mysql')]
 class MySqlSmokeTest extends TestCase
 {
-    public function test_archives_count_distinct_current_revisions_and_disappear_on_withdrawal(): void
+    public function test_archives_count_distinct_current_revisions_and_lose_indexing_on_withdrawal(): void
     {
         DB::beginTransaction();
         try {
@@ -32,7 +32,7 @@ class MySqlSmokeTest extends TestCase
             $this->get('/az/confession/'.$item->public_id)->assertOk()->assertSee($path);
             $this->assertStringContainsString($path, $this->get('/az/sitemap-1.xml')->streamedContent());
             $item->forceFill(['status' => 'withdrawn'])->save();
-            $this->get($path)->assertNotFound();
+            $this->get($path)->assertOk()->assertSee('noindex,follow')->assertDontSee($item->public_id);
             $this->assertStringNotContainsString($path, $this->get('/az/sitemap-1.xml')->streamedContent());
         } finally {
             DB::rollBack();

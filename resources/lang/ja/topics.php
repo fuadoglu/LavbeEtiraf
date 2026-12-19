@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'browse' => 'テーマ別に読む',
+    'ideas' => '書いてみたいテーマ',
+    'all' => 'すべて',
     'page_title' => ':topicの体験談｜:category',
     'description' => '「:category」に寄せられた「:topic」にまつわる体験談を紹介します。誰にも言えずにいたことや、あのときの気持ちを本人の言葉で綴った投稿です。',
     'titles' => [

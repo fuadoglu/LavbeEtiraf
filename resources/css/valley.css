@@ -135,6 +135,29 @@
 }
 
 .subtopic-links { margin-block-start: .6rem; max-inline-size: 62rem; }
+.subtopic-ideas {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .1rem;
+    max-inline-size: 64ch;
+    margin: .4rem auto 0;
+    color: var(--muted);
+    font-size: .9rem;
+    line-height: 1.5;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+}
+.subtopic-ideas a {
+    display: inline-flex;
+    align-items: center;
+    gap: .38rem;
+    min-block-size: 2.75rem;
+    color: var(--action);
+    text-underline-offset: .2em;
+}
+.subtopic-ideas .icon { flex-shrink: 0; }
+.topic-guide .topic-guide-ideas { margin-block-start: .3rem; overflow-wrap: anywhere; }
 .subtopic-trail { margin-block-end: .35rem; color: var(--muted); font-size: .86rem; }
 .subtopic-links a, .subtopic-trail a {
     display: inline-flex;

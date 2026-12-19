@@ -35,7 +35,10 @@ class GuestConfessionController extends Controller
     {
         abort_unless($locales->bySegment($locale), 404);
 
+        $category = request()->query('category');
+
         return $this->privateView('confessions.create', [
+            'initialCategory' => is_string($category) && $locales->category($category) ? $category : null,
             'categories' => collect($locales->catalog()['categories'])->map(fn (array $item): array => [
                 'key' => $item['key'],
                 'label' => $item['labels'][app()->getLocale()] ?? $item['labels']['en'],

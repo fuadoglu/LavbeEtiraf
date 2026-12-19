@@ -6,6 +6,9 @@
     $heading = $subtopic !== null ? $subtopicLinks[$subtopic] : ($topic['labels'][$languageCode] ?? __('lavbe.feed_title'));
     $description = $subtopicDescription ?? $topic['descriptions'][$languageCode] ?? __('lavbe.feed_meta_description');
     $title = $searchTitle.($confessions->currentPage() > 1 ? ' · '.__('lavbe.pagination_page', ['page' => $confessions->currentPage()]) : '');
+    $topicParams = ['locale' => $lavbeLocale['segment'], 'category' => $category];
+    $writeUrl = route('confessions.create', $topicParams);
+    $scope = $topicParams + ($sort === 'new' ? [] : ['sort' => $sort]);
     $sortLabels = config('lavbe.feed_orders');
     $sortIcons = ['new' => 'sparkles', 'weekly' => 'calendar-days', 'popular' => 'flame'];
 @endphp
@@ -54,13 +57,22 @@
                 <h1 id="feed-title" @if($topic) class="category-title" data-topic="{{ $category }}" @endif>@if($topic)<x-icon :name="$topic['icon']" />@endif{{ $heading }}</h1>
                 <p>{{ $topic ? $description : __('lavbe.feed_subtitle') }}</p>
             </div>
-            @if($subtopicLinks && ($subtopic === null || count($subtopicLinks) > 1))
-                <nav class="subtopic-links" aria-label="{{ $topic['labels'][$languageCode] }}">
+            @if($subtopicLinks)
+                <nav class="subtopic-links" aria-label="{{ __('topics.browse') }}">
+                    @if($subtopic !== null)
+                        <a href="{{ route('topic.show', $scope) }}">{{ __('topics.all') }}</a>
+                    @endif
                     @foreach($subtopicLinks as $key => $label)
-                        <a href="{{ route('subtopic.show', ['locale' => $lavbeLocale['segment'], 'category' => $category, 'subtopic' => $key]) }}"
+                        <a href="{{ route('subtopic.show', $scope + ['subtopic' => $key]) }}"
                            @if($key === $subtopic) aria-current="page" @endif>{{ $label }}</a>
                     @endforeach
                 </nav>
+            @endif
+            @if($subtopicIdeas)
+                <div class="subtopic-ideas">
+                    <a href="{{ $writeUrl }}"><x-icon name="pen-line" class="icon-small" />{{ __('topics.ideas') }}</a>
+                    <span>{{ implode(' · ', $subtopicIdeas) }}</span>
+                </div>
             @endif
         </header>
         <div class="feed-layout">
@@ -93,7 +105,7 @@
                             <h2>{{ $category ? __('lavbe.category_empty') : __('lavbe.feed_empty') }}</h2>
                             <p>{{ __('lavbe.feed_empty_description') }}</p>
                         @endif
-                        <a class="button" href="{{ route('confessions.create', ['locale' => $lavbeLocale['segment']]) }}"><x-icon name="pen-line" />{{ __('guest.write_title') }}</a>
+                        <a class="button" href="{{ $writeUrl }}"><x-icon name="pen-line" />{{ __('guest.write_title') }}</a>
                     </div>
                     @include('components.reader-consent-banner')
                 @else

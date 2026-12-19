@@ -39,6 +39,17 @@ final class Subtopics
         return $this->terms($category, $key, $locale)[0] ?? '';
     }
 
+    /** @return array<string, string> */
+    public function labels(string $category, string $locale): array
+    {
+        $labels = [];
+        foreach ($this->keys($category) as $key) {
+            $labels[$key] = $this->label($category, $key, $locale);
+        }
+
+        return $labels;
+    }
+
     public function title(string $category, string $locale): string
     {
         return trans('topics.titles.'.$category, [], $locale);
@@ -91,8 +102,25 @@ final class Subtopics
             })->whereNotNull('st.subtopic_key');
     }
 
-    /** @return array<string,array<string,array<string,int>>> */
+    public function indexingMinimum(): int
+    {
+        return max(1, (int) config('seo.subtopic_min_public_items'));
+    }
+
+    /** Only these groups may appear in sitemaps or search reports. */
     public function eligible(?string $category = null, ?string $locale = null): array
+    {
+        return $this->counts($category, $locale, $this->indexingMinimum());
+    }
+
+    /** A reader can open a collection as soon as one approved story exists. */
+    public function published(?string $category = null, ?string $locale = null): array
+    {
+        return $this->counts($category, $locale, 1);
+    }
+
+    /** @return array<string,array<string,array<string,int>>> */
+    private function counts(?string $category, ?string $locale, int $minimum): array
     {
         $groups = $this->visible()
             ->when($category !== null, fn ($q) => $q->where('st.category_key', $category))
@@ -100,17 +128,17 @@ final class Subtopics
             ->select('st.locale', 'st.category_key', 'st.subtopic_key')
             ->selectRaw('COUNT(DISTINCT st.content_hash) AS stories')
             ->groupBy('st.locale', 'st.category_key', 'st.subtopic_key')
-            ->havingRaw('COUNT(DISTINCT st.content_hash) >= ?', [max(1, (int) config('seo.subtopic_min_public_items', 5))])
+            ->havingRaw('COUNT(DISTINCT st.content_hash) >= ?', [$minimum])
             ->toBase()->get();
 
-        $eligible = [];
+        $counts = [];
         foreach ($groups as $group) {
             if (in_array($group->subtopic_key, $this->keys($group->category_key), true) && $this->locales->resolveTag($group->locale)) {
-                $eligible[$group->locale][$group->category_key][$group->subtopic_key] = (int) $group->stories;
+                $counts[$group->locale][$group->category_key][$group->subtopic_key] = (int) $group->stories;
             }
         }
 
-        return $eligible;
+        return $counts;
     }
 
     /** Only expose a breadcrumb for an archive the reader could open now. */
@@ -124,16 +152,8 @@ final class Subtopics
             ->where('st.revision_id', $story->public_revision_id)
             ->where('st.locale', $story->locale)->where('st.category_key', $story->category_key)
             ->toBase()->value('st.subtopic_key');
-        if (! $key || ! in_array($key, $this->keys($story->category_key), true)) {
-            return null;
-        }
 
-        // The composite discovery index allows this lookup to stop at the threshold.
-        $minimum = max(1, (int) config('seo.subtopic_min_public_items', 5));
-        $hashes = $this->visible()->where('st.locale', $story->locale)->where('st.category_key', $story->category_key)
-            ->where('st.subtopic_key', $key)->distinct()->limit($minimum)->toBase()->pluck('st.content_hash');
-
-        return $hashes->count() === $minimum ? $key : null;
+        return in_array($key, $this->keys($story->category_key), true) ? $key : null;
     }
 
     public function stories(string $locale, string $category, string $key): Builder

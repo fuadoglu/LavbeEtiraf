@@ -70,7 +70,7 @@ class LocaleSelectionController extends Controller
         if ($name === 'subtopic.show') {
             $category = $parameters['category'];
             $code = $locales->contentCode($selected);
-            $available = app(Subtopics::class)->eligible($category, $code);
+            $available = app(Subtopics::class)->published($category, $code);
             if (! isset($available[$code][$category][$parameters['subtopic']])) {
                 // An untranslated archive can still have relevant stories under its parent.
                 return Confession::query()->public()->where('locale', $code)->where('category_key', $category)->where('origin', '!=', 'ai')->exists()
@@ -86,6 +86,9 @@ class LocaleSelectionController extends Controller
                 && filter_var($query['page'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 2]]) !== false) {
                 $parameters['page'] = $query['page'];
             }
+        }
+        if ($name === 'confessions.create' && is_string($query['category'] ?? null) && $locales->category($query['category'])) {
+            $parameters['category'] = $query['category'];
         }
         if (in_array($name, ['my.index', 'confessions.device'], true)
             && in_array($query['section'] ?? null, ['confessions', 'comments', 'drafts'], true)) {

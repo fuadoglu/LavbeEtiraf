@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'browse' => 'Wyznania według tematu',
+    'ideas' => 'Pomysły na wpis',
+    'all' => 'Wszystkie',
     'page_title' => ':topic · Wyznania z kategorii „:category”',
     'description' => 'W kategorii „:category” znajdziesz osobiste historie na temat „:topic”. Przeczytaj, co przeżyli inni i o czym długo nie mogli mówić.',
     'titles' => [

@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'browse' => 'Historier etter tema',
+    'ideas' => 'Skriveideer',
+    'all' => 'Alle',
     'page_title' => ':topic · Historier fra «:category»',
     'description' => 'Les hva andre har opplevd og lenge holdt for seg selv. Her finner du historier om «:topic» i kategorien «:category».',
     'titles' => [

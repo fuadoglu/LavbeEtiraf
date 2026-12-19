@@ -39,8 +39,8 @@ final class FeedController extends Controller
 
         // Other languages are needed only for alternates on the main subtopic URL.
         $alternatesNeeded = $subtopic !== null && $sort === 'new' && (int) $request->query('page', 1) === 1;
-        $eligible = $category === null ? [] : $topics->eligible($category, $alternatesNeeded ? null : $language);
-        $available = $eligible[$language][$category] ?? [];
+        $counts = $category === null ? [] : $topics->published($category, $alternatesNeeded ? null : $language);
+        $available = $counts[$language][$category] ?? [];
         abort_if($subtopic !== null && ! isset($available[$subtopic]), 404);
 
         $pageSize = (int) config('feed.page_size');
@@ -55,7 +55,7 @@ final class FeedController extends Controller
         }
 
         $indexable = $sort === 'new' && $confessions->total() >= match (true) {
-            $subtopic !== null => max(1, (int) config('seo.subtopic_min_public_items')),
+            $subtopic !== null => $topics->indexingMinimum(),
             $category !== null => max(1, (int) config('seo.category_min_public_items')),
             default => 1,
         };
@@ -63,24 +63,18 @@ final class FeedController extends Controller
         if ($indexable && $confessions->onFirstPage()) {
             $alternates = $subtopic === null
                 ? $discovery->alternates($category)
-                : $discovery->subtopicAlternates($category, $subtopic, $eligible);
+                : $discovery->subtopicAlternates($category, $subtopic, $counts);
         }
 
-        $links = [];
-        if ($available) {
-            foreach ($topics->keys($category) as $key) {
-                if (isset($available[$key])) {
-                    $links[$key] = $topics->label($category, $key, $language);
-                }
-            }
-        }
+        $labels = $category === null ? [] : $topics->labels($category, $language);
 
         $adSlot = $subtopic === null ? app(FeedAds::class)->forPage($request, $confessions, $category, $sort) : null;
         $response = response()->view('home', [
             'adSlot' => $adSlot,
             'category' => $category,
             'subtopic' => $subtopic,
-            'subtopicLinks' => $links,
+            'subtopicLinks' => array_intersect_key($labels, $available),
+            'subtopicIdeas' => array_diff_key($labels, $available),
             'sort' => $sort,
             'locale' => $request->attributes->get('lavbe.locale'),
             'categories' => collect($locales->catalog()['categories'])

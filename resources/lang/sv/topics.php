@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'browse' => 'Berättelser efter ämne',
+    'ideas' => 'Skrivinspiration',
+    'all' => 'Alla',
     'page_title' => ':topic · Berättelser ur kategorin ”:category”',
     'description' => 'I kategorin ”:category” berättar läsare om sina erfarenheter på temat ”:topic”. Läs vad de har varit med om och länge hållit för sig själva.',
     'titles' => [
