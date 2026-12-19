@@ -30,7 +30,13 @@ final class Planner
     // This is also the cross-language daily cap lock. Never held during HTTP.
     public function lock(?User $admin = null): void
     {
-        DB::table('automation_controls')->where('id', 1)->lockForUpdate()->firstOrFail();
+        $controls = DB::table('automation_controls')->where('id', 1);
+        if (DB::connection()->getDriverName() === 'sqlite') {
+            // SQLite ignores FOR UPDATE. Acquire the writer slot before reading
+            // the plan so overlapping ticks cannot deadlock on lock upgrade.
+            $controls->update(['version' => DB::raw('version')]);
+        }
+        $controls->lockForUpdate()->firstOrFail();
         if ($admin) {
             abort_unless(ModeratorGrant::activeForLocale($admin, '*')->where('role', 'admin')->lockForUpdate()->first(), 404);
         }

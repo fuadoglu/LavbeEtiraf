@@ -114,6 +114,40 @@ final class ProductionStudioTest extends TestCase
         $this->assertDatabaseCount('confession_search_documents', 0);
     }
 
+    public function test_sqlite_planner_reserves_the_writer_before_reading_and_releases_it_after_commit(): void
+    {
+        if (! extension_loaded('pdo_sqlite')) {
+            $this->markTestSkipped('SQLite only');
+        }
+        $file = tempnam(sys_get_temp_dir(), 'lavbe-plan-');
+        $original = DB::getDefaultConnection();
+        config(['database.connections.plan_test' => ['driver' => 'sqlite', 'database' => $file]]);
+        try {
+            DB::setDefaultConnection('plan_test');
+            DB::statement('CREATE TABLE automation_controls (id INTEGER PRIMARY KEY, version INTEGER NOT NULL)');
+            DB::table('automation_controls')->insert(['id' => 1, 'version' => 7]);
+            $other = new \PDO('sqlite:'.$file);
+            $other->exec('PRAGMA busy_timeout = 0');
+            DB::transaction(function () use ($other): void {
+                $this->planner->lock();
+                try {
+                    $other->exec('BEGIN IMMEDIATE');
+                    $this->fail('A second planner acquired the same write reservation');
+                } catch (\PDOException $e) {
+                    $this->assertSame(5, $e->errorInfo[1]); // SQLITE_BUSY
+                }
+            });
+            $other->exec('BEGIN IMMEDIATE');
+            $this->assertSame(7, (int) $other->query('SELECT version FROM automation_controls')->fetchColumn());
+            $other->exec('ROLLBACK');
+        } finally {
+            unset($other);
+            DB::setDefaultConnection($original);
+            DB::purge('plan_test');
+            unlink($file);
+        }
+    }
+
     public function test_parallel_tick_and_organic_publication_while_provider_is_running(): void
     {
         $this->plan();
