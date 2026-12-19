@@ -7,19 +7,20 @@ return [
     'sample_title' => 'Jag trodde pappa när han sa att det var bra',
     'sample_body' => 'I söndags tog pappa vattenkokaren som vanligt. Hans hand skakade och jag sa: "Jag häller upp." I flera månader hade jag frågat hur han mådde. Först då insåg jag att jag aldrig erbjudit hjälp, för jag var rädd för svaret.',
     'prompt_title' => 'Skrivinstruktioner att kopiera',
-    'prompt_steps' => 'Välj språk, kategorier och antal. Kontrollera fördelningen, kopiera prompten och klistra in den färdiga CSV-texten nedan.',
+    'prompt_steps' => 'Välj språk, kategorier, eventuella underämnen och antal berättelser. Kontrollera fördelningen, kopiera prompten och klistra in den färdiga CSV-texten nedan.',
     'copy' => 'Kopiera instruktionerna',
     'copied' => 'Texten kopierades.',
     'copy_manually' => 'Texten är markerad. Använd webbläsarens kopieringsfunktion.',
     'fields' => [
         'locale' => 'Skriv en språkkod som finns i ditt konto exakt som den visas. För brasiliansk portugisiska är koden pt-br.',
-        'category' => 'Välj koden för en kategori. Beskrivningen visas under listan.',
+        'category' => 'Ange koden för berättelsens huvudkategori på varje rad.',
+        'subtopic' => 'Placera den här kolumnen efter category. Kopiera koden för ett underämne i kategorin exakt som den står eller lämna fältet tomt för automatiskt val. Du kan utelämna kolumnen om du inte har valt några underämnen i hela paketet.',
         'title' => 'Obligatoriskt. Skriv en naturlig rubrik på berättelsens språk. Högst :title_limit tecken.',
         'body' => 'Obligatoriskt. Skriv berättelsen på samma språk som rubriken. Högst :body_limit tecken.',
-        'author' => 'Frivilligt offentligt namn. Använd :author_header och behåll det femte fältet på varje rad. Lämna det tomt för anonymitet. Högst :author_limit tecken.',
+        'author' => 'Vid direktimport kan du lägga till author som sista kolumn för att visa ett offentligt namn. Exempel på rubrikrad — :author_header. Använd högst :author_limit tecken. Lämna det sista fältet tomt för anonymitet.',
     ],
     'prompt' => <<<'PROMPT'
-Skriv exakt :count fiktiva bekännelser i jagform för Lavbe. Följ antalet för varje språk och kategori, ämnesgränserna och längdfördelningen nedan. Hitta på olika berättelser för varje språk.
+Skriv exakt :count fiktiva bekännelser i jagform för Lavbe. Följ antalet för varje grupp, ämnesgränserna och längdfördelningen nedan. Hitta på olika berättelser för varje språk.
 
 {pairs}
 
@@ -33,6 +34,6 @@ Ge varje berättare en konkret sanning som är svår att säga. Låt den märkas
 
 Variera röster, livssituationer, känslor, inledningar och slut. Låt även lågmälda, varma eller pinsamma ögonblick få plats. Hämta rubriken ur själva berättelsen. Undvik klickbete, schabloner, ordagranna översättningar och påklistrade sensmoraler. Hitta på historierna och utelämna verkliga personer och identifierande uppgifter. Följ communityreglerna för 18+.
 
-Returnera bara rå UTF-8-CSV. Första raden ska vara exakt `:header`, följd av exakt :count datarader med angivna koder. Titeln får ha högst :title_limit tecken och texten :body_limit. Sätt raka dubbla citattecken runt båda fälten och dubbla sådana citattecken inuti dem. Använd en fysisk rad per berättelse. Utelämna Markdown, förklaringar, nummer, tomrader och författarfält. Kontrollera totalantal, antal per kombination, längder, fyra kolumner och upprepade handlingar.
+Returnera bara rå UTF-8-CSV. Första raden ska vara exakt `:header`, följd av exakt :count datarader med angivna koder. Titeln får ha högst :title_limit tecken och texten :body_limit. Sätt raka dubbla citattecken runt båda fälten och dubbla sådana citattecken inuti dem. Använd en fysisk rad per berättelse. Utelämna Markdown, förklaringar, nummer, tomrader och författarfält. Kontrollera totalantal, antal per grupp och textlängder. Kontrollera att kolumnerna stämmer överens med rubrikraden och att berättelserna inte upprepar sig.
 PROMPT,
 ];

@@ -4,15 +4,17 @@
     $interface = app()->getLocale();
     $defaultLocale = $allowedLocales->firstWhere('code', $interface) ?? $allowedLocales->first();
     $defaultCategory = 'family';
-    $header = implode(',', $csvColumns);
+    $subtopicHeader = implode(',', $subtopicCsvColumns);
+    $baseHeader = implode(',', $csvColumns);
     $maxRows = (int) config('moderation.bulk.max_rows');
     $selection = $selection ?? ['languages' => array_filter([$defaultLocale['segment'] ?? null]), 'topics' => [$defaultCategory], 'total' => $maxRows];
     $selectedLanguages = $selection['languages'];
     $selectedTopics = $selection['topics'];
     $count = filter_var($selection['total'], FILTER_VALIDATE_INT);
-    $minimum = count($selectedLanguages) * count($selectedTopics);
+    $selectedSubtopics = $selection['subtopics'] ?? [];
+    $minimum = BulkConfessionPlan::minimum($selectedLanguages, $selectedTopics, $selectedSubtopics);
     $withinLimit = $count !== false && $count >= 1 && $count <= $maxRows;
-    $pairRows = $withinLimit ? BulkConfessionPlan::pairs($selectedLanguages, $selectedTopics, $count) : [];
+    $pairRows = $withinLimit ? BulkConfessionPlan::pairs($selectedLanguages, $selectedTopics, $count, $selectedSubtopics) : [];
     $bands = config('moderation.bulk.length_bands');
     $lengthCounts = BulkConfessionPlan::lengthCounts($pairRows === [] ? 0 : $count, $bands);
     $limits = config('lavbe.limits');
@@ -22,41 +24,50 @@
         'body' => __('bulk_guide.sample_body', [], $language['code']),
         'sample' => __('bulk_plan.sample_text', [], $language['code']),
     ])->all();
-    $topicOptions = collect($categories)->keyBy('key')->map(fn ($category) => [
-        'name' => $category['labels'][$interface],
+    $topicOptions = collect($categories)->keyBy('key')->map(fn ($category) => $topicLabels[$category['key']] + [
         'description' => $category['descriptions'][$interface],
         'labels' => $allowedLocales->mapWithKeys(fn ($language) => [$language['segment'] => $category['labels'][$language['code']]])->all(),
+        'localized' => $allowedLocales->mapWithKeys(fn ($language) => [$language['segment'] => $catalog->labels($category['key'], $language['code'])])->all(),
     ])->all();
     $messages = [
         'empty' => __('bulk_plan.select_required'),
         'limit' => __('bulk_plan.count_limit', ['limit' => $maxRows]),
         'min' => __('bulk_plan.count_min', ['min' => '{min}']),
         'sample' => __('panel.example', ['count' => '{total}']),
+        'automatic' => __('topics.automatic'),
+        'instruction' => __('bulk_plan.subtopic_prompt'),
     ];
     $bandNames = array_map(fn ($key) => __('bulk_plan.'.$key), array_keys($bands));
     $bandRanges = array_values($bands);
-    $params = ['count' => '{total}', 'header' => $header, 'title_limit' => $limits['confession_title'], 'body_limit' => $limits['confession_body']];
+    $params = ['count' => '{total}', 'header' => '{header}', 'title_limit' => $limits['confession_title'], 'body_limit' => $limits['confession_body']];
     $template = __('bulk_guide.prompt', $params);
-    $labelPair = fn ($lang, $topic) => $languageOptions[$lang]['name'].' ('.$lang.') · '.$topicOptions[$topic]['name'].' ('.$topic.')';
+    $labelPair = fn ($lang, $topic, $key) => $languageOptions[$lang]['name'].' ('.$lang.') · '.$topicOptions[$topic]['name'].' ('.$topic.')'
+        .($key === null ? '' : ' · '.($key === '' ? $messages['automatic'] : $topicOptions[$topic]['localized'][$lang][$key].' ('.$key.')'));
     $bandLabel = fn ($index) => $bandNames[$index].' ('.$bandRanges[$index][0].'–'.$bandRanges[$index][1].')';
+    $exampleHeader = $selectedSubtopics ? $subtopicHeader : $baseHeader;
     $prompt = $pairRows === [] ? '' : strtr($template, [
+        '{header}' => $exampleHeader,
         '{total}' => (string) $count,
-        '{pairs}' => __('bulk_plan.distribution')."\n".implode("\n", array_map(fn ($pair) => $labelPair($pair[0], $pair[1]).' — '.$pair[2], $pairRows)),
+        '{pairs}' => __('bulk_plan.distribution')."\n".implode("\n", array_map(fn ($pair) => $labelPair($pair[0], $pair[1], $pair[3] ?? null).' — '.$pair[2], $pairRows))
+            .($selectedSubtopics ? "\n".$messages['instruction'] : ''),
         '{topics}' => implode("\n", array_map(fn ($topic) => $topicOptions[$topic]['name'].' ('.$topic.') — '.$topicOptions[$topic]['description'], $selectedTopics)),
         '{lengths}' => __('bulk_plan.lengths')."\n".implode("\n", array_map(fn ($index) => $bandLabel($index).' — '.$lengthCounts[$index], array_keys($bandRanges))),
     ]);
     $quote = fn (string $value): string => '"'.str_replace('"', '""', $value).'"';
-    $example = $header;
-    foreach ($pairRows as [$language, $topic, $amount]) {
-        $sampleTitle = $topic === $defaultCategory ? $languageOptions[$language]['title'] : $topicOptions[$topic]['labels'][$language];
-        $sampleBody = $topic === $defaultCategory ? $languageOptions[$language]['body'] : $languageOptions[$language]['sample'];
+    $example = $exampleHeader;
+    foreach ($pairRows as $pair) {
+        [$language, $topic, $amount] = $pair;
+        $key = $pair[3] ?? '';
+        $familySample = $topic === $defaultCategory && $key === '';
+        $sampleTitle = $familySample ? $languageOptions[$language]['title'] : ($topicOptions[$topic]['localized'][$language][$key] ?? $topicOptions[$topic]['labels'][$language]);
+        $sampleBody = $familySample ? $languageOptions[$language]['body'] : $languageOptions[$language]['sample'];
         for ($number = 1; $number <= $amount; $number++) {
-            $suffix = $topic === $defaultCategory && $number === 1 ? '' : ' · '.$sampleTitle.' #'.$number;
-            $example .= "\n".$language.','.$topic.','.$quote($sampleTitle).','.$quote($sampleBody.$suffix);
+            $suffix = $familySample && $number === 1 ? '' : ' · '.$sampleTitle.' #'.$number;
+            $example .= "\n".$language.','.$topic.','.($selectedSubtopics ? $key.',' : '').$quote($sampleTitle).','.$quote($sampleBody.$suffix);
         }
     }
     $planner = [
-        'template' => $template, 'header' => $header, 'limit' => $maxRows, 'messages' => $messages,
+        'template' => $template, 'header' => $baseHeader, 'subtopicHeader' => $subtopicHeader, 'limit' => $maxRows, 'messages' => $messages,
         'languages' => $languageOptions, 'topics' => $topicOptions, 'family' => $defaultCategory,
         'bands' => $bandRanges, 'bandNames' => $bandNames,
         'distributionTitle' => __('bulk_plan.distribution'), 'lengthTitle' => __('bulk_plan.lengths'),
@@ -82,7 +93,7 @@
             </fieldset>
         </details>
         <details class="workspace-bulk-picker">
-            <summary>{{ __('bulk_plan.topics') }} <span data-bulk-selected="topics">{{ implode(', ', $selectedTopics) }}</span></summary>
+            <summary>{{ __('bulk_plan.topics') }} <span data-bulk-selected="topics">{{ implode(', ', array_map(fn ($code) => $topicOptions[$code]['name'], $selectedTopics)) }}</span></summary>
             <fieldset class="workspace-bulk-choices" aria-label="{{ __('bulk_plan.topics') }}">
                 @foreach($topicOptions as $code => $topic)
                     <label><input type="checkbox" name="topics[]" value="{{ $code }}" @checked(in_array($code, $selectedTopics, true))> <span>{{ $topic['name'] }} <small>{{ $code }}</small></span></label>
@@ -90,6 +101,23 @@
             </fieldset>
         </details>
     </div>
+    <section class="workspace-subtopic-plan" aria-labelledby="bulk-subtopic-heading">
+        <h3 id="bulk-subtopic-heading">{{ __('bulk_plan.subtopics') }}</h3>
+        <p class="field-description">{{ __('bulk_plan.subtopic_help') }}</p>
+        <p data-bulk-no-parent @if($selectedTopics) hidden @endif>{{ __('topics.choose_parent') }}</p>
+        @foreach($topicOptions as $code => $topic)
+            @php($active = in_array($code, $selectedTopics, true))
+            <fieldset class="workspace-bulk-choices" data-bulk-parent="{{ $code }}" @disabled(!$active) @if(!$active) hidden @endif>
+                <legend>{{ $topic['name'] }}</legend>
+                @foreach($topic['children'] as $key => $label)
+                    <label>
+                        <input type="checkbox" name="subtopics[{{ $code }}][]" value="{{ $key }}" @checked(in_array($key, $selectedSubtopics[$code] ?? [], true))>
+                        <span>{{ $label }}</span>
+                    </label>
+                @endforeach
+            </fieldset>
+        @endforeach
+    </section>
     <div class="workspace-bulk-count">
         <x-form-field name="bulk-total" :label="__('bulk_plan.count')">
             <input type="number" id="bulk-total" name="total" min="1" max="{{ $maxRows }}" step="1" value="{{ $selection['total'] }}" aria-describedby="bulk-limit">
@@ -138,15 +166,26 @@
     <div class="workspace-csv-guide">
         <p>{{ __('bulk_guide.format') }}</p>
         <dl class="workspace-csv-fields">
-            @foreach([...$csvColumns, $authorColumn] as $column)
+            @foreach([...$subtopicCsvColumns, $authorColumn] as $column)
                 <dt><code>{{ $column }}</code></dt>
                 <dd>{{ __('bulk_guide.fields.'.$column, [
                     'title_limit' => $limits['confession_title'], 'body_limit' => $limits['confession_body'],
-                    'author_limit' => $limits['author_display_name'], 'author_header' => $header.','.$authorColumn,
+                    'author_limit' => $limits['author_display_name'], 'author_header' => $baseHeader.','.$authorColumn,
                 ]) }}</dd>
             @endforeach
         </dl>
         <p><strong>{{ __('bulk_plan.languages') }}</strong> · <code>{{ implode(', ', array_keys($languageOptions)) }}</code></p>
-        <p><strong>{{ __('bulk_plan.topics') }}</strong> · <code>{{ implode(', ', array_keys($topicOptions)) }}</code></p>
+        <p><code>{{ $baseHeader }}</code><br><code>{{ $subtopicHeader }}</code></p>
+        <h3>{{ __('bulk_plan.topics') }} · {{ __('bulk_plan.subtopics') }}</h3>
+        @foreach($topicOptions as $code => $topic)
+            <details class="workspace-bulk-picker">
+                <summary>{{ $topic['name'] }} <span>{{ $code }}</span></summary>
+                <dl class="workspace-topic-codes">
+                    @foreach($topic['children'] as $key => $label)
+                        <dt>{{ $label }}</dt><dd><code>{{ $key }}</code></dd>
+                    @endforeach
+                </dl>
+            </details>
+        @endforeach
     </div>
 </details>

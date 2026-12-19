@@ -4,6 +4,7 @@ namespace App\Support\Analytics;
 
 use App\Models\Confession;
 use App\Models\SiteIntegrationSetting;
+use App\Support\Http\CanonicalOrigin;
 use App\Support\Lavbe\LocaleRegistry;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
@@ -23,8 +24,11 @@ class ExternalTags
 
     public static function permittedEnvironment(): bool
     {
-        return (app()->isProduction() && ! config('app.debug'))
-            || (app()->runningInConsole() && app()->runningUnitTests());
+        if (app()->runningInConsole() && app()->runningUnitTests()) {
+            return true;
+        }
+
+        return CanonicalOrigin::isProductionRequest(request());
     }
 
     public function enabled(): bool

@@ -16,9 +16,7 @@ final class ReadinessController
         try {
             $database = DB::connection();
             $database->getPdo();
-            $repository = $migrator->getRepository();
-            $required = array_keys($migrator->getMigrationFiles(database_path('migrations')));
-            $ready = $repository->repositoryExists() && array_diff($required, $repository->getRan()) === [];
+            $ready = ReleaseChecks::migrated($migrator);
 
             if ($ready && app()->environment('production')) {
                 $ready = ! ReleaseChecks::hasDemo();

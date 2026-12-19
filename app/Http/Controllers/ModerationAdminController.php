@@ -42,7 +42,7 @@ class ModerationAdminController extends Controller
     public function audit(Request $request): Response
     {
         $type = $request->query('type') ?? '';
-        $types = ['confession', 'comment', 'continuation', 'response', 'report_group', 'appeal', 'moderator_grant', 'site_setting', 'staff_bulk_import', 'staff_profile', 'production_rule', 'production_task', 'calendar'];
+        $types = StaffDestination::AUDIT_TYPES;
         abort_unless(in_array($type, ['', ...$types], true), 404);
         $inputs = Validator::make($request->query(), [
             'actor' => ['nullable', 'integer', 'min:1'],

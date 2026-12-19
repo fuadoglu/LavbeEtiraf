@@ -13,7 +13,7 @@ function setup(initial = {}, scope = 'guest', pageLanguage = 'az') {
         removeItem: (key) => stored.delete(key),
     };
     const nodes = {};
-    for (const key of ['optIn', 'clear', 'restore', 'conflict', 'body', 'title', 'contentLocale', 'topic', 'subtopic', 'expectation', 'reviews', 'form', 'languagePicker']) {
+    for (const key of ['optIn', 'clear', 'restore', 'conflict', 'body', 'title', 'contentLocale', 'topic', 'subtopic', 'expectation', 'reviews', 'remember', 'form', 'languagePicker']) {
         nodes[key] = {
             value: '', checked: false, hidden: key === 'restore' || key === 'conflict',
             listeners: {}, addEventListener(name, callback) {
@@ -46,11 +46,11 @@ function setup(initial = {}, scope = 'guest', pageLanguage = 'az') {
     };
     const picker = {querySelector: selector => selector === '[data-topic-parent]' ? nodes.topic : nodes.subtopic};
     nodes.expectation.options = [{value:'advice'}];
-    nodes.form.elements = { namedItem: (name) => ({ category_key: nodes.topic, subtopic_key: nodes.subtopic, response_expectation: nodes.expectation, title: nodes.title, content_locale: nodes.contentLocale, idempotency_key: { value: 'test-key' } })[name] };
+    nodes.form.elements = { namedItem: (name) => ({ category_key: nodes.topic, subtopic_key: nodes.subtopic, response_expectation: nodes.expectation, title: nodes.title, content_locale: nodes.contentLocale, remember_device: nodes.remember, idempotency_key: { value: 'test-key' } })[name] };
     nodes.body.closest = () => nodes.form;
     const document = {
         documentElement: {},
-        querySelector: (selector) => ({ '[data-topic-picker]': picker, '[data-character-count-input]': nodes.body, '.language-picker': nodes.languagePicker })[selector] ?? null,
+        querySelector: (selector) => ({ '[data-topic-picker]': picker, '[data-character-count-input]': nodes.body, '[data-character-count]': { dataset: { max: '6000' } }, '.language-picker': nodes.languagePicker })[selector] ?? null,
         querySelectorAll: () => [], addEventListener() {},
     };
     vm.runInNewContext(source, { document, navigator: {}, window: {confirm: () => false}, localStorage: storage,
@@ -72,6 +72,22 @@ test('draft remains private until the user opts in, then expires after seven day
     nodes.clear.listeners.click();
     assert.equal(stored.size, 0);
     assert.equal(nodes.body.value, '');
+});
+
+test('paste and IME edits save only the visible text and clearing resets device consent', () => {
+    const { nodes, stored } = setup();
+    nodes.optIn.checked = true;
+    nodes.remember.checked = true;
+    const key = 'lavbe-confession-draft:guest';
+    nodes.body.value = '🙂'.repeat(6000) + 'excluded';
+    nodes.body.listeners.input({ isComposing: false });
+    assert.equal(JSON.parse(stored.get(key)).body, '🙂'.repeat(6000));
+    nodes.body.value = '語'.repeat(6100);
+    nodes.body.listeners.compositionend();
+    assert.equal(JSON.parse(stored.get(key)).body, '語'.repeat(6000));
+    nodes.clear.listeners.click();
+    assert.equal(nodes.remember.checked, false);
+    assert.equal(stored.has(key), false);
 });
 
 test('an unscoped legacy draft is erased without displaying or offering it', () => {

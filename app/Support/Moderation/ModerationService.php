@@ -18,6 +18,7 @@ use App\Support\Automation\Engine;
 use App\Support\Automation\Review\ReviewCandidate;
 use App\Support\Automation\Review\ReviewMonitor;
 use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Lavbe\Subtopics;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -43,6 +44,7 @@ class ModerationService
         ?string $contentLocale = null,
         ?string $categoryKey = null,
         bool $terminalDeleteConfirmed = false,
+        ?string $subtopicKey = null,
     ): array {
         abort_unless(in_array($decision, self::DECISIONS, true), 422);
         abort_unless(DecisionReasons::allows($decision, $reasonCode), 422);
@@ -58,11 +60,12 @@ class ModerationService
             'restore_reviewed' => $restoreReviewed,
             ...($contentLocale === null ? [] : ['content_locale' => $contentLocale]),
             ...($categoryKey === null ? [] : ['category_key' => $categoryKey]),
+            ...($subtopicKey === null ? [] : ['subtopic_key' => $subtopicKey]),
             ...($terminalDeleteConfirmed ? ['terminal_delete_confirmed' => true] : []),
         ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), (string) config('app.key'));
 
         try {
-            return DB::transaction(function () use ($actor, $confessionId, $revisionId, $expectedLockVersion, $decision, $reasonCode, $authorMessage, $internalNote, $idempotencyHash, $payloadFingerprint, $restoreReviewed, $requestId, $contentLocale, $categoryKey, $terminalDeleteConfirmed): array {
+            return DB::transaction(function () use ($actor, $confessionId, $revisionId, $expectedLockVersion, $decision, $reasonCode, $authorMessage, $internalNote, $idempotencyHash, $payloadFingerprint, $restoreReviewed, $requestId, $contentLocale, $categoryKey, $terminalDeleteConfirmed, $subtopicKey): array {
                 $existing = ModerationAudit::query()->where('idempotency_hash', $idempotencyHash)->first();
                 if ($existing) {
                     abort_unless(hash_equals((string) $existing->idempotency_fingerprint, $payloadFingerprint), 409);
@@ -115,6 +118,10 @@ class ModerationService
                     }
                     if ($decision === 'approve' && ! app(LocaleRegistry::class)->category($categoryKey ?? $revision->category_key ?? '')) {
                         throw ValidationException::withMessages(['category_key' => __('staffflow.category')]);
+                    }
+                    if ($decision === 'approve' && $subtopicKey !== null && ($confession->origin === 'ai'
+                        || ($subtopicKey !== 'none' && ! in_array($subtopicKey, app(Subtopics::class)->keys($categoryKey ?? $revision->category_key), true)))) {
+                        throw ValidationException::withMessages(['subtopic_key' => __('topics.invalid')]);
                     }
                     if ($decision === 'approve' && $categoryKey !== null && $categoryKey !== $revision->category_key) {
                         // The author's subtopic belongs only to the original category.
@@ -203,8 +210,13 @@ class ModerationService
                     'created_at' => now(),
                 ]);
 
+                // The author choice is immutable. Only an explicit correction overrides it.
+                $topicCorrected = $decision === 'approve' && $subtopicKey !== null && $subtopicKey !== $revision->subtopic_key;
+                if ($topicCorrected) {
+                    app(SubtopicDecision::class)->apply($confession, $publicationGrant, $subtopicKey, $requestId);
+                }
                 if ($confession->origin === 'guest') {
-                    $corrected = $revision->id !== $revisionId || $previousLocale !== $confession->locale;
+                    $corrected = $topicCorrected || $revision->id !== $revisionId || $previousLocale !== $confession->locale;
                     ReviewMonitor::observe('confession', $revisionId, $corrected ? 'corrected' : $decision, $revision->created_at);
                 }
                 if ($eventType !== null) {

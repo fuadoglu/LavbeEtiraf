@@ -36,6 +36,42 @@ final class AutomationBudgetTest extends TestCase
         ]);
     }
 
+    public function test_invalid_prices_and_limits_cannot_enable_or_reserve_operations(): void
+    {
+        $fields = [
+            'LAVBE_AI_INPUT_CENTS_PER_MILLION' => 'input_cents_per_million',
+            'LAVBE_AI_OUTPUT_CENTS_PER_MILLION' => 'output_cents_per_million',
+            'LAVBE_AI_MAX_DAILY_CENTS' => 'max_daily_cents',
+            'LAVBE_AI_MAX_MONTHLY_CENTS' => 'max_monthly_cents',
+        ];
+        foreach ($fields as $name => $setting) {
+            $prior = $_SERVER[$name] ?? null;
+            $original = config('automation.'.$setting);
+            try {
+                foreach (['25 cents', '25.5', '1e3', 'true', '-2', '4294967296', '0'] as $invalid) {
+                    $_SERVER[$name] = $invalid;
+                    $amount = (require config_path('automation.php'))[$setting];
+                    $this->assertSame(0, $amount, $name);
+                    config(['automation.'.$setting => $amount]);
+                    $this->assertFalse(Engine::ready());
+                    $this->assertNull(app(Engine::class)->assess('az', 'comment', 'Synthetic'));
+                }
+                $_SERVER[$name] = '25';
+                $this->assertSame(25, (require config_path('automation.php'))[$setting]);
+            } finally {
+                config(['automation.'.$setting => $original]);
+                if ($prior === null) {
+                    unset($_SERVER[$name]);
+                } else {
+                    $_SERVER[$name] = $prior;
+                }
+            }
+        }
+        $this->assertTrue(Engine::ready());
+        $this->assertDatabaseCount('automation_usage', 0);
+        Http::assertNothingSent();
+    }
+
     public function test_both_channels_share_the_month_limit_and_reset_at_local_midnight(): void
     {
         Http::fake(fn () => Http::response([], 503));

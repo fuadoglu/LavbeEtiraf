@@ -32,7 +32,7 @@ class Engine
     public static function prerequisites(): array
     {
         return [
-            'server' => config('automation.enabled') === true && (app()->environment('testing')
+            'server' => config('automation.enabled') === true && config('automation.max_daily_cents') > 0 && (app()->environment('testing')
                 || (app()->environment('production') && ! config('app.debug') && ! ReleaseChecks::hasDemo())),
             'credential' => trim((string) config('automation.key')) !== '',
             'model' => preg_match('/^[a-zA-Z0-9._:-]{1,120}$/D', (string) config('automation.model')) === 1

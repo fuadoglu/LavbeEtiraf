@@ -35,3 +35,5 @@ Planlaşdırıcı IndexNow əmrini hər dəqiqə, keş və oxucu heşi təmizliy
 ## PWA
 
 HTTPS, manifest, 192/512 ölçülü app ikonları, maskable variant, Apple touch icon və standalone giriş üçün statik PWA qabığı var. Quraşdırma dəstəklənən brauzerin menyusundan başlayır, real iOS/Android və staging yoxlaması qalır. Service worker yalnız versiyalı statik aktivləri və ümumi, dillərə uyğun oflayn görünüşü saxlayır; ictimai etiraf HTML-i, rəy, admin, auth, bərpa və qaralama onun keşinə düşmür. Açıq redaktor yalnız oxucu cihazda saxlama seçimini etdikdə başlıq, mətn, dil, mövzu, rəy icazəsi və cavab gözləntisini yeddi gün brauzerin yerli yaddaşında saxlayır; oflayn göndəriş serverə qayıdanda istifadəçi tərəfindən edilir. Oxucuya Web Push və e-poçt bildirişləri göndərilmir.
+
+Vite oflayn səhifənin, dil faylının, ikonların və service worker-in məzmunundan versiya hesablayır. Brauzer bu versiyanı qeydiyyat ünvanına və oflayn faylların sorğularına əlavə edir. Aktivləşmə zamanı köhnə Lavbe keşləri və əvvəlki tətbiqin `pwa-cache-v1` keşi silinir. Digər keşlərə, cihaz sahibliyinə və qaralamalara toxunulmur.

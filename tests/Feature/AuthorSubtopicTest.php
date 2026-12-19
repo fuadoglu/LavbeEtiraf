@@ -85,7 +85,8 @@ final class AuthorSubtopicTest extends TestCase
 
     public function test_staff_choice_is_published_in_scope_and_moderator_override_wins_even_when_excluded(): void
     {
-        $this->login($this->staff());
+        $actor = $this->staff();
+        $this->login($actor);
         $payload = $this->payload();
         $this->post('/az/moderation/write', ['content_locale' => 'tr'] + $payload)->assertNotFound();
         $this->post('/az/moderation/write', ['subtopic_key' => 'salary'] + $payload)->assertSessionHasErrors('subtopic_key');
@@ -102,6 +103,10 @@ final class AuthorSubtopicTest extends TestCase
             $this->artisan('lavbe:subtopics --apply')->assertSuccessful();
             $this->assertChoice($story, $selection === 'auto' ? 'author' : 'manual', $expected);
             $this->assertSame('siblings', $story->publicRevision->fresh()->subtopic_key);
+            $this->decide($actor, $story, 'hide');
+            $this->assertDatabaseCount('confession_subtopics', 0);
+            $this->decide($actor, $story, 'restore');
+            $this->assertChoice($story, $selection === 'auto' ? 'author' : 'manual', $expected);
         }
     }
 
@@ -117,6 +122,10 @@ final class AuthorSubtopicTest extends TestCase
         $entry = DB::table('editorial_calendar')->sole();
         $this->assertSame('family', $entry->category_key);
         $this->assertStringNotContainsString('siblings', $entry->ciphertext);
+        $calendar = $this->get($url)->assertOk()->assertDontSee($payload['body'])
+            ->assertSee('· '.app(Subtopics::class)->label('family', 'siblings', 'az'));
+        $this->assertSame('siblings', $calendar->viewData('calendar')->first()->subtopic_key);
+        $this->assertFalse(isset($calendar->viewData('calendar')->first()->ciphertext));
         $this->assertDatabaseCount('confessions', 0);
         $this->assertDatabaseCount('confession_subtopics', 0);
         $this->travel(11)->minutes();
@@ -125,6 +134,115 @@ final class AuthorSubtopicTest extends TestCase
         $story = Confession::query()->public()->sole();
         $this->assertChoice($story);
         $this->assertDatabaseHas('editorial_calendar', ['status' => 'published', 'confession_id' => $story->id, 'ciphertext' => null]);
+    }
+
+    public function test_staff_queue_filters_the_reviewed_revision_and_keeps_the_selection_on_return(): void
+    {
+        config(['lavbe.pagination.moderation' => 2]);
+        foreach (['siblings', 'mother', 'siblings', 'siblings'] as $number => $key) {
+            $this->post('/az/write', ['title' => "Synthetic choice $number", 'subtopic_key' => $key] + $this->payload())->assertCreated();
+        }
+        $this->login($this->staff());
+        $queue = '/az/moderation';
+        $this->get($queue.'?topic=money&subtopic=siblings')->assertNotFound();
+        $this->get($queue.'?subtopic=undefined')->assertNotFound();
+        $this->get($queue.'?subtopic[]=siblings')->assertNotFound();
+        $filters = ['q' => 'Synthetic choice', 'subtopic' => 'siblings'];
+        $page = $this->post($queue.'/search', $filters)->assertOk()->assertHeaderContains('Cache-Control', 'no-store')
+            ->assertViewHas('topic', 'family')->assertViewHas('subtopic', 'siblings')
+            ->assertSee('name="subtopic" value="siblings"', false)
+            ->assertSee('Synthetic choice 0')->assertSee('Synthetic choice 2')->assertDontSee('Synthetic choice 1');
+        $this->assertSame(3, $page->viewData('items')->total());
+        $back = ['position' => '1'] + $page->viewData('context');
+        $this->assertArrayNotHasKey('q', $back);
+        $this->assertSame('siblings', $back['subtopic']);
+        $this->withCookie(config('session.cookie'), session()->getId());
+        $id = $page->viewData('items')->first()->id;
+        $this->get($queue.'/confessions/'.$id.'?'.http_build_query(['back' => $back]))->assertOk()
+            ->assertSee('subtopic=siblings')->assertSee('Synthetic choice 2')->assertDontSee('Synthetic choice 1');
+        $this->post($queue.'/search', ['queue_page' => '2', 'topic' => 'family'] + $filters)->assertOk()
+            ->assertSee('Synthetic choice 3')->assertDontSee('Synthetic choice 1');
+    }
+
+    public function test_staff_can_correct_during_approval_without_overwriting_the_author_or_replaying_a_different_choice(): void
+    {
+        $payload = $this->payload();
+        $this->post('/az/write', $payload)->assertCreated();
+        $story = Confession::query()->sole();
+        $this->login($actor = $this->staff());
+        $url = '/az/moderation/confessions/'.$story->id;
+        $this->get($url)->assertOk()->assertSee('name="subtopic_key"', false)->assertSee('value="siblings" selected', false);
+        $decision = ['revision_id' => $story->revisions()->sole()->id, 'expected_lock_version' => $story->lock_version,
+            'decision' => 'approve', 'reason_code' => 'acceptable', 'category_key' => 'family', 'idempotency_key' => bin2hex(random_bytes(16))];
+        $this->from($url)->post($url.'/decision', ['subtopic_key' => 'salary'] + $decision)->assertSessionHasErrors('subtopic_key');
+        $this->assertDatabaseCount('moderation_audits', 0);
+        $this->assertDatabaseCount('confession_subtopics', 0);
+        $this->assertSame('unpublished', $story->refresh()->status);
+        foreach (range(1, 2) as $attempt) {
+            $this->post($url.'/decision', ['subtopic_key' => 'father'] + $decision)->assertRedirect()->assertSessionHasNoErrors();
+        }
+        $this->post($url.'/decision', ['subtopic_key' => 'none'] + $decision)->assertConflict();
+        $this->assertChoice($story->refresh(), 'manual', 'father');
+        $this->assertSame('siblings', $story->publicRevision->subtopic_key);
+        $this->assertDatabaseCount('moderation_audits', 2);
+        $this->assertDatabaseHas('moderation_audits', ['decision' => 'set_subtopic', 'actor_user_id' => $actor->id,
+            'revision_id' => $story->public_revision_id, 'new_state' => 'father']);
+        $queue = '/az/moderation?state=public&topic=family&subtopic=';
+        $this->get($queue.'father')->assertOk()->assertSee($payload['title']);
+        $this->get($queue.'siblings')->assertOk()->assertDontSee($payload['title']);
+        $this->decide($actor, $story, 'hide');
+        $this->decide($actor, $story, 'restore');
+        $this->assertChoice($story, 'manual', 'father');
+        $story->revisions()->create(['revision' => 2, 'category_key' => 'family', 'subtopic_key' => 'mother',
+            'status' => 'pending', 'body' => 'Synthetic change', 'title' => 'Edited draft']);
+        $this->get('/az/moderation?subtopic=mother')->assertOk()->assertSee('Edited draft');
+        $this->get('/az/moderation?subtopic=father')->assertOk()->assertDontSee('Edited draft');
+        $this->get($queue.'father')->assertOk()->assertSee($payload['title'])->assertDontSee('Edited draft');
+    }
+
+    public function test_approval_defaults_to_author_choice_and_only_an_explicit_exclusion_clears_it(): void
+    {
+        foreach (['siblings', 'none'] as $key) {
+            $this->post('/az/write', ['title' => 'Synthetic '.$key] + $this->payload())->assertCreated();
+        }
+        $this->login($this->staff());
+        foreach (['siblings', 'none'] as $key) {
+            $story = Confession::whereHas('revisions', fn ($query) => $query->where('title', 'Synthetic '.$key))->sole();
+            $this->post('/az/moderation/confessions/'.$story->id.'/decision', [
+                'revision_id' => $story->revisions()->sole()->id, 'expected_lock_version' => $story->lock_version,
+                'decision' => 'approve', 'reason_code' => 'acceptable', 'idempotency_key' => bin2hex(random_bytes(16)),
+                'category_key' => 'family', 'subtopic_key' => $key,
+            ])->assertRedirect()->assertSessionHasNoErrors();
+            $this->assertChoice($story->refresh(), $key === 'none' ? 'manual' : 'author', $key === 'none' ? null : $key);
+            $this->assertSame('siblings', $story->publicRevision->subtopic_key);
+        }
+        $this->assertSame(1, DB::table('moderation_audits')->where('decision', 'set_subtopic')->count());
+    }
+
+    public function test_correction_belongs_to_the_new_category_and_cannot_be_smuggled_into_a_rejection(): void
+    {
+        foreach (['approve', 'reject'] as $decision) {
+            $this->post('/az/write', ['title' => 'Synthetic '.$decision] + $this->payload())->assertCreated();
+        }
+        $this->login($this->staff());
+        foreach (['approve', 'reject'] as $decision) {
+            $story = Confession::whereHas('revisions', fn ($query) => $query->where('title', 'Synthetic '.$decision))->sole();
+            $this->post('/az/moderation/confessions/'.$story->id.'/decision', [
+                'revision_id' => $story->revisions()->sole()->id, 'expected_lock_version' => $story->lock_version,
+                'decision' => $decision, 'reason_code' => $decision === 'approve' ? 'acceptable' : 'privacy',
+                'author_message' => 'Synthetic feedback', 'idempotency_key' => bin2hex(random_bytes(16)),
+                'category_key' => 'money', 'subtopic_key' => 'debt',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+            $this->assertDatabaseHas('confession_revisions', ['confession_id' => $story->id, 'revision' => 1,
+                'status' => $decision === 'approve' ? 'cancelled' : 'rejected', 'category_key' => 'family', 'subtopic_key' => 'siblings']);
+            if ($decision === 'approve') {
+                $this->assertDatabaseHas('confession_subtopics', ['confession_id' => $story->id,
+                    'revision_id' => $story->refresh()->public_revision_id, 'method' => 'manual', 'category_key' => 'money', 'subtopic_key' => 'debt']);
+            } else {
+                $this->assertDatabaseMissing('confession_subtopics', ['confession_id' => $story->id]);
+                $this->assertDatabaseMissing('moderation_audits', ['target_key' => (string) $story->id, 'decision' => 'set_subtopic']);
+            }
+        }
     }
 
     public function test_edits_and_republication_retain_the_choice_but_never_skip_approval_or_visibility_rules(): void

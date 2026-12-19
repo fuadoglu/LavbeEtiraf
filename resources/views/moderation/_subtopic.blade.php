@@ -1,6 +1,4 @@
 @php
-    $catalogue = app(\App\Support\Lavbe\Subtopics::class);
-    $assignment = $catalogue->assignment($confession);
     $original = $revision->subtopic_key;
     $auto = $original ?? ($assignment['selection'] === 'auto' ? $assignment['key'] : null);
 @endphp

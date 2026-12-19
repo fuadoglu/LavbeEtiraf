@@ -7,19 +7,20 @@ return [
     'sample_title' => 'Babam iyi olduğunu söyleyince inanmıştım',
     'sample_body' => 'Pazar günü babam yine çaydanlığa uzandı. Eli titriyordu. "Ben koyarım" dedim. Aylarca nasıl olduğunu sormuştum ama cevabından korktuğum için yardım önerisinde bulunmadığımı o an fark ettim.',
     'prompt_title' => 'Kopyalamaya hazır istem',
-    'prompt_steps' => 'Dilleri, kategorileri ve sayıyı seç. Dağılımı kontrol et, istemi kopyala ve çıkan CSV’yi aşağıdaki alana yapıştır.',
+    'prompt_steps' => 'Dilleri, kategorileri ve itiraf sayısını seç. İstersen alt konu da ekle. Dağılımı kontrol et, istemi kopyala ve çıkan CSV’yi aşağıdaki alana yapıştır.',
     'copy' => 'İstemi kopyala',
     'copied' => 'Metin kopyalandı.',
     'copy_manually' => 'Metin seçildi. Tarayıcının kopyalama komutunu kullan.',
     'fields' => [
         'locale' => 'Hesabına açık olan dil kodlarından birini aynen yaz. Örneğin Brezilya Portekizcesi için pt-br kullanılır.',
-        'category' => 'Bir kategori kodu seç. Kategorinin kapsamı seçicinin altında görünür.',
+        'category' => 'Her satıra itirafın ana kategori kodunu yaz.',
+        'subtopic' => 'Bu sütunu category sütunundan sonra ekle. Kategorinin alt konularından birinin kodunu aynen yaz veya otomatik seçim için alanı boş bırak. Pakette hiç alt konu seçmediysen bu sütunu eklemeyebilirsin.',
         'title' => 'Zorunlu. İtirafın dilinde doğal bir başlık yaz. En fazla :title_limit karakter.',
         'body' => 'Zorunlu. Metin başlıkla aynı dilde olmalı. En fazla :body_limit karakter.',
-        'author' => 'Herkese açık ad isteğe bağlıdır. :author_header başlığını kullan ve her satırda beşinci alanı bırak. Boş alan anonim olur. En fazla :author_limit karakter.',
+        'author' => 'Doğrudan içe aktarırken yazarın adını göstermek için son sütuna author ekle. Örnek başlık satırı — :author_header. Ad en fazla :author_limit karakter olabilir. Anonim itiraflar için son alanı boş bırak.',
     ],
     'prompt' => <<<'PROMPT'
-Lavbe için birinci tekil şahısla tam :count kurmaca itiraf yaz. Aşağıdaki dil ve kategori eşleşmelerinin sayılarına, konu sınırlarına ve uzunluk dağılımına uy. Her dil için farklı hikâyeler kur.
+Lavbe için birinci tekil şahısla tam :count kurmaca itiraf yaz. Aşağıdaki her grup için belirtilen sayıya, konu sınırlarına ve uzunluk dağılımına uy. Her dil için farklı hikâyeler kur.
 
 {pairs}
 
@@ -33,6 +34,6 @@ Her anlatıcının dile getirmekte zorlandığı somut bir gerçek olsun. Bunu b
 
 Karakterlerin hayat koşullarını, sesini, duygularını, başlangıçları ve sonları çeşitlendir. Sakin, sıcak ya da mahcup edici anlara da yer ver. Başlığı hikâyenin içinden çıkar. Tık tuzağından, hazır kalıplardan, kelimesi kelimesine çeviriden ve zorlama derslerden kaçın. Gerçek kişi, tanıtıcı bilgi veya başka metin kullanma. 18+ topluluk kurallarına uy.
 
-Yalnızca ham UTF-8 CSV döndür. İlk satır tam olarak `:header` olsun. Ardından belirtilen kodlarla tam :count veri satırı yaz. Başlık en fazla :title_limit, gövde :body_limit karakter olsun. İki alanı düz çift tırnakla çevrele ve içlerindeki düz çift tırnakları iki kez yaz. Her itiraf tek fiziksel satırda kalsın. Markdown, açıklama, numara, boş satır ve yazar alanı ekleme. Toplamı, eşleşme başına sayıyı, uzunlukları, dört sütunu ve tekrarlanan olay örgülerini kontrol et.
+Yalnızca ham UTF-8 CSV döndür. İlk satır tam olarak `:header` olsun. Ardından belirtilen kodlarla tam :count veri satırı yaz. Başlık en fazla :title_limit, gövde :body_limit karakter olsun. İki alanı düz çift tırnakla çevrele ve içlerindeki düz çift tırnakları iki kez yaz. Her itiraf tek fiziksel satırda kalsın. Markdown, açıklama, numara, boş satır ve yazar alanı ekleme. Toplamı, grup başına sayıyı, metin uzunluklarını, sütunların başlıkla uyumunu ve tekrarlanan olay örgülerini kontrol et.
 PROMPT,
 ];

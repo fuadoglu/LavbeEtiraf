@@ -19,6 +19,26 @@ PWA manifesti və təhlükəsiz ümumi offline fallback tətbiq olunur; şəxsi 
 
 ## İstehsal quraşdırması
 
+### LAV-123 · Təmiz arxiv və mərhələli keçid
+
+Paylaşılan hostinqdə yalnız məzmun izi olan Vite faylları bir il keşlənir. HTML, xidmət işçisi, giriş və oxucu məlumatlarına bu qaydanı tətbiq etmə. Veb serverdə PHP girişi yalnız `public/index.php` üzərindən olmalıdır. Buraxılış sınağında keş başlığını, gizli faylların qorunmasını və TLS sertifikatının `.well-known` yolunu ayrıca yoxla. Məşhur lentdə səhifə sayını hesablamaq üçün reytinq sorğusu təkrarlanmır. Nəşr mənbəyi üzrə indeks üçün miqrasiyanı və geri dönüşü ayrıca bazada yoxla.
+
+1. PR və yoxlamaları tutuşdur. `git status --porcelain` boş olmalıdır. `python3 scripts/build_release.py --output-dir ../lavbe-releases` cari `HEAD` üzrə Git arxivindən yığır. Asılılıqlar artıq keşdədirsə `--offline` əlavə etmək olar. Nəticədə commit, SHA-256 və `lavbe-<commit>.tar.gz` yolu görünür. Mənbə versiyasını dəyişmədən təkrar yığım və açılmış arxivin `route:list` yoxlaması mümkündür.
+2. Arxivi sayt kökündən kənara, yeni və boş buraxılış qovluğuna köçür. Serverdə `sha256sum` nəticəsini müqayisə et. Arxivin kökü Laravel tətbiqidir. Yalnız `public/` vebə açılır. Arxivdə `.env`, şəxsi bildirişlər, əvvəlki DB, loglar, sınaq nümunələri və Node yoxdur. Giriş məlumatlarını yalnız serverdə saxla. Mövcud istehsal tətbiqini yeniləyərkən APP_KEY və MFA açarını qorumaq vacibdir.
+3. Staging-də ictimai girişi bağla. PHP versiyasını, Composer platforma tələblərini, boş qovluqların yazma hüquqlarını, server vaxtını, DB izolyasiyasını, saxlanmış nüsxədən bərpanı və köhnə URL inventarını yoxla. Köhnə tətbiqin bazasını avtomatik miqrasiya hədəfi kimi seçmə. Yeni və köhnə cədvəllər, yazı sahibliyi, moderasiya vəziyyəti və URL-lər uyğunlaşdırılmalıdır.
+4. Ayrı konfiqurasiyada `php artisan migrate:status`, təsdiqlənmiş miqrasiyalar üçün `php artisan migrate --force`, sonra `php artisan config:cache` və `php artisan view:cache` işlə. Müvafiq mühitin cron və SMTP sınağını, heyətin MFA girişini və oxucu axınlarını yoxla. `php artisan lavbe:release-check` istehsal üçün nəzərdə tutulub. Staging-də production nəticəsi qəsdən mənfidir.
+5. Trafiki çevirməzdən əvvəl istehsal parametrləri ilə `lavbe:release-check`, `/ready`, `/scheduler-health`, açıq lent və sitemap nəticələrini saxla. Dəyişiklik yalnız müvafiq sənədlər və bərpa sübutu hazır olanda həyata keçirilir. Keçiddən sonra HTTPS, köhnə URL-lər, razılıq, Google alətləri və real mobil cihazlar üçün sınaqları təkrar et. Xəta zamanı trafiki əvvəlki tətbiqə qaytar və yeni yazıların itirilməməsini yoxla.
+
+Avtomatik yoxlama APP_KEY formatını, MFA açarının ondan fərqliliyini, sessiya qorumasını, poçt göndərənini, Vite manifestini, statik faylları və miqrasiyaları da nəzərə alır. Saxlama müddəti tam müsbət gün olmalıdır. Yanlış dəyər veriləndə avtomatik silmə başlamır. Söndürülmüş əlavə xidmətin yoxlamadan keçməsi onun işə salındığını və ya provayderin hesabı təsdiqlədiyini göstərmir.
+
+### Birbaşa Google bağlantıları
+
+- [Search Console-un HTML teqi](https://support.google.com/webmasters/answer/9008080?hl=en) ilə URL prefiksini təsdiqləmək üçün yalnız `content` dəyərini `GOOGLE_SITE_VERIFICATION` dəyişəninə yaz. Google kodu əsas HTTPS domenində standart dil lentinin ilkin HTML-ində görünür. Domen mülkiyyəti üçün DNS təsdiqi ayrıca aparılır. Təsdiq teqi OAuth icazəsi vermir. [API yoxlamaları](search-automation.md) ayrıca konfiqurasiya olunur.
+- GA4 veb axınının ünvanını `APP_URL` ilə tutuşdur. Adminin sayt ayarlarında uyğun ölçmə ID-sini seç. CMP sazlanana, ölçmədən imtina və razılığın geri alınması şəbəkədə yoxlanana qədər xarici etiketləri bağlı saxla.
+- [AdMob-dan veb reklamına keçid](https://support.google.com/admob/answer/6023158?hl=en-GB) üçün AdSense for Content və sayt təsdiqi yoxlanılır. Reklam açarını aktiv etməzdən əvvəl [razılıq tələblərini](https://support.google.com/adsense/answer/13554116?hl=en), `ads.txt`, yuva kodlarını və məzmun qərarını yoxla. [Gəlir hesabatı](adsense-reports.md) ayrıca oxu icazəsi tələb edir.
+
+### Mühit və giriş
+
 Lokal inkişafda moderatorun MFA addımını müvəqqəti ötürmək üçün `.env`-də `APP_ENV=local` və `MODERATOR_LOCAL_SKIP_MFA=true` birlikdə qoyula bilər. Bu seçim default olaraq bağlıdır və staging/production-da kod səviyyəsində təsirsizdir. İctimai buraxılışdan əvvəl flag-i false et, config cache-i yenilə və real moderator hesabında MFA enroll/challenge smoke testini işlə. Lokal istisna şifrə, təsdiqlənmiş hesab və aktiv grant tələblərini ləğv etmir.
 
 1. Staging və istehsalın DB, mail, domain və GA mühitlərini ayır. Staging-i girişlə qoru. İstehsal sirləri repo və build loguna düşməsin.

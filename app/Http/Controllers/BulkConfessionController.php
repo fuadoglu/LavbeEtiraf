@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Support\Lavbe\BulkConfessionPlan;
 use App\Support\Lavbe\ConfessionSubmission;
 use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Lavbe\Subtopics;
 use App\Support\Moderation\BulkConfessionPreview;
 use App\Support\Moderation\BulkImportHistory;
 use Illuminate\Database\QueryException;
@@ -24,7 +25,11 @@ final class BulkConfessionController extends Controller
 {
     private const CSV_COLUMNS = ['locale', 'category', 'title', 'body'];
 
+    private const SUBTOPIC_CSV_COLUMNS = ['locale', 'category', 'subtopic', 'title', 'body'];
+
     private const AUTHOR_COLUMN = 'author';
+
+    public function __construct(private readonly Subtopics $subtopics) {}
 
     public function create(Request $request, string $locale, LocaleRegistry $locales): Response
     {
@@ -65,9 +70,11 @@ final class BulkConfessionController extends Controller
         }
         $refreshPlan = $request->input('intent') === 'plan';
         $planned = $refreshPlan || $request->input('import_mode') === 'planned';
+        $topics = array_values(array_intersect($categoryKeys, $this->selectedCodes($request->input('topics'))));
         $selection = $planned ? [
             'languages' => array_values(array_intersect($allowedSegments, $this->selectedCodes($request->input('languages')))),
-            'topics' => array_values(array_intersect($categoryKeys, $this->selectedCodes($request->input('topics')))),
+            'topics' => $topics,
+            'subtopics' => $this->selectedSubtopics($request, $topics),
             'total' => is_scalar($request->input('total')) ? (string) $request->input('total') : '',
         ] : null;
         $state = ['importMode' => $planned ? 'planned' : 'direct', 'selection' => $selection];
@@ -82,19 +89,24 @@ final class BulkConfessionController extends Controller
             'languages.*' => ['required', 'string', 'distinct:strict', Rule::in($allowedSegments)],
             'topics' => ['required', 'array', 'list', 'max:'.count($categoryKeys)],
             'topics.*' => ['required', 'string', 'distinct:strict', Rule::in($categoryKeys)],
+            // A non-JS refresh may still submit checkboxes for a deselected category.
+            ...$this->subtopicRules($refreshPlan ? $categoryKeys : $topics),
             'total' => ['required', 'integer', 'min:1', 'max:'.config('moderation.bulk.max_rows')],
         ] : []), [
             'languages.*' => __('bulk_plan.select_required'),
             'topics.*' => __('bulk_plan.select_required'),
+            'subtopics.*' => __('topics.invalid'),
+            'subtopics.*.*' => __('topics.invalid'),
+            'subtopics.*.*.*' => __('topics.invalid'),
             'total.*' => __('bulk_plan.count_limit', ['limit' => config('moderation.bulk.max_rows')]),
         ]);
-        $pairs = $planned ? BulkConfessionPlan::pairs($selection['languages'], $selection['topics'], (int) $selection['total']) : [];
         if ($data->fails()) {
             return $this->form($request, $locales, $state + ['errorsList' => array_values(array_unique($data->errors()->all())), 'csv' => $this->pastedCsv($request)], 422);
         }
+        $pairs = $planned ? BulkConfessionPlan::pairs($selection['languages'], $topics, (int) $selection['total'], $selection['subtopics']) : [];
         if ($planned && $pairs === []) {
             return $this->form($request, $locales, $state + [
-                'errorsList' => [__('bulk_plan.count_min', ['min' => count($selection['languages']) * count($selection['topics'])])],
+                'errorsList' => [__('bulk_plan.count_min', ['min' => BulkConfessionPlan::minimum($selection['languages'], $topics, $selection['subtopics'])])],
                 'csv' => $this->pastedCsv($request),
             ], 422);
         }
@@ -109,7 +121,7 @@ final class BulkConfessionController extends Controller
             return $this->form($request, $locales, $state + ['errorsList' => [__('moderation.bulk_invalid')]], 422);
         }
 
-        [$rows, $errors] = $this->parse($csv, $allowed, $categoryKeys, $locales, $planned);
+        [$rows, $errors, $columns] = $this->parse($csv, $allowed, $categoryKeys, $locales, $selection);
         if ($planned && $errors === []) {
             $errors = $this->checkDistribution($rows, $pairs, (int) $selection['total'], $locales);
         }
@@ -120,6 +132,7 @@ final class BulkConfessionController extends Controller
         $batch = [
             'id' => (string) Str::uuid(), 'actor' => $request->user()->id,
             'expires' => now()->addMinutes((int) config('moderation.bulk.preview_minutes'))->timestamp,
+            'columns' => $columns,
             'rows' => $rows,
             'duplicates' => BulkImportHistory::duplicates($rows),
             'plan' => $selection,
@@ -143,13 +156,19 @@ final class BulkConfessionController extends Controller
         $this->assertBatchLanguages($request, $locales, $batch['rows']);
         if ($request->input('intent') === 'edit') {
             $csv = fopen('php://memory', 'r+');
-            fputcsv($csv, $selection === null ? [...self::CSV_COLUMNS, self::AUTHOR_COLUMN] : self::CSV_COLUMNS, escape: '');
+            // Previews made before the subtopic release did not persist the header.
+            $columns = $batch['columns'] ?? ($selection === null ? [...self::CSV_COLUMNS, self::AUTHOR_COLUMN] : self::CSV_COLUMNS);
+            fputcsv($csv, $columns, escape: '');
             foreach ($batch['rows'] as $row) {
-                $fields = [$locales->urlSegment($row['locale']), $row['category_key'], $row['title'], $row['body']];
-                if ($selection === null) {
-                    $fields[] = $row['author_display_name'] ?? '';
-                }
-                fputcsv($csv, $fields, escape: '');
+                $fields = [
+                    'locale' => $locales->urlSegment($row['locale']),
+                    'category' => $row['category_key'],
+                    'subtopic' => $row['subtopic_key'] ?? '',
+                    'title' => $row['title'],
+                    'body' => $row['body'],
+                    'author' => $row['author_display_name'] ?? '',
+                ];
+                fputcsv($csv, array_map(fn ($column) => $fields[$column], $columns), escape: '');
             }
             rewind($csv);
             $content = stream_get_contents($csv);
@@ -160,7 +179,7 @@ final class BulkConfessionController extends Controller
         }
 
         // A copied format example is valid CSV but must never become a public story.
-        if (isset($batch['plan']) && $this->containsExample($batch['rows'])) {
+        if ($this->exampleRows($batch['rows']) !== []) {
             return $this->showPreview($request, $locales, $batch, $token, 422);
         }
 
@@ -240,45 +259,60 @@ final class BulkConfessionController extends Controller
         }
     }
 
-    private function containsExample(array $rows): bool
+    /** @return array<int, true> */
+    private function exampleRows(array $rows): array
     {
-        $numbers = [];
-        foreach ($rows as $row) {
+        $examples = [];
+        foreach ($rows as $index => $row) {
             $language = $row['locale'];
-            $topic = $row['category_key'];
-            $number = $numbers[$language][$topic] = ($numbers[$language][$topic] ?? 0) + 1;
-            $title = $topic === 'family' ? __('bulk_guide.sample_title', [], $language) : app(LocaleRegistry::class)->categoryLabel($language, $topic);
-            $sample = __($topic === 'family' ? 'bulk_guide.sample_body' : 'bulk_plan.sample_text', [], $language);
-            $suffix = $topic === 'family' && $number === 1 ? '' : ' · '.$title.' #'.$number;
-            if ($row['title'] !== $title || $row['body'] !== $sample.$suffix) {
-                return false;
+            // Match the generated body even after changing a title, reordering or
+            // skipping rows, or mixing examples with real texts in a direct import.
+            foreach (['bulk_guide.sample_body', 'bulk_plan.sample_text'] as $key) {
+                $sample = __($key, [], $language);
+                if ($row['body'] === $sample || (str_starts_with($row['body'], $sample.' · ') && preg_match('/ #[0-9]+\z/', $row['body']))) {
+                    $examples[$index] = true;
+                    break;
+                }
             }
         }
 
-        return true;
+        return $examples;
     }
 
     private function showPreview(Request $request, LocaleRegistry $locales, array $batch, string $token, int $status = 200): Response
     {
         $selection = $batch['plan'] ?? null;
-        $example = $selection !== null && $this->containsExample($batch['rows']);
+        $exampleRows = $this->exampleRows($batch['rows']);
 
         return $this->form($request, $locales, [
             'rows' => $batch['rows'],
-            'exampleBatch' => $example,
+            'exampleBatch' => $exampleRows !== [],
+            'exampleRows' => $exampleRows,
             'duplicates' => $batch['duplicates'] ?? [],
             'allowReprint' => in_array(true, $batch['duplicates'] ?? [], true)
                 && ModeratorGrant::activeForLocale($request->user(), '*')->where('role', 'admin')->exists(),
-            'pairs' => $selection === null ? [] : BulkConfessionPlan::pairs($selection['languages'], $selection['topics'], (int) $selection['total']),
+            'pairs' => $selection === null ? [] : BulkConfessionPlan::pairs($selection['languages'], $selection['topics'], (int) $selection['total'], $selection['subtopics'] ?? []),
             'token' => $token,
         ] + match ($status) {
-            422 => ['errorsList' => [$example ? __('panel.example', ['count' => count($batch['rows'])]) : __('staffflow.reprint_reason')]],
+            422 => ['errorsList' => [$exampleRows ? __('panel.example', ['count' => count($exampleRows)]) : __('staffflow.reprint_reason')]],
             503 => ['errorsList' => [__('moderation.bulk_unavailable')]],
             default => [],
         }, $status);
     }
 
-    private function parse(string $csv, array $allowed, array $categories, LocaleRegistry $locales, bool $planned): array
+    private function csvHeaders(?array $selection): array
+    {
+        if ($selection !== null) {
+            return empty($selection['subtopics']) ? [self::CSV_COLUMNS, self::SUBTOPIC_CSV_COLUMNS] : [self::SUBTOPIC_CSV_COLUMNS];
+        }
+
+        return [
+            self::CSV_COLUMNS, [...self::CSV_COLUMNS, self::AUTHOR_COLUMN],
+            self::SUBTOPIC_CSV_COLUMNS, [...self::SUBTOPIC_CSV_COLUMNS, self::AUTHOR_COLUMN],
+        ];
+    }
+
+    private function parse(string $csv, array $allowed, array $categories, LocaleRegistry $locales, ?array $selection): array
     {
         $stream = fopen('php://memory', 'r+');
         fwrite($stream, Str::startsWith($csv, "\xEF\xBB\xBF") ? substr($csv, 3) : $csv);
@@ -287,8 +321,11 @@ final class BulkConfessionController extends Controller
         $rows = $errors = [];
         $seenBodies = [];
         try {
-            if ($header !== self::CSV_COLUMNS && ($planned || $header !== [...self::CSV_COLUMNS, self::AUTHOR_COLUMN])) {
-                return [[], [__('bulk_plan.header_error', ['header' => implode(',', self::CSV_COLUMNS).($planned ? '' : ' / '.implode(',', [...self::CSV_COLUMNS, self::AUTHOR_COLUMN]))])]];
+            $headers = $this->csvHeaders($selection);
+            if (! in_array($header, $headers, true)) {
+                $formats = array_map(fn ($fields) => implode(',', $fields), $headers);
+
+                return [[], [__('bulk_plan.header_error', ['header' => implode(' / ', $formats)])], []];
             }
             $position = 0;
             $offset = ftell($stream);
@@ -303,30 +340,38 @@ final class BulkConfessionController extends Controller
                     continue;
                 }
                 if (++$position > config('moderation.bulk.max_rows')) {
-                    return [[], [__('bulk_plan.count_limit', ['limit' => config('moderation.bulk.max_rows')])]];
+                    return [[], [__('bulk_plan.count_limit', ['limit' => config('moderation.bulk.max_rows')])], []];
                 }
                 if (count($fields) !== count($header) || preg_match('/\A'.$field.'(?:,'.$field.')*(?:\r?\n)?\z/', $raw) !== 1) {
                     $errors[] = __('bulk_plan.row_error', ['row' => $position, 'reason' => __('bulk_plan.columns_error', ['count' => count($header)])]);
 
                     continue;
                 }
-                [$slug, $category, $title, $body, $author] = array_pad(array_map('trim', $fields), 5, '');
-                $locale = $locales->bySegment($slug)['code'] ?? null;
-                $row = ['locale' => $locale, 'category_key' => $category, 'title' => $title, 'body' => $body, 'author_display_name' => $author ?: null];
+                $record = array_combine($header, array_map('trim', $fields));
+                $row = [
+                    'locale' => $locales->bySegment($record['locale'])['code'] ?? null,
+                    'category_key' => $record['category'],
+                    'subtopic_key' => ($record['subtopic'] ?? '') === '' ? null : $record['subtopic'],
+                    'title' => $record['title'],
+                    'body' => $record['body'],
+                    'author_display_name' => ($record['author'] ?? '') ?: null,
+                ];
                 $limits = config('lavbe.limits');
                 $validator = Validator::make($row, [
                     'locale' => ['required', Rule::in($allowed)],
                     'category_key' => ['required', Rule::in($categories)],
+                    'subtopic_key' => ['nullable', Rule::in($this->subtopics->keys($row['category_key']))],
                     'title' => ['required', 'string', 'max:'.config('lavbe.limits.confession_title')],
                     'body' => ['required', 'string', 'max:'.config('lavbe.limits.confession_body')],
                     'author_display_name' => ['nullable', 'string', 'max:'.config('lavbe.limits.author_display_name')],
                 ]);
                 if ($validator->fails()) {
-                    $columns = ['locale' => 'locale', 'category_key' => 'category', 'title' => 'title', 'body' => 'body', 'author_display_name' => 'author'];
+                    $columns = ['locale' => 'locale', 'category_key' => 'category', 'subtopic_key' => 'subtopic', 'title' => 'title', 'body' => 'body', 'author_display_name' => 'author'];
                     $sizes = ['title' => $limits['confession_title'], 'body' => $limits['confession_body'], 'author_display_name' => $limits['author_display_name']];
                     foreach ($validator->failed() as $key => $failures) {
                         $errors[] = __('bulk_plan.row_error', ['row' => $position, 'reason' => __(match (true) {
                             isset($failures['Max']) => 'bulk_plan.field_limit',
+                            $key === 'subtopic_key' => 'topics.invalid',
                             in_array($key, ['locale', 'category_key'], true) => 'bulk_plan.field_code',
                             default => 'bulk_plan.field_required',
                         }, ['field' => $columns[$key], 'limit' => $sizes[$key] ?? ''])]);
@@ -335,8 +380,8 @@ final class BulkConfessionController extends Controller
                     continue;
                 }
 
-                if ($planned) {
-                    $normalizedBody = BulkImportHistory::fingerprint($locale, $body);
+                if ($selection !== null) {
+                    $normalizedBody = BulkImportHistory::fingerprint($row['locale'], $row['body']);
                     if (isset($seenBodies[$normalizedBody])) {
                         $errors[] = __('bulk_plan.row_error', ['row' => $position, 'reason' => __('bulk_plan.duplicate', ['first' => $seenBodies[$normalizedBody]])]);
 
@@ -350,22 +395,23 @@ final class BulkConfessionController extends Controller
             fclose($stream);
         }
 
-        return [$rows, $rows === [] && $errors === [] ? [__('moderation.bulk_invalid')] : $errors];
+        return [$rows, $rows === [] && $errors === [] ? [__('moderation.bulk_invalid')] : $errors, $header];
     }
 
     private function checkDistribution(array $rows, array $pairs, int $total, LocaleRegistry $locales): array
     {
         $actual = [];
         foreach ($rows as $row) {
-            $key = $locales->urlSegment($row['locale']).' · '.$row['category_key'];
+            $key = $locales->urlSegment($row['locale']).' · '.$row['category_key'].($row['subtopic_key'] !== null ? ' · '.$row['subtopic_key'] : '');
             $actual[$key] = ($actual[$key] ?? 0) + 1;
         }
         $errors = [];
         if (count($rows) !== $total) {
             $errors[] = __('bulk_plan.total_error', ['expected' => $total, 'actual' => count($rows)]);
         }
-        foreach ($pairs as [$language, $category, $expected]) {
-            $key = $language.' · '.$category;
+        foreach ($pairs as $pair) {
+            [$language, $category, $expected] = $pair;
+            $key = $language.' · '.$category.(! empty($pair[3]) ? ' · '.$pair[3] : '');
             $count = $actual[$key] ?? 0;
             if ($count !== $expected) {
                 $errors[] = __('bulk_plan.pair_error', ['pair' => $key, 'expected' => $expected, 'actual' => $count]);
@@ -382,6 +428,32 @@ final class BulkConfessionController extends Controller
     private function selectedCodes(mixed $input): array
     {
         return is_array($input) ? array_filter($input, 'is_string') : [];
+    }
+
+    private function selectedSubtopics(Request $request, array $topics): array
+    {
+        $selected = [];
+        foreach ($topics as $topic) {
+            $codes = $this->selectedCodes($request->input('subtopics.'.$topic));
+            $keys = array_intersect($this->subtopics->keys($topic), $codes);
+            if ($keys !== []) {
+                $selected[$topic] = array_values($keys);
+            }
+        }
+
+        return $selected;
+    }
+
+    private function subtopicRules(array $topics): array
+    {
+        $rules = ['subtopics' => ['sometimes', Rule::array($topics)]];
+        foreach ($topics as $topic) {
+            $keys = $this->subtopics->keys($topic);
+            $rules['subtopics.'.$topic] = ['sometimes', 'list', 'max:'.count($keys)];
+            $rules['subtopics.'.$topic.'.*'] = ['required', 'string', 'distinct:strict', Rule::in($keys)];
+        }
+
+        return $rules;
     }
 
     private function pastedCsv(Request $request): string
@@ -413,7 +485,7 @@ final class BulkConfessionController extends Controller
             fwrite($stream, $source);
             rewind($stream);
             $columns = fgetcsv($stream, escape: '');
-            if (in_array($columns, [self::CSV_COLUMNS, [...self::CSV_COLUMNS, self::AUTHOR_COLUMN]], true)) {
+            if (in_array($columns, $this->csvHeaders(null), true)) {
                 $header = implode(',', $columns);
                 $offset = ftell($stream);
                 while (($record = fgetcsv($stream, escape: '')) !== false) {
@@ -434,6 +506,7 @@ final class BulkConfessionController extends Controller
         return response()->view('moderation.bulk-confessions', $data + [
             'records' => $records, 'header' => $header,
             'csvColumns' => self::CSV_COLUMNS,
+            'subtopicCsvColumns' => self::SUBTOPIC_CSV_COLUMNS,
             'authorColumn' => self::AUTHOR_COLUMN,
             'allowedLocales' => collect($locales->all())->filter(fn ($locale) => in_array($locale['code'], $allowed, true)),
             'categories' => $locales->catalog()['categories'],

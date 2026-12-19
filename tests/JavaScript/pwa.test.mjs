@@ -8,11 +8,12 @@ const appSource = await readFile(new URL('../../resources/js/app.js', import.met
 const offlineHtml = await readFile(new URL('../../public/offline.html', import.meta.url), 'utf8');
 const offlineCatalog = JSON.parse(await readFile(new URL('../../public/offline-copy.json', import.meta.url), 'utf8'));
 
-function setupWorker({ fetchImpl = async () => ({ ok: true, type: 'basic', clone() { return this; } }) } = {}) {
+function setupWorker({ fetchImpl = async () => ({ ok: true, type: 'basic', clone() { return this; } }), query = '' } = {}) {
     const listeners = new Map();
     const cached = new Map();
     const writes = [];
     const matches = [];
+    const deleted = [];
     const cache = {
         async add(key) { cached.set(key, { offline: true }); },
         async match(key, options = {}) {
@@ -25,7 +26,7 @@ function setupWorker({ fetchImpl = async () => ({ ok: true, type: 'basic', clone
         async put(key, response) { writes.push([typeof key === 'string' ? key : key.url, response]); },
     };
     const scope = {
-        location: { origin: 'https://lavbe.example' },
+        location: new URL('https://lavbe.example/sw.js' + query),
         clients: { claim: async () => {} },
         skipWaiting() {},
         addEventListener(type, listener) { listeners.set(type, listener); },
@@ -33,8 +34,8 @@ function setupWorker({ fetchImpl = async () => ({ ok: true, type: 'basic', clone
     const cachesApi = {
         async open() { return cache; },
         async match(key, options) { return cache.match(key, options); },
-        async keys() { return ['lavbe-static-old', 'unrelated-cache']; },
-        async delete() { return true; },
+        async keys() { return ['lavbe-static-old', 'pwa-cache-v1', 'lavbe-static-0123456789abcdef', 'unrelated-cache']; },
+        async delete(key) { deleted.push(key); return true; },
     };
     vm.runInNewContext(workerSource, {
         self: scope,
@@ -44,7 +45,7 @@ function setupWorker({ fetchImpl = async () => ({ ok: true, type: 'basic', clone
         fetch: fetchImpl,
     });
 
-    return { listeners, cached, matches, writes };
+    return { listeners, cached, matches, writes, deleted };
 }
 
 function dispatchFetch(worker, request) {
@@ -52,6 +53,27 @@ function dispatchFetch(worker, request) {
     worker.listeners.get('fetch')({ request, respondWith(promise) { responsePromise = promise; } });
     return responsePromise;
 }
+
+test('versioned install bypasses stale CDN files and only removes superseded Lavbe caches', async () => {
+    const query = '?v=0123456789abcdef';
+    const worker = setupWorker({ query, fetchImpl: async () => { throw new Error('offline'); } });
+    for (const event of ['install', 'activate']) {
+        const lifecycle = { waitUntil(promise) { this.promise = promise; } };
+        worker.listeners.get(event)(lifecycle);
+        await lifecycle.promise;
+    }
+    assert.deepEqual(worker.deleted.sort(), ['lavbe-static-old', 'pwa-cache-v1']);
+    for (const path of ['/offline.html', '/offline-copy.json', '/icons/lavbe-feather.svg', '/favicon.ico']) {
+        assert.ok(worker.cached.has(path + query));
+        const navigate = path === '/offline.html';
+        const response = await dispatchFetch(worker, {
+            url: 'https://lavbe.example' + (navigate ? '/az/my' : path),
+            method: 'GET', mode: navigate ? 'navigate' : 'no-cors',
+        });
+        assert.deepEqual(response, { offline: true });
+        assert.equal(worker.matches.at(-1), path + query);
+    }
+});
 
 test('navigation uses just the generic cached offline shell', async () => {
     const worker = setupWorker({ fetchImpl: async () => { throw new Error('offline'); } });
@@ -166,10 +188,11 @@ test('service worker registration is limited to secure contexts', async () => {
     const secureWindow = { isSecureContext: true, addEventListener(type, handler) { if (type === 'load') loadHandler = handler; } };
     const secureNavigator = { serviceWorker: { register: async (...args) => { registration = args; } } };
     const document = { documentElement: {}, querySelector: () => null, querySelectorAll: () => [], addEventListener() {} };
-    vm.runInNewContext(appSource, { window: secureWindow, navigator: secureNavigator, document });
+    vm.runInNewContext(appSource, { window: secureWindow, navigator: secureNavigator, document, __LAVBE_WORKER_VERSION__: '0123456789abcdef' });
     assert.equal(typeof loadHandler, 'function');
     await loadHandler();
-    assert.equal(registration[0], '/sw.js');
+    assert.equal(registration[0], '/sw.js?v=0123456789abcdef');
+    assert.equal(registration[1].updateViaCache, 'none');
     assert.equal(registration[1].scope, '/');
 
     let insecureLoadHandler;

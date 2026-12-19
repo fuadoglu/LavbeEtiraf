@@ -7,19 +7,20 @@ return [
     'sample_title' => 'Jeg trodde pappa da han sa at det gikk bra',
     'sample_body' => 'På søndag tok pappa vannkokeren selv igjen. Hånda hans skalv, så jeg sa: "Jeg kan helle." Jeg hadde spurt hvordan han hadde det i flere måneder. Da skjønte jeg at jeg aldri hadde tilbudt hjelp, fordi jeg var redd for svaret.',
     'prompt_title' => 'Skriveinstruks som kan kopieres',
-    'prompt_steps' => 'Velg språk, kategorier og antall. Sjekk fordelingen, kopier prompten og lim inn den ferdige CSV-teksten under.',
+    'prompt_steps' => 'Velg språk, kategorier, eventuelle undertemaer og antall fortellinger. Sjekk fordelingen, kopier prompten og lim inn den ferdige CSV-teksten under.',
     'copy' => 'Kopier instruksen',
     'copied' => 'Teksten er kopiert.',
     'copy_manually' => 'Teksten er merket. Bruk kopieringsfunksjonen i nettleseren.',
     'fields' => [
         'locale' => 'Bruk nøyaktig én av språkkodene kontoen din har tilgang til. Brasiliansk portugisisk har koden pt-br.',
-        'category' => 'Velg koden for én kategori. Beskrivelsen vises under listen.',
+        'category' => 'Skriv koden for fortellingens hovedkategori i hver rad.',
+        'subtopic' => 'Sett denne kolonnen etter category. Kopier koden for ett undertema i kategorien nøyaktig slik den står, eller la feltet stå tomt for automatisk valg. Du kan utelate kolonnen hvis du ikke har valgt noen undertemaer i pakken.',
         'title' => 'Obligatorisk. Skriv en naturlig tittel på fortellingens språk. Maks :title_limit tegn.',
         'body' => 'Obligatorisk. Skriv fortellingen på samme språk som tittelen. Maks :body_limit tegn.',
-        'author' => 'Valgfritt offentlig navn. Bruk :author_header og behold det femte feltet i hver rad. La det stå tomt for anonymitet. Maks :author_limit tegn.',
+        'author' => 'Ved direkte import kan du legge til author som siste kolonne for å vise et offentlig navn. Eksempel på overskriftsrad — :author_header. Bruk maks :author_limit tegn. La det siste feltet stå tomt for å være anonym.',
     ],
     'prompt' => <<<'PROMPT'
-Skriv nøyaktig :count oppdiktede betroelser i jeg-form for Lavbe. Følg antallet for hver kombinasjon av språk og kategori, emnegrensene og lengdefordelingen nedenfor. Skriv forskjellige fortellinger for hvert språk.
+Skriv nøyaktig :count oppdiktede betroelser i jeg-form for Lavbe. Følg antallet for hver gruppe, emnegrensene og lengdefordelingen nedenfor. Skriv forskjellige fortellinger for hvert språk.
 
 {pairs}
 
@@ -33,6 +34,6 @@ Gi hver forteller en konkret sannhet som er vanskelig å uttale. La den komme fr
 
 Varier stemmer, livssituasjoner, tone, åpninger og avslutninger. Gi rom for stille, varme eller pinlige øyeblikk. La tittelen komme fra historien. Unngå klikkagn, gjentatte vendinger, ordrette oversettelser og påtvungne moraler. Finn på historiene uten ekte personer eller identifiserende opplysninger. Følg fellesskapsreglene for 18+.
 
-Returner bare rå CSV i UTF-8. Første linje skal være nøyaktig `:header`, fulgt av nøyaktig :count datarader med kodene som er oppgitt. Bruk høyst :title_limit tegn i tittelen og :body_limit i teksten. Sett begge feltene i rette doble anførselstegn og doble slike tegn inni feltene. Bruk én fysisk linje per fortelling. Utelat Markdown, forklaringer, nummer, tomme linjer og forfatterfelt. Kontroller totalantall, antall per kombinasjon, lengder, fire kolonner og gjentatte handlinger.
+Returner bare rå CSV i UTF-8. Første linje skal være nøyaktig `:header`, fulgt av nøyaktig :count datarader med kodene som er oppgitt. Bruk høyst :title_limit tegn i tittelen og :body_limit i teksten. Sett begge feltene i rette doble anførselstegn og doble slike tegn inni feltene. Bruk én fysisk linje per fortelling. Utelat Markdown, forklaringer, nummer, tomme linjer og forfatterfelt. Kontroller totalantall, antall per gruppe og tekstlengder. Sjekk at kolonnene samsvarer med overskriftsraden, og at fortellingene ikke gjentar seg.
 PROMPT,
 ];

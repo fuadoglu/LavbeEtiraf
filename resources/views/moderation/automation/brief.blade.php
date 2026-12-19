@@ -1,6 +1,9 @@
 <details class="studio-brief" @if($expanded) open @endif>
     <summary>{{ __('studio.brief') }} · {{ $languages[$language] }}</summary>
     <div>
+        @if(!empty($brief['subject']))
+            <p>{{ __('topics.label') }} · <strong dir="auto" lang="{{ $language }}">{{ $brief['subject'] }}</strong></p>
+        @endif
         <p class="studio-chips">
             @foreach(['voice','form'] as $key)
                 @if($brief[$key])<span class="moderation-pill">{{ __('studio.'.$brief[$key]) }}</span>@endif

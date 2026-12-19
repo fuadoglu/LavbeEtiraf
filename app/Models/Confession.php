@@ -24,7 +24,7 @@ class Confession extends Model
         static::saved(static function (self $story): void {
             if (($story->status === 'public' || $story->getRawOriginal('status') === 'public')
                 && $story->isDirty(['status', 'published_at', 'public_revision_id', 'origin', 'locale', 'category_key', 'deleted_at'])) {
-                app(SubtopicIndex::class)->refresh($story->id);
+                app(SubtopicIndex::class)->refresh($story->id, restoring: $story->getRawOriginal('status') === 'hidden');
             }
         });
     }
@@ -73,7 +73,8 @@ class Confession extends Model
     public function scopePublished(Builder $query): Builder
     {
         return $query->where('confessions.status', 'public')
-            ->whereNotNull('confessions.published_at')
+            ->whereNull('confessions.deleted_at')
+            ->where('confessions.published_at', '<=', now())
             ->whereNotNull('confessions.public_revision_id');
     }
 

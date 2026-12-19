@@ -8,8 +8,16 @@
         $isAdmin = auth()->user()->moderatorGrants()->where('role', 'admin')->where('locale', '*')->where('is_active', true)->whereNull('revoked_at')->exists();
         $canReview = $confession->canReviewRevision($revision);
         $isPublicRevision = $publicRevision && $publicRevision->id === $revision->id;
+        $catalogue = app(\App\Support\Lavbe\Subtopics::class);
+        $assignment = $publicRevision && $confession->status === 'public' && $confession->origin !== 'ai'
+            ? $catalogue->assignment($confession) : null;
+        $childKey = $isPublicRevision && $assignment ? $assignment['key'] : $revision->subtopic_key;
+        $canChooseChild = $canReview && $confession->origin !== 'ai';
         $canHide = $isPublicRevision && in_array($confession->status, ['public', 'withdrawn'], true);
         $canRestore = $isPublicRevision && $confession->status === 'hidden';
+        $declining = $canReview && in_array(old('decision'), ['request_changes', 'reject'], true);
+        $note = is_string(old('internal_note')) ? old('internal_note') : '';
+        $state = $isPublicRevision ? $confession->status : $revision->status;
         $action = $canReview ? 'approve' : ($canHide ? 'hide' : 'restore');
         $canDelete = $isAdmin && in_array($confession->status, ['unpublished', 'public', 'withdrawn', 'hidden'], true);
     @endphp
@@ -36,10 +44,10 @@
                 <dl class="moderation-facts">
                     <div><dt>{{ __('moderation.target_language') }}</dt><dd>{{ strtoupper($confession->locale) }}</dd></div>
                     <div><dt>{{ __('moderation.topic') }}</dt><dd>{{ $topic['labels'][app()->getLocale()] ?? $topic['labels']['en'] ?? '—' }}</dd></div>
-                    @if($canReview && $topic && $revision->subtopic_key)
-                        <div><dt>{{ __('topics.label') }}</dt><dd>{{ app(\App\Support\Lavbe\Subtopics::class)->label($revision->category_key, $revision->subtopic_key, app()->getLocale()) }}</dd></div>
+                    @if($topic && $childKey)
+                        <div><dt>{{ __('topics.label') }}@unless($isPublicRevision && $assignment) · {{ __('topics.author_choice') }}@endunless</dt><dd>{{ $catalogue->label($revision->category_key, $childKey, app()->getLocale()) }}</dd></div>
                     @endif
-                    <div><dt>{{ __('moderation.state') }}</dt><dd>{{ $revision->status === 'pending' ? __('moderation.state_review') : ($confession->status === 'public' ? __('moderation.state_public') : ($confession->status === 'hidden' ? __('moderation.state_hidden') : $confession->status)) }}</dd></div>
+                    <div><dt>{{ __('moderation.state') }}</dt><dd>{{ __('state.'.$state) }}</dd></div>
                 </dl>
                 <article class="moderation-story">
                     <div class="moderation-story-label">{{ __('moderation.revision_title') }}</div>
@@ -50,6 +58,12 @@
                 @if($publicRevision && $publicRevision->id !== $revision->id)
                     <article class="moderation-story moderation-story--previous">
                         <div class="moderation-story-label">{{ __('moderation.previous_public') }}</div>
+                        @if($publicRevision->category_key)
+                            <p class="moderation-card-meta">
+                                {{ $categories->firstWhere('key', $publicRevision->category_key)['label'] ?? '—' }}
+                                @if(!empty($assignment['key'])) · {{ $catalogue->label($publicRevision->category_key, $assignment['key'], app()->getLocale()) }} @endif
+                            </p>
+                        @endif
                         <h2>{{ $publicRevision->title ?: __('moderation.untitled') }}</h2>
                         <p class="moderation-card-meta">{{ __('staffflow.byline') }} · <bdi>{{ $publicRevision->author_display_name ?: $confession->author_alias }}</bdi></p>
                     <div class="confession-body">{!! nl2br(e($publicRevision->body)) !!}</div>
@@ -60,7 +74,7 @@
             @if($canReview || $canHide || $canRestore)
             <section class="moderation-decision-panel" aria-labelledby="decision-heading">
                 <h2 id="decision-heading">{{ __('moderation.decision') }}</h2>
-                <form method="post" action="{{ route('moderation.decide', ['locale' => request()->route('locale'), 'confessionId' => $confession->id, 'back' => $back]) }}" class="moderation-decision-form">
+                <form method="post" action="{{ route('moderation.decide', ['locale' => request()->route('locale'), 'confessionId' => $confession->id, 'back' => $back]) }}" class="moderation-decision-form" @if($canChooseChild) data-topic-picker @endif>
                     @csrf
                     <input type="hidden" name="revision_id" value="{{ $revision->id }}">
                     <input type="hidden" name="expected_lock_version" value="{{ $confession->lock_version }}">
@@ -71,23 +85,33 @@
                     @else
                         <input type="hidden" name="reason_code" value="acceptable">
                     @endif
-                    <details class="workspace-inline-details" @if($errors->has('internal_note')) open @endif>
+                    <details class="workspace-inline-details" @if(!$declining && $errors->has('internal_note')) open @endif>
                         <summary>{{ __('moderation.internal_note') }}</summary>
-                        <textarea id="internal_note" name="internal_note" aria-label="{{ __('moderation.internal_note') }}" @if($errors->has('internal_note')) aria-describedby="internal_note-description" aria-invalid="true" @endif rows="3" maxlength="{{ config('lavbe.limits.moderation_internal_note') }}">{{ old('internal_note') }}</textarea>
-                        @error('internal_note')<p class="field-description" id="internal_note-description">{{ $message }}</p>@enderror
+                        <textarea id="internal_note" name="internal_note" aria-label="{{ __('moderation.internal_note') }}" @if(!$declining && $errors->has('internal_note')) aria-describedby="internal_note-description" aria-invalid="true" @endif rows="3" maxlength="{{ config('lavbe.limits.moderation_internal_note') }}">{{ $declining ? '' : $note }}</textarea>
+                        @if(!$declining)@error('internal_note')<p class="field-description" id="internal_note-description">{{ $message }}</p>@enderror @endif
                     </details>
                     @if($canRestore)
-                        <x-form-field :label="__('moderation.restore_reviewed')" name="restore_reviewed"><input id="restore_reviewed" @if($errors->has('restore_reviewed')) aria-describedby="restore_reviewed-description" aria-invalid="true" @endif type="checkbox" name="restore_reviewed" value="1" @checked(old('restore_reviewed'))></x-form-field>
+                        <x-form-field :label="__('moderation.restore_reviewed')" name="restore_reviewed"><input id="restore_reviewed" @if($errors->has('restore_reviewed')) aria-describedby="restore_reviewed-description" aria-invalid="true" @endif type="checkbox" name="restore_reviewed" value="1" required @checked(old('restore_reviewed'))></x-form-field>
                     @endif
                     @if($canReview)
                         <x-form-field :label="__('moderation.topic')" name="category_key">
-                            <select id="category_key" name="category_key" @if($errors->has('category_key')) aria-describedby="category_key-description" aria-invalid="true" @endif>
+                            <select id="category_key" name="category_key" data-topic-parent @if($errors->has('category_key')) aria-describedby="category_key-description" aria-invalid="true" @endif>
                                 <option value="">—</option>
                                 @foreach($categories as $category)
                                     <option value="{{ $category['key'] }}" @selected(old('category_key', $revision->category_key) === $category['key'])>{{ $category['label'] }}</option>
                                 @endforeach
                             </select>
                         </x-form-field>
+                        @if($canChooseChild)
+                            <x-form-field :label="__('topics.label')" name="subtopic_key">
+                                <select id="subtopic_key" name="subtopic_key" data-topic-child data-choose-parent="{{ __('topics.choose_parent') }}"
+                                        @if($errors->has('subtopic_key')) aria-describedby="subtopic_key-description" aria-invalid="true" @endif>
+                                    <option value="">{{ __('topics.automatic') }}</option>
+                                    <x-subtopic-options :topics="$categories->pluck('label', 'key')" :category="old('category_key', $revision->category_key)"
+                                        :subtopic="old('subtopic_key', $revision->subtopic_key)" allow-none />
+                                </select>
+                            </x-form-field>
+                        @endif
                     @endif
                     @if($confession->status === 'unpublished' && !$confession->ever_public && $revision->status === 'pending' && count($contentLanguages) > 1)
                         <x-content-language-select :languages="$contentLanguages" :default="$confession->locale" for-approval />
@@ -99,7 +123,7 @@
                     @endif
                 </form>
                 @if($canReview)
-                    <details class="workspace-inline-details panel-reject" @if($errors->hasAny(['author_message', 'reason_code'])) open @endif>
+                    <details class="workspace-inline-details panel-reject" @if($declining || $errors->hasAny(['author_message', 'reason_code'])) open @endif>
                         <summary>{{ __('moderation.request_changes') }} / {{ __('moderation.reject') }}</summary>
                         <form method="post" class="moderation-decision-form" action="{{ route('moderation.decide', ['locale' => request()->route('locale'), 'confessionId' => $confession->id, 'back' => $back]) }}">
                             @csrf
@@ -108,10 +132,10 @@
                             <input type="hidden" name="idempotency_key" value="{{ \App\Support\Security\IdempotencyKey::generate() }}">
                             @include('moderation._decision-reason', ['reasonDecision' => 'reject'])
                             <x-form-field :label="__('moderation.author_message')" name="author_message" :hint="__('moderation.author_message_required')">
-                                <textarea required aria-describedby="author_message-description" aria-invalid="{{ $errors->has('author_message') ? 'true' : 'false' }}" id="author_message" name="author_message" rows="4" maxlength="{{ config('lavbe.limits.moderation_author_message') }}">{{ old('author_message') }}</textarea>
+                                <textarea required aria-describedby="author_message-description" aria-invalid="{{ $errors->has('author_message') ? 'true' : 'false' }}" id="author_message" name="author_message" rows="4" maxlength="{{ config('lavbe.limits.moderation_author_message') }}">{{ is_string(old('author_message')) ? old('author_message') : '' }}</textarea>
                             </x-form-field>
-                            <x-form-field :label="__('moderation.internal_note')" id="decline-note" name="internal_note">
-                                <textarea name="internal_note" id="decline-note" rows="2" maxlength="{{ config('lavbe.limits.moderation_internal_note') }}"></textarea>
+                            <x-form-field :label="__('moderation.internal_note')" id="decline-note" name="internal_note" :error="$declining ? $errors->first('internal_note') : ''">
+                                <textarea name="internal_note" id="decline-note" @if($declining && $errors->has('internal_note')) aria-describedby="decline-note-description" aria-invalid="true" @endif rows="2" maxlength="{{ config('lavbe.limits.moderation_internal_note') }}">{{ $declining ? $note : '' }}</textarea>
                             </x-form-field>
                             @foreach(['request_changes', 'reject'] as $option)
                                 <button class="button button-secondary" name="decision" value="{{ $option }}" type="submit">{{ __('moderation.'.$option) }}</button>
@@ -121,7 +145,7 @@
                 @endif
             </section>
             @endif
-            @if($isPublicRevision && $confession->status === 'public' && $confession->origin !== 'ai' && $topic)
+            @if($isPublicRevision && $assignment && $topic)
                 @include('moderation._subtopic')
             @endif
             @if($canDelete)

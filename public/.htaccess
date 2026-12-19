@@ -1,9 +1,23 @@
+<IfModule mod_headers.c>
+    <FilesMatch "^(sw\.js|favicon\.ico|offline\.html|offline-copy\.json)$">
+        Header set Cache-Control "no-cache, must-revalidate"
+    </FilesMatch>
+    # Only Vite's content-hashed filenames are immutable across releases.
+    <FilesMatch "-[A-Za-z0-9_-]{8,}\.(?:css|js|woff2|webp)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+</IfModule>
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes
     </IfModule>
 
     RewriteEngine On
+
+    # public/index.php is the only PHP entry point.
+    RewriteRule ^(?!index\.php$).*\.(?:php[0-9]*|phtml|phar)(?:/|$) - [F,L,NC]
+    RewriteRule (^|/)\.(?!well-known(?:/|$)) - [F,L]
 
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
