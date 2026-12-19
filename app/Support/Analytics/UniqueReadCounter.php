@@ -20,7 +20,7 @@ class UniqueReadCounter
                 : null;
         }
 
-        if ($this->isPrefetch($request)) {
+        if (self::isPrefetch($request)) {
             return null;
         }
 
@@ -94,7 +94,7 @@ class UniqueReadCounter
         return $cookie;
     }
 
-    private function isPrefetch(Request $request): bool
+    public static function isPrefetch(Request $request): bool
     {
         $purpose = $request->header('Purpose', '').' '.$request->header('Sec-Purpose', '');
         $userAgent = $request->userAgent() ?? '';

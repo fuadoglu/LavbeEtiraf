@@ -44,3 +44,11 @@ Sintetik qəbul nümunələri:
 [Sınaqlar: ADV-01, ADV-02 və ADV-03](../delivery/acceptance.md)
 
 Sessiya sürücüsü database olduqda validasiya zamanı flash edilən etiraf/rəy mətni sessiya payload-unda şifrəli saxlanır (`SESSION_ENCRYPT=true`). İstehsal APP_KEY və backup ayrılığı, sessiya saxlama müddəti və backup retention operator tərəfindən ayrıca təsdiqlənməlidir; şifrələmə bu əməliyyat qərarlarını əvəz etmir.
+
+## Reklam baxışı və ölçmə
+
+Adminin mövcud versiyaya qərarı üç vəziyyətdən birini alır — gözləyir, uyğundur, rədd edilib. Rədd edilən yazı eyni görünürlük versiyası üçün növbəyə qayıtmır. Məzmun dəyişəndə yeni baxış tələb olunur. Dil istisnası və açıq rəy forması aktivdirsə müsbət qərar verilmir. Panel dil istisnasını, növbəti mərhələdə açıq formanı, qalan hallarda isə versiyanın qərarını sayır. Müəllif öz yazısında reklam görmür. Qlobal hazırlıq, ID, reklam və konkret yerin açarları, habelə oxucunun razılığı ayrıca tələb olunur.
+
+Xarici xidmətlər bağlı olduqda ölçmə aparılmır. Aylıq daxili sayğaclar yalnız həm analitika, həm reklam razılığı olan, GA4 və reklam ayarları tam aktiv olan müəllifdən başqa oxucunun rəy forması bağlı səhifəyə adi GET sorğusunu əhatə edir. Prefetch, prerender və tanınan bot sorğuları sayılmır. Dil və ay üzrə ölçülmüş HTML cavabları və onlardan reklam kodu olanların sayı saxlanır. Yeni kuki yaradılmır. Yazı, ziyarətçi, şəbəkə və sessiya identifikatorları bu cədvəldə saxlanmır. Göstərim və gəlir yalnız provayderin ayrıca nəticələrindən götürülür. Təsdiq, reklam kodu, faktiki göstərim və gəlir ayrı ölçülərdir.
+
+İcazəli GA4 səthində tövsiyə keçidinin açılması və dil seçimi ümumi, təmizlənmiş kontekstlə izlənir. Dil yalnız tətbiq kataloqundan seçilir. Bu hadisələr yalnız seçimi ölçür. Növbəti səhifənin açılması və real provayder çatdırılması üçün ayrıca sübut lazımdır.

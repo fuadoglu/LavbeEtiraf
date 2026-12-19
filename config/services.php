@@ -2,6 +2,14 @@
 
 return [
 
+    'search_console' => [
+        'property' => env('SEARCH_CONSOLE_PROPERTY'),
+        'token' => env('SEARCH_CONSOLE_ACCESS_TOKEN'),
+        'analytics_url' => 'https://www.googleapis.com/webmasters/v3/sites/',
+        'inspection_url' => 'https://searchconsole.googleapis.com/v1/urlInspection/index:inspect',
+        'inspection_limit' => (int) env('SEARCH_CONSOLE_INSPECTION_LIMIT', 100),
+    ],
+
     'indexnow' => [
         'key' => env('INDEXNOW_KEY'),
         'max_attempts' => (int) env('INDEXNOW_MAX_ATTEMPTS', 8),

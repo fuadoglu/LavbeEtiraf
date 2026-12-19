@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\Confession;
 use App\Models\ModerationAudit;
 use App\Models\SiteIntegrationSetting;
+use App\Support\Analytics\ExternalTags;
 use App\Support\Http\ResponseHeaders;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -22,15 +24,31 @@ class SiteIntegrationController extends Controller
 
     public function update(Request $request, string $locale): Response
     {
-        $data = Validator::make($request->all(), [
-            'ga4_measurement_id' => ['nullable', 'string', 'regex:/^G-[A-Z0-9]{6,20}$/D'],
-            'adsense_client_id' => ['nullable', 'string', 'regex:/^ca-pub-[0-9]{16}$/D'],
-            'story_slot_id' => ['nullable', 'string', 'regex:/^[0-9]{6,20}$/D'],
+        $adsRequired = $request->boolean('ads_enabled') || $request->boolean('story_slot_enabled');
+        $validator = Validator::make($request->all(), [
+            'ga4_measurement_id' => [Rule::requiredIf($request->boolean('ga4_enabled')), 'nullable', 'string', 'regex:/^G-[A-Z0-9]{6,20}$/D'],
+            'adsense_client_id' => [Rule::requiredIf($adsRequired), 'nullable', 'string', 'regex:/^ca-pub-[0-9]{16}$/D'],
+            'story_slot_id' => [Rule::requiredIf($adsRequired), 'nullable', 'string', 'regex:/^[0-9]{6,20}$/D'],
             'ga4_enabled' => ['sometimes', 'accepted'],
             'ads_enabled' => ['sometimes', 'accepted'],
             'story_slot_enabled' => ['sometimes', 'accepted'],
             'expected_lock_version' => ['required', 'integer', 'min:0'],
-        ])->validate();
+        ], [
+            '*.required' => __('growth.invalid'),
+            '*.regex' => __('growth.invalid'),
+            '*.string' => __('growth.invalid'),
+        ]);
+        if ($validator->fails()) {
+            $old = array_filter($request->only([
+                'ga4_measurement_id', 'adsense_client_id', 'story_slot_id', 'ga4_enabled', 'ads_enabled',
+                'story_slot_enabled', 'expected_lock_version',
+            ]), fn ($value) => is_string($value) || is_numeric($value));
+            $old['_form_errors'] = array_fill_keys($validator->errors()->keys(), __('growth.invalid'));
+
+            return redirect()->route('moderation.settings', ['locale' => $locale])
+                ->withErrors($validator)->withInput($old);
+        }
+        $data = $validator->validated();
         $values = [
             'ga4_enabled' => $request->boolean('ga4_enabled'),
             'ga4_measurement_id' => $data['ga4_measurement_id'] ?? null,
@@ -39,13 +57,11 @@ class SiteIntegrationController extends Controller
             'story_slot_enabled' => $request->boolean('story_slot_enabled'),
             'story_slot_id' => $data['story_slot_id'] ?? null,
         ];
-        abort_if($values['ga4_enabled'] && ! $values['ga4_measurement_id'], 422);
-        abort_if(($values['ads_enabled'] || $values['story_slot_enabled'])
-            && (! $values['adsense_client_id'] || ! $values['story_slot_id']), 422);
-
-        DB::transaction(function () use ($request, $values, $data): void {
+        $conflict = DB::transaction(function () use ($request, $values, $data): ?SiteIntegrationSetting {
             $settings = SiteIntegrationSetting::query()->whereKey(1)->lockForUpdate()->firstOrFail();
-            abort_if($settings->lock_version !== (int) $data['expected_lock_version'], 409);
+            if ($settings->lock_version !== (int) $data['expected_lock_version']) {
+                return $settings;
+            }
             $before = $settings->only(array_keys($values));
             $settings->forceFill($values + [
                 'updated_by_user_id' => $request->user()->id,
@@ -61,21 +77,44 @@ class SiteIntegrationController extends Controller
                 'new_state' => 'version_'.$settings->lock_version,
                 'request_id' => (string) Str::uuid(), 'created_at' => now(),
             ]);
+
+            return null;
         }, (int) config('database.transaction_retries'));
+        if ($conflict) {
+            $labels = [
+                'ga4_enabled' => 'settings_ga4_enabled',
+                'ads_enabled' => 'settings_ads_enabled',
+                'story_slot_enabled' => 'settings_slot_enabled',
+                'ga4_measurement_id' => 'settings_ga4_id',
+                'adsense_client_id' => 'settings_ads_client',
+                'story_slot_id' => 'settings_story_slot',
+            ];
+            $differences = array_keys(array_diff_assoc($values, $conflict->only(array_keys($values))));
+
+            return $this->privateView('moderation.site-settings', [
+                'settings' => $conflict,
+                'differentFields' => array_map(fn ($key) => __('moderation.'.$labels[$key]), $differences),
+            ])->setStatusCode(409);
+        }
 
         return redirect()->route('moderation.settings', ['locale' => $locale])->with('status', __('moderation.settings_saved'));
     }
 
-    public function reviewAdSuitability(Request $request, string $locale, int $confessionId): Response
+    public function reviewAdSuitability(Request $request, string $locale, int $confessionId, ExternalTags $tags): Response
     {
         $data = $request->validate([
+            'expected_decision' => ['sometimes', 'in:pending,approved,rejected'],
             'eligible' => ['required', 'in:0,1'],
             'expected_visibility_version' => ['required', 'integer', 'min:1'],
         ]);
-        DB::transaction(function () use ($request, $confessionId, $data): void {
-            $confession = Confession::query()->whereKey($confessionId)->lockForUpdate()->firstOrFail();
+        DB::transaction(function () use ($request, $confessionId, $data, $tags): void {
+            $confession = Confession::query()->public()->whereKey($confessionId)->lockForUpdate()->firstOrFail();
             abort_unless($confession->status === 'public' && $confession->public_revision_id, 409);
             abort_unless($confession->visibility_version === (int) $data['expected_visibility_version'], 409);
+            $previous = $tags->decision($confession);
+            abort_if(isset($data['expected_decision']) && $data['expected_decision'] !== $previous, 409);
+            abort_if($data['eligible'] === '1' && $tags->contentBlock($confession), 409);
+            $confession->ad_rejection_visibility_version = $data['eligible'] === '0' ? $confession->visibility_version : null;
             $confession->ad_review_visibility_version = $data['eligible'] === '1' ? $confession->visibility_version : null;
             $confession->save();
             ModerationAudit::query()->create([
@@ -86,7 +125,7 @@ class SiteIntegrationController extends Controller
                 'revision_id' => $confession->public_revision_id,
                 'decision' => $data['eligible'] === '1' ? 'ads_eligible' : 'ads_ineligible',
                 'reason_code' => 'advertising_review',
-                'previous_state' => 'ads_review', 'new_state' => $data['eligible'] === '1' ? 'eligible' : 'ineligible',
+                'previous_state' => $previous, 'new_state' => $data['eligible'] === '1' ? 'eligible' : 'ineligible',
                 'request_id' => (string) Str::uuid(), 'created_at' => now(),
             ]);
         }, (int) config('database.transaction_retries'));

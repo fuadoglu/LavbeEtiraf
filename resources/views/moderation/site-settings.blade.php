@@ -4,21 +4,25 @@
 
 @section('content')
     <x-moderation-shell :title="__('moderation.settings_title')">
+        @isset($differentFields)
+            <x-status tone="error">{{ __('growth.conflict') }} {{ implode(' · ', $differentFields) }}</x-status>
+        @endisset
+        @if(old('_form_errors.expected_lock_version'))<x-status tone="error">{{ __('growth.conflict') }}</x-status>@endif
         @unless(config('external_tags.ready'))
             <x-status tone="info">{{ __('moderation.workspace_integrations_pending') }}</x-status>
         @endunless
         <form method="post" action="{{ route('moderation.settings.update', ['locale' => request()->route('locale')]) }}" class="workspace-settings-form">
             @csrf
-            <input type="hidden" name="expected_lock_version" value="{{ $settings->lock_version }}">
+            <input type="hidden" name="expected_lock_version" value="{{ old('_form_errors.expected_lock_version') ? $settings->lock_version : old('expected_lock_version', $settings->lock_version) }}">
             <section class="moderation-panel" aria-labelledby="ga4-heading">
                 <header class="moderation-panel-heading workspace-settings-heading">
                     <h2 id="ga4-heading">{{ __('moderation.settings_ga4') }}</h2>
                     <span @class(['moderation-pill', 'moderation-pill--inactive' => !$settings->ga4_enabled])>{{ __($settings->ga4_enabled ? 'moderation.workspace_enabled' : 'moderation.workspace_disabled') }}</span>
                 </header>
                 <x-form-field name="ga4_measurement_id" :label="__('moderation.settings_ga4_id')" :error="$errors->first('ga4_measurement_id')">
-                    <input @if($errors->has('ga4_measurement_id')) aria-describedby="ga4_measurement_id-description" aria-invalid="true" @endif id="ga4_measurement_id" name="ga4_measurement_id" value="{{ old('ga4_measurement_id', $settings->ga4_measurement_id) }}" pattern="G-[A-Z0-9]{6,20}" dir="ltr" autocomplete="off">
+                    <input @if(old('_form_errors.ga4_measurement_id') || $errors->has('ga4_measurement_id')) aria-describedby="ga4_measurement_id-description" aria-invalid="true" @endif id="ga4_measurement_id" name="ga4_measurement_id" value="{{ old('ga4_measurement_id', $settings->ga4_measurement_id) }}" pattern="G-[A-Z0-9]{6,20}" dir="ltr" autocomplete="off">
                 </x-form-field>
-                <label class="age-confirmation"><input type="checkbox" name="ga4_enabled" value="1" @checked(old('ga4_enabled', $settings->ga4_enabled))><span>{{ __('moderation.settings_ga4_enabled') }}</span></label>
+                <label class="age-confirmation"><input type="checkbox" name="ga4_enabled" value="1" @checked(session()->hasOldInput('expected_lock_version') ? old('ga4_enabled') : $settings->ga4_enabled)><span>{{ __('moderation.settings_ga4_enabled') }}</span></label>
             </section>
             <section class="moderation-panel" aria-labelledby="ads-heading">
                 <header class="moderation-panel-heading workspace-settings-heading">
@@ -26,13 +30,13 @@
                     <span @class(['moderation-pill', 'moderation-pill--inactive' => !$settings->ads_enabled])>{{ __($settings->ads_enabled ? 'moderation.workspace_enabled' : 'moderation.workspace_disabled') }}</span>
                 </header>
                 <x-form-field name="adsense_client_id" :label="__('moderation.settings_ads_client')" :error="$errors->first('adsense_client_id')">
-                    <input @if($errors->has('adsense_client_id')) aria-describedby="adsense_client_id-description" aria-invalid="true" @endif id="adsense_client_id" name="adsense_client_id" value="{{ old('adsense_client_id', $settings->adsense_client_id) }}" pattern="ca-pub-[0-9]{16}" dir="ltr" autocomplete="off">
+                    <input @if(old('_form_errors.adsense_client_id') || $errors->has('adsense_client_id')) aria-describedby="adsense_client_id-description" aria-invalid="true" @endif id="adsense_client_id" name="adsense_client_id" value="{{ old('adsense_client_id', $settings->adsense_client_id) }}" pattern="ca-pub-[0-9]{16}" dir="ltr" autocomplete="off">
                 </x-form-field>
                 <x-form-field name="story_slot_id" :label="__('moderation.settings_story_slot')" :error="$errors->first('story_slot_id')">
-                    <input @if($errors->has('story_slot_id')) aria-describedby="story_slot_id-description" aria-invalid="true" @endif id="story_slot_id" name="story_slot_id" value="{{ old('story_slot_id', $settings->story_slot_id) }}" pattern="[0-9]{6,20}" dir="ltr" autocomplete="off">
+                    <input @if(old('_form_errors.story_slot_id') || $errors->has('story_slot_id')) aria-describedby="story_slot_id-description" aria-invalid="true" @endif id="story_slot_id" name="story_slot_id" value="{{ old('story_slot_id', $settings->story_slot_id) }}" pattern="[0-9]{6,20}" dir="ltr" autocomplete="off">
                 </x-form-field>
-                <label class="age-confirmation"><input type="checkbox" name="ads_enabled" value="1" @checked(old('ads_enabled', $settings->ads_enabled))><span>{{ __('moderation.settings_ads_enabled') }}</span></label>
-                <label class="age-confirmation"><input type="checkbox" name="story_slot_enabled" value="1" @checked(old('story_slot_enabled', $settings->story_slot_enabled))><span>{{ __('moderation.settings_slot_enabled') }}</span></label>
+                <label class="age-confirmation"><input type="checkbox" name="ads_enabled" value="1" @checked(session()->hasOldInput('expected_lock_version') ? old('ads_enabled') : $settings->ads_enabled)><span>{{ __('moderation.settings_ads_enabled') }}</span></label>
+                <label class="age-confirmation"><input type="checkbox" name="story_slot_enabled" value="1" @checked(session()->hasOldInput('expected_lock_version') ? old('story_slot_enabled') : $settings->story_slot_enabled)><span>{{ __('moderation.settings_slot_enabled') }}</span></label>
                 <p class="field-description">{{ __('moderation.settings_ads_gate') }}</p>
             </section>
             <div class="moderation-actions workspace-settings-save"><button class="button button-primary" type="submit">{{ __('moderation.settings_save') }}</button></div>

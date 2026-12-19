@@ -43,6 +43,7 @@ class MySqlSmokeTest extends TestCase
         $this->assertTrue(DB::getSchemaBuilder()->hasTable('confession_ownerships'));
         $this->assertTrue(DB::getSchemaBuilder()->hasColumn('confession_ownerships', 'session_token_hash'));
         $this->assertTrue(DB::getSchemaBuilder()->hasColumn('confessions', 'public_revision_id'));
+        $this->assertTrue(DB::getSchemaBuilder()->hasColumn('users', 'staff_enrolled_at'));
         $this->assertTrue(DB::getSchemaBuilder()->hasTable('moderator_grants'));
         $this->assertTrue(DB::getSchemaBuilder()->hasTable('moderator_mfas'));
         $this->assertTrue(DB::getSchemaBuilder()->hasTable('moderation_audits'));
@@ -111,7 +112,7 @@ PHP;
         }
     }
 
-    public function test_parallel_same_owner_account_claims_revoke_guest_credentials_once(): void
+    public function test_parallel_legacy_releases_create_only_one_guest_credential(): void
     {
         $user = User::factory()->create(['email_verified_at' => now()]);
         $publicId = (string) Str::uuid();
@@ -126,21 +127,23 @@ PHP;
             'owner_token_hash' => $originalCookieHash,
             'recovery_token_hash' => hash_hmac('sha256', 'synthetic-recovery-code', (string) config('app.key')),
         ]);
-        $barrier = tempnam(sys_get_temp_dir(), 'lavbe-account-claim-race-');
+        $confession->ownership()->update(['user_id' => $user->id]);
+        $barrier = tempnam(sys_get_temp_dir(), 'lavbe-account-release-race-');
         unlink($barrier);
         $worker = <<<'PHP'
 require 'vendor/autoload.php';
 $app = require 'bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 while (! is_file($argv[4])) { usleep(1000); }
-$request = Illuminate\Http\Request::create('/en/my/'.$argv[2].'/claim', 'POST');
-$request->cookies->set('lavbe_owner_'.$argv[2], $argv[3]);
-$session = new Illuminate\Session\Store('claim-test', new Illuminate\Session\ArraySessionHandler(120));
-$session->start();
-$request->setLaravelSession($session);
-$request->setUserResolver(fn () => App\Models\User::query()->findOrFail((int) $argv[1]));
-$app->make(App\Support\Accounts\AccountOwnershipService::class)->claimConfession($request, $request->user(), $argv[2]);
-echo 'claimed';
+try {
+    $app->make(App\Support\Accounts\LegacyTransfer::class)->release(
+        App\Models\User::query()->findOrFail((int) $argv[1]), 'confession', $argv[2],
+        hash_hmac('sha256', $argv[3], (string) config('app.key')), 'synthetic-transfer-session'
+    );
+    echo 'released';
+} catch (Illuminate\Database\Eloquent\ModelNotFoundException) {
+    echo 'stale';
+}
 PHP;
         $environment = array_merge(getenv(), [
             'APP_ENV' => 'testing', 'APP_KEY' => (string) config('app.key'), 'APP_URL' => 'http://localhost',
@@ -153,10 +156,12 @@ PHP;
                 [(string) $user->id, $publicId, $ownerToken, $barrier],
                 [(string) $user->id, $publicId, $ownerToken, $barrier],
             ], $environment, $barrier);
-            $this->assertSame(['claimed', 'claimed'], $statuses);
+            sort($statuses);
+            $this->assertSame(['released', 'stale'], $statuses);
             $ownership = ConfessionOwnership::query()->where('confession_id', $confession->id)->firstOrFail();
-            $this->assertSame($user->id, $ownership->user_id);
-            $this->assertNull($ownership->session_token_hash);
+            $this->assertNull($ownership->user_id);
+            $this->assertNotNull($ownership->session_token_hash);
+            $this->assertSame(2, $ownership->credential_version);
             $this->assertNotSame($originalCookieHash, $ownership->owner_token_hash);
         } finally {
             @unlink($barrier);
@@ -624,6 +629,43 @@ PHP;
             DB::table('moderation_outbox')->where('target_public_id', $confession->public_id)->delete();
             $confession->delete();
             $user->delete();
+        }
+    }
+
+    public function test_parallel_delivery_counts_leave_imported_totals_intact(): void
+    {
+        $language = 'fixture-'.bin2hex(random_bytes(4));
+        $barrier = tempnam(sys_get_temp_dir(), 'lavbe-reporting-race-');
+        unlink($barrier);
+        $worker = <<<'PHP'
+require 'vendor/autoload.php';
+$app = require 'bootstrap/app.php';
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+while (! is_file($argv[3])) { usleep(1000); }
+for ($i = 0; $i < 10; $i++) {
+    App\Support\Analytics\MonthlyReports::recordResponse($argv[1], $argv[2] === '1');
+}
+echo 'recorded';
+PHP;
+        $environment = array_merge(getenv(), [
+            'APP_ENV' => 'testing', 'APP_KEY' => (string) config('app.key'), 'APP_URL' => 'http://localhost',
+            'DB_CONNECTION' => 'mysql', 'DB_HOST' => (string) config('database.connections.mysql.host'),
+            'DB_PORT' => (string) config('database.connections.mysql.port'), 'DB_DATABASE' => (string) config('database.connections.mysql.database'),
+            'DB_USERNAME' => (string) config('database.connections.mysql.username'), 'DB_PASSWORD' => (string) config('database.connections.mysql.password'),
+        ]);
+        $key = ['month' => now()->format('Y-m'), 'locale' => $language];
+        DB::table('growth_months')->insert($key + ['clicks' => 23, 'ad_impressions' => 456]);
+        try {
+            $statuses = $this->runParallelWorkers($worker, [
+                [$language, '0', $barrier], [$language, '1', $barrier],
+            ], $environment, $barrier);
+            $this->assertSame(['recorded', 'recorded'], $statuses);
+            $this->assertDatabaseHas('growth_months', $key + [
+                'measured_responses' => 20, 'ad_responses' => 10, 'clicks' => 23, 'ad_impressions' => 456,
+            ]);
+        } finally {
+            @unlink($barrier);
+            DB::table('growth_months')->where($key)->delete();
         }
     }
 

@@ -1,0 +1,195 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Confession;
+use App\Models\ModeratorGrant;
+use App\Models\ModeratorMfa;
+use App\Models\SiteIntegrationSetting;
+use App\Models\User;
+use App\Support\Analytics\ExternalTags;
+use App\Support\Analytics\JobStatus;
+use App\Support\Lavbe\LocaleRegistry;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+final class GrowthTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function staff(string $role = 'admin'): void
+    {
+        $user = User::factory()->create();
+        ModeratorGrant::query()->create(['user_id' => $user->id, 'role' => $role,
+            'locale' => $role === 'admin' ? '*' : 'en', 'reason' => 'Synthetic reporting test']);
+        ModeratorMfa::query()->create(['user_id' => $user->id, 'confirmed_at' => now()]);
+        $this->actingAs($user)->withSession(['moderator.mfa_user_id' => $user->id, 'moderator.mfa_verified_at' => time()]);
+    }
+
+    public function test_dashboard_is_private_aggregated_and_localized_for_admin_only(): void
+    {
+        $this->staff('moderator');
+        $this->get('/en/moderation/growth')->assertNotFound();
+        $this->post('/en/moderation/growth')->assertNotFound();
+        $this->staff();
+        $this->get('/en/moderation/growth?month[]=bad')->assertNotFound();
+        $story = Confession::factory()->create(['locale' => 'en', 'reviews_open' => false]);
+        Confession::factory()->create(['locale' => 'en', 'reviews_open' => true]);
+        Confession::factory()->create(['locale' => 'en', 'status' => 'hidden']);
+        Confession::factory()->create(['locale' => 'az', 'reviews_open' => false]);
+        Http::fake();
+        foreach (app(LocaleRegistry::class)->all() as $language) {
+            $response = $this->get('/'.$language['segment'].'/moderation/growth')
+                ->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')
+                ->assertSee(__('growth.title', [], $language['code']))
+                ->assertDontSee($story->body)->assertDontSee($story->public_id)->assertDontSee('growth.');
+            $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+            $coverage = $response->viewData('coverage');
+            $this->assertCount(17, $coverage);
+            $this->assertCount(12, $response->viewData('categories'));
+            $this->assertEquals(1, $coverage['en']['titles']);
+            $this->assertEquals(1, $coverage['en']['bodies']);
+            $this->assertEquals(2, $coverage['en']['topics']['family']);
+            $this->assertSame(1, $coverage['en']['ads']['pending']);
+            $this->assertSame(1, $coverage['en']['ads']['form']);
+            $this->assertSame(1, $coverage['az']['ads']['language']);
+            $this->assertNull($coverage['az']['metrics']);
+        }
+        Http::assertNothingSent();
+    }
+
+    public function test_rejection_closes_the_current_version_and_fresh_content_returns_to_review(): void
+    {
+        $this->staff();
+        $story = Confession::factory()->create(['locale' => 'en', 'reviews_open' => false])->refresh();
+        $url = '/en/moderation/confessions/'.$story->id;
+        $pending = fn () => $this->get('/en/moderation?state=ads')->assertOk()->viewData('items')->total();
+        $this->assertSame(1, $pending());
+        $this->get($url)->assertOk()->assertSee(__('growth.reject'))->assertSee(__('moderation.ads_mark_eligible'));
+        $data = ['expected_visibility_version' => $story->visibility_version, 'expected_decision' => 'pending'];
+        $this->post($url.'/ads', $data + ['eligible' => '0'])->assertRedirect($url);
+        $this->assertSame(0, $pending());
+        $this->post($url.'/ads', $data + ['eligible' => '1'])->assertStatus(409);
+        $this->assertSame('rejected', app(ExternalTags::class)->decision($story->refresh()));
+        $story->increment('visibility_version');
+        $this->assertSame(1, $pending());
+        $this->post($url.'/ads', $data + ['eligible' => '1'])->assertStatus(409);
+        $this->post($url.'/ads', ['eligible' => '1', 'expected_visibility_version' => $story->visibility_version,
+            'expected_decision' => 'pending'])->assertRedirect();
+        $this->assertSame('approved', app(ExternalTags::class)->decision($story->refresh()));
+        $this->assertSame(0, $pending());
+        foreach ([['az', false], ['ru', false], ['en', true]] as [$code, $open]) {
+            $excluded = Confession::factory()->create(['locale' => $code, 'reviews_open' => $open])->refresh();
+            $excludedUrl = '/en/moderation/confessions/'.$excluded->id;
+            $this->get($excludedUrl)->assertOk()->assertDontSee(__('moderation.ads_mark_eligible'));
+            $this->post($excludedUrl.'/ads', ['eligible' => '1', 'expected_visibility_version' => $excluded->visibility_version])->assertStatus(409);
+        }
+        $this->assertSame(0, $pending());
+    }
+
+    public function test_admin_gets_actionable_field_errors_and_conflict_does_not_overwrite_newer_values(): void
+    {
+        $this->staff();
+        $url = '/en/moderation/settings';
+        $this->from($url)->post($url, ['ga4_enabled' => '1', 'ads_enabled' => '1', 'expected_lock_version' => 1])
+            ->assertRedirect($url)->assertSessionHasErrors(['ga4_measurement_id', 'adsense_client_id', 'story_slot_id']);
+        $this->get($url)->assertSee(__('growth.invalid'));
+        $this->post($url, ['ga4_measurement_id' => 'G-ABCDEF12', 'expected_lock_version' => 1])->assertRedirect();
+        $this->post($url, ['expected_lock_version' => 1])->assertStatus(409)
+            ->assertSee(__('growth.conflict'))->assertSee('G-ABCDEF12');
+        $this->assertSame('G-ABCDEF12', SiteIntegrationSetting::current()->ga4_measurement_id);
+    }
+
+    public function test_aggregate_uploads_are_source_specific_idempotent_and_atomic(): void
+    {
+        $this->staff();
+        $url = '/en/moderation/growth';
+        $month = now()->format('Y-m');
+        $upload = fn ($csv) => $this->from($url)->post($url, [
+            'month' => $month, 'report' => UploadedFile::fake()->createWithContent('data.csv', $csv),
+        ]);
+        $search = "locale,indexed_pages,impressions,clicks\nen,9,200,19\npt-BR,,400,4";
+        $ads = "locale,ad_impressions,earnings,currency\nen,53,3.152,USD";
+        $upload($search)->assertSessionHasNoErrors()->assertRedirect();
+        $upload($ads)->assertSessionHasNoErrors()->assertRedirect();
+        $upload($ads)->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertDatabaseCount('growth_months', 2);
+        $this->assertDatabaseHas('growth_months', ['locale' => 'pt-BR', 'indexed_pages' => null]);
+        $this->assertDatabaseHas('growth_months', ['locale' => 'en', 'ad_impressions' => 53, 'clicks' => 19, 'earnings' => 3.152]);
+        $this->get($url.'?month='.$month)->assertOk()->assertSee('9.50%')->assertSee('USD');
+        foreach ([$ads."\nxx,2,2,USD", $ads."\nen,5,3,EUR", $search."\naz,1,2,3", $ads."\ntr,=1,0,USD", 'invalid'] as $bad) {
+            $upload($bad)->assertSessionHasErrors('report');
+        }
+        $this->assertDatabaseCount('growth_months', 2);
+        $this->get($url)->assertSee(__('moderation.bulk_invalid'));
+        $this->assertDatabaseHas('moderation_audits', ['decision' => 'import_metrics', 'target_key' => 'growth_ads']);
+    }
+
+    public function test_counts_only_consenting_story_html_and_keeps_provider_metrics_distinct(): void
+    {
+        config(['external_tags.ready' => true]);
+        SiteIntegrationSetting::current()->forceFill([
+            'ga4_enabled' => true, 'ga4_measurement_id' => 'G-ANALYTICS1',
+            'ads_enabled' => true, 'adsense_client_id' => 'ca-pub-1234567890123456',
+            'story_slot_enabled' => true, 'story_slot_id' => '1234567890',
+        ])->save();
+        $story = Confession::factory()->create(['locale' => 'en', 'reviews_open' => false])->refresh();
+        $url = '/en/confession/'.$story->public_id;
+        $this->get($url)->assertOk()->assertDontSee('next_confession');
+        $this->withCookie(ExternalTags::ANALYTICS_COOKIE, 'accepted')->get($url)
+            ->assertSee('next_confession')->assertSee('locale_change');
+        $this->assertDatabaseCount('growth_months', 0);
+        $this->withCookie(ExternalTags::ADS_COOKIE, 'accepted')->get($url)->assertDontSee('googlesyndication.com');
+        $story->forceFill(['ad_review_visibility_version' => $story->visibility_version])->save();
+        $this->get($url)->assertOk()->assertSee('googlesyndication.com');
+        $this->withHeader('Purpose', 'prefetch')->get($url)->assertOk();
+        $this->flushHeaders()->withCookie(ExternalTags::ADS_COOKIE, 'declined')->get($url)->assertDontSee('googlesyndication.com');
+        $this->withCookie(ExternalTags::ADS_COOKIE, 'accepted')->withCookie(ExternalTags::ANALYTICS_COOKIE, 'declined')
+            ->get($url)->assertDontSee('next_confession');
+        $this->assertDatabaseHas('growth_months', [
+            'locale' => 'en', 'measured_responses' => 2, 'ad_responses' => 1, 'ad_impressions' => null, 'earnings' => null,
+        ]);
+    }
+
+    public function test_health_only_reports_success_when_observed_and_recovers_after_late_or_failed_runs(): void
+    {
+        $this->assertSame('off', JobStatus::snapshot(false)['indexnow']['state']);
+        $this->assertSame('unknown', JobStatus::snapshot(true)['indexnow']['state']);
+        JobStatus::record('indexnow', true);
+        $this->travel(10)->minutes();
+        $this->assertSame('late', JobStatus::snapshot(true)['indexnow']['state']);
+        JobStatus::record('indexnow', false);
+        $this->assertSame('failed', JobStatus::snapshot(true)['indexnow']['state']);
+        JobStatus::record('indexnow', true);
+        $this->assertSame('ok', JobStatus::snapshot(true)['indexnow']['state']);
+        $this->assertNotNull(DB::table('scheduled_job_statuses')->value('succeeded_at'));
+        $this->get('/ready')->assertOk()->assertExactJson(['status' => 'ready']);
+    }
+
+    public function test_seo_sweep_compares_real_rendered_html_and_xml_without_external_requests(): void
+    {
+        config(['app.url' => 'http://localhost', 'growth.seo_delay_ms' => 0]);
+        $story = Confession::factory()->create(['locale' => 'en']);
+        $path = '/en/confession/'.$story->public_id;
+        $feed = $this->get('/en')->assertOk()->getContent();
+        $detail = $this->get($path)->assertOk()->getContent();
+        $index = $this->get('/sitemap.xml')->streamedContent();
+        $map = $this->get('/en/sitemap-1.xml')->streamedContent();
+        Http::preventStrayRequests();
+        Http::fake([
+            'http://localhost/sitemap.xml' => Http::sequence()->push($index)->push($index),
+            'http://localhost/en/sitemap-1.xml' => Http::sequence()->push($map)->push('<urlset/>'),
+            'http://localhost/en' => Http::sequence()->push($feed)->push('<html></html>'),
+            'http://localhost'.$path => Http::sequence()->push($detail)->push(str_replace('rel="canonical"', 'rel="alternate"', $detail), 200, ['X-Robots-Tag' => 'noindex']),
+        ]);
+        $this->artisan('lavbe:seo-audit --locale=en')->assertSuccessful();
+        $this->assertDatabaseHas('seo_check_results', ['locale' => 'en', 'checked' => 1, 'sitemap_errors' => 0]);
+        $this->artisan('lavbe:seo-audit --locale=en')->assertFailed();
+        $this->assertDatabaseHas('seo_check_results', ['locale' => 'en', 'checked' => 1, 'missing_link' => 1,
+            'wrong_canonical' => 1, 'not_indexable' => 1, 'sitemap_errors' => 2]);
+        Http::assertSentCount(8);
+    }
+}

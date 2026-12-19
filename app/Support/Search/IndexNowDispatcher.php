@@ -15,7 +15,7 @@ use Throwable;
 
 class IndexNowDispatcher
 {
-    private const EVENT_TYPES = ['publish', 'hide', 'restore', 'terminal_delete'];
+    public const EVENT_TYPES = ['publish', 'hide', 'withdraw', 'restore', 'terminal_delete', 'update_continuation'];
 
     public function dispatch(?int $limit = null): array
     {
@@ -143,7 +143,7 @@ class IndexNowDispatcher
     private function eventUrl(ModerationOutbox $event): ?string
     {
         $confession = Confession::query()->where('public_id', $event->target_public_id)->first();
-        $locale = app(LocaleRegistry::class)->bySegment($event->locale);
+        $locale = app(LocaleRegistry::class)->resolveTag($event->locale);
         if (! $confession || ! $locale || $confession->locale !== $locale['code'] || (! $confession->ever_public && $confession->status !== 'public')) {
             return null;
         }
@@ -151,7 +151,7 @@ class IndexNowDispatcher
         return rtrim((string) config('app.url'), '/').'/'.$locale['segment'].'/confession/'.$confession->public_id;
     }
 
-    private function configurationIsValid(): bool
+    public function configurationIsValid(): bool
     {
         $key = (string) config('services.indexnow.key');
         $parts = parse_url((string) config('app.url'));
