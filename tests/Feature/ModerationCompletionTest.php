@@ -53,6 +53,54 @@ class ModerationCompletionTest extends TestCase
         $this->get('/pt-br/confession/'.$story->public_id)->assertOk()->assertDontSee('Exemplo editorial');
     }
 
+    public function test_csv_deduplicates_same_language_bodies_across_previews_and_rechecks_on_publish(): void
+    {
+        $this->staff();
+        $preview = '/az/moderation/bulk-write/preview';
+        $publish = '/az/moderation/bulk-write/publish';
+        $header = "locale,category,title,body\n";
+        $first = ['age_confirmed' => '1', 'csv' => $header."az,work,First,Example text\naz,family,Other title,Example  text\nen,work,English,Example text"];
+        $mixed = ['age_confirmed' => '1', 'csv' => $header."az,family,Replacement,Example text\naz,money,Distinct,New text"];
+        $older = $this->post($preview, $mixed)->assertOk()->viewData('token');
+        $token = $this->post($preview, $first)->assertOk()->assertSee(__('staffflow.duplicate'))->assertViewHas('duplicates', [1 => false])->viewData('token');
+        $this->post($publish, ['preview' => $token])->assertCreated()->assertViewHas('count', 2)->assertViewHas('skipped', 1);
+        $this->post($publish, ['preview' => $older])->assertCreated()->assertViewHas('count', 1)->assertViewHas('skipped', 1);
+        $this->post($publish, ['preview' => $older])->assertOk()->assertViewHas('count', 1)->assertViewHas('skipped', 1);
+        $new = $this->post($preview, $mixed)->assertOk()->assertViewHas('duplicates', [0 => true, 1 => true])->viewData('token');
+        $this->post($publish, ['preview' => $new])->assertOk()->assertViewHas('count', 0)->assertViewHas('skipped', 2);
+        $this->assertDatabaseCount('bulk_import_rows', 3);
+        $this->assertDatabaseCount('confessions', 3);
+        $this->assertDatabaseCount('moderation_outbox', 3);
+        $this->assertDatabaseHas('moderation_audits', ['target_type' => 'staff_bulk_import', 'new_state' => 'skipped']);
+    }
+
+    public function test_only_admin_can_confirm_duplicate_exception_and_never_for_hidden_content(): void
+    {
+        $this->staff('az');
+        $preview = '/az/moderation/bulk-write/preview';
+        $publish = '/az/moderation/bulk-write/publish';
+        $payload = ['age_confirmed' => '1', 'csv' => "locale,category,title,body\naz,work,Title,Example text"];
+        $override = ['confirm_reprint' => '1', 'reprint_reason' => 'authorized_reissue'];
+        $original = $this->post($preview, $payload)->assertOk()->viewData('token');
+        $this->post($publish, ['preview' => $original])->assertCreated();
+        $story = Confession::sole();
+        $second = $this->post($preview, $payload)->assertOk()->assertDontSee('name="confirm_reprint"', false)->viewData('token');
+        $this->post($publish, ['preview' => $second] + $override)->assertNotFound();
+        $this->staff();
+        $token = $this->post($preview, $payload)->assertOk()->assertSee('name="confirm_reprint"', false)->viewData('token');
+        $this->post($publish, ['preview' => $token, 'confirm_reprint' => '1'])->assertUnprocessable()->assertSee(__('staffflow.reprint_reason'));
+        $this->post($publish, ['preview' => $token] + $override)->assertCreated()->assertViewHas('count', 1);
+        $this->assertDatabaseHas('moderation_audits', ['target_type' => 'staff_bulk_import', 'reason_code' => 'authorized_reissue']);
+        $third = $this->post($preview, $payload)->assertOk()->viewData('token');
+        $story->update(['status' => 'hidden']);
+        $this->post($publish, ['preview' => $third] + $override)->assertOk()->assertViewHas('count', 0);
+        $this->assertDatabaseCount('confessions', 2);
+        $this->assertDatabaseCount('bulk_import_rows', 2);
+        $story->revisions()->delete();
+        $this->assertDatabaseCount('bulk_import_rows', 1);
+        $this->post($preview, $payload)->assertOk()->assertViewHas('duplicates', [0 => true]);
+    }
+
     public function test_bulk_guide_shows_an_importable_example_for_the_staff_members_allowed_language(): void
     {
         $this->staff('pt-BR');
@@ -257,7 +305,7 @@ class ModerationCompletionTest extends TestCase
     public function test_grant_uses_canonical_locale_and_republish_is_in_review_queue(): void
     {
         $admin = $this->staff();
-        $target = User::factory()->create();
+        $target = User::factory()->create(['staff_enrolled_at' => now()]);
         $this->post('/az/moderation/grants', [
             'user_id' => $target->id, 'role' => 'moderator', 'locale' => 'pt-br', 'reason' => 'Synthetic grant verification',
             'idempotency_key' => str_repeat('d', 32),

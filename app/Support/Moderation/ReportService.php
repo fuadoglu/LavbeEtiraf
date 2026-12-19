@@ -144,8 +144,9 @@ class ReportService
         string $idempotencyKey,
         string $requestId,
     ): void {
-        abort_unless(in_array($decision, ['dismiss', 'hide'], true), 422);
+        abort_unless(in_array($decision, ['dismiss', 'hide', 'close'], true), 422);
         abort_unless(in_array($reasonCode, ['no_violation', 'privacy', 'harassment', 'threat', 'spam', 'explicit', 'legal', 'other'], true), 422);
+        abort_unless(($decision === 'dismiss') === ($reasonCode === 'no_violation'), 422);
         $meta = ReportGroup::query()->findOrFail($groupId);
         $idempotencyHash = hash_hmac('sha256', 'report-resolution|'.$actor->id.'|'.$idempotencyKey, (string) config('app.key'));
         $fingerprint = $this->keyedHash(json_encode([
@@ -167,9 +168,18 @@ class ReportService
             abort_unless($group->status === 'pending' && $group->lock_version === $expectedGroupLockVersion, 409);
             abort_unless($confession->lock_version === $expectedParentLockVersion, 409);
 
+            $target = $group->target_type === 'confession'
+                ? $confession
+                : ConfessionComment::query()->whereKey($group->target_id)->where('confession_id', $confession->id)->lockForUpdate()->firstOrFail();
+            abort_unless((int) $target->id === (int) $group->target_id
+                && $target->lock_version === $expectedTargetLockVersion
+                && (int) $target->public_revision_id === $revisionId, 409);
+
+            // Closing a related case must not repeat a visibility transition.
+            $visible = $confession->status === 'public' && $target->status === 'public';
+            abort_if(($decision === 'close' && $visible) || ($decision === 'hide' && ! $visible), 409);
             if ($decision === 'hide') {
                 if ($group->target_type === 'confession') {
-                    abort_unless($expectedTargetLockVersion === $expectedParentLockVersion, 409);
                     app(ModerationService::class)->decide(
                         $actor, $confession->id, $revisionId, $expectedParentLockVersion, 'hide', $reasonCode, null, null,
                         $idempotencyKey, false, $requestId,
@@ -180,22 +190,13 @@ class ReportService
                         'hide', $reasonCode, $idempotencyKey, $requestId,
                     );
                 }
-            } else {
-                $targetLockVersion = $expectedTargetLockVersion;
-                if ($group->target_type === 'confession') {
-                    abort_unless($expectedTargetLockVersion === $expectedParentLockVersion, 409);
-                    abort_unless((int) $confession->public_revision_id === $revisionId, 409);
-                    abort_unless($confession->status === 'public', 409);
-                    $targetLockVersion = $confession->lock_version;
-                } else {
-                    $comment = ConfessionComment::query()->whereKey($group->target_id)->where('confession_id', $confession->id)->lockForUpdate()->firstOrFail();
-                    abort_unless($comment->status === 'public' && $comment->lock_version === $expectedTargetLockVersion, 409);
-                }
-                $this->assertRevisionMatchesTarget($group, $revisionId, $confession->id);
             }
 
-            $beforeState = $decision === 'dismiss' ? 'pending' : 'public';
-            $afterState = $decision === 'dismiss' ? 'dismissed' : 'hidden';
+            $afterState = match ($decision) {
+                'hide' => 'hidden',
+                'close' => 'already_private',
+                'dismiss' => 'dismissed',
+            };
             $group->forceFill([
                 'status' => 'resolved',
                 'staff_assignee_id' => null,
@@ -211,11 +212,11 @@ class ReportService
                 'target_type' => 'report_group',
                 'target_key' => (string) $group->id,
                 'target_public_id' => $confession->public_id,
-                'revision_id' => $revisionId,
+                'revision_id' => $revisionId ?: null,
                 'decision' => $decision.'_report',
                 'reason_code' => $reasonCode,
                 'reason' => $reasonCode,
-                'previous_state' => $beforeState,
+                'previous_state' => 'pending',
                 'new_state' => $afterState,
                 'expected_lock_version' => $expectedGroupLockVersion,
                 'resulting_lock_version' => $group->lock_version,
@@ -237,18 +238,6 @@ class ReportService
     private function assertApprovedConfessionRevision(Confession $confession): void
     {
         abort_unless($confession->publicRevision?->status === 'approved' && (int) $confession->publicRevision?->confession_id === (int) $confession->id, 404);
-    }
-
-    private function assertRevisionMatchesTarget(ReportGroup $group, int $revisionId, int $confessionId): void
-    {
-        if ($group->target_type === 'confession') {
-            abort_unless($group->confession()->where('public_revision_id', $revisionId)->exists(), 409);
-
-            return;
-        }
-
-        $comment = ConfessionComment::query()->whereKey($group->target_id)->where('confession_id', $confessionId)->firstOrFail();
-        abort_unless($comment->public_revision_id === $revisionId, 409);
     }
 
     private function reporterHash(Request $request): string

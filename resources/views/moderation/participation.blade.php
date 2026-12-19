@@ -4,9 +4,16 @@
 
 @section('content')
     <x-moderation-shell :title="__('moderation.participation_queue')">
+        @if($allowed->count() > 1)
+            <form method="get" class="workspace-toolbar workspace-toolbar--cases" action="{{ route('moderation.participation', ['locale' => request()->route('locale')]) }}">
+                <input type="hidden" name="state" value="{{ $state }}">
+                @include('moderation._language')
+                <button type="submit" class="button button-secondary">{{ __('moderation.workspace_filter') }}</button>
+            </form>
+        @endif
         <nav class="moderation-filter" aria-label="{{ __('moderation.state') }}">
             @foreach(['public' => 'state_public', 'hidden' => 'state_hidden'] as $filter => $label)
-                <a href="{{ route('moderation.participation', ['locale' => request()->route('locale'), 'state' => $filter]) }}" @if($state === $filter) aria-current="page" @endif>{{ __('moderation.'.$label) }}</a>
+                <a href="{{ route('moderation.participation', ['locale' => request()->route('locale'), 'state' => $filter, 'language' => $selected ?: null]) }}" @if($state === $filter) aria-current="page" @endif>{{ __('moderation.'.$label) }}</a>
             @endforeach
         </nav>
         <nav class="moderation-filter" aria-label="{{ __('moderation.participation_queue') }}">
@@ -30,7 +37,7 @@
                         $reasonId = 'reason-'.$heading.'-'.$targetId;
                     @endphp
                     <article class="participation-card">
-                        <p>{{ __('moderation.public_parent') }}: <a href="{{ route('confessions.public', ['locale' => $parent->locale, 'publicId' => $parent->public_id]) }}">{{ $parent->title ?: __('moderation.untitled') }}</a></p>
+                        <p>{{ __('moderation.public_parent') }}: <a href="{{ route('confessions.public', ['locale' => app(\App\Support\Lavbe\LocaleRegistry::class)->urlSegment($parent->locale), 'publicId' => $parent->public_id]) }}">{{ $parent->title ?: __('moderation.untitled') }}</a></p>
                         @if($item instanceof \App\Models\ConfessionComment && $item->parent?->publicRevision)
                             <blockquote class="comment-context"><strong>{{ __('participation.comment_reply') }}</strong><div class="confession-body">{!! nl2br(e($item->parent->publicRevision->body)) !!}</div></blockquote>
                         @endif
@@ -78,7 +85,7 @@
                         $reasonId = 'reason-'.$heading.'-'.$targetId;
                     @endphp
                     <article class="participation-card">
-                        <p>{{ __('moderation.public_parent') }}: <a href="{{ route('confessions.public', ['locale' => $parent->locale, 'publicId' => $parent->public_id]) }}">{{ $parent->title ?: __('moderation.untitled') }}</a></p>
+                        <p>{{ __('moderation.public_parent') }}: <a href="{{ route('confessions.public', ['locale' => app(\App\Support\Lavbe\LocaleRegistry::class)->urlSegment($parent->locale), 'publicId' => $parent->public_id]) }}">{{ $parent->title ?: __('moderation.untitled') }}</a></p>
                         @if($item instanceof \App\Models\ConfessionComment && $item->parent?->publicRevision)
                             <blockquote class="comment-context"><strong>{{ __('participation.comment_reply') }}</strong><div class="confession-body">{!! nl2br(e($item->parent->publicRevision->body)) !!}</div></blockquote>
                         @endif

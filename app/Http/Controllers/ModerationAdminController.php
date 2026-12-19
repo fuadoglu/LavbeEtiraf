@@ -7,6 +7,7 @@ use App\Models\ModeratorGrant;
 use App\Models\User;
 use App\Support\Http\ResponseHeaders;
 use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Moderation\StaffDestination;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -27,7 +28,7 @@ class ModerationAdminController extends Controller
         abort_unless(is_string($userSearch), 422);
         $userSearch = trim($userSearch);
         abort_if(mb_strlen($userSearch, 'UTF-8') > (int) config('lavbe.limits.account_email'), 422);
-        $users = User::query()->whereNotNull('email_verified_at')->whereKeyNot($request->user()->id)
+        $users = User::query()->staffCandidates()->whereKeyNot($request->user()->id)
             ->when($userSearch === '', fn ($query) => $query->whereRaw('1 = 0'))
             ->when($userSearch !== '', fn ($query) => $query->where(fn ($users) => $users
                 ->where('email', 'like', '%'.$userSearch.'%')->orWhere('name', 'like', '%'.$userSearch.'%')))
@@ -39,15 +40,31 @@ class ModerationAdminController extends Controller
 
     public function audit(Request $request): Response
     {
-        $type = $request->query('type', '');
+        $type = $request->query('type') ?? '';
         $types = ['confession', 'comment', 'continuation', 'response', 'report_group', 'appeal', 'moderator_grant', 'site_setting', 'staff_bulk_import', 'staff_profile'];
-        abort_unless($type === '' || in_array($type, $types, true), 404);
+        abort_unless(in_array($type, ['', ...$types], true), 404);
+        $inputs = Validator::make($request->query(), [
+            'actor' => ['nullable', 'integer', 'min:1'],
+            'target' => ['nullable', 'string', 'regex:'.StaffDestination::AUDIT_TARGET],
+            'decision' => ['nullable', 'string', 'regex:/^[a-z_]{1,32}$/D'],
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'until' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+        abort_if($inputs->fails(), 404);
+        $filters = $inputs->validated();
+        abort_if(isset($filters['from'], $filters['until']) && $filters['from'] > $filters['until'], 404);
+        $decisions = ModerationAudit::query()->distinct()->orderBy('decision')->pluck('decision');
         $entries = ModerationAudit::query()->when($type !== '', fn ($query) => $query->where('target_type', $type))
+            ->when($filters['actor'] ?? null, fn ($query, $value) => $query->where('actor_user_id', $value))
+            ->when($filters['target'] ?? null, fn ($query, $value) => $query->where('target_key', $value))
+            ->when($filters['decision'] ?? null, fn ($query, $value) => $query->where('decision', $value))
+            ->when($filters['from'] ?? null, fn ($query, $day) => $query->where('created_at', '>=', $day.' 00:00:00'))
+            ->when($filters['until'] ?? null, fn ($query, $day) => $query->where('created_at', '<=', $day.' 23:59:59'))
             ->orderByDesc('created_at')->orderByDesc('id')
             ->paginate((int) config('lavbe.pagination.moderation_history'))->withQueryString();
         abort_if($entries->currentPage() > $entries->lastPage(), 404);
 
-        return $this->privateView('moderation.audit', compact('entries', 'types', 'type'));
+        return $this->privateView('moderation.audit', compact('entries', 'types', 'type', 'filters', 'decisions'));
     }
 
     private function requestedPage(Request $request, string $name): int
@@ -63,13 +80,13 @@ class ModerationAdminController extends Controller
     public function store(Request $request, string $locale, LocaleRegistry $locales): Response
     {
         $data = Validator::make($request->all(), [
-            'user_id' => ['required', 'integer', 'exists:users,id'],
+            'user_id' => ['required', 'integer', 'min:1'],
             'role' => ['required', 'in:moderator,admin'],
             'locale' => ['required', 'string', 'max:'.config('lavbe.limits.locale_segment')],
             'reason' => ['required', 'string', 'min:'.config('lavbe.limits.moderation_reason_min'), 'max:'.config('lavbe.limits.moderation_reason')],
             'idempotency_key' => ['required', 'regex:/^[a-f0-9]{'.config('lavbe.limits.idempotency_key').'}$/'],
         ])->validate();
-        $target = User::query()->whereKey($data['user_id'])->whereNotNull('email_verified_at')->firstOrFail();
+        $target = User::query()->staffCandidates()->whereKey($data['user_id'])->firstOrFail();
         abort_if($target->id === $request->user()->id, 403);
         if ($data['role'] === 'admin') {
             abort_unless($data['locale'] === '*', 422);

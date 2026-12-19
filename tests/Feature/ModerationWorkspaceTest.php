@@ -10,6 +10,7 @@ use App\Models\ModeratorMfa;
 use App\Models\ReportGroup;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class ModerationWorkspaceTest extends TestCase
@@ -31,7 +32,7 @@ class ModerationWorkspaceTest extends TestCase
             ->assertDontSee('class="primary-nav"', false)
             ->assertDontSee('class="site-footer"', false);
         $this->assertSame(1, substr_count($page->getContent(), 'class="moderation-navigation"'));
-        $this->assertSame(['review' => 1, 'reports' => 1, 'urgent' => 1, 'appeals' => 0], $page->viewData('counts'));
+        $this->assertSame(['review' => 1, 'reports' => 1, 'urgent' => 1, 'appeals' => 0, 'comments' => 0, 'author_responses' => 0, 'continuations' => 0], $page->viewData('counts'));
         $this->get('/az/moderation?q=Synthetic')->assertNotFound();
         $this->post('/az/moderation/search', ['q' => 'Synthetic local', 'assignment' => 'unassigned'])->assertOk()
             ->assertSee('Synthetic local review');
@@ -97,6 +98,108 @@ class ModerationWorkspaceTest extends TestCase
         $this->post('/az/moderation/assignment/report_group/'.$report->id, ['assignment' => 'claim'])->assertSessionHasErrors('assignment');
         $this->post('/az/moderation/assignment/appeal/'.$appeal->id, ['assignment' => 'release'])->assertRedirect();
         $this->assertNull($appeal->fresh()->staff_assignee_id);
+    }
+
+    public function test_staff_can_see_the_public_byline_and_a_missing_topic_must_be_set_before_publication(): void
+    {
+        $this->post('/az/write', [
+            'title' => 'Sample title', 'body' => 'Synthetic review text', 'author_display_name' => 'Synthetic name',
+            'age_confirmed' => '1', 'idempotency_key' => str_repeat('x', 43),
+        ])->assertCreated();
+        $story = Confession::sole();
+        $this->accessAs($this->staff('az'));
+        $review = '/az/moderation/confessions/'.$story->id;
+        $this->get($review)->assertOk()->assertSee('Synthetic name');
+        $payload = [
+            'decision' => 'approve', 'reason_code' => 'acceptable', 'expected_lock_version' => $story->lock_version,
+            'revision_id' => $story->revisions()->sole()->id, 'idempotency_key' => str_repeat('e', 32),
+        ];
+        $error = $this->from($review)->post($review.'/decision', $payload)->assertSessionHasErrors('category_key');
+        $this->assertSame(__('staffflow.category'), session('errors')->first('category_key'));
+        $sessionCookie = config('session.cookie');
+        $this->withCookie($sessionCookie, $error->getCookie($sessionCookie)->getValue())->get($review)
+            ->assertOk()->assertSee(__('staffflow.category'));
+        $this->assertSame('unpublished', $story->fresh()->status);
+        $this->assertDatabaseCount('moderation_outbox', 0);
+        $this->post($review.'/decision', $payload + ['category_key' => 'family'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('family', $story->refresh()->category_key);
+        $this->assertSame('Synthetic name', $story->publicRevision->author_display_name);
+    }
+
+    public function test_participation_metrics_and_destinations_share_scope_and_review_visibility(): void
+    {
+        foreach (['az', 'pt-BR'] as $language) {
+            $story = Confession::factory()->create(['locale' => $language, 'title' => 'Batch '.$language]);
+            $comment = $story->comments()->create(['body' => '', 'status' => 'unpublished', 'author_alias' => 'Reader', 'public_id' => (string) Str::uuid()]);
+            $comment->revisions()->create(['revision' => 1, 'body' => 'Synthetic comment', 'status' => 'pending']);
+            $continuation = $story->continuations()->create(['body' => '', 'status' => 'unpublished', 'public_id' => (string) Str::uuid()]);
+            $continuation->revisions()->create(['revision' => 1, 'body' => 'Synthetic continuation', 'status' => 'pending']);
+            $approved = $story->comments()->create(['body' => 'Approved fixture', 'status' => 'public', 'author_alias' => 'Reader', 'public_id' => (string) Str::uuid()]);
+            $response = $approved->response()->create(['body' => '', 'status' => 'unpublished']);
+            $response->revisions()->create(['revision' => 1, 'body' => 'Synthetic response', 'status' => 'pending']);
+            $this->report($story);
+        }
+        $this->accessAs($this->staff('*'));
+        $this->assertSame(2, $this->get('/az/moderation')->assertOk()->viewData('counts')['comments']);
+        $overview = $this->get('/az/moderation?language=pt-BR')->assertOk()->assertSee(__('staffflow.oldest'))
+            ->assertSee('/az/moderation/participation?language=pt-BR#pending_comments', false);
+        foreach (['comments', 'continuations', 'author_responses', 'reports'] as $kind) {
+            $this->assertSame(1, $overview->viewData('counts')[$kind]);
+            $this->assertNotNull($overview->viewData('metrics')[$kind]->oldest);
+        }
+        $this->get('/az/moderation/participation?language=pt-BR')->assertOk()->assertSee('Batch pt-BR')->assertDontSee('Batch az')->assertSee('/pt-br/confession/', false);
+        $this->get('/az/moderation/reports?language=pt-BR')->assertOk()->assertSee('Batch pt-BR')->assertDontSee('Batch az');
+        $this->get('/az/moderation?language=pt-BR&state=public&topic=work')->assertOk()->assertDontSee('Batch pt-BR');
+        $this->accessAs($this->staff('az'));
+        foreach (['reports', 'appeals', 'participation'] as $queue) {
+            $this->get('/az/moderation/'.$queue.'?language=pt-BR')->assertNotFound();
+        }
+    }
+
+    public function test_admin_can_scope_pending_counts_and_destinations_to_a_colleague(): void
+    {
+        $admin = $this->staff('*');
+        $moderator = $this->staff('az');
+        $story = $this->pending('az', 'Assigned story');
+        $this->pending('az', 'Unassigned story');
+        $report = $this->report(Confession::factory()->create(['locale' => 'az', 'title' => 'Assigned report']));
+        $this->report(Confession::factory()->create(['locale' => 'az', 'title' => 'Unassigned report']));
+        $this->accessAs($moderator);
+        $this->post('/az/moderation/assignment/confession/'.$story->id, ['assignment' => 'claim'])->assertRedirect();
+        $this->post('/az/moderation/assignment/report_group/'.$report->id, ['assignment' => 'claim'])->assertRedirect();
+        $params = '?language=az&assignment=staff-'.$moderator->id;
+        $this->get('/az/moderation'.$params)->assertNotFound();
+        $this->get('/az/moderation/reports'.$params)->assertNotFound();
+        $this->get('/az/moderation/appeals'.$params)->assertNotFound();
+        $this->accessAs($admin);
+        $page = $this->get('/az/moderation'.$params)->assertOk()
+            ->assertSee('/az/moderation/reports'.str_replace('&', '&amp;', $params), false)
+            ->assertSee('Assigned story')->assertDontSee('Unassigned story');
+        $this->assertSame(1, $page->viewData('counts')['reports']);
+        $this->assertSame(1, $page->viewData('counts')['review']);
+        $this->get('/az/moderation/reports'.$params)->assertOk()->assertSee('Assigned report')->assertDontSee('Unassigned report');
+        $this->get('/az/moderation/appeals'.$params)->assertOk();
+    }
+
+    public function test_audit_filters_intersect_and_bound_the_last_day(): void
+    {
+        $viewer = $this->staff('*');
+        $other = $this->staff('az');
+        foreach ([[$viewer, 'hide', 21, '2026-05-02 23:59:59'], [$viewer, 'hide', 21, '2026-05-03 00:00:00'],
+            [$viewer, 'hide', 22, '2026-05-02 17:00:00'], [$other, 'hide', 21, '2026-05-02 18:00:00'],
+            [$viewer, 'restore', 21, '2026-05-02 12:00:00']] as [$actor, $decision, $id, $time]) {
+            ModerationAudit::create(['actor_user_id' => $actor->id, 'target_type' => 'confession', 'target_key' => $id, 'created_at' => $time, 'decision' => $decision]);
+        }
+        $url = '/az/moderation/audit?type=confession&decision=hide&actor='.$viewer->id.'&target=21&from=2026-05-02&until=2026-05-02';
+        $this->accessAs($viewer);
+        $entries = $this->get($url)->assertOk()->assertSee('name="from"', false)->viewData('entries');
+        $this->assertSame(1, $entries->total());
+        $this->assertSame('2026-05-02 23:59:59', $entries->first()->created_at->toDateTimeString());
+        $this->get('/az/moderation/audit?type=&actor=&target=&from=&until=&decision=')->assertOk();
+        $this->get('/az/moderation/audit?from=2026-05-03&until=2026-05-02')->assertNotFound();
+        $this->assertDatabaseCount('moderation_audits', 5);
+        $this->accessAs($other);
+        $this->get($url)->assertNotFound();
     }
 
     private function staff(string $locale): User

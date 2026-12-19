@@ -7,12 +7,13 @@
         <form method="get" class="workspace-toolbar workspace-toolbar--cases" action="{{ route('moderation.appeals', ['locale' => request()->route('locale')]) }}">
             <x-form-field name="state" :label="__('moderation.state')">
                 <select id="state" name="state">
-                    @foreach(['pending' => 'state_review', 'resolved' => 'state_closed'] as $filter => $label)
-                        <option value="{{ $filter }}" @selected($state === $filter)>{{ __('moderation.'.$label) }}</option>
+                    @foreach(['pending' => 'state_review', 'resolved' => 'state_closed'] as $key => $label)
+                        <option value="{{ $key }}" @selected($state === $key)>{{ __('moderation.'.$label) }}</option>
                     @endforeach
                 </select>
             </x-form-field>
-            <x-moderation-assignment-filter :value="$assignment" />
+            @include('moderation._language')
+            <x-moderation-assignment-filter :filter="$filter" />
             <button class="button button-secondary" type="submit">{{ __('moderation.workspace_filter') }}</button>
         </form>
         <div class="workspace-results">

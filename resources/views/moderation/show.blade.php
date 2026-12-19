@@ -29,13 +29,15 @@
                 <article class="moderation-story">
                     <div class="moderation-story-label">{{ __('moderation.revision_title') }}</div>
                     <h2>{{ $revision->title ?: __('moderation.untitled') }}</h2>
+                    <p class="moderation-card-meta">{{ __('staffflow.byline') }} · <bdi>{{ $revision->author_display_name ?: $confession->author_alias }}</bdi></p>
                     <div class="confession-body">{!! nl2br(e($revision->body)) !!}</div>
                 </article>
                 @if($publicRevision && $publicRevision->id !== $revision->id)
                     <article class="moderation-story moderation-story--previous">
                         <div class="moderation-story-label">{{ __('moderation.previous_public') }}</div>
                         <h2>{{ $publicRevision->title ?: __('moderation.untitled') }}</h2>
-                        <div class="confession-body">{!! nl2br(e($publicRevision->body)) !!}</div>
+                        <p class="moderation-card-meta">{{ __('staffflow.byline') }} · <bdi>{{ $publicRevision->author_display_name ?: $confession->author_alias }}</bdi></p>
+                    <div class="confession-body">{!! nl2br(e($publicRevision->body)) !!}</div>
                         <a href="{{ route('moderation.show', ['locale' => request()->route('locale'), 'confessionId' => $confession->id, 'revision_id' => $publicRevision->id]) }}">{{ __('moderation.review_public_revision') }}</a>
                     </article>
                 @endif
@@ -112,14 +114,30 @@
                     </form>
                 </details>
             @endif
-            @if($confession->status === 'public' && $isAdmin)
+            @if($confession->status === 'public' && $isAdmin && $isPublicRevision)
+                @php
+                    $tags = app(\App\Support\Analytics\ExternalTags::class);
+                    $decision = $tags->decision($confession);
+                    $contentBlock = $tags->contentBlock($confession);
+                    $settingsBlock = $tags->settingsBlock(\App\Models\SiteIntegrationSetting::current());
+                @endphp
                 <section class="moderation-panel">
                     <h2>{{ __('moderation.settings_ads') }}</h2>
-                    <p>{{ __('moderation.ads_review_required') }}</p>
-                    <form method="post" action="{{ route('moderation.confessions.ads', ['locale' => request()->route('locale'), 'confessionId' => $confession->id]) }}">
+                    <strong>{{ __('growth.'.$decision) }}</strong>
+                    @foreach(array_filter([$contentBlock, $settingsBlock]) as $reason)
+                        <p>{{ __('growth.'.$reason) }}</p>
+                    @endforeach
+                    <p class="field-description">{{ __('growth.consent') }}</p>
+                    <form method="post" class="moderation-actions" action="{{ route('moderation.confessions.ads', ['locale' => request()->route('locale'), 'confessionId' => $confession->id]) }}">
                         @csrf
                         <input type="hidden" name="expected_visibility_version" value="{{ $confession->visibility_version }}">
-                        <button class="button button-secondary" type="submit" name="eligible" value="{{ (int) $confession->ad_review_visibility_version === (int) $confession->visibility_version ? '0' : '1' }}">{{ (int) $confession->ad_review_visibility_version === (int) $confession->visibility_version ? __('moderation.ads_mark_ineligible') : __('moderation.ads_mark_eligible') }}</button>
+                        <input type="hidden" name="expected_decision" value="{{ $decision }}">
+                        @if(!$contentBlock && $decision !== 'approved')
+                            <button class="button button-secondary" type="submit" name="eligible" value="1">{{ __('moderation.ads_mark_eligible') }}</button>
+                        @endif
+                        @if($decision !== 'rejected')
+                            <button class="button button-secondary" type="submit" name="eligible" value="0">{{ __('growth.reject') }}</button>
+                        @endif
                     </form>
                 </section>
             @endif

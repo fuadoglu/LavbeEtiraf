@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'invitation_minutes' => 30,
     'mfa_key' => env('MODERATOR_MFA_KEY', ''),
     'allow_bootstrap' => (bool) env('LAVBE_ALLOW_ADMIN_BOOTSTRAP', false),
     'local_skip_mfa' => (bool) env('MODERATOR_LOCAL_SKIP_MFA', false),

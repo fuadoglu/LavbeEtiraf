@@ -13,12 +13,12 @@ use App\Models\ConfessionRevision;
 use App\Models\ModerationAudit;
 use App\Models\ModerationOutbox;
 use App\Models\ModeratorGrant;
-use App\Models\ParticipationOutbox;
 use App\Models\User;
 use App\Support\Lavbe\LocaleRegistry;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class ModerationService
 {
@@ -110,8 +110,10 @@ class ModerationService
                     if ($confession->status === 'withdrawn' && $decision === 'approve') {
                         abort_if(! $confession->republish_requested_at, 409);
                     }
+                    if ($decision === 'approve' && ! app(LocaleRegistry::class)->category($categoryKey ?? $revision->category_key ?? '')) {
+                        throw ValidationException::withMessages(['category_key' => __('staffflow.category')]);
+                    }
                     if ($decision === 'approve' && $categoryKey !== null && $categoryKey !== $revision->category_key) {
-                        abort_unless(app(LocaleRegistry::class)->category($categoryKey) !== null, 422);
                         $corrected = $revision->only(['title', 'author_display_name', 'body', 'response_expectation']);
                         $revision->forceFill(['status' => 'cancelled'])->save();
                         $revision = $confession->revisions()->create($corrected + [
@@ -327,6 +329,9 @@ class ModerationService
             $confession->lock_version++;
             if ($eventType !== null) {
                 $confession->visibility_version++;
+                if ($type === 'continuation' && $confession->status === 'public') {
+                    $confession->public_updated_at = now();
+                }
             }
             $confession->save();
             ModerationAudit::query()->create([
@@ -348,16 +353,8 @@ class ModerationService
                 'request_id' => $requestId,
                 'created_at' => now(),
             ]);
-            if ($eventType !== null) {
-                $group = $eventType === 'comment_activity' ? (string) intdiv(now()->timestamp, 900) : (string) $target->id;
-                $eventKey = hash('sha256', implode('|', [$confession->id, $eventType, $group]));
-                ParticipationOutbox::query()->firstOrCreate(['event_key' => $eventKey], [
-                    'confession_id' => $confession->id,
-                    'event_type' => $eventType,
-                    'visibility_version' => $confession->visibility_version,
-                    'target_id' => $eventType === 'comment_activity' ? null : $target->id,
-                    'occurred_at' => now(),
-                ]);
+            if ($type === 'continuation' && $eventType !== null && $confession->status === 'public') {
+                $this->queueOutbox($confession, 'update_continuation', null);
             }
         }, (int) config('database.transaction_retries'));
     }

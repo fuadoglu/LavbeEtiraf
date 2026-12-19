@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Confession;
 use App\Models\ModerationAudit;
+use App\Models\ModeratorGrant;
 use App\Models\User;
 use App\Support\Lavbe\BulkConfessionPlan;
 use App\Support\Lavbe\ConfessionSubmission;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Moderation\BulkConfessionPreview;
+use App\Support\Moderation\BulkImportHistory;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -102,6 +104,7 @@ final class BulkConfessionController extends Controller
             'id' => (string) Str::uuid(), 'actor' => $request->user()->id,
             'expires' => now()->addMinutes((int) config('moderation.bulk.preview_minutes'))->timestamp,
             'rows' => $rows,
+            'duplicates' => BulkImportHistory::duplicates($rows),
             'plan' => $selection,
         ];
 
@@ -141,29 +144,53 @@ final class BulkConfessionController extends Controller
 
         $receipt = $this->hash('bulk-receipt|'.$batch['id']);
         $keys = array_map(fn ($position) => $this->hash('bulk-submission|'.$batch['id'].'|'.$position), array_keys($batch['rows']));
-        $replayed = false;
+        $reprint = $request->boolean('confirm_reprint');
+        $reason = $request->input('reprint_reason');
+        if ($reprint && ! in_array($reason, ['authorized_reissue', 'topic_edition'], true)) {
+            return $this->showPreview($request, $locales, $batch, $token, 422);
+        }
+        $previewDuplicates = $batch['duplicates'] ?? [];
         for ($attempt = 0; $attempt < 5; $attempt++) {
             try {
-                $replayed = DB::transaction(function () use ($actor, $batch, $keys, $receipt, $request, $submission): bool {
+                [$replayed, $skipped] = DB::transaction(function () use ($actor, $batch, $keys, $receipt, $request, $submission, $previewDuplicates, $reprint, $reason): array {
                     User::query()->whereKey($actor->id)->lockForUpdate()->firstOrFail();
-                    if (ModerationAudit::query()->where('idempotency_hash', $receipt)->exists()) {
-                        return true;
+                    if ($reprint) {
+                        abort_unless(ModeratorGrant::activeForLocale($actor, '*')->where('role', 'admin')->lockForUpdate()->first(), 404);
                     }
+                    $previous = ModerationAudit::query()->where('idempotency_hash', $receipt)->first();
+                    if ($previous) {
+                        return [true, (int) ($previous->grant_snapshot['skipped'] ?? 0)];
+                    }
+                    $currentDuplicates = BulkImportHistory::duplicates($batch['rows'], true);
+                    $skipped = $reprints = 0;
                     foreach ($batch['rows'] as $index => $row) {
-                        $submission->create($row, $row['locale'], $keys[$index], $this->hash(json_encode($row, JSON_THROW_ON_ERROR)),
+                        $repeat = $reprint && ($previewDuplicates[$index] ?? false) && ($currentDuplicates[$index] ?? false);
+                        if (! $repeat && (isset($currentDuplicates[$index]) || isset($previewDuplicates[$index]))) {
+                            $skipped++;
+
+                            continue;
+                        }
+                        [$created] = $submission->create($row, $row['locale'], $keys[$index], $this->hash(json_encode($row, JSON_THROW_ON_ERROR)),
                             $this->hash($request->session()->getId()), $actor->id, null, $actor, $batch['id']);
+                        BulkImportHistory::record($created->public_revision_id, $row['locale'], $row['body'], $repeat);
+                        $reprints += (int) $repeat;
                     }
                     ModerationAudit::query()->create([
                         'actor_user_id' => $actor->id, 'target_type' => 'staff_bulk_import', 'target_key' => $batch['id'],
-                        'decision' => 'bulk_publish', 'reason_code' => 'acceptable', 'new_state' => 'published',
+                        'decision' => 'bulk_publish', 'reason_code' => $reprints ? $reason : 'acceptable',
+                        'new_state' => $skipped === count($keys) ? 'skipped' : 'published',
+                        'grant_snapshot' => ['published' => count($keys) - $skipped, 'skipped' => $skipped, 'reprints' => $reprints],
                         'idempotency_hash' => $receipt, 'request_id' => $batch['id'], 'created_at' => now(),
                     ]);
 
-                    return false;
+                    return [false, $skipped];
                 }, (int) config('database.transaction_retries'));
                 break;
             } catch (QueryException $exception) {
-                if ($attempt < 4 && ConfessionSubmission::aliasCollision($exception)) {
+                // A concurrent batch can win the unique key between preview and write.
+                $conflict = str_contains($exception->getMessage(), 'bulk_original_unique')
+                    || str_contains($exception->getMessage(), 'bulk_import_rows.fingerprint');
+                if ($attempt < 4 && ($conflict || ConfessionSubmission::aliasCollision($exception))) {
                     continue;
                 }
 
@@ -178,8 +205,9 @@ final class BulkConfessionController extends Controller
 
         return $this->form($request, $locales, [
             'published' => $published,
-            'count' => count($keys),
-        ], $replayed ? 200 : 201);
+            'count' => count($keys) - $skipped,
+            'skipped' => $skipped,
+        ], $replayed || $skipped === count($keys) ? 200 : 201);
     }
 
     private function assertBatchLanguages(Request $request, LocaleRegistry $locales, array $rows): void
@@ -196,9 +224,16 @@ final class BulkConfessionController extends Controller
 
         return $this->form($request, $locales, [
             'rows' => $batch['rows'],
+            'duplicates' => $batch['duplicates'] ?? [],
+            'allowReprint' => in_array(true, $batch['duplicates'] ?? [], true)
+                && ModeratorGrant::activeForLocale($request->user(), '*')->where('role', 'admin')->exists(),
             'pairs' => $selection === null ? [] : BulkConfessionPlan::pairs($selection['languages'], $selection['topics'], (int) $selection['total']),
             'token' => $token,
-        ] + ($status === 503 ? ['errorsList' => [__('moderation.bulk_unavailable')]] : []), $status);
+        ] + match ($status) {
+            422 => ['errorsList' => [__('staffflow.reprint_reason')]],
+            503 => ['errorsList' => [__('moderation.bulk_unavailable')]],
+            default => [],
+        }, $status);
     }
 
     private function parse(string $csv, array $allowed, array $categories, LocaleRegistry $locales, bool $planned): array
@@ -259,17 +294,13 @@ final class BulkConfessionController extends Controller
                 }
 
                 if ($planned) {
-                    $normalizedBody = trim(preg_replace('/\s+/u', ' ', $body));
+                    $normalizedBody = BulkImportHistory::fingerprint($locale, $body);
                     if (isset($seenBodies[$normalizedBody])) {
                         $errors[] = __('bulk_plan.row_error', ['row' => $position, 'reason' => __('bulk_plan.duplicate', ['first' => $seenBodies[$normalizedBody]])]);
 
                         continue;
                     }
                     $seenBodies[$normalizedBody] = $position;
-                } elseif (in_array($row, $rows, true)) {
-                    $errors[] = __('moderation.bulk_row_invalid', ['row' => $position]);
-
-                    continue;
                 }
                 $rows[] = $row;
             }

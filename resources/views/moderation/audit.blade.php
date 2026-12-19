@@ -15,12 +15,19 @@
         'grant' => 'grant_title', 'revoke' => 'grant_revoke', 'update_settings' => 'settings_saved',
         'change_profile_name' => 'profile_name', 'change_profile_email' => 'profile_email', 'change_profile_password' => 'profile_password',
         'bulk_publish' => 'bulk_title', 'ads_eligible' => 'ads_mark_eligible', 'ads_ineligible' => 'ads_mark_ineligible',
+        'hide_report' => 'hide_reported_content', 'dismiss_report' => 'dismiss_report',
+        'restore_appeal' => 'restore_appealed_content', 'uphold_appeal' => 'uphold_appeal',
     ];
+    $decisionName = static fn ($action) => match (true) {
+        in_array($action, ['close_appeal', 'close_report'], true) => __('staffflow.close'),
+        isset($decisionLabels[$action]) => __('moderation.'.$decisionLabels[$action]),
+        default => str_replace('_', ' ', $action),
+    };
 @endphp
 
 @section('content')
     <x-moderation-shell :title="__('moderation.audit_title')">
-        <form class="workspace-toolbar workspace-toolbar--cases" method="get" action="{{ route('moderation.audit', ['locale' => request()->route('locale')]) }}">
+        <form class="workspace-toolbar workspace-toolbar--cases workspace-toolbar--wide" method="get" action="{{ route('moderation.audit', ['locale' => request()->route('locale')]) }}">
             <x-form-field :label="__('moderation.topic')" name="type">
                 <select id="type" name="type">
                     <option value="">—</option>
@@ -29,6 +36,25 @@
                     @endforeach
                 </select>
             </x-form-field>
+            <x-form-field name="decision" :label="__('moderation.decision')">
+                <select id="decision" name="decision">
+                    <option value="">—</option>
+                    @foreach($decisions as $decision)
+                        <option value="{{ $decision }}" @selected(($filters['decision'] ?? '') === $decision)>{{ $decisionName($decision) }}</option>
+                    @endforeach
+                </select>
+            </x-form-field>
+            <x-form-field name="actor" :label="__('moderation.audit_actor').' #'" >
+                <input type="number" min="1" id="actor" name="actor" value="{{ $filters['actor'] ?? '' }}">
+            </x-form-field>
+            <x-form-field name="target" :label="__('staffflow.case')">
+                <input type="text" id="target" name="target" maxlength="36" value="{{ $filters['target'] ?? '' }}">
+            </x-form-field>
+            @foreach(['from', 'until'] as $field)
+                <x-form-field :name="$field" :label="__('staffflow.'.$field)">
+                    <input type="date" id="{{ $field }}" name="{{ $field }}" value="{{ $filters[$field] ?? '' }}">
+                </x-form-field>
+            @endforeach
             <button type="submit" class="button button-secondary">{{ __('lavbe.search_submit') }}</button>
         </form>
         <div class="moderation-list">
@@ -39,7 +65,12 @@
                         <span>{{ isset($typeLabels[$entry->target_type]) ? __('moderation.'.$typeLabels[$entry->target_type]) : $entry->target_type }}</span>
                         <span>#{{ $entry->target_key }}</span>
                     </div>
-                    <h2>{{ isset($decisionLabels[$entry->decision]) ? __('moderation.'.$decisionLabels[$entry->decision]) : str_replace('_', ' ', $entry->decision) }}</h2>
+                    <h2>{{ $decisionName($entry->decision) }}</h2>
+                    @if($entry->target_type === 'staff_bulk_import' && isset($entry->grant_snapshot['published']))
+                        <p>{{ __('moderation.bulk_published', ['count' => $entry->grant_snapshot['published']]) }}
+                            {{ __('staffflow.skipped', ['count' => $entry->grant_snapshot['skipped']]) }}
+                        </p>
+                    @endif
                     @if($entry->previous_state || $entry->new_state || $entry->reason_code || $entry->actor_user_id)
                     <dl class="moderation-facts">
                         @if($entry->previous_state || $entry->new_state)<div><dt>{{ __('moderation.state') }}</dt><dd>{{ $entry->previous_state ?: '—' }} → {{ $entry->new_state ?: '—' }}</dd></div>@endif

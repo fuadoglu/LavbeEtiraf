@@ -567,7 +567,14 @@ class ModerationWorkflowTest extends TestCase
             'last_used_counter' => 1,
         ]);
         $this->actingAs($adminUser)->withSession($this->freshMfaSession($adminUser));
-        $target = User::factory()->create();
+        $reader = User::factory()->create();
+        $this->post('/az/moderation/grants/search', ['user_search' => $reader->email])
+            ->assertOk()->assertViewHas('users', fn ($users) => $users->isEmpty());
+        $this->post('/az/moderation/grants', [
+            'user_id' => $reader->id, 'role' => 'moderator', 'locale' => 'az',
+            'reason' => 'Synthetic reader assignment', 'idempotency_key' => str_repeat('e', 32),
+        ])->assertNotFound();
+        $target = User::factory()->create(['staff_enrolled_at' => now()]);
         $this->post('/az/moderation/grants/search', ['user_search' => $target->email])
             ->assertOk()->assertSee($target->email);
         $this->assertDatabaseCount('moderator_grants', 1);
