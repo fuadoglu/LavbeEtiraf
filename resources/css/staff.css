@@ -473,7 +473,7 @@
     grid-auto-flow: row;
     grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.workspace-toolbar--queue:not(:has(#language)) > .form-field:has(#q) { grid-column: span 2; }
+.workspace-toolbar--queue:has(#language) > .form-field:has(#q) { grid-column: 1 / -1; }
 .workspace-toolbar--wide:not(.workspace-toolbar--queue) > .button { grid-column: 1 / -1; }
 /* Keep four- and five-control filters readable before the sidebar collapses. */
 @container workspace (44rem < width <= 62rem) {
@@ -635,6 +635,29 @@
 .workspace-bulk-choices { max-block-size: 16rem; overflow-y: auto; padding: .1rem .4rem .4rem; }
 .workspace-bulk-choices label:hover { background: var(--ink-wash); }
 .workspace-bulk-choices label input, .workspace-bulk-modes label input { flex: none; accent-color: var(--action); }
+.moderation-compose .topic-picker { display: grid; min-inline-size: 0; gap: var(--staff-form-gap); }
+.workspace-subtopic-plan {
+    display: grid;
+    gap: .5rem;
+    padding: .8rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: .55rem;
+}
+.workspace-csv-guide h3 { margin: 0; font-size: 1rem; }
+.workspace-subtopic-plan .workspace-bulk-choices {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: .35rem;
+    padding: 0;
+    max-block-size: none;
+    overflow: visible;
+}
+.workspace-subtopic-plan legend { padding-block: .5rem; font-size: .9rem; font-weight: 600; }
+.workspace-subtopic-plan label { border: 1px solid var(--line); border-radius: .45rem; font-size: .9rem; }
+.workspace-subtopic-plan label:has(:checked) { border-color: var(--action); }
+.workspace-bulk-child { display: block; margin-block-start: .15rem; }
+.workspace-topic-codes { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; padding: .65rem; }
+.workspace-topic-codes dd { text-align: end; }
 .workspace-bulk-count { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
 .workspace-bulk-count .form-field { flex: 1; min-inline-size: 7rem; }
 .workspace-bulk-count [aria-pressed="true"] { border-color: var(--action); color: var(--action); }

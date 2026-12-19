@@ -8,6 +8,13 @@
 @endif
 
 @section('content')
+    @php
+        $catalog = app(\App\Support\Lavbe\Subtopics::class);
+        $topicLabels = collect($categories)->keyBy('key')->map(fn ($category) => [
+            'name' => $category['labels'][app()->getLocale()],
+            'children' => $catalog->labels($category['key'], app()->getLocale()),
+        ])->all();
+    @endphp
     <x-moderation-shell :title="__('moderation.bulk_title')">
         @if(isset($errorsList))
             <x-status tone="error">
@@ -27,7 +34,7 @@
             <div class="workspace-results">
                 <h2>{{ __('moderation.bulk_preview') }}</h2>
                 @if($exampleBatch)
-                    <span>{{ __('panel.example', ['count' => count($rows)]) }}</span>
+                    <span>{{ __('panel.example', ['count' => count($exampleRows)]) }}</span>
                 @else
                     <span>{{ __('moderation.bulk_publish', ['count' => count($rows) - count($duplicates)]) }}</span>
                 @endif
@@ -38,15 +45,18 @@
                         'pairRows' => $pairs,
                         'verified' => true,
                         'languageOptions' => $allowedLocales->mapWithKeys(fn ($language) => [$language['segment'] => ['name' => $language['native']]])->all(),
-                        'topicOptions' => collect($categories)->mapWithKeys(fn ($topic) => [$topic['key'] => ['name' => $topic['labels'][app()->getLocale()]]])->all(),
+                        'topicOptions' => $topicLabels,
                     ])
                 </section>
             @endif
             <div class="moderation-list">
                 @foreach($rows as $index => $row)
                     <article class="moderation-card">
-                        <p>{{ $row['locale'] }} · {{ collect($categories)->firstWhere('key', $row['category_key'])['labels'][app()->getLocale()] }}</p>
+                        <p>{{ $row['locale'] }} · {{ $topicLabels[$row['category_key']]['name'] }} · {{ $topicLabels[$row['category_key']]['children'][$row['subtopic_key'] ?? ''] ?? __('topics.automatic') }}</p>
                         @if(isset($duplicates[$index]))<strong class="moderation-pill">{{ __('staffflow.duplicate') }}</strong>@endif
+                        @if(isset($exampleRows[$index]) && count($exampleRows) < count($rows))
+                            <strong class="moderation-pill">{{ __('bulk_guide.example') }}</strong>
+                        @endif
                         <h2>{{ $row['title'] }}</h2>
                         @if($row['author_display_name'])<p>{{ $row['author_display_name'] }}</p>@endif
                         <div class="confession-body">{!! nl2br(e($row['body'])) !!}</div>
@@ -89,6 +99,11 @@
                             @foreach(['languages', 'topics'] as $key)
                                 @foreach($selection[$key] as $entry)
                                     <input type="hidden" name="{{ $key }}[]" value="{{ $entry }}">
+                                @endforeach
+                            @endforeach
+                            @foreach($selection['subtopics'] ?? [] as $category => $keys)
+                                @foreach($keys as $key)
+                                    <input type="hidden" name="subtopics[{{ $category }}][]" value="{{ $key }}">
                                 @endforeach
                             @endforeach
                             <input type="hidden" name="total" value="{{ $selection['total'] }}">

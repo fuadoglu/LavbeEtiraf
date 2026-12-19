@@ -159,7 +159,8 @@ class StudioPlannerTest extends TestCase
         Http::preventStrayRequests();
         foreach (app(LocaleRegistry::class)->all() as $language) {
             $url = '/'.$language['segment'].'/moderation/automation';
-            $this->get($url.'?topic=family')->assertOk()->assertSee(config('editorial')[$language['code']]['register'])->assertDontSee('studio.weekly');
+            $plan = $this->get($url.'?topic=family')->assertOk()->assertSee(config('editorial')[$language['code']]['register'])->assertDontSee('studio.weekly');
+            $plan->assertSee(trans('topics.label', [], $language['code']))->assertSee($plan->viewData('brief')['subject']);
             $this->get($url.'?kind=comment')->assertOk()->assertSee(__('automation.question_label'))->assertDontSee('studio.chars');
             $this->get($url.'?section=settings')->assertOk()->assertSee('OpenAI')->assertDontSee('studio.credential');
             $this->assertSame(array_keys(trans('studio', [], 'en')), array_keys(trans('studio', [], $language['code'])));

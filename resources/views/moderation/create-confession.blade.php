@@ -26,6 +26,9 @@
                             <div>
                                 <time datetime="{{ str_replace(' ', 'T', $item->publish_at) }}Z">{{ substr($item->publish_at, 0, 16) }} UTC</time>
                                 · {{ $item->locale }} · {{ $categories->firstWhere('key', $item->category_key)['label'] }}
+                                @if(!empty($item->subtopic_key))
+                                    · {{ app(\App\Support\Lavbe\Subtopics::class)->label($item->category_key, $item->subtopic_key, app()->getLocale()) }}
+                                @endif
                                 <strong dir="auto">{{ $item->title }}</strong>
                             </div>
                             <button class="button button-secondary" type="submit">{{ __('calendar.cancel') }}</button>

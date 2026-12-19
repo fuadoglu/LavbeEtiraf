@@ -6,7 +6,6 @@
     $childId = $search ? 'search-subtopic' : $childName;
     $parentInvalid = old('_form_errors.'.$parentName) || $errors->has($parentName);
     $childInvalid = old('_form_errors.'.$childName) || $errors->has($childName);
-    $topics = app(\App\Support\Lavbe\Subtopics::class);
 @endphp
 <div @class(['topic-picker', 'search-topic-filter' => $search]) data-topic-picker>
     <x-form-field :name="$parentName" :id="$parentId" :label="$search ? __('lavbe.search_topic_filter') : __('guest.write_topic')">
@@ -30,13 +29,7 @@
                     aria-invalid="{{ $childInvalid ? 'true' : 'false' }}"
                     @if($childInvalid) aria-describedby="{{ $childId }}-description" @endif>
                 <option value="">{{ $search ? __('topics.all') : __('topics.automatic') }}</option>
-                @foreach($categories as $topic)
-                    <optgroup label="{{ $topic['label'] }}" data-parent="{{ $topic['key'] }}">
-                        @foreach($topics->labels($topic['key'], $lavbeLocale['code']) as $key => $label)
-                            <option value="{{ $key }}" @selected($category === $topic['key'] && $subtopic === $key)>{{ $label }}</option>
-                        @endforeach
-                    </optgroup>
-                @endforeach
+                <x-subtopic-options :topics="collect($categories)->pluck('label', 'key')" :category="$category" :subtopic="$subtopic" />
             </select>
             <x-icon name="chevron-down" class="icon-small" />
         </div>

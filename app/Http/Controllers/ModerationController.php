@@ -65,7 +65,9 @@ class ModerationController extends Controller
             abort_unless(is_string($page) && preg_match('/^[1-9][0-9]{0,5}$/D', $page) && (int) $page <= $calendar->lastPage(), 404);
             $calendar->through(function ($item) {
                 try {
-                    $item->title = json_decode(Crypt::decryptString($item->ciphertext), true, flags: JSON_THROW_ON_ERROR)['title'];
+                    $draft = json_decode(Crypt::decryptString($item->ciphertext), true, flags: JSON_THROW_ON_ERROR);
+                    $item->title = $draft['title'];
+                    $item->subtopic_key = $draft['subtopic_key'] ?? null;
                 } catch (\Throwable) {
                     $item->title = __('calendar.blocked');
                 }
@@ -97,6 +99,10 @@ class ModerationController extends Controller
         $topic = $request->input('topic') ?? '';
         $topics = collect($locales->catalog()['categories'])->mapWithKeys(fn ($item) => [$item['key'] => $item['labels'][app()->getLocale()] ?? $item['labels']['en']]);
         abort_unless(is_string($topic) && ($topic === '' || $topics->has($topic)), 404);
+        $context = StaffDestination::safeQuery('moderation.queue', $request->all());
+        $subtopic = $request->input('subtopic') ?? '';
+        abort_unless($subtopic === '' || isset($context['subtopic']), 404);
+        $topic = $context['topic'] ?? '';
         $selectedState = $request->input('state', 'review');
         abort_unless(in_array($selectedState, ['review', 'public', 'hidden', 'withdrawn', 'closed', 'ads'], true), 404);
 
@@ -106,7 +112,6 @@ class ModerationController extends Controller
         $search = $request->input('q') ?? '';
         abort_unless(is_string($search) && mb_strlen($search) <= (int) config('lavbe.limits.confession_title'), 422);
         $search = trim($search);
-        $context = StaffDestination::safeQuery('moderation.queue', $request->all());
         // The URL carries only a short-lived, opaque reference bound to this staff session.
         $scope = $this->lookupScope($request);
         if ($request->isMethod('POST')) {
@@ -121,7 +126,7 @@ class ModerationController extends Controller
             $search = Crypt::decryptString($entry);
         }
         $filter = WorkspaceAssignment::for($request->user(), $isAdmin, $request->input('assignment'));
-        $items = $this->queueRows($languages, $selectedState, $topic, $filter, $search)
+        $items = $this->queueRows($languages, $selectedState, $topic, $subtopic, $filter, $search)
             ->paginate((int) config('lavbe.pagination.moderation'), ['*'], 'queue_page', $this->queuePage($request))
             ->withQueryString();
         if ($items->currentPage() > $items->lastPage()) {
@@ -154,7 +159,7 @@ class ModerationController extends Controller
         $counts = array_map(fn ($metric) => (int) $metric->total, $metrics);
 
         return $this->privateView('moderation.queue', compact(
-            'items', 'allowed', 'selected', 'selectedState', 'isAdmin', 'search', 'counts', 'urgentId', 'context', 'metrics', 'aiCases', 'stalled', 'focusRow', 'filter', 'languageNames', 'topics', 'topic',
+            'items', 'allowed', 'selected', 'selectedState', 'isAdmin', 'search', 'counts', 'urgentId', 'context', 'metrics', 'aiCases', 'stalled', 'focusRow', 'filter', 'languageNames', 'topics', 'topic', 'subtopic',
         ));
     }
 
@@ -182,7 +187,7 @@ class ModerationController extends Controller
         return $cases;
     }
 
-    private function queueRows(Collection $languages, string $selectedState, string $topic, WorkspaceAssignment $filter, string $search): Query
+    private function queueRows(Collection $languages, string $selectedState, string $topic, string $subtopic, WorkspaceAssignment $filter, string $search): Query
     {
         $query = DB::table('confessions')->whereIn('confessions.locale', $languages);
         if (in_array($selectedState, ['review', 'withdrawn', 'closed'], true)) {
@@ -203,6 +208,22 @@ class ModerationController extends Controller
         if ($topic !== '') {
             $query->where('confession_revisions.category_key', $topic);
         }
+        // A pending edit must not inherit the live revision's editorial correction.
+        // Conversely, on a published item, a manual exclusion must stay empty.
+        $childColumn = 'confession_revisions.subtopic_key';
+        if (in_array($selectedState, ['public', 'ads'], true)) {
+            $query->leftJoin('confession_subtopics as indexed_topic', function ($join) {
+                $join->on('indexed_topic.confession_id', 'confessions.id')
+                    ->on('indexed_topic.revision_id', 'confession_revisions.id')
+                    ->on('indexed_topic.locale', 'confessions.locale')
+                    ->on('indexed_topic.category_key', 'confession_revisions.category_key')
+                    ->where('confessions.origin', '!=', 'ai');
+            });
+            $childColumn = 'indexed_topic.subtopic_key';
+        }
+        if ($subtopic !== '') {
+            $query->where($childColumn, $subtopic);
+        }
         $filter->apply($query, 'confessions.staff_assignee_id');
         $query->leftJoin('users as staff_assignee', 'staff_assignee.id', '=', 'confessions.staff_assignee_id');
         if ($search !== '') {
@@ -215,7 +236,7 @@ class ModerationController extends Controller
         return $query->select([
             'confessions.id', 'confessions.public_id', 'confessions.locale', 'confessions.status', 'confessions.lock_version',
             'confession_revisions.id as revision_id', 'confession_revisions.title',
-            'confession_revisions.category_key', 'confession_revisions.created_at',
+            'confession_revisions.category_key', $childColumn.' as subtopic_key', 'confession_revisions.created_at',
             'confessions.staff_assignee_id', 'staff_assignee.name as staff_assignee_name',
         ])->orderBy('confession_revisions.created_at')->orderBy('confessions.id')->orderBy('confession_revisions.id');
     }
@@ -245,7 +266,7 @@ class ModerationController extends Controller
         abort_if($page > intdiv(PHP_INT_MAX, $limit), 404);
         $filter = WorkspaceAssignment::for($request->user(), $admin, $back['assignment'] ?? null);
 
-        return $this->queueRows($languages, $state, $back['topic'] ?? '', $filter, $search)
+        return $this->queueRows($languages, $state, $back['topic'] ?? '', $back['subtopic'] ?? '', $filter, $search)
             ->forPage($page, $limit)->get();
     }
 
@@ -379,10 +400,12 @@ class ModerationController extends Controller
             'restore_reviewed' => ['exclude_unless:decision,restore', 'accepted_if:decision,restore'],
             'confirm_terminal_delete' => ['exclude_unless:decision,terminal_delete', 'accepted_if:decision,terminal_delete'],
             'category_key' => ['exclude_unless:decision,approve', 'nullable', 'string', Rule::in(array_column($locales->catalog()['categories'], 'key'))],
+            'subtopic_key' => ['exclude_unless:decision,approve', 'nullable', 'string', 'max:64'],
             'content_locale' => ['exclude_unless:decision,approve', 'nullable', 'string', Rule::in(array_column($locales->all(), 'code'))],
         ], [
             'content_locale.*' => __('guest.content_language_invalid'),
             'category_key.*' => __('staffflow.category'),
+            'subtopic_key.*' => __('topics.invalid'),
             'author_message.required_if' => __('moderation.author_message_required'),
             'restore_reviewed.*' => __('moderation.restore_reviewed'),
         ])->validate();
@@ -403,6 +426,7 @@ class ModerationController extends Controller
             $data['content_locale'] ?? null,
             $data['category_key'] ?? null,
             $request->boolean('confirm_terminal_delete'),
+            $data['subtopic_key'] ?? null,
         );
 
         if ($request->boolean('next') && $data['decision'] === 'approve') {

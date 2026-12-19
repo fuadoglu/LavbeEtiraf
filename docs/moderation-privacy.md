@@ -53,7 +53,7 @@ Baxış cədvəli versiya istinadını, model və qayda versiyasını, nəticə 
 
 ## Toplu heyət yayımı
 
-`/{locale}/moderation/bulk-write` aktiv heyət üçündür. Admin bütün dəstəklənən dillərdə, moderator isə yalnız ona verilmiş dillərdə CSV yükləyə və ya mətni yapışdıra bilər. UTF-8 faylında birinci sətir `locale,category,title,body` olmalıdır. Könüllü `author` sütunu yalnız açıq müəllif adı istənəndə əlavə olunur. Mövzu üçün sabit açar, dil üçün reyestrdəki dil kodu və ya URL seqmenti yazılır. Vergül və sətirsonu olan mətn CSV qaydasına uyğun dırnaq içində verilir.
+`/{locale}/moderation/bulk-write` aktiv heyət üçündür. Admin bütün dəstəklənən dillərdə, moderator isə yalnız ona verilmiş dillərdə CSV yükləyə və ya mətni yapışdıra bilər. UTF-8 faylında birinci sətir `locale,category,title,body` və ya `locale,category,subtopic,title,body` olur. Hazır CSV idxalında açıq müəllif adı üçün hər iki formata son sütun kimi `author` əlavə etmək olar. Planlı yayım müəllif adı qəbul etmir. Mövzu üçün sabit açar, dil üçün reyestrdəki dil kodu və ya URL seqmenti yazılır. Vergül və sətirsonu olan mətn CSV qaydasına uyğun dırnaq içində verilir.
 
 ```csv
 locale,category,title,body
@@ -61,9 +61,19 @@ az,family,"Köhnə məktub","Bu nümunə yalnız formatı göstərir."
 pt-br,friends,"Uma lembrança","Este exemplo serve apenas para mostrar o formato."
 ```
 
+Planın hər hansı hissəsində alt mövzu seçiləndə bütün fayl üçün `subtopic` sütunu tələb olunur. Əsas kateqoriyaya aid olmayan alt mövzu rədd edilir. Boş xana avtomatik təsnifat deməkdir. Bir etirafın ən çox bir alt mövzusu ola bilər. Seçim ilkin versiyada saxlanır. Mövcud mətnlər təkrar təsnif edilmir.
+
+```csv
+locale,category,subtopic,title,body
+az,family,mother,"Anamın məktubu","Bu sətir alt mövzu ilə idxal formasını göstərir."
+az,work,,"İlk iş günüm","Bu sətirdə seçim avtomatikdir."
+```
+
+Moderasiya növbəsində əsas və alt mövzu seçimi axtarışda, səhifələmədə və geri qayıdanda qorunur. Gözləyən yazı müəllif seçimi ilə, dərc edilmiş yazı isə cari təyinatla görünür. İlk təsdiqdə moderator seçimə düzəliş edə bilər. Əl ilə düzəliş ayrıca jurnala yazılır. Digər qərarlar bu sahəni dəyişmir. Təqvimdə seçilmiş alt mövzu və AI planında təklif edilən mövzu görünür. AI mətnləri alt mövzu indeksinə daxil edilmir.
+
 Hədlər və önbaxışın vaxtı `config/moderation.php`-dədir. Cari hədd 25 etirafdır. Önbaxışda mətn hələ dərc edilmir. MFA yenilənəndə əvvəl yoxlanmış önbaxış ilkin vaxt həddi ilə bərpa olunur. Keş şifrəli önbaxışı, sessiya isə yalnız onun istinadını saxlayır. Heyət bərpa olunan önbaxışdan ayrıca yayım təsdiqi verir. Təsdiqdə hər sətir üçün aktiv dil icazəsi yenidən yoxlanır, sonra bütün toplu yayım eyni tranzaksiyada tamamlanır. Hər etiraf ayrıca sabit URL, açıq müəllif kodu, heyət hesabının sahibliyi, yayım auditi və discovery outbox qeydi alır. Eyni önbaxışın təkrar təsdiqi yeni yazı yaratmır. CSV faylı repoda və daimi yaddaşda saxlanmır. Admin jurnalında əməliyyat və toplu istinad saxlanır. Cari dil və backend qaydalarına uyğun olmayan sətirlər nömrə ilə göstərilir.
 
-Promptla paket hazırlayanda hər seçilmiş dil bütün seçilmiş kateqoriyalarla cütləşir. Ümumi say ən azı cütlərin sayı qədər olmalıdır. Qalıq sətirlər dil reyestri və kateqoriya kataloqunun sırası ilə ilk cütlərə verilir. Mətn uzunluğu bölgüsü bütün paket üçün redaksiya göstərişidir. Dörd və daha çox etirafda əvvəlcə hər aralığa bir sətir ayrılır, sonra qalan sətirlər çəkilərə və ən böyük qalığa görə bölünür. Dörd sütunlu format nümunəsi bütün planın sayını və bölgüsünü göstərir. Dəyişdirilmədən köçürülən plan nümunəsi yalnız önbaxış üçündür. Öz hazır CSV faylını plansız idxal etmək mümkündür. Tam paket üçün server say və bölgünü yoxlayır, eyni mətnə aid sətir nömrələrini göstərir və redaktədən sonra planı saxlayır. Kodların uyğunluğu avtomatik yoxlanır. Faktiki dil, hekayə və mövzu uyğunluğunu heyət önbaxışda oxuyur. Planlı paketdə eyni dildə təkrarlanan mətnləri önbaxışdan əvvəl düzəltmək lazımdır.
+Promptla paket hazırlayanda hər seçilmiş dil seçilmiş kateqoriyaların hər alt mövzusu ilə cütləşir. Alt mövzu seçilməyən kateqoriya üçün bir avtomatik yer ayrılır. Məsələn, iki dil, ailə üzrə iki alt mövzu və iş üzrə avtomatik seçim ən azı altı sətir tələb edir. Ümumi say ən azı cütlərin sayı qədər olmalıdır. Qalıq sətirlər dil reyestri və kateqoriya kataloqunun sırası ilə ilk cütlərə verilir. Mətn uzunluğu bölgüsü bütün paket üçün redaksiya göstərişidir. Dörd və daha çox etirafda əvvəlcə hər aralığa bir sətir ayrılır, sonra qalan sətirlər çəkilərə və ən böyük qalığa görə bölünür. CSV nümunəsi bütün planın sayını və bölgüsünü göstərir. Nümunənin mətnini saxlayan sətrin olması hər iki rejimdə yayımı dayandırır. Qarışıq paketdə həmin sətirlər ayrıca işarələnir. Öz hazır CSV faylını plansız idxal etmək mümkündür. Tam paket üçün server say və bölgünü yoxlayır, eyni mətnə aid sətir nömrələrini göstərir və redaktədən sonra planı saxlayır. Kodların uyğunluğu avtomatik yoxlanır. Faktiki dil, hekayə və mövzu uyğunluğunu heyət önbaxışda oxuyur. Planlı paketdə eyni dildə təkrarlanan mətnləri önbaxışdan əvvəl düzəltmək lazımdır.
 
 Hazır CSV-də təkrarlar önbaxışda işarələnir. Sətirləri ayrıca düzəltmək və ya çıxarmaq mümkündür. Qalan sətirlər hazır CSV kimi yenidən yoxlanır və yeni önbaxış təsdiq tələb edir. Hər iki idxal üsulunda əvvəlki paketlər də yoxlanır. Müqayisə dil və mətndəki ardıcıl boşluqların bir boşluğa endirilməsi ilə aparılır. Başlığın, mövzunun və ya müəllifin dəyişməsi təkrarın aşkar edilməsinə mane olmur. Server yayım anında uyğunluğu yenidən yoxlayır, təkrarları buraxır və qalan sətirləri dərc edir. Yalnız admin əvvəlki paketdən hələ də açıq olan cari versiyanı ayrıca təsdiq və səbəb göstərməklə təkrar dərc edə bilər. Eyni faylda təkrarlanan sətirlər bu istisnaya daxil deyil. Jurnalda dərc edilmiş, ötürülmüş və təkrar dərc edilmiş sətirlərin sayı və istisnanın səbəbi saxlanır.
 

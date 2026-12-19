@@ -3,6 +3,7 @@
 namespace App\Support\Moderation;
 
 use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Lavbe\Subtopics;
 use Illuminate\Routing\Route;
 
 final class StaffDestination
@@ -121,6 +122,13 @@ final class StaffDestination
         }
         if (in_array($name, ['moderation.queue', 'moderation.automation'], true) && is_string($query['topic'] ?? null) && app(LocaleRegistry::class)->category($query['topic'])) {
             $safe['topic'] = $query['topic'];
+        }
+        if ($name === 'moderation.queue' && is_string($query['subtopic'] ?? null)) {
+            $parent = app(Subtopics::class)->categoryFor($query['subtopic']);
+            if ($parent && in_array($query['topic'] ?? null, [null, '', $parent], true)) {
+                $safe['topic'] = $parent;
+                $safe['subtopic'] = $query['subtopic'];
+            }
         }
         if ($name === 'moderation.reports' && in_array($query['priority'] ?? null, ['urgent', 'legal', 'normal'], true)) {
             $safe['priority'] = $query['priority'];

@@ -7,19 +7,20 @@ return [
     'sample_title' => 'Ho creduto a papà quando mi ha detto che stava bene',
     'sample_body' => 'Domenica papà ha ripreso in mano il bollitore. Gli tremava la mano e gli ho detto: "Verso io". Da mesi gli chiedevo come stava. Solo allora mi sono accorto che non gli avevo mai offerto aiuto perché temevo la sua risposta.',
     'prompt_title' => 'Istruzioni pronte da copiare',
-    'prompt_steps' => 'Scegli lingue, categorie e quantità. Controlla la distribuzione, copia il prompt e incolla sotto il CSV ottenuto.',
+    'prompt_steps' => 'Scegli le lingue, le categorie e il numero di racconti. Se vuoi, aggiungi dei sottotemi. Controlla la distribuzione, copia il prompt e incolla sotto il CSV ottenuto.',
     'copy' => 'Copia le istruzioni',
     'copied' => 'Testo copiato.',
     'copy_manually' => 'Il testo è selezionato. Usa il comando di copia del browser.',
     'fields' => [
         'locale' => 'Usa esattamente uno dei codici consentiti dal tuo account. Per il portoghese brasiliano il codice è pt-br.',
-        'category' => 'Scegli il codice di una categoria. Sotto il selettore trovi il suo ambito.',
+        'category' => 'In ogni riga inserisci il codice della categoria principale del racconto.',
+        'subtopic' => 'Posiziona questa colonna dopo category. Copia il codice esatto di un solo sottotema della categoria o lascia il campo vuoto per la selezione automatica. Puoi omettere la colonna se non hai scelto sottotemi per l’intero gruppo di racconti.',
         'title' => 'Obbligatorio. Scrivi un titolo naturale nella lingua del racconto. Massimo :title_limit caratteri.',
         'body' => 'Obbligatorio. Scrivi il racconto nella stessa lingua del titolo. Massimo :body_limit caratteri.',
-        'author' => 'Nome pubblico facoltativo. Usa :author_header e mantieni il quinto campo in ogni riga. Lascialo vuoto per l’anonimato. Massimo :author_limit caratteri.',
+        'author' => 'Per mostrare il nome nell’importazione diretta, aggiungi author come ultima colonna. Esempio di intestazione — :author_header. Il nome può avere fino a :author_limit caratteri. Per l’anonimato lascia vuoto l’ultimo campo.',
     ],
     'prompt' => <<<'PROMPT'
-Scrivi per Lavbe esattamente :count confessioni fittizie in prima persona. Rispetta le quantità per ogni coppia lingua-categoria, i limiti del tema e la distribuzione delle lunghezze. Crea storie diverse per ogni lingua.
+Scrivi per Lavbe esattamente :count confessioni fittizie in prima persona. Rispetta le quantità per ogni gruppo, i limiti del tema e la distribuzione delle lunghezze. Crea storie diverse per ogni lingua.
 
 {pairs}
 
@@ -33,6 +34,6 @@ Dai a ogni voce una verità concreta che fatica ad ammettere. Falla emergere da 
 
 Varia le situazioni, il ritmo, le emozioni, gli inizi e i finali. Dai spazio anche ai momenti quieti, teneri o imbarazzanti. Ricava il titolo dalla storia. Evita acchiappaclic, formule ripetute, traduzioni letterali e morali forzate. Usa storie inventate, senza persone reali o dati che permettano di identificarle. Rispetta le regole della comunità 18+.
 
-Restituisci soltanto CSV grezzo in UTF-8. La prima riga deve essere esattamente `:header`, seguita da :count righe con i codici indicati. Il titolo può avere :title_limit caratteri e il testo :body_limit. Racchiudi entrambi i campi tra virgolette doppie diritte e raddoppia quelle interne. Usa una riga fisica per racconto. Ometti Markdown, spiegazioni, numerazione, righe vuote e autore. Controlla totale, quantità per coppia, lunghezze, quattro colonne e trame ripetute.
+Restituisci soltanto CSV grezzo in UTF-8. La prima riga deve essere esattamente `:header`, seguita da :count righe con i codici indicati. Il titolo può avere :title_limit caratteri e il testo :body_limit. Racchiudi entrambi i campi tra virgolette doppie diritte e raddoppia quelle interne. Usa una riga fisica per racconto. Ometti Markdown, spiegazioni, numerazione, righe vuote e autore. Controlla totale, quantità per gruppo, lunghezze, corrispondenza fra colonne e intestazione e trame ripetute.
 PROMPT,
 ];

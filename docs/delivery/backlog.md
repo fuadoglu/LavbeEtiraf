@@ -719,6 +719,8 @@ Heyət panelinin naviqasiyası, başlıqları, formaları və bütün cihaz enl�
 
 ## LAV-123 · İctimai buraxılış öncəsi yoxlama və düzəlişlər
 
-**Issue:** [#256](https://github.com/fuadoglu/LavbeEtiraf/issues/256). **Asılılıq:** LAV-122. **Qəbul:** UI-40, UI-42, MOD-13, MOD-16, READ-01, SEO-15, SEO-16, AI-08, ADV-07, OPS-09, OPS-10.
+**Issue:** [#256](https://github.com/fuadoglu/LavbeEtiraf/issues/256). **Asılılıq:** LAV-122. **Qəbul:** UI-40, UI-41, UI-42, MOD-09, MOD-13, MOD-16, DISC-04, READ-01, SEO-15, SEO-16, AI-08, ADV-07, OPS-09, OPS-10.
 
 Oxucunun yazdığı mətni və heyətin sessiya daxilindəki keçidlərini qoru. Axtarış və oxunuş statistikasını dərc vəziyyəti ilə uyğunlaşdır. Birbaşa Google inteqrasiyalarını, AI xərc hədlərini və istehsal sazlamalarını yoxla. [Buraxılış paketini](operations.md) yoxlanmış commit-dən hazırla. İctimai domenə keçidin sübutunu lokal sınaqdan ayrıca saxla.
+
+Toplu planı, CSV-ni, qərar ekranını və növbə filtrini ortaq alt mövzu kataloquna bağla. Köhnə CSV-ləri qoru. Paylaşılan hostinq üçün məşhur etirafların say sorğusunda reytinqi təkrar hesablama. Bədii mətnin olub-olmadığına indekslə bax.
