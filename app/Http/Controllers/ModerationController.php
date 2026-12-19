@@ -145,6 +145,15 @@ class ModerationController extends Controller
         }
 
         $focusRow = min($items->count(), (int) ($context['position'] ?? 0));
+        $overview = $selectedState === 'public' ? [] : $this->queueOverview($filter, $languages, $isAdmin);
+
+        return $this->privateView('moderation.queue', compact(
+            'items', 'allowed', 'selected', 'selectedState', 'isAdmin', 'search', 'context', 'focusRow', 'filter', 'languageNames', 'topics', 'topic', 'subtopic',
+        ) + $overview);
+    }
+
+    private function queueOverview(WorkspaceAssignment $filter, Collection $languages, bool $isAdmin): array
+    {
         $aiCases = $this->reviewCases($languages);
         $stalled = $isAdmin ? DB::table('automation_usage')->where('day', Engine::today())
             ->where('status', 'reserved')->where('created_at', '<', now()->subSeconds(config('review.lease_seconds')))->count() : 0;
@@ -158,9 +167,7 @@ class ModerationController extends Controller
         }
         $counts = array_map(fn ($metric) => (int) $metric->total, $metrics);
 
-        return $this->privateView('moderation.queue', compact(
-            'items', 'allowed', 'selected', 'selectedState', 'isAdmin', 'search', 'counts', 'urgentId', 'context', 'metrics', 'aiCases', 'stalled', 'focusRow', 'filter', 'languageNames', 'topics', 'topic', 'subtopic',
-        ));
+        return compact('counts', 'urgentId', 'metrics', 'aiCases', 'stalled');
     }
 
     private function lookupScope(Request $request): string
@@ -189,8 +196,15 @@ class ModerationController extends Controller
 
     private function queueRows(Collection $languages, string $selectedState, string $topic, string $subtopic, WorkspaceAssignment $filter, string $search): Query
     {
-        $query = DB::table('confessions')->whereIn('confessions.locale', $languages);
-        if (in_array($selectedState, ['review', 'withdrawn', 'closed'], true)) {
+        $published = $selectedState === 'public';
+        $query = $published ? Confession::query()->published()->toBase() : DB::table('confessions');
+        $query->whereIn('confessions.locale', $languages);
+        if ($published) {
+            // Match Confession::public() using the revision join needed for the list.
+            $query->join('confession_revisions', 'confession_revisions.id', '=', 'confessions.public_revision_id')
+                ->whereColumn('confession_revisions.confession_id', 'confessions.id')
+                ->where('confession_revisions.status', 'approved');
+        } elseif (in_array($selectedState, ['review', 'withdrawn', 'closed'], true)) {
             $this->joinLatestRevision($query);
             match ($selectedState) {
                 'review' => $this->onlyPendingReview($query),
@@ -225,7 +239,6 @@ class ModerationController extends Controller
             $query->where($childColumn, $subtopic);
         }
         $filter->apply($query, 'confessions.staff_assignee_id');
-        $query->leftJoin('users as staff_assignee', 'staff_assignee.id', '=', 'confessions.staff_assignee_id');
         if ($search !== '') {
             $escaped = strtr($search, ['!' => '!!', '%' => '!%', '_' => '!_']);
             $query->where(fn ($items) => $items->whereRaw("LOWER(confession_revisions.title) LIKE LOWER(?) ESCAPE '!'", ['%'.$escaped.'%'])
@@ -233,12 +246,20 @@ class ModerationController extends Controller
                 ->when(ctype_digit($search) && strlen($search) < 19, fn ($ids) => $ids->orWhere('confessions.id', (int) $search)));
         }
 
-        return $query->select([
-            'confessions.id', 'confessions.public_id', 'confessions.locale', 'confessions.status', 'confessions.lock_version',
+        $query->select([
+            'confessions.id', 'confessions.public_id', 'confessions.locale',
             'confession_revisions.id as revision_id', 'confession_revisions.title',
-            'confession_revisions.category_key', $childColumn.' as subtopic_key', 'confession_revisions.created_at',
-            'confessions.staff_assignee_id', 'staff_assignee.name as staff_assignee_name',
-        ])->orderBy('confession_revisions.created_at')->orderBy('confessions.id')->orderBy('confession_revisions.id');
+            'confession_revisions.category_key', $childColumn.' as subtopic_key',
+            $published ? 'confessions.published_at as listed_at' : 'confession_revisions.created_at as listed_at',
+        ]);
+        if ($selectedState === 'review') {
+            $query->leftJoin('users as staff_assignee', 'staff_assignee.id', '=', 'confessions.staff_assignee_id')
+                ->addSelect('staff_assignee.name as staff_assignee_name');
+        }
+
+        return $published
+            ? $query->orderByDesc('confessions.published_at')->orderByDesc('confessions.id')
+            : $query->orderBy('confession_revisions.created_at')->orderBy('confessions.id')->orderBy('confession_revisions.id');
     }
 
     /** The review rail must never silently broaden an expired or unauthorized search. */

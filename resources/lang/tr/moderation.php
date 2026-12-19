@@ -106,6 +106,7 @@ return [
     'verify' => 'Doğrula',
     'logout' => 'Çıkış yap',
     'queue_title' => 'İnceleme sırası',
+    'published_title' => 'Yayımlanan itiraflar',
     'queue_empty' => 'Yetkili olduğun dillerde bekleyen itiraf yok.',
     'open_review' => 'İtirafı incele',
     'decision_saved' => 'Kararın kaydedildi.',

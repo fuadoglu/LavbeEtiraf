@@ -106,6 +106,7 @@ return [
     'verify' => 'Verifiëren',
     'logout' => 'Uitloggen',
     'queue_title' => 'Moderatiewachtrij',
+    'published_title' => 'Gepubliceerde bekentenissen',
     'queue_empty' => 'Er wachten geen verhalen in jouw talen op beoordeling.',
     'open_review' => 'Verhaal beoordelen',
     'decision_saved' => 'Besluit opgeslagen.',

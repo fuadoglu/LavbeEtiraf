@@ -38,14 +38,14 @@ Başlıq və mətn cihazda saxlama seçimi açıldıqda bu brauzerdə 7 gün sax
 
 ## Digər ekranların quruluşu
 
-- **Ana lent:** Dolu mobil lentdə yığcam başlıqdan sonra mövzu seçimi və sıralama ayrıca cərgələrdədir. Masaüstündə mövzu siyahısı soldadır. Etiraflar hər en üzrə bir sütunda göstərilir. İlk razılıq bildirişi lentdə iki etirafdan sonra səhifə ilə birlikdə sürüşür.
+- **Ana lent** — Dolu mobil lentdə yığcam başlıqdan sonra mövzu seçimi və sıralama ayrıca cərgələrdədir. Masaüstündə mövzu siyahısı soldadır. Etiraflar hər en üzrə bir sütunda göstərilir. [İlk razılıq bildirişi](design-system.md) oxumağa mane olmadan toplu və fərdi seçim təklif edir.
 - **Etiraf:** mövzu, başlıq, müəllif adı, tam mətn, Sonra nə oldu və oxu hərəkətləri. Rəylərə bir səviyyədə cavab vermək və səhifənin altında rəy yazmaq mümkündür. İcma şikayəti və hüquqi bildiriş konkret etiraf və ya rəy hədəfinə bağlanır. Sahibin gizlətməyə etirazı yalnız özəl status səhifəsində görünür. Sonra eyni dildən etiraf təklif olunur.
 - **Yaz və rəy:** Etiraf formasında moderator baxışı və açıq dərc qaydası mətn sahəsindən əvvəl izah edilir. Mətn sahəsindən sonra məcburi başlıq və mövzu seçimi gəlir. Paylaşım seçimləri və istəyə bağlı açıq ad sahəsi birbaşa görünür. Forma xətası müvafiq sahənin yanında göstərilir.
 - **Göndəriş və bərpa:** bərpa kodunun ayrıca görünüşü, kopyalama və Mənim bölməsinə keçid. URL-də və açıq keşdə kod yoxdur.
 - **Mənim:** Sessiyaya və ya yadda saxlanmış cihaza aid etiraflar, rəylər, mövcud qaralamaya keçid, kodla bərpa və cihazı unutma. Əvvəlki hesab sahibinin yazısı qalıbsa ayrıca [keçid](../architecture/reader-retirement.md) göstərilir. Oxucu qeydiyyatı və giriş yoxdur.
 - **Bu cihazdakı etiraflar:** Qonaq boş siyahıdan birbaşa yeni etiraf yaza bilər. Saxlanmış etirafın başlığı onun vəziyyət səhifəsinə aparır və cari status kartda göstərilir. Hesab keçidləri siyahıdan ayrıdır. “Bu cihazı unut” əməliyyatından əvvəl onun izahı açıla bilir.
 - **Dil seçici:** header-də seçilmiş dilin bayrağı və native adı tam yazılır; qısa locale kodu göstərilmir. Mobil enlərdə yalnız bayraq görünür, native ad screen reader üçün əlçatan qalır. Açılan menyuda axtarış, yumru bayraq, native adın altında ingiliscə ad və seçilmiş dil işarəsi var. Mənbə [dil reyestri](../localization.md). JavaScript olmadan dil linkləri açılır.
-- **Admin:** Etiraflar, Rəylər, Şikayətlər və Etirazlar üçün ayrı növbələr. Hüquqi və təcili qruplar önə çıxır; qalanlar ən köhnə gözləyənlə başlayır. Kartda qərar, səbəb və kontekst. Səlahiyyət olmadıqda məlumat render edilmir.
+- **Heyət paneli** — Etiraflar, rəylər, şikayətlər və etirazlar üçün ayrı növbələr var. Hüquqi və təcili qruplar önə çıxır. Qalanlar ən köhnə gözləyənlə başlayır. “Yayımlanmış etiraflar” siyahısında ən son dərc olunan yazı birinci görünür. Hər siyahı yalnız icazəli dillərdəki yazıları göstərir.
 - **Hüquqi, 404/410, oflayn:** ortaq başlıq və tipoqrafiya, lokallaşdırılmış mesaj, əsas dil lentinə link.
 
 

@@ -106,6 +106,7 @@ return [
     'verify' => 'Verifica',
     'logout' => 'Esci',
     'queue_title' => 'Coda di moderazione',
+    'published_title' => 'Confessioni pubblicate',
     'queue_empty' => 'Nessuna confessione da verificare nelle tue lingue.',
     'open_review' => 'Esamina la confessione',
     'decision_saved' => 'Decisione registrata.',

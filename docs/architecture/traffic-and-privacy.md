@@ -13,6 +13,15 @@
 
 Rəylər açıqdırsa etiraf detalının altında rəy forması ilkin HTML-də görünür; JavaScript işləməyəndə də göndəriş mümkündür. Ayrı form URL-si fallback kimi qalır. Inline forma olan detalda AdSense və GA4 skriptləri yüklənmir. Detal səhifəsində reklam yalnız rəy forması bağlı, müəllif cavab forması olmayan və qalan uyğunluq şərtlərini keçən detalda başlaya bilər. Formadan sonra təmiz oxu URL-sinə və ya şəxsi status səthinə keçilir. İstifadəçinin yazdığı mətn query parametrinə çevrilmir. Təkcə CSS ilə reklamı gizlətmək məxfilik meyarını keçmir.
 
+## İlk seçim və təkrar giriş
+
+İlk uyğun oxucu səhifəsində Lavbe üç məqsədi birlikdə izah edir. Bunlar etirafın unikal oxunuşu, Google Analytics və Google reklamlarıdır. Əvvəlki seçimlərdən ən azı biri qüvvədədirsə, bildiriş yenidən açılmır. Oxucu `/{locale}/legal/cookies#cookie-choices` səhifəsində hər icazəni ayrıca verə və geri ala bilər.
+
+- Yalnız açıq seçimlə göndərilən POST sorğusu icazə verir. `accept_all` və `decline_all` hər üç qərarı ayrı HttpOnly kukilərində saxlayır. Ayrı seçimdə `accept` və `decline` yalnız həmin məqsədə aiddir. Oxu statistikasından imtina edildikdə oxucu identifikatoru brauzerdən silinir. Ümumi aylıq trafik ölçməsinin öz seçimi var.
+- JavaScript işləyəndə bildiriş ilk dəfə görünən tabda açılır. `localStorage` daxilində `lavbe-cookie-notice-until` yalnız bildirişin növbəti dəfə göstərilə biləcəyi günü saxlayır. Müddəti seçim kukiləri ilə eyni `analytics.reader_consent_days` parametri müəyyən edir. Standart müddət 365 gündür. Bu qeyddə oxucu, etiraf və seçim məlumatı yoxdur. Bildirişi bağlamaq və ya seçim etmədən keçmək icazə vermir.
+- JavaScript və ya yerli yaddaş bağlıdırsa, cavab verilməyən bildiriş təkrar görünə bilər. Brauzer məlumatlarını təmizləmək də bildirişi qaytara bilər. Kuki seçiminin yadda saxlanması üçün brauzerdə kukilərə icazə olmalıdır.
+- Toplu seçim də fərdi seçimlərlə eyni xidmət, səhifə və CMP yoxlamalarından keçir. Tətbiqin seçimi tələb olunan hallarda provayderin ayrıca razılıq sorğusunu əvəz etmir.
+
 ## AdSense qərarı
 
 Uyğunluq ardıcıllığı: qlobal açar açıq → səth detal, ana lent və ya mövzudur → həmin yerləşim aktivdir → səhifə açıqdır → görünən məzmun dil və region üzrə uyğundur → cari etiraf, davam, rəylər və cavablar baxış qərarına uyğundur → aşağı dəyərli/boş səhifə deyil → CMP və tətbiq olunan razılıq vəziyyəti işləkdir. Dəyərlərdən biri məlum deyilsə reklam bloku və reklam sorğusu çıxmır.

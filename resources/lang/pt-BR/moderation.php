@@ -106,6 +106,7 @@ return [
     'verify' => 'Verificar',
     'logout' => 'Sair',
     'queue_title' => 'Fila de moderação',
+    'published_title' => 'Confissões publicadas',
     'queue_empty' => 'Não há desabafos pendentes nos seus idiomas.',
     'open_review' => 'Analisar desabafo',
     'decision_saved' => 'Decisão registrada.',

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Analytics\ConsentChoice;
 use App\Support\Analytics\ExternalTags;
 use App\Support\Analytics\FeedAds;
 use App\Support\Analytics\PublicTraffic;
@@ -35,6 +36,7 @@ class ExternalConsentController extends Controller
 
     public function update(Request $request, string $locale): RedirectResponse
     {
+        abort_unless($request->post('purpose') !== null && $request->post('choice') !== null, 422);
         $data = $request->validate([
             'purpose' => ['required', 'in:analytics,ads,traffic'],
             'choice' => ['required', 'in:accept,decline'],
@@ -47,8 +49,7 @@ class ExternalConsentController extends Controller
         abort_if($data['purpose'] === 'traffic' && $data['choice'] === 'accept' && ! PublicTraffic::enabled(), 404);
 
         return redirect()->route('legal.page', ['locale' => $locale, 'page' => 'cookies'])
-            ->withCookie(cookie($name, $data['choice'] === 'accept' ? 'accepted' : 'declined',
-                (int) config('analytics.reader_consent_days') * 1440, '/', null,
-                $request->isSecure() || (bool) config('session.secure'), true, false, 'lax'));
+            ->withFragment('cookie-choices')
+            ->withCookie(ConsentChoice::from($data['choice'])->cookie($request, $name));
     }
 }

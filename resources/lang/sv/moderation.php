@@ -106,6 +106,7 @@ return [
     'verify' => 'Verifiera',
     'logout' => 'Logga ut',
     'queue_title' => 'Granskningskö',
+    'published_title' => 'Publicerade bekännelser',
     'queue_empty' => 'Inga berättelser väntar på granskning på dina språk.',
     'open_review' => 'Granska berättelsen',
     'decision_saved' => 'Beslutet har sparats.',

@@ -1,13 +1,17 @@
 <?php
 
 return [
+    'all_title' => 'Hangi çerezlere izin veriyorsun?',
+    'all_short' => 'Okuma istatistikleri, Google Analytics ve Google reklamları için çerez kullanımına izin veriyor musun?',
+    'all_body' => 'İzin verirsen tekil okunma sayısını ölçmek, Google Analytics ile ziyaretleri analiz etmek ve uygun sayfalarda Google reklamları göstermek için çerez kullanabiliriz. Reddetsen de okumaya devam edebilir, tercihlerini dilediğin zaman çerez ayarlarından değiştirebilirsin.',
+    'allow_all' => 'Tümüne izin ver',
+    'decline_all' => 'Tümünü reddet',
+    'manage' => 'Tercihleri yönet',
     'external_title' => 'Harici hizmet izni',
     'external_body' => 'Analiz ve reklamlar için ayrı ayrı seçim yap. Reddetsen de site çalışır.',
     'external_analytics' => 'Google Analytics',
     'external_ads' => 'Google reklamları',
     'preference_cookie_notice' => 'Tercihini saklayan gerekli tercih çerezi, kabul veya ret seçimini :consent_days gün tutar; okuma ölçümü yapmaz.',
-    'banner_title' => 'Okuma ziyaretlerini saymamıza izin verir misin?',
-    'banner_body' => 'İzin verirsen açık itirafların okunma sayısını en fazla :retention_days gün boyunca kendi çerezimizle sayarız. Reddetsen de okumaya devam edebilirsin.',
     'allow' => 'İzin ver',
     'decline' => 'Reddet',
     'settings_title' => 'Okuma istatistikleri tercihi',

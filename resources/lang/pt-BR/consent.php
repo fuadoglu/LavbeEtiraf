@@ -1,13 +1,17 @@
 <?php
 
 return [
+    'all_title' => 'Escolha suas preferências de cookies',
+    'all_short' => 'Você permite o uso de cookies para estatísticas de leitura, Google Analytics e anúncios do Google?',
+    'all_body' => 'Com sua permissão, podemos usar cookies para contar leituras únicas, analisar visitas com o Google Analytics e exibir anúncios do Google nas páginas qualificadas. Você pode continuar lendo mesmo se recusar e mudar suas escolhas a qualquer momento nas configurações de cookies.',
+    'allow_all' => 'Permitir todos',
+    'decline_all' => 'Recusar todos',
+    'manage' => 'Gerenciar preferências',
     'external_title' => 'Consentimento para serviços externos',
     'external_body' => 'Escolha análise e anúncios separadamente. O site funciona mesmo se você recusar.',
     'external_analytics' => 'Google Analytics',
     'external_ads' => 'Anúncios do Google',
     'preference_cookie_notice' => 'Um cookie necessário de preferência guarda sua escolha de aceitar ou recusar por :consent_days dias; ele não mede leituras.',
-    'banner_title' => 'Podemos contar as visitas de leitura?',
-    'banner_body' => 'Com sua permissão, usamos um cookie próprio por até :retention_days dias para contar as visitas aos desabafos públicos. Você pode continuar lendo se recusar.',
     'allow' => 'Permitir',
     'decline' => 'Recusar',
     'settings_title' => 'Preferência de estatísticas de leitura',
