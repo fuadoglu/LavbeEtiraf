@@ -2,7 +2,7 @@
     $readerConsent = $readerConsentOverride ?? request()->cookie(config('analytics.reader_consent_cookie_name'));
     $retainSearch = request()->routeIs('search') && isset($results);
     $hasPreferences = request()->routeIs('legal.page') && request()->route('page') === 'cookies';
-    $canReturn = (request()->isMethod('GET') && ! request()->routeIs('password.reset') && ! $hasPreferences) || $retainSearch;
+    $canReturn = (request()->isMethod('GET') && ! request()->routeIs('legacy.*') && ! $hasPreferences) || $retainSearch;
     $localeSegment = $lavbeLocale['segment'] ?? app(App\Support\Lavbe\LocaleRegistry::class)->fallback()['segment'];
 @endphp
 @if($canReturn && config('analytics.unique_read_tracking_enabled') && ! in_array($readerConsent, ['accepted', 'declined'], true))

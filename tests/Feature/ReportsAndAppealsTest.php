@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Support\Moderation\ModeratorMfaService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class ReportsAndAppealsTest extends TestCase
@@ -157,6 +158,100 @@ class ReportsAndAppealsTest extends TestCase
         $this->assertSame('public', $confession->fresh()->status);
         $this->assertSame('resolved', $appeal->fresh()->status);
         $this->assertDatabaseHas('moderation_audits', ['target_type' => 'appeal', 'decision' => 'restore_appeal']);
+    }
+
+    public static function reportOrders(): array
+    {
+        $cases = [];
+        foreach (['confession', 'comment'] as $type) {
+            foreach (['privacy', 'harassment', 'threat', 'spam', 'explicit', 'legal', 'other'] as $reason) {
+                $cases[$type.' '.$reason] = [$type, 'community', $reason];
+            }
+            $cases[$type.' legal first'] = [$type, 'legal', 'privacy'];
+        }
+
+        return $cases;
+    }
+
+    #[DataProvider('reportOrders')]
+    public function test_related_report_channels_can_be_closed_independently_after_a_hide(string $type, string $first, string $reason): void
+    {
+        $moderator = $this->moderator('az');
+        [$story] = $this->publicConfession();
+        $target = $type === 'comment' ? $this->publicComment($story) : $story;
+        foreach (['legal', 'community'] as $channel) {
+            $this->post($this->reportUrl($type, $target->public_id, $channel), $this->reportPayload('privacy', 'Synthetic report details'))->assertStatus(202);
+        }
+        $groups = ReportGroup::where('confession_id', $story->id)->get()->keyBy('channel');
+        $other = $groups[$first === 'legal' ? 'community' : 'legal'];
+        $this->actingAs($moderator)->withSession($this->freshMfa($moderator));
+        $payload = [
+            'expected_group_lock_version' => $groups[$first]->lock_version, 'expected_parent_lock_version' => $story->lock_version,
+            'expected_target_lock_version' => $target->lock_version, 'revision_id' => $target->public_revision_id,
+            'idempotency_key' => bin2hex(random_bytes(16)),
+        ];
+        $path = '/az/moderation/reports/'.$groups[$first]->id.'/decision';
+        $this->post($path, $payload + ['decision' => 'hide', 'reason_code' => 'no_violation'])->assertSessionHasErrors('reason_code');
+        $this->post($path, $payload + ['decision' => 'dismiss', 'reason_code' => $reason])->assertSessionHasErrors('reason_code');
+        $this->post($path, $payload + ['decision' => 'close', 'reason_code' => $reason])->assertConflict();
+        $this->post($path, $payload + ['decision' => 'hide', 'reason_code' => $reason])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('pending', $other->fresh()->status);
+        $this->assertSame('hidden', $target->refresh()->status);
+        $otherPath = '/az/moderation/reports/'.$other->id;
+        $this->get($otherPath)->assertOk()->assertSee(__('staffflow.last'))->assertSee(__('moderation.reason_'.$reason))
+            ->assertSee('value="close"', false)->assertDontSee('value="hide"', false);
+        $payload['idempotency_key'] = bin2hex(random_bytes(16));
+        $payload += ['decision' => 'close', 'reason_code' => $reason];
+        $this->post($otherPath.'/decision', $payload)->assertConflict();
+        $payload['expected_group_lock_version'] = $other->lock_version;
+        $payload['expected_parent_lock_version'] = $story->fresh()->lock_version;
+        $payload['expected_target_lock_version'] = $target->lock_version;
+        $before = $target->visibility_version;
+        $this->post($otherPath.'/decision', $payload)->assertRedirect()->assertSessionHasNoErrors();
+        $this->post($otherPath.'/decision', $payload)->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('resolved', $other->fresh()->status);
+        $this->assertSame($before, $target->fresh()->visibility_version);
+        $this->assertSame(1, ModerationAudit::where('decision', 'close_report')->where('target_key', (string) $other->id)->count());
+    }
+
+    public function test_manually_restored_appeal_can_be_closed_but_cannot_restore_a_later_hide(): void
+    {
+        [$story, $revision] = $this->publicConfession();
+        $token = 'synthetic-test-owner';
+        $story->ownership()->create(['owner_token_hash' => hash_hmac('sha256', $token, (string) config('app.key')), 'recovery_token_hash' => str_repeat('b', 64)]);
+        $this->withCookie('lavbe_owner_'.$story->public_id, $token);
+        $moderator = $this->moderator('az');
+        $this->actingAs($moderator)->withSession($this->freshMfa($moderator));
+        $decision = function (string $action) use ($story, $revision): void {
+            $this->post('/az/moderation/confessions/'.$story->id.'/decision', [
+                'revision_id' => $revision->id, 'expected_lock_version' => $story->fresh()->lock_version,
+                'decision' => $action, 'reason_code' => 'privacy', 'idempotency_key' => bin2hex(random_bytes(16)), 'restore_reviewed' => '1',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+        };
+        foreach ([false, true] as $rehide) {
+            $decision('hide');
+            $this->post('/az/appeal/confession/'.$story->public_id, [
+                'details' => 'Synthetic appeal for earlier hide.', 'idempotency_key' => bin2hex(random_bytes(16)),
+            ])->assertStatus(202);
+            $appeal = ModerationAppeal::where('status', 'pending')->sole();
+            $decision('restore');
+            if ($rehide) {
+                $decision('hide');
+            }
+            $story->refresh();
+            $url = '/az/moderation/appeals/'.$appeal->id;
+            $this->get($url)->assertOk()->assertSee('value="close"', false)->assertDontSee('value="restore"', false);
+            $payload = [
+                'expected_appeal_lock_version' => 1, 'expected_parent_lock_version' => $story->lock_version,
+                'expected_target_lock_version' => $story->lock_version, 'revision_id' => $revision->id,
+                'reason_code' => 'privacy', 'idempotency_key' => bin2hex(random_bytes(16)),
+            ];
+            $this->post($url.'/decision', $payload + ['decision' => 'restore'])->assertConflict();
+            $this->post($url.'/decision', $payload + ['decision' => 'close'])->assertRedirect()->assertSessionHasNoErrors();
+            $this->assertSame($story->visibility_version, $story->fresh()->visibility_version);
+            $this->assertSame('resolved', $appeal->fresh()->status);
+            $this->assertDatabaseHas('moderation_audits', ['decision' => 'close_appeal', 'target_key' => $appeal->id, 'new_state' => $story->status]);
+        }
     }
 
     private function publicConfession(): array

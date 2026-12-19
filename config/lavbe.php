@@ -79,17 +79,13 @@ return [
     ],
     'alias_suffix_characters' => 8,
     'feed_skeleton_count' => 3,
+    'legacy_transfer_minutes' => 10,
     'rate_limits' => [
         'routes' => [
             'reader_search' => ['attempts' => (int) env('LAVBE_SEARCH_REQUESTS_PER_MINUTE', 30)],
-            'account_register' => ['attempts' => 5, 'decay_minutes' => 1],
-            'account_login' => ['attempts' => 8, 'decay_minutes' => 1],
-            'email_verify' => ['attempts' => 10, 'decay_minutes' => 1],
-            'email_resend' => ['attempts' => 3, 'decay_minutes' => 1],
-            'password_email' => ['attempts' => 5, 'decay_minutes' => 1],
-            'password_update' => ['attempts' => 5, 'decay_minutes' => 1],
-            'push_status' => ['attempts' => 20, 'decay_minutes' => 1],
-            'push_subscription' => ['attempts' => 8, 'decay_minutes' => 1],
+            'legacy_verify' => ['attempts' => 5, 'decay_minutes' => 1],
+            'legacy_transfer' => ['attempts' => 20, 'decay_minutes' => 1],
+            'staff_setup' => ['attempts' => 5, 'decay_minutes' => 1],
         ],
         'actions' => [
             'guest_submission' => ['attempts' => 10, 'decay_seconds' => 60],

@@ -5,6 +5,7 @@
 @section('content')
     <section class="write-page submission-result">
         <h1>{{ __('guest.write_status_title') }}</h1>
+        @if(session('status'))<x-status tone="success">{{ session('status') }}</x-status>@endif
         @php($latest = $confession->revisions->first())
         @php($state = $confession->status === 'unpublished' ? ($latest?->status ?? 'unpublished') : $confession->status)
         <p>{{ $state === 'withdrawn' ? __('guest.write_withdrawn') : __('state.'.$state) }}</p>
@@ -31,13 +32,16 @@
             </x-status>
         @endif
         @if($latest && $confession->canSubmitRevision($latest))
-            <details @if($errors->hasAny(['title', 'body'])) open @endif>
+            <details @if($errors->hasAny(['title', 'body', 'author_display_name'])) open @endif>
                 <summary>{{ __('guest.revise_confession') }}</summary>
                 <form class="write-form" method="post" action="{{ route('confessions.revise', ['locale' => $lavbeLocale['segment'], 'publicId' => $confession->public_id]) }}">
                     @csrf
                     <input type="hidden" name="expected_lock_version" value="{{ $confession->lock_version }}">
                     <x-form-field name="title" :label="__('guest.write_subject')">
                         <input id="title" name="title" required maxlength="{{ config('lavbe.limits.confession_title') }}" value="{{ old('title', $latest->title) }}">
+                    </x-form-field>
+                    <x-form-field name="author_display_name" :label="__('guest.author_name_label')" :hint="__('guest.author_name_hint')">
+                        <input id="author_display_name" name="author_display_name" autocomplete="off" maxlength="{{ config('lavbe.limits.author_display_name') }}" value="{{ old('author_display_name', $latest->author_display_name) }}" aria-describedby="author_display_name-description">
                     </x-form-field>
                     <x-form-field name="body" :label="__('guest.write_body')">
                         <textarea id="body" name="body" required rows="8" maxlength="{{ config('lavbe.limits.confession_body') }}">{{ old('body', $latest->body) }}</textarea>
@@ -47,9 +51,6 @@
             </details>
         @endif
         <a href="{{ route('confessions.recovery.form', ['locale' => $lavbeLocale['segment'], 'publicId' => $confession->public_id]) }}">{{ __('guest.write_recover_title') }}</a>
-        @if(auth()->check() && auth()->user()->hasVerifiedEmail() && ! $confession->ownership?->user_id)
-            <form method="post" action="{{ route('account.confessions.claim', ['locale' => $lavbeLocale['segment'], 'publicId' => $confession->public_id]) }}">@csrf<button class="button button-secondary" type="submit">{{ __('account.claim') }}</button></form>
-        @endif
         @if(in_array($confession->status, ['public', 'unpublished'], true))
             <form method="post" action="{{ route('confessions.reviews', ['locale' => $lavbeLocale['segment'], 'publicId' => $confession->public_id]) }}">
                 @csrf

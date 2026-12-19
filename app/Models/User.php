@@ -8,6 +8,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'preferred_locale', 'in_app_notifications', 'email_notifications'])]
+#[Fillable(['name', 'email', 'password', 'preferred_locale'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
 {
@@ -31,9 +32,8 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     {
         return [
             'email_verified_at' => 'datetime',
+            'staff_enrolled_at' => 'immutable_datetime',
             'password' => 'hashed',
-            'in_app_notifications' => 'boolean',
-            'email_notifications' => 'boolean',
         ];
     }
 
@@ -42,6 +42,13 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         $registry = app(LocaleRegistry::class);
 
         return ($registry->bySegment((string) $this->preferred_locale) ?? $registry->fallback())['code'];
+    }
+
+    public function scopeStaffCandidates(Builder $query): Builder
+    {
+        return $query->whereNotNull('email_verified_at')->where(function (Builder $candidates): void {
+            $candidates->whereNotNull('staff_enrolled_at')->orWhereHas('moderatorGrants');
+        });
     }
 
     public function moderatorGrants(): HasMany
@@ -54,18 +61,8 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         return $this->hasOne(ModeratorMfa::class);
     }
 
-    public function followedConfessions(): BelongsToMany
-    {
-        return $this->belongsToMany(Confession::class, 'confession_follows')->withPivot('created_at');
-    }
-
     public function ownedConfessions(): BelongsToMany
     {
         return $this->belongsToMany(Confession::class, 'confession_ownerships', 'user_id', 'confession_id');
-    }
-
-    public function accountNotifications(): HasMany
-    {
-        return $this->hasMany(UserNotification::class);
     }
 }

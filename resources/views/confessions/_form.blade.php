@@ -16,7 +16,7 @@
 
             <x-form-field name="category_key" :label="__('guest.write_topic')">
                 <div class="write-select">
-                    <select @if(old('_form_errors.category_key') || $errors->has('category_key')) aria-describedby="category_key-description" @endif aria-invalid="{{ old('_form_errors.category_key') || $errors->has('category_key') ? 'true' : 'false' }}" id="category_key" name="category_key">
+                    <select @if(old('_form_errors.category_key') || $errors->has('category_key')) aria-describedby="category_key-description" @endif aria-invalid="{{ old('_form_errors.category_key') || $errors->has('category_key') ? 'true' : 'false' }}" id="category_key" name="category_key" @required(request()->routeIs('moderation.*'))>
                         <option value="">—</option>
                         @foreach($categories as $category)
                             <option value="{{ $category['key'] }}" @selected(old('category_key') === $category['key'])>{{ $category['label'] }}</option>
@@ -52,9 +52,14 @@
                         <x-icon name="chevron-down" class="icon-small" />
                     </div>
                 </x-form-field>
+                <input type="hidden" name="reviews_open" value="0">
+                <label class="age-confirmation">
+                    <input type="checkbox" name="reviews_open" value="1" @checked(old('reviews_open', true))>
+                    <span>{{ __('participation.reviews_open') }}</span>
+                </label>
             </section>
 
-            <div class="draft-storage-controls" data-draft-controls data-draft-retention-ms="{{ (int) config('pwa.draft_retention_days') * 86400000 }}">
+            <div class="draft-storage-controls" data-draft-controls data-leave="{{ __('notebook.leave') }}" data-draft-retention-ms="{{ (int) config('pwa.draft_retention_days') * 86400000 }}">
                 <div class="draft-storage-actions">
                     <label class="age-confirmation">
                         <input type="checkbox" data-draft-opt-in aria-describedby="draft-storage-note">
@@ -73,12 +78,12 @@
             </div>
             @if(old('_form_errors.age_confirmed') || $errors->has('age_confirmed'))<p id="age-confirmation-error" class="field-description" role="alert">{{ old('_form_errors.age_confirmed') ?: $errors->first('age_confirmed') }}</p>@endif
 
-            @guest
+            @unless(request()->routeIs('moderation.*'))
             <label class="age-confirmation">
                 <input type="checkbox" name="remember_device" value="1" @checked(old('remember_device'))>
                 <span>{{ __('guest.write_remember_device') }}</span>
             </label>
-            @endguest
+            @endunless
 
             @if(request()->routeIs('moderation.confessions.create'))
                 <p class="write-review-note">{{ __('moderation.staff_publish_notice') }}</p>

@@ -11,22 +11,34 @@ use Symfony\Component\HttpFoundation\Response;
 
 class RequireFreshModeratorMfa
 {
-    public function handle(Request $request, Closure $next): Response
+    public static function isFresh(Request $request): bool
     {
-        if (LocalMfaBypass::enabled()) {
-            return $next($request);
+        $user = $request->user();
+        if (! $user?->hasVerifiedEmail()) {
+            return false;
         }
 
-        $user = $request->user();
+        $hasGrant = $request->attributes->get(RequireModeratorAccount::GRANTS_ATTRIBUTE)?->isNotEmpty()
+            ?? $user->moderatorGrants()->where('is_active', true)->whereNull('revoked_at')->exists();
+        if (! $hasGrant) {
+            return false;
+        }
+        if (LocalMfaBypass::enabled()) {
+            return true;
+        }
+
         $verifiedAt = (int) $request->session()->get('moderator.mfa_verified_at', 0);
         $verifiedUser = (int) $request->session()->get('moderator.mfa_user_id', 0);
-        $freshFor = (int) config('moderation.mfa_fresh_seconds');
+        $age = time() - $verifiedAt;
 
-        if (! $user
-            || ! $user->moderatorMfa()->whereNotNull('confirmed_at')->exists()
-            || $verifiedUser !== (int) $user->id
-            || $verifiedAt <= 0
-            || time() - $verifiedAt > $freshFor) {
+        return $verifiedUser === (int) $user->id && $age >= 0 && $age <= (int) config('moderation.mfa_fresh_seconds')
+            && $user->moderatorMfa()->whereNotNull('confirmed_at')->exists();
+    }
+
+    public function handle(Request $request, Closure $next): Response
+    {
+        $user = $request->user();
+        if (! self::isFresh($request)) {
             $request->session()->forget(['moderator.mfa_verified_at', 'moderator.mfa_user_id']);
             $action = ! $request->isMethodSafe();
             $locale = $request->route('locale');

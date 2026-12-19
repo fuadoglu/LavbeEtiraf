@@ -31,11 +31,11 @@ return [
     ],
     'privacy' => [
         'title' => 'Personvernerklæring',
-        'body' => 'Vi lagrer teksten du sender inn, temaet du velger og navnet du eventuelt vil vise. Moderatorer kan lese bidraget før publisering. Oppretter du konto, bruker vi e-postadressen din til innlogging. Selv uten navn kan detaljer i historien gjøre deg eller andre gjenkjennelige.',
+        'body' => 'Vi lagrer teksten du sender inn, temaet du velger og navnet du eventuelt vil vise. Moderatorer kan lese bidraget før publisering. Selv uten navn kan detaljer i historien gjøre deg eller andre gjenkjennelige.',
         'sections' => [
             [
                 'heading' => 'Hvem ser hva?',
-                'text' => 'Leserne ser den godkjente teksten og navnet som vises. Autoriserte moderatorer vurderer innsendte tekster, begrunnelser for varsler og klager. Har du en konto, brukes e-postadressen til innlogging, gjenoppretting og varsler du velger.',
+                'text' => 'Leserne ser den godkjente teksten og navnet som vises. Autoriserte moderatorer vurderer innsendte tekster, begrunnelser for varsler og klager. Du kan skrive og kommentere uten registrering. Når du flytter eldre innlegg, bruker vi de tidligere påloggingsopplysningene til å sjekke at innleggene er dine.',
             ],
             [
                 'heading' => 'Lesestatistikk og tilgang',
@@ -43,7 +43,7 @@ return [
             ],
             [
                 'heading' => 'Når du melder fra',
-                'text' => 'Forklaringen din gjør det lettere å vurdere innholdet og årsaken du har valgt. Den publiseres ikke som en kommentar. Valgfrie e-postvarsler kan slås av i kontoinnstillingene. Spørsmål om lagringstid eller hvem som mottar opplysningene dine, kan du sende via siden for personvernhenvendelser.',
+                'text' => 'Forklaringen din gjør det lettere å vurdere innholdet og årsaken du har valgt. Den publiseres ikke som en kommentar. Spørsmål om lagringstid eller hvem som mottar opplysningene dine, kan du sende via siden for personvernhenvendelser.',
             ],
         ],
     ],

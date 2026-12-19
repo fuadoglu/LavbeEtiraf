@@ -31,11 +31,11 @@ return [
     ],
     'privacy' => [
         'title' => 'Informativa sulla privacy',
-        'body' => 'Conserviamo il testo che invii, l’argomento scelto e l’eventuale nome che vuoi mostrare. I moderatori possono leggere il testo prima della pubblicazione. Se apri un account, il tuo indirizzo email viene usato per accedere. Anche senza nome, i dettagli del racconto potrebbero rendere riconoscibili te o altre persone.',
+        'body' => 'Conserviamo il testo che invii, l’argomento scelto e l’eventuale nome che vuoi mostrare. I moderatori possono leggere il testo prima della pubblicazione. Anche senza nome, i dettagli del racconto potrebbero rendere riconoscibili te o altre persone.',
         'sections' => [
             [
                 'heading' => 'Chi può vedere i dati',
-                'text' => 'Chi legge vede il testo approvato e il nome visualizzato. I moderatori autorizzati esaminano i testi in attesa, i dettagli delle segnalazioni e i ricorsi. Se hai un account, l’email serve per accedere, recuperare l’accesso e ricevere le notifiche scelte.',
+                'text' => 'Chi legge vede il testo approvato e il nome visualizzato. I moderatori autorizzati esaminano i testi in attesa, i dettagli delle segnalazioni e i ricorsi. Puoi scrivere e commentare senza registrarti. Quando trasferisci testi precedenti, usiamo le vecchie credenziali per verificare che siano tuoi.',
             ],
             [
                 'heading' => 'Letture e accesso ai contributi',
@@ -43,7 +43,7 @@ return [
             ],
             [
                 'heading' => 'Quando segnali un contenuto',
-                'text' => 'La tua spiegazione aiuta a valutare il contenuto specifico e il motivo scelto. Non viene pubblicata come commento. Puoi disattivare le notifiche facoltative via email dalle impostazioni dell’account. Per domande sui tempi di conservazione o sui destinatari dei dati, consulta la pagina delle richieste sulla privacy.',
+                'text' => 'La tua spiegazione aiuta a valutare il contenuto specifico e il motivo scelto. Non viene pubblicata come commento. Per domande sui tempi di conservazione o sui destinatari dei dati, consulta la pagina delle richieste sulla privacy.',
             ],
         ],
     ],

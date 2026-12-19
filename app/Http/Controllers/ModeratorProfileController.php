@@ -6,6 +6,7 @@ use App\Models\ModerationAudit;
 use App\Models\User;
 use App\Support\Security\AccountSessions;
 use App\Support\Security\NewPassword;
+use App\Support\Security\PrivateMailer;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -74,7 +75,7 @@ class ModeratorProfileController extends Controller
 
         $member = $request->user();
         $this->checkPassword($member, $data['current_password'], 'profileEmail');
-        $mailer = $this->deliveryMailer((string) config('mail.default'));
+        $mailer = PrivateMailer::resolve((string) config('mail.default'));
         if ($mailer === null) {
             return back()->withErrors(['email' => __('moderation.profile_email_unavailable')], 'profileEmail')->onlyInput('email');
         }
@@ -146,30 +147,6 @@ class ModeratorProfileController extends Controller
     private function fingerprint(#[\SensitiveParameter] string $value): string
     {
         return hash_hmac('sha256', 'moderator-profile|'.$value, (string) config('app.key'));
-    }
-
-    private function deliveryMailer(string $mailer, array $visited = []): ?string
-    {
-        if (in_array($mailer, $visited, true)) {
-            return null;
-        }
-        $settings = config('mail.mailers.'.$mailer, []);
-        $transport = $settings['transport'] ?? null;
-        if (in_array($transport, ['failover', 'roundrobin'], true)) {
-            $children = $settings['mailers'] ?? [];
-            $delivery = array_values(array_filter(array_map(
-                fn (string $child) => $this->deliveryMailer($child, [...$visited, $mailer]),
-                $children,
-            )));
-
-            return $delivery && $delivery === $children ? $mailer : ($delivery[0] ?? null);
-        }
-
-        return match ($transport) {
-            null, 'log' => null,
-            'array' => app()->environment('testing') ? $mailer : null,
-            default => $mailer,
-        };
     }
 
     private function checkPassword(User $member, #[\SensitiveParameter] string $password, string $bag): void

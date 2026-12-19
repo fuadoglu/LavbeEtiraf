@@ -11,12 +11,12 @@
         @php($contentLanguage = app(\App\Support\Lavbe\LocaleRegistry::class)->resolveTag($confession->locale))
         <p>{{ __('guest.content_language') }} · <span lang="{{ $contentLanguage['code'] }}">{{ $contentLanguage['native'] }}</span></p>
         <a href="{{ route('confessions.status', ['locale' => $lavbeLocale['segment'], 'publicId' => $confession->public_id]) }}">{{ __('guest.write_owner_link') }}</a>
-        @guest
+        @if($recoveryCode)
         <div class="recovery-code" aria-labelledby="recovery-heading">
             <h2 id="recovery-heading">{{ __('guest.write_recovery_title') }}</h2>
             <p>{{ __('guest.write_recovery_once') }}</p>
             <code dir="ltr">{{ $recoveryCode }}</code>
         </div>
-        @endguest
+        @endif
     </section>
 @endsection

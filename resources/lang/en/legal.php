@@ -31,11 +31,11 @@ return [
     ],
     'privacy' => [
         'title' => 'Privacy notice',
-        'body' => 'We store the text you submit, your chosen topic and any name you choose to display. Moderators can read submissions before publication. If you create an account, we use your email address for account access. Leaving your name blank is an option, but details in a story can still identify you or someone else.',
+        'body' => 'We store the text you submit, your chosen topic and any name you choose to display. Moderators can read submissions before publication. Leaving your name blank is an option, but details in a story can still identify you or someone else.',
         'sections' => [
             [
                 'heading' => 'Who can see what?',
-                'text' => 'Readers see the approved text and the name displayed alongside it. Authorised moderators review pending submissions, report details and appeals. If you have an account, your email supports sign-in, recovery and notifications you choose.',
+                'text' => 'Readers see the approved text and the name displayed alongside it. Authorised moderators review pending submissions, report details and appeals. Confessions and comments need no registration. We use your previous credentials to verify ownership when you transfer earlier submissions.',
             ],
             [
                 'heading' => 'Reading statistics and ownership',
@@ -43,7 +43,7 @@ return [
             ],
             [
                 'heading' => 'When you report something',
-                'text' => 'Your explanation helps moderators assess the specific item and the reason you selected. It is not published as a comment. You can turn off optional email notifications in your account settings. Use the privacy request page for questions about retention periods or recipients of your data.',
+                'text' => 'Your explanation helps moderators assess the specific item and the reason you selected. It is not published as a comment. Use the privacy request page for questions about retention periods or recipients of your data.',
             ],
         ],
     ],

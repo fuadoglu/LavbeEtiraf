@@ -86,6 +86,19 @@ class AppealService
         }
     }
 
+    public static function superseded(ModerationAppeal $appeal, Confession|ConfessionComment $target, Confession $confession): bool
+    {
+        if ($target->status !== 'hidden' || ($appeal->target_type === 'comment' && $confession->status !== 'public')) {
+            return true;
+        }
+
+        // A previous appeal never authorizes undoing a more recent moderation decision.
+        return ModerationAudit::query()->where('target_type', $appeal->target_type)
+            ->where('target_key', (string) $target->id)
+            ->whereIn('decision', ['hide', 'restore', 'hide_comment', 'restore_comment'])
+            ->where('id', '>', $appeal->hide_audit_id)->exists();
+    }
+
     public function resolve(
         User $actor,
         int $appealId,
@@ -98,7 +111,7 @@ class AppealService
         string $idempotencyKey,
         string $requestId,
     ): void {
-        abort_unless(in_array($decision, ['uphold', 'restore'], true), 422);
+        abort_unless(in_array($decision, ['uphold', 'restore', 'close'], true), 422);
         abort_unless(in_array($reasonCode, ['privacy', 'harassment', 'threat', 'spam', 'explicit', 'legal', 'other'], true), 422);
         $meta = ModerationAppeal::query()->findOrFail($appealId);
         $idempotencyHash = hash_hmac('sha256', 'appeal-resolution|'.$actor->id.'|'.$idempotencyKey, (string) config('app.key'));
@@ -120,33 +133,27 @@ class AppealService
             abort_if(! $grant, 404);
             abort_unless($appeal->status === 'pending' && $appeal->lock_version === $expectedAppealLockVersion, 409);
             abort_unless($confession->lock_version === $expectedParentLockVersion, 409);
-            abort_unless($appeal->target_type === 'confession' || $confession->status === 'public', 409);
             $this->assertDifferentReviewerWhenAvailable($actor, $appeal);
-
-            if ($appeal->target_type === 'confession') {
-                $target = Confession::query()->whereKey($appeal->target_id)->lockForUpdate()->firstOrFail();
-                abort_unless($target->status === 'hidden' && (int) $target->public_revision_id === $revisionId, 409);
-                abort_unless($target->lock_version === $expectedTargetLockVersion && $expectedTargetLockVersion === $expectedParentLockVersion, 409);
-                if ($decision === 'restore') {
+            $target = $appeal->target_type === 'confession'
+                ? $confession
+                : ConfessionComment::query()->whereKey($appeal->target_id)->where('confession_id', $confession->id)->lockForUpdate()->firstOrFail();
+            abort_unless((int) $target->id === (int) $appeal->target_id
+                && $target->lock_version === $expectedTargetLockVersion
+                && (int) $target->public_revision_id === $revisionId, 409);
+            abort_unless(($decision === 'close') === self::superseded($appeal, $target, $confession), 409);
+            if ($decision === 'restore') {
+                if ($appeal->target_type === 'confession') {
                     app(ModerationService::class)->decide(
                         $actor, $target->id, $revisionId, $expectedParentLockVersion, 'restore', $reasonCode, null, null,
                         $idempotencyKey, true, $requestId,
                     );
-                }
-                $newState = $decision === 'restore' ? 'public' : 'hidden';
-                $targetKey = (string) $target->id;
-            } else {
-                $target = ConfessionComment::query()->whereKey($appeal->target_id)->where('confession_id', $confession->id)->lockForUpdate()->firstOrFail();
-                abort_unless($confession->status === 'public' && $target->status === 'hidden' && $target->lock_version === $expectedTargetLockVersion, 409);
-                abort_unless((int) $target->public_revision_id === $revisionId, 409);
-                if ($decision === 'restore') {
+                } else {
                     app(ModerationService::class)->decideParticipation(
                         $actor, 'comment', $target->id, $revisionId, $expectedTargetLockVersion, $expectedParentLockVersion,
                         'restore', $reasonCode, $idempotencyKey, $requestId,
                     );
                 }
-                $newState = $decision === 'restore' ? 'public' : 'hidden';
-                $targetKey = (string) $target->id;
+                $target->refresh();
             }
 
             $audit = ModerationAudit::query()->create([
@@ -155,12 +162,12 @@ class AppealService
                 'target_type' => 'appeal',
                 'target_key' => (string) $appeal->id,
                 'target_public_id' => $confession->public_id,
-                'revision_id' => $revisionId,
+                'revision_id' => $revisionId ?: null,
                 'decision' => $decision.'_appeal',
                 'reason_code' => $reasonCode,
                 'reason' => $reasonCode,
                 'previous_state' => 'pending',
-                'new_state' => $newState,
+                'new_state' => $target->status,
                 'expected_lock_version' => $expectedAppealLockVersion,
                 'resulting_lock_version' => $expectedAppealLockVersion + 1,
                 'idempotency_hash' => $idempotencyHash,
@@ -197,31 +204,13 @@ class AppealService
 
     private function assertOwnerAndHash(Request $request, string $type, Confession|ConfessionComment $target): string
     {
-        if ($type === 'confession') {
-            $confession = $target;
-            abort_unless(app(GuestConfessionController::class)->canManage($request, $confession), 404);
-            $ownership = $confession->ownership;
-            $sessionId = $request->session()->getId();
-            if (is_string($ownership?->session_token_hash) && hash_equals($ownership->session_token_hash, $this->keyedHash($sessionId))) {
-                return $this->keyedHash('appeal-owner|confession|'.$confession->id.'|session|'.$sessionId);
-            }
-            $cookie = $request->cookie('lavbe_owner_'.$confession->public_id);
-            abort_unless(is_string($cookie), 404);
+        $owned = $target instanceof Confession
+            ? app(GuestConfessionController::class)->canManage($request, $target)
+            : app(ParticipationService::class)->ownsComment($request, $target);
+        abort_unless($owned, 404);
 
-            return $this->keyedHash('appeal-owner|confession|'.$confession->id.'|cookie|'.$cookie);
-        }
-
-        $comment = $target;
-        abort_unless(app(ParticipationService::class)->ownsComment($request, $comment), 404);
-        $ownership = $comment->ownership;
-        $sessionId = $request->session()->getId();
-        if (is_string($ownership?->session_token_hash) && hash_equals($ownership->session_token_hash, $this->keyedHash($sessionId))) {
-            return $this->keyedHash('appeal-owner|comment|'.$comment->id.'|session|'.$sessionId);
-        }
-        $cookie = $request->cookie('lavbe_comment_'.$comment->public_id);
-        abort_unless(is_string($cookie), 404);
-
-        return $this->keyedHash('appeal-owner|comment|'.$comment->id.'|cookie|'.$cookie);
+        // Ownership is checked again under lock. A device change is not a new appellant.
+        return $this->keyedHash('appeal-owner|'.$type.'|'.$target->getKey());
     }
 
     private function assertDifferentReviewerWhenAvailable(User $actor, ModerationAppeal $appeal): void

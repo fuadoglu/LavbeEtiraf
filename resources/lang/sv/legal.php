@@ -31,11 +31,11 @@ return [
     ],
     'privacy' => [
         'title' => 'Sekretessmeddelande',
-        'body' => 'Vi sparar texten du skickar in, ämnet du väljer och det namn du eventuellt vill visa. Moderatorer kan läsa texten före publicering. Om du skapar ett konto används din e-postadress för inloggning. Även om du utelämnar ditt namn kan detaljer i texten göra dig eller någon annan igenkännbar.',
+        'body' => 'Vi sparar texten du skickar in, ämnet du väljer och det namn du eventuellt vill visa. Moderatorer kan läsa texten före publicering. Även om du utelämnar ditt namn kan detaljer i texten göra dig eller någon annan igenkännbar.',
         'sections' => [
             [
                 'heading' => 'Vem ser vad?',
-                'text' => 'Läsare ser den godkända texten och namnet som visas. Behöriga moderatorer granskar inskickade texter, uppgifter i anmälningar och överklaganden. Om du har ett konto används din e-postadress för inloggning, återställning och de aviseringar du väljer.',
+                'text' => 'Läsare ser den godkända texten och namnet som visas. Behöriga moderatorer granskar inskickade texter, uppgifter i anmälningar och överklaganden. Du kan skriva och kommentera utan registrering. När du flyttar äldre inlägg kontrollerar vi med dina tidigare inloggningsuppgifter att de är dina.',
             ],
             [
                 'heading' => 'Lässtatistik och åtkomst',
@@ -43,7 +43,7 @@ return [
             ],
             [
                 'heading' => 'När du anmäler något',
-                'text' => 'Din förklaring hjälper moderatorn att bedöma innehållet och det skäl du valt. Den publiceras inte som en kommentar. Frivilliga e-postaviseringar kan stängas av i kontoinställningarna. Använd sidan för integritetsförfrågningar om du vill veta hur länge uppgifter sparas eller vilka som tar emot dem.',
+                'text' => 'Din förklaring hjälper moderatorn att bedöma innehållet och det skäl du valt. Den publiceras inte som en kommentar. Använd sidan för integritetsförfrågningar om du vill veta hur länge uppgifter sparas eller vilka som tar emot dem.',
             ],
         ],
     ],

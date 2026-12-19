@@ -1,0 +1,131 @@
+@extends('layouts.app')
+
+@section('title', __('growth.title'))
+
+@section('content')
+    <x-moderation-shell :title="__('growth.title')">
+        @php
+            $params = ['locale' => request()->route('locale')];
+            $unknown = __('growth.unknown');
+            $minimum = (int) config('seo.category_min_public_items');
+        @endphp
+        <x-slot:actions>
+            <a class="button button-secondary" href="{{ route('moderation.settings', ['locale' => request()->route('locale')]) }}">{{ __('moderation.settings_title') }}</a>
+        </x-slot:actions>
+        <section class="moderation-panel growth-panel">
+            <header class="moderation-panel-heading"><h2>{{ __('growth.health') }}</h2></header>
+            <dl class="growth-stats">
+                <div><dt>{{ __('moderation.state_public') }}</dt><dd>{{ array_sum(array_column($coverage, 'total')) }}</dd></div>
+                <div><dt>{{ __('growth.approved') }}</dt><dd>{{ array_sum(array_column(array_column($coverage, 'ads'), 'approved')) }}</dd></div>
+                <div><dt>{{ __('moderation.settings_ads') }}</dt><dd>{{ $adBlock ? __('growth.'.$adBlock) : __('moderation.workspace_enabled') }}</dd></div>
+                <div><dt>{{ __('moderation.settings_ga4') }}</dt><dd>{{ __(config('external_tags.ready') && $settings->ga4_enabled && $settings->ga4_measurement_id ? 'moderation.workspace_enabled' : 'moderation.workspace_disabled') }}</dd></div>
+            </dl>
+            <p class="field-description">{{ __('growth.consent') }}</p>
+            <details>
+                <summary>IndexNow · {{ __('growth.jobs') }}</summary>
+                <dl class="growth-stats">
+                    @foreach(['last_delivery', 'pending', 'retrying', 'failed', 'oldest'] as $key)
+                        <div><dt>{{ __('growth.'.$key) }}</dt><dd>{{ $delivery->$key ?? '—' }}</dd></div>
+                    @endforeach
+                </dl>
+                <dl class="growth-stats">
+                    @foreach($jobs as $key => $info)
+                        <div>
+                            <dt>{{ $key === 'indexnow' ? 'IndexNow' : __('growth.'.$key) }}</dt>
+                            <dd @class(['growth-alert' => in_array($info['state'], ['late', 'failed'], true)])>
+                                {{ match ($info['state']) {
+                                    'ok' => __('moderation.workspace_enabled'),
+                                    'off' => __('moderation.workspace_disabled'),
+                                    default => __('growth.'.$info['state']),
+                                } }}
+                                @if($info['last'])<br><small>{{ $info['last'] }}</small>@endif
+                            </dd>
+                        </div>
+                    @endforeach
+                    <div><dt>{{ __('growth.restore') }}</dt><dd>{{ config('growth.restore_checked_on') ?: $unknown }}</dd></div>
+                </dl>
+            </details>
+        </section>
+        <section class="moderation-panel growth-panel">
+            <header class="moderation-panel-heading"><h2>Search Console · AdSense</h2></header>
+            <form class="growth-controls" method="get" action="{{ route('moderation.growth', $params) }}">
+                <x-form-field name="month" :label="__('growth.month')" :error="null">
+                    <input type="month" name="month" id="month" required max="{{ now()->format('Y-m') }}" value="{{ $month }}">
+                </x-form-field>
+                <button class="button button-secondary">{{ __('moderation.workspace_filter') }}</button>
+            </form>
+            <details @if($errors->any() || old('_form_errors')) open @endif>
+                <summary>{{ __('growth.import') }}</summary>
+                <p class="field-description">{{ __('growth.instructions') }}</p>
+                <p>{{ __('moderation.target_language') }} · {{ implode(', ', array_keys($coverage)) }}</p>
+                <p>Search Console<br><code>{{ implode(',', \App\Support\Analytics\MonthlyReports::SEARCH) }}</code></p>
+                <p>AdSense<br><code>{{ implode(',', \App\Support\Analytics\MonthlyReports::ADS) }}</code></p>
+                <form class="growth-controls" method="post" action="{{ route('moderation.growth.import', $params) }}" enctype="multipart/form-data">
+                    @csrf
+                    <x-form-field name="month" id="upload-month" :label="__('growth.month')">
+                        <input type="month" name="month" id="upload-month" required max="{{ now()->format('Y-m') }}" value="{{ $month }}" @if(old('_form_errors.month') || $errors->has('month')) aria-invalid="true" aria-describedby="upload-month-description" @endif>
+                    </x-form-field>
+                    <x-form-field name="report" :label="__('moderation.bulk_file')">
+                        <input type="file" id="report" name="report" accept=".csv,text/csv" required @if(old('_form_errors.report') || $errors->has('report')) aria-invalid="true" aria-describedby="report-description" @endif>
+                    </x-form-field>
+                    <button class="button button-secondary">{{ __('growth.import') }}</button>
+                </form>
+            </details>
+        </section>
+        <section class="moderation-panel growth-panel">
+            <header class="moderation-panel-heading"><h2>SEO · {{ __('moderation.all_languages') }}</h2></header>
+            <p class="field-description">{{ __('growth.topics', ['count' => $minimum]) }}</p>
+            @foreach($coverage as $code => $data)
+                <details>
+                    <summary>
+                        <strong lang="{{ $code }}">{{ $data['name'] }}</strong> · {{ $data['total'] }} ·
+                        {{ __('moderation.topic') }} {{ $data['topics']->filter(fn ($n, $key) => $key && $n >= $minimum)->count() }}/{{ count($categories) }}
+                    </summary>
+                    <dl class="growth-stats">
+                        @foreach($categories as $category)
+                            @php($number = $data['topics'][$category['key']] ?? 0)
+                            <div><dt>{{ $category['labels'][app()->getLocale()] }}</dt><dd @class(['growth-alert' => $number < $minimum])>{{ $number }}</dd></div>
+                        @endforeach
+                        @foreach(['titles', 'bodies'] as $field)
+                            <div><dt>{{ __('growth.'.$field) }}</dt><dd>{{ $data[$field] }}</dd></div>
+                        @endforeach
+                    </dl>
+                    @php($check = $data['check'])
+                    <h3>SEO · {{ $check?->checked_at ?? $unknown }}</h3>
+                    @if($check)
+                        <dl class="growth-stats">
+                            @foreach(['checked', 'unavailable', 'wrong_canonical', 'not_indexable', 'missing_link', 'sitemap_errors'] as $field)
+                                <div><dt>{{ __('growth.'.$field) }}</dt><dd @class(['growth-alert' => $field !== 'checked' && $check->$field > 0])>{{ $check->$field }}</dd></div>
+                            @endforeach
+                        </dl>
+                    @endif
+                    <h3>{{ __('moderation.settings_ads') }}</h3>
+                    <dl class="growth-stats">
+                        @foreach(['language', 'form', 'pending', 'approved', 'rejected'] as $reason)
+                            <div><dt>{{ __('growth.'.$reason) }}</dt><dd>{{ $data['ads'][$reason] ?? 0 }}</dd></div>
+                        @endforeach
+                    </dl>
+                    @if($data['ads']['pending'] ?? 0)
+                        <a href="{{ route('moderation.queue', ['locale' => request()->route('locale'), 'state' => 'ads', 'language' => $code]) }}">{{ __('moderation.queue_title') }}</a>
+                    @endif
+                    @php($metrics = $data['metrics'])
+                    <h3>Search Console · AdSense · {{ $month }}</h3>
+                    @if($metrics)
+                        <dl class="growth-stats">
+                            @foreach(['indexed_pages', 'impressions', 'clicks'] as $key)
+                                <div><dt>{{ __('growth.'.$key) }}</dt><dd>{{ $metrics->$key ?? $unknown }}</dd></div>
+                            @endforeach
+                            <div><dt>CTR</dt><dd>{{ $metrics->impressions ? number_format(100 * $metrics->clicks / $metrics->impressions, 2).'%' : $unknown }}</dd></div>
+                            <div><dt>{{ __('growth.measured') }}</dt><dd>{{ $metrics->measured_responses ?? $unknown }}</dd></div>
+                            <div><dt>{{ __('growth.with_ad') }}</dt><dd>{{ $metrics->ad_responses ?? $unknown }}</dd></div>
+                            <div><dt>AdSense · {{ __('growth.impressions') }}</dt><dd>{{ $metrics->ad_impressions ?? $unknown }}</dd></div>
+                            <div><dt>{{ __('growth.earnings') }}</dt><dd>{{ $metrics->earnings === null ? $unknown : $metrics->earnings.' '.$metrics->currency }}</dd></div>
+                        </dl>
+                    @else
+                        <p>{{ $unknown }}</p>
+                    @endif
+                </details>
+            @endforeach
+        </section>
+    </x-moderation-shell>
+@endsection

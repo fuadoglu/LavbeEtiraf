@@ -8,7 +8,7 @@
 | Açıq etiraf detalı | Yalnız inline rəy və müəllif forması olmayan, ayrıca təsdiqlənmiş uyğun detalda bir blok | Yalnız inline forma olmayan uyğun oxu detalında və razılıqdan sonra təmizlənmiş hadisə | Yalnız cari approved public revision; iştirakçı və razılıq vəziyyəti dəyişdiyindən `private, no-store`. İndekslənən məzmun ilkin HTML-də qalır. |
 | Rəy və müəllif cavabı yazma | Xeyr | Xeyr | Rəy forması etirafın altında inline görünür; ayrıca `/{locale}/participate/...` fallback-u da var. Bu formaları daşıyan cavab `private, no-store` olur, ayrıca fallback noindex-dir. |
 | Etiraf yaz, redaktə, önizləmə, şikayət | Xeyr | Xeyr | `private, no-store`, noindex. URL və referrer-də mətn və sirr yoxdur. |
-| Mənim, hesab, bərpa, bildiriş və admin | Xeyr | Xeyr | İcazə yoxlaması, `private, no-store`, noindex |
+| Mənim, köhnə yazıların köçürülməsi, bərpa və heyət paneli | Xeyr | Xeyr | İcazə yoxlaması, `private, no-store`, noindex |
 | Axtarış, 404/410, oflayn, hüquqi səhifələr | Xeyr | Xeyr | Səthə uyğun keş. Axtarış mətnini və şəxsi məlumatı saxlamır. Sitemap, robots və manifest HTML analitika etiketləri daşımır. |
 
 Rəylər açıqdırsa etiraf detalının altında rəy forması ilkin HTML-də görünür; JavaScript işləməyəndə də göndəriş mümkündür. Ayrı form URL-si fallback kimi qalır. Inline forma olan detalda AdSense və GA4 skriptləri yüklənmir. Reklam yalnız rəy forması bağlı, müəllif cavab forması olmayan və qalan uyğunluq şərtlərini keçən detalda başlaya bilər. Formadan sonra təmiz oxu URL-sinə və ya şəxsi status səthinə keçilir. İstifadəçinin yazdığı mətn query parametrinə çevrilmir. Təkcə CSS ilə reklamı gizlətmək məxfilik meyarını keçmir.
@@ -44,3 +44,11 @@ Sintetik qəbul nümunələri:
 [Sınaqlar: ADV-01, ADV-02 və ADV-03](../delivery/acceptance.md)
 
 Sessiya sürücüsü database olduqda validasiya zamanı flash edilən etiraf/rəy mətni sessiya payload-unda şifrəli saxlanır (`SESSION_ENCRYPT=true`). İstehsal APP_KEY və backup ayrılığı, sessiya saxlama müddəti və backup retention operator tərəfindən ayrıca təsdiqlənməlidir; şifrələmə bu əməliyyat qərarlarını əvəz etmir.
+
+## Reklam baxışı və ölçmə
+
+Adminin mövcud versiyaya qərarı üç vəziyyətdən birini alır — gözləyir, uyğundur, rədd edilib. Rədd edilən yazı eyni görünürlük versiyası üçün növbəyə qayıtmır. Məzmun dəyişəndə yeni baxış tələb olunur. Dil istisnası və açıq rəy forması aktivdirsə müsbət qərar verilmir. Panel dil istisnasını, növbəti mərhələdə açıq formanı, qalan hallarda isə versiyanın qərarını sayır. Müəllif öz yazısında reklam görmür. Qlobal hazırlıq, ID, reklam və konkret yerin açarları, habelə oxucunun razılığı ayrıca tələb olunur.
+
+Xarici xidmətlər bağlı olduqda ölçmə aparılmır. Aylıq daxili sayğaclar yalnız həm analitika, həm reklam razılığı olan, GA4 və reklam ayarları tam aktiv olan müəllifdən başqa oxucunun rəy forması bağlı səhifəyə adi GET sorğusunu əhatə edir. Prefetch, prerender və tanınan bot sorğuları sayılmır. Dil və ay üzrə ölçülmüş HTML cavabları və onlardan reklam kodu olanların sayı saxlanır. Yeni kuki yaradılmır. Yazı, ziyarətçi, şəbəkə və sessiya identifikatorları bu cədvəldə saxlanmır. Göstərim və gəlir yalnız provayderin ayrıca nəticələrindən götürülür. Təsdiq, reklam kodu, faktiki göstərim və gəlir ayrı ölçülərdir.
+
+İcazəli GA4 səthində tövsiyə keçidinin açılması və dil seçimi ümumi, təmizlənmiş kontekstlə izlənir. Dil yalnız tətbiq kataloqundan seçilir. Bu hadisələr yalnız seçimi ölçür. Növbəti səhifənin açılması və real provayder çatdırılması üçün ayrıca sübut lazımdır.

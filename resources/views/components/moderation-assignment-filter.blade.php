@@ -1,8 +1,8 @@
-@props(['value'])
+@props(['filter'])
 <x-form-field name="assignment" :label="__('moderation.assignment')">
     <select id="assignment" name="assignment">
-        @foreach(['all', 'mine', 'unassigned'] as $filter)
-            <option value="{{ $filter }}" @selected($value === $filter)>{{ __('moderation.assignment_'.$filter) }}</option>
+        @foreach($filter->options as $value => $label)
+            <option value="{{ $value }}" @selected($value === $filter->value)>{{ $label }}</option>
         @endforeach
     </select>
 </x-form-field>

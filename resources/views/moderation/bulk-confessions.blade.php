@@ -16,6 +16,7 @@
         @endif
         @if(isset($published))
             <x-status tone="success">{{ __('moderation.bulk_published', ['count' => $count]) }}</x-status>
+            @if($skipped)<p>{{ __('staffflow.skipped', ['count' => $skipped]) }}</p>@endif
             <ul class="workspace-published-links">
                 @foreach($published as $item)
                     <li><a href="{{ route('confessions.public', ['locale' => app(\App\Support\Lavbe\LocaleRegistry::class)->urlSegment($item->locale), 'publicId' => $item->public_id]) }}">{{ $item->title }}</a></li>
@@ -38,9 +39,10 @@
                 </section>
             @endif
             <div class="moderation-list">
-                @foreach($rows as $row)
+                @foreach($rows as $index => $row)
                     <article class="moderation-card">
                         <p>{{ $row['locale'] }} · {{ collect($categories)->firstWhere('key', $row['category_key'])['labels'][app()->getLocale()] }}</p>
+                        @if(isset($duplicates[$index]))<strong class="moderation-pill">{{ __('staffflow.duplicate') }}</strong>@endif
                         <h2>{{ $row['title'] }}</h2>
                         @if($row['author_display_name'])<p>{{ $row['author_display_name'] }}</p>@endif
                         <div class="confession-body">{!! nl2br(e($row['body'])) !!}</div>
@@ -50,8 +52,24 @@
             <form class="moderation-decision-form" method="post" action="{{ route('moderation.bulk.publish', ['locale' => request()->route('locale')]) }}">
                 @csrf
                 <input type="hidden" name="preview" value="{{ $token }}">
+                @if($duplicates)
+                    <p>{{ __('staffflow.skipped', ['count' => count($duplicates)]) }}</p>
+                    @if($allowReprint)
+                        <details class="workspace-inline-details">
+                            <summary>{{ __('staffflow.reprint') }}</summary>
+                            <x-form-field name="reprint_reason" :label="__('staffflow.reprint_reason')">
+                                <select id="reprint_reason" name="reprint_reason">
+                                    <option value="">—</option>
+                                    <option value="authorized_reissue">{{ __('staffflow.authorized_reissue') }}</option>
+                                    <option value="topic_edition">{{ __('staffflow.topic_edition') }}</option>
+                                </select>
+                            </x-form-field>
+                            <label class="age-confirmation"><input type="checkbox" name="confirm_reprint" value="1"><span>{{ __('staffflow.confirm_reprint', ['count' => count(array_filter($duplicates))]) }}</span></label>
+                        </details>
+                    @endif
+                @endif
                 <div class="moderation-actions moderation-decision-actions">
-                    <button class="button button-primary" type="submit">{{ __('moderation.bulk_publish', ['count' => count($rows)]) }}</button>
+                    <button class="button button-primary" type="submit">{{ $duplicates ? __('staffflow.apply') : __('moderation.bulk_publish', ['count' => count($rows)]) }}</button>
                     <button class="button button-secondary" type="submit" name="intent" value="edit">{{ __('moderation.bulk_paste') }}</button>
                 </div>
             </form>

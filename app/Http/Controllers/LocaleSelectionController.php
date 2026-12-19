@@ -14,9 +14,8 @@ class LocaleSelectionController extends Controller
 {
     private const RETURN_ROUTES = [
         'home', 'topic.show', 'search', 'confessions.create', 'confessions.supported',
-        'confessions.device', 'legal.page', 'account.home', 'account.login',
-        'account.register', 'password.request', 'verification.notice',
-        'moderation.login',
+        'confessions.device', 'my.index', 'legacy.start', 'legal.page',
+        'moderation.login', 'moderation.setup',
     ];
 
     public function __invoke(Request $request, string $locale, LocaleRegistry $locales): Response
@@ -75,15 +74,9 @@ class LocaleSelectionController extends Controller
                 $parameters['page'] = $query['page'];
             }
         }
-        if ($name === 'account.home' && ($section = AccountController::homeSection($query)) !== null) {
-            if ($section !== 'confessions' || isset($query['section'])) {
-                $parameters['section'] = $section;
-            }
-            $pageName = $section.'_page';
-            if ($section !== 'preferences' && is_string($query[$pageName] ?? null)
-                && filter_var($query[$pageName], FILTER_VALIDATE_INT, ['options' => ['min_range' => 2]]) !== false) {
-                $parameters[$pageName] = $query[$pageName];
-            }
+        if (in_array($name, ['my.index', 'confessions.device'], true)
+            && in_array($query['section'] ?? null, ['confessions', 'comments', 'drafts'], true)) {
+            $parameters['section'] = $query['section'];
         }
 
         return route($name, $parameters, false);

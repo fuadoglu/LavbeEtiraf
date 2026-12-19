@@ -31,11 +31,11 @@ return [
     ],
     'privacy' => [
         'title' => 'Aviso de privacidade',
-        'body' => 'Guardamos o texto que você envia, o tema escolhido e o nome que decidir exibir. A moderação pode ler o relato antes da publicação. Se você criar uma conta, usamos seu e-mail para o acesso. Mesmo sem nome, detalhes do relato podem identificar você ou outra pessoa.',
+        'body' => 'Guardamos o texto que você envia, o tema escolhido e o nome que decidir exibir. A moderação pode ler o relato antes da publicação. Mesmo sem nome, detalhes do relato podem identificar você ou outra pessoa.',
         'sections' => [
             [
                 'heading' => 'Quem pode ver os dados',
-                'text' => 'Quem lê vê o texto aprovado e o nome exibido. A equipe autorizada analisa textos pendentes, detalhes das denúncias e recursos. Se você tiver conta, o e-mail serve para acesso, recuperação e notificações que escolher receber.',
+                'text' => 'Quem lê vê o texto aprovado e o nome exibido. A equipe autorizada analisa textos pendentes, detalhes das denúncias e recursos. Você pode escrever e comentar sem se cadastrar. Ao transferir publicações anteriores, verificamos com suas credenciais antigas se você é o autor.',
             ],
             [
                 'heading' => 'Estatísticas e controle dos relatos',
@@ -43,7 +43,7 @@ return [
             ],
             [
                 'heading' => 'Quando você faz uma denúncia',
-                'text' => 'Sua explicação ajuda a equipe a avaliar o conteúdo específico e o motivo escolhido. Ela não é publicada como comentário. Você pode desativar os avisos opcionais por e-mail nas configurações da conta. Para saber sobre prazos de armazenamento ou quem recebe seus dados, consulte a página de solicitações de privacidade.',
+                'text' => 'Sua explicação ajuda a equipe a avaliar o conteúdo específico e o motivo escolhido. Ela não é publicada como comentário. Para saber sobre prazos de armazenamento ou quem recebe seus dados, consulte a página de solicitações de privacidade.',
             ],
         ],
     ],

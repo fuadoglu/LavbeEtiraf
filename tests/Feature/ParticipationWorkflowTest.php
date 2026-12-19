@@ -37,7 +37,7 @@ class ParticipationWorkflowTest extends TestCase
         $this->assertSame('', $comment->body);
         $this->assertSame('pending', $comment->revisions->first()->status);
         $this->get('/en/confession/'.$confession->public_id)->assertOk()->assertDontSee('A synthetic private response');
-        $recovered = $this->post('/en/comment/'.$comment->public_id.'/recover', ['recovery_code' => $recoveryCode, 'remember_device' => '1'])->assertRedirect('/en/comment/'.$comment->public_id);
+        $recovered = $this->post('/en/comment/'.$comment->public_id.'/recover', ['recovery_code' => $recoveryCode, 'remember_device' => '1'])->assertOk()->assertSee(__('guest.write_recovery_success', [], 'en'))->assertDontSee($recoveryCode);
         $ownerCookie = collect($recovered->headers->getCookies())->first(fn ($cookie) => $cookie->getName() === 'lavbe_device');
         $this->assertNotNull($ownerCookie);
         $this->assertNull(collect($recovered->headers->getCookies())->first(fn ($cookie) => $cookie->getName() === 'lavbe_comment_'.$comment->public_id));
@@ -132,7 +132,7 @@ class ParticipationWorkflowTest extends TestCase
 
         $recoveryDeviceToken = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
         $this->withCookie('lavbe_device', $recoveryDeviceToken)->post('/en/comment/'.$comment->public_id.'/recover', ['recovery_code' => $recoveryCode, 'remember_device' => '1'])
-            ->assertRedirect('/en/comment/'.$comment->public_id);
+            ->assertOk()->assertSee(__('guest.write_recovery_success', [], 'en'))->assertDontSee($recoveryCode);
         $this->withCookie('lavbe_device', $recoveryDeviceToken)->get('/en/comment/'.$comment->public_id)->assertOk()->assertSee('A synthetic remembered response');
     }
 
@@ -161,6 +161,7 @@ class ParticipationWorkflowTest extends TestCase
     public function test_reply_validation_opens_only_the_target_reply_form_and_preserves_its_text(): void
     {
         $confession = $this->publishedConfession();
+        $this->defaultCookies = []; // This is the direct reply flow for another reader.
         $first = $this->approvedComment($confession);
         $target = $this->approvedComment($confession);
         $body = str_repeat('x', (int) config('lavbe.limits.comment_body') + 1);
@@ -236,7 +237,7 @@ class ParticipationWorkflowTest extends TestCase
             $moderator, 'continuation', $pendingContinuation->id, $pendingContinuation->revisions->first()->id,
             $pendingContinuation->lock_version, $expectedParentLockVersion, 'approve', 'acceptable', str_repeat('2', 32), (string) Str::uuid(),
         );
-        $this->assertSame(1, DB::table('participation_outbox')->where('event_type', 'publish_continuation')->count());
+        $this->assertSame(1, DB::table('moderation_outbox')->where('event_type', 'update_continuation')->count());
 
         $response = CommentResponse::query()->with('revisions')->firstOrFail();
         $responseRevision = $response->revisions->first();
@@ -254,17 +255,62 @@ class ParticipationWorkflowTest extends TestCase
         $this->assertDatabaseMissing('participation_outbox', ['event_type' => 'publish_comment']);
         $this->assertSame('hidden', $response->fresh()->status);
         $this->get('/en/confession/'.$confession->public_id)->assertDontSee('Synthetic comment')->assertDontSee('A synthetic author response');
-        $this->assertDatabaseCount('participation_outbox', 3);
+        $this->assertDatabaseCount('participation_outbox', 0);
     }
 
-    private function publishedConfession(): Confession
+    public function test_author_replaces_only_the_current_pending_response_and_guests_never_receive_the_draft(): void
+    {
+        $story = $this->publishedConfession();
+        $comment = $this->approvedComment($story);
+        $url = '/en/confession/'.$story->public_id;
+        $submit = $url.'/comments/'.$comment->public_id.'/response';
+        $this->post($submit, [
+            'body' => 'Unpublished answer one', 'idempotency_key' => str_repeat('6', 32),
+        ])->assertRedirect($url);
+        $response = CommentResponse::query()->sole();
+        $current = $response->revisions()->sole();
+        $this->get($url)->assertOk()->assertSee('Unpublished answer one')
+            ->assertSee('name="replace_revision" value="'.$current->id.'"', false)
+            ->assertSee(__('participation.response_pending'))
+            ->assertDontSee('name="parent_public_id"', false);
+
+        $edit = ['body' => 'Unpublished answer two', 'idempotency_key' => str_repeat('7', 32)];
+        $this->post($submit, $edit)->assertConflict();
+        $this->post($submit, $edit + ['replace_revision' => $current->id])->assertRedirect($url);
+        $this->assertSame('cancelled', $current->fresh()->status);
+        $this->post($submit, [
+            'body' => 'Stale answer', 'replace_revision' => $current->id, 'idempotency_key' => str_repeat('8', 32),
+        ])->assertConflict();
+        $this->assertSame('Unpublished answer two', $response->revisions()->where('status', 'pending')->sole()->body);
+        $this->flushSession();
+        $this->withCookie('lavbe_owner_'.$story->public_id, 'unrelated-browser')
+            ->get($url)->assertOk()->assertDontSee('Unpublished answer')->assertDontSee('replace_revision')
+            ->assertSee('name="parent_public_id"', false);
+    }
+
+    public function test_removing_an_attribution_preserves_the_approved_byline_and_response_preference_until_review(): void
+    {
+        $story = $this->publishedConfession('Synthetic author', 'similar');
+        $url = '/en/confession/'.$story->public_id;
+        $this->get($url)->assertOk()->assertSee('Synthetic author')->assertSee(__('guest.write_similar'));
+        $this->post('/en/my/'.$story->public_id.'/revision', [
+            'title' => 'New synthetic title', 'body' => 'New unpublished story body', 'author_display_name' => '',
+            'expected_lock_version' => $story->lock_version,
+        ])->assertRedirect('/en/my/'.$story->public_id);
+        $pending = $story->revisions()->where('status', 'pending')->sole();
+        $this->assertNull($pending->author_display_name);
+        $this->assertSame('similar', $pending->response_expectation);
+        $this->get($url)->assertOk()->assertSee('Synthetic author')->assertDontSee('New unpublished story body');
+    }
+
+    private function publishedConfession(?string $author = null, ?string $expectation = null): Confession
     {
         $confession = Confession::query()->create([
             'locale' => 'en', 'category_key' => 'family', 'status' => 'public', 'title' => 'Synthetic story',
             'body' => 'A synthetic public story', 'excerpt' => 'A synthetic public story', 'public_id' => (string) Str::uuid(),
             'author_alias' => 'Lavbe #A1B2C3D4', 'published_at' => now(), 'public_updated_at' => now(), 'ever_public' => true,
         ]);
-        $revision = $confession->revisions()->create(['revision' => 1, 'title' => 'Synthetic story', 'body' => 'A synthetic public story', 'category_key' => 'family', 'status' => 'approved']);
+        $revision = $confession->revisions()->create(['revision' => 1, 'author_display_name' => $author, 'response_expectation' => $expectation, 'title' => 'Synthetic story', 'body' => 'A synthetic public story', 'category_key' => 'family', 'status' => 'approved']);
         $confession->forceFill(['public_revision_id' => $revision->id])->save();
         $ownerToken = str_repeat('synthetic-owner-', 4);
         $confession->ownership()->create([

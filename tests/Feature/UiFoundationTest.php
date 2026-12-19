@@ -36,10 +36,8 @@ class UiFoundationTest extends TestCase
     public function test_password_and_preference_pages_avoid_redundant_actions(): void
     {
         config(['analytics.unique_read_tracking_enabled' => true]);
-        $this->get('/az/account/password/forgot')->assertOk()
-            ->assertSee('aria-current="location"', false)->assertSee('reader-consent-banner-title');
-        $this->get('/az/account/password/reset/example')->assertOk()
-            ->assertSee('aria-current="location"', false)->assertDontSee('reader-consent-banner-title');
+        $this->get('/az/account/password/forgot')->assertNotFound();
+        $this->get('/az/account/password/reset/example')->assertNotFound();
         $this->get('/az/legal/cookies')->assertOk()
             ->assertSee('reader-consent-settings-title')->assertDontSee('reader-consent-banner-title');
     }
@@ -52,7 +50,7 @@ class UiFoundationTest extends TestCase
             '/de/write' => 'pen-line',
             '/pt-br/supported' => 'heart',
             '/az/my/device' => 'user-round',
-            '/az/account/login' => 'user-round',
+            '/az/moderation/setup' => 'shield-check',
             '/az/confession/'.$story->public_id.'/comment' => 'message-circle',
             '/az/report/confession/'.$story->public_id => 'message-circle',
             '/az/legal/report/confession/'.$story->public_id => 'triangle-alert',
@@ -61,7 +59,7 @@ class UiFoundationTest extends TestCase
             $this->assertPageFavicon($this->get($path)->assertOk(), $icon);
         }
 
-        foreach (['/az/', '/de/legal/community', '/az/account/register'] as $path) {
+        foreach (['/az/', '/de/legal/community'] as $path) {
             $this->get($path)->assertOk()
                 ->assertSee('href="http://localhost/icons/lavbe-feather.svg" sizes="any"', false)
                 ->assertSee('<link rel="icon" type="image/png" href="http://localhost/icons/lavbe-feather-192.png" sizes="192x192">', false)
@@ -79,11 +77,7 @@ class UiFoundationTest extends TestCase
 
         foreach ([
             '/az/my' => 'user-round',
-            '/az/my?section=confessions' => 'pen-line',
-            '/az/my?section=comments' => 'message-circle',
-            '/az/my?section=follows' => 'book-open',
-            '/az/my?section=notifications' => 'bell',
-            '/az/my?section=preferences' => 'settings-2',
+            '/az/my?section=comments' => 'user-round',
             '/az/moderation' => 'book-open',
             '/az/moderation/participation' => 'message-circle',
             '/az/moderation/reports' => 'triangle-alert',
@@ -309,8 +303,8 @@ class UiFoundationTest extends TestCase
         $confession = Confession::factory()->create(['public_id' => (string) Str::uuid()]);
         foreach ([
             '/az/write',
-            '/az/account/login',
-            '/az/account/register',
+            '/az/my',
+            '/az/moderation/setup',
             '/az/moderation/login',
             '/az/my/'.$confession->public_id.'/recover',
             '/az/report/confession/'.$confession->public_id,

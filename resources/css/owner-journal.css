@@ -166,3 +166,15 @@
     background: transparent;
 }
 .write-page.submission-result > details textarea { font: 1.08rem/1.7 var(--editorial-serif); }
+
+.device-tabs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
+    gap: .55rem;
+    margin-block: 1rem;
+}
+.device-tabs .button { min-width: 0; white-space: normal; overflow-wrap: anywhere; text-align: center; }
+.device-tabs [hidden] { display: none; }
+.device-recover { border-block-start: 1px solid var(--line); padding-block: .85rem; }
+.device-recover summary { color: var(--action); cursor: pointer; font-weight: 600; padding-block: .5rem; }
+.device-recover .write-form { margin-block: 1rem; }

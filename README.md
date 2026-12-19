@@ -1,18 +1,20 @@
 # Lavbe · Etiraflar Vadisi
 
-**Lavbe telefondan anonim etiraf yazmaq, öz dilində etirafları oxumaq və hekayələrin davamını izləmək üçün mətn platformasıdır.** Məhsulun ünvanı [lavbe.com](https://lavbe.com), development reposu [LavbeEtiraf](https://github.com/fuadoglu/LavbeEtiraf)-dır.
+**Lavbe telefondan anonim etiraf yazmaq, öz dilində etirafları oxumaq və hekayələrin davamını oxumaq üçün mətn platformasıdır.** Məhsulun ünvanı [lavbe.com](https://lavbe.com), development reposu [LavbeEtiraf](https://github.com/fuadoglu/LavbeEtiraf)-dır.
 
 [Codex ilə başla](#codex-ilə-başla) · [Məhsulun quruluşu](#məhsulun-quruluşu) · [Sənəd xəritəsi](#sənəd-xəritəsi) · [Yoxlamalar](#yoxlamalar) · [Buraxılış](#buraxılış)
 
 ## Cari vəziyyət
+
+Oxucu qeydiyyatı, istifadəçi girişi və izləmə bildirişləri ləğv edilib. Hesablar yalnız heyətə aiddir. Adminin hesabat səhifəsi `/{locale}/moderation/growth` ünvanındadır. [Yoxlama və ölçmə qaydaları](docs/delivery/guest-first.md) lokal hesabat, Search Console və reklam idxalını izah edir.
 
 `main` tətbiqin cari mənbəyidir. İşlərin mərhələlərini və tarixi sınaq qeydlərini [backlog](docs/delivery/backlog.md), qəbul şərtlərini isə [qəbul matrisi](docs/delivery/acceptance.md) göstərir.
 
 | Sahə | Hazırkı vəziyyət |
 |---|---|
 | Oxu və yazı | Laravel 13/Blade tətbiqində 17 dil, 12 sabit kateqoriya, 12 kartlıq nömrəli lent, axtarış, açıq etiraf detalları və qonaq yazısı işləyir. Başlıq məcburidir; istəyə bağlı açıq adın yerinə hər etirafa ayrılmış, bazada unikal `Lavbe #XXXXXXXX` kodu görünür. |
-| İştirak və məxfilik | Rəy forması etirafın altındadır; birbaşa cavab, reaksiya, dəstək, izləmə, paylaşma, şikayət və hüquqi bildiriş axınları var. Qonaq etirafı, rəyi və davamı baxışdan keçmədən açılmır. Şəxsi və iştirakçıya görə dəyişən detail HTML-i `private, no-store`-dur. Oxunuş sayğacı yalnız ayrıca razılıqdan sonra işləyir. |
-| Hesab və heyət | E-poçt təsdiqi, şəxsi siyahılar və bərpa mövcuddur. Moderator icazəli dillərdə, aktiv `admin/*` isə bütün 17 dildə işləyir. Heyət tək etiraf yaza, CSV idxalını önbaxışdan keçirə və toplu yayım planı hazırlaya bilər. Yayım audit və outbox ilə qeydə alınır. |
+| İştirak və məxfilik | Rəy forması etirafın altındadır; birbaşa cavab, reaksiya, dəstək, paylaşma, şikayət və hüquqi bildiriş axınları var. Qonaq etirafı, rəyi və davamı baxışdan keçmədən açılmır. Şəxsi və iştirakçıya görə dəyişən detail HTML-i `private, no-store`-dur. Oxunuş sayğacı yalnız ayrıca razılıqdan sonra işləyir. |
+| Qonaq və heyət | Oxucular qeydiyyatsız yazır və kodla öz məzmununu bərpa edir. Giriş yalnız heyət üçündür. Moderator öz dillərində, aktiv `admin/*` isə bütün dillərdə işləyir. [Dəvət və köhnə yazıların keçidi](docs/architecture/reader-retirement.md) |
 | Görünüş və məzmun | Oxucu və heyət ekranları pastel rəngli xatirə dəftəri üslubunu, gündüz və gecə palitrasını, əlyazma başlıqlarını və ortaq forma ölçülərini paylaşır. Təqdim olunan SVG logo, kateqoriya ikon/favikonları, responsiv naviqasiya və altı oxucu hüquqi/məlumat səhifəsi 17 dildə mövcuddur. Operator səhifəsi ayrıca URL ilə əlçatandır, footer-də keçidi yoxdur. Məhsul sahibi 17 dil üzrə baxışı 22 noyabr 2026-da təsdiqləyib. |
 | PWA və xarici xidmətlər | Statik oflayn qabıq və manifest tətbiq olunub; PWA etiraf HTML-ini, şəxsi səhifələri və qaralamaları keşə yazmır. GA4 və AdSense üçün admin idarəsi var, lakin xarici xidmətlər başlanğıcda və deploy hazır olma qapısında bağlıdır. Web Push və real cihaz quraşdırması ayrıca yoxlamadır. |
 | İctimai buraxılış | Hosting, hüquqi operator məlumatları, real cihazlar, backup/bərpa, yük və xarici xidmətlərin faktiki sınaqları [buraxılış qapıları](docs/delivery/operations.md) üzrə açıqdır. Açıq [GitHub işləri](https://github.com/fuadoglu/LavbeEtiraf/issues) bu yoxlamaları izləyir; lokal və CI nəticələri ictimai yayıma avtomatik icazə vermir. |
@@ -29,9 +31,9 @@
 |---|---|
 | **Oxu və kəşf** | Ana lent və kateqoriyalar bir lent şablonundan qurulur. Hər HTML səhifəsində ən çox 12 etiraf olur; nömrəli səhifə keçidləri JavaScript olmadan işləyir. İctimai etiraf səhifəsində unikal oxunuş sayı görünür. |
 | **Anonim yazı** | 18+ istifadəçi qonaq kimi etiraf və rəy yaza bilər. İstəyə bağlı açıq ad göstərilmirsə, `Lavbe #XXXXXXXX` kodu hər etiraf üçün ayrıdır və bütün etiraflar üzrə unikaldır. |
-| **Öz məzmununu idarə et** | İstəyə bağlı cihaz yaddaşı, məxfi bərpa kodu və e-poçt hesabı. Qonaq “Mənim” bölməsində həmin cihazda yadda saxlanmış etiraflarının başlığını və moderasiya vəziyyətini görüb idarə edə bilər. Etirafın açıq linki sahiblik hüququ vermir. |
+| **Öz məzmununu idarə et** | “Mənim” bölməsi sessiya və seçilmiş cihaz üzrə etiraflarla rəyləri ayrı göstərir. Hər yazının öz bərpa kodu var. İstifadəçi qaralamasını bu brauzerdə yeddi gün saxlaya bilər. |
 | **Rəy və moderasiya** | Rəy etiraf səhifəsinin altından yazılır; təsdiqlənmiş rəylərə reaksiya və birbaşa cavab vermək mümkündür. Etiraf və rəy üçün ayrı hədəfli şikayət, ayrıca hüquqi bildiriş və sahibin bir dəfə etirazı var. Moderasiya paneli **Etiraflar · Rəylər · Şikayətlər · Etirazlar** bölmələrindən ibarətdir. |
-| **Davam və bildiriş** | Müəllifin **Sonra nə oldu?** mətni eyni etirafın altında yayımlanır. Hesab sahibi etirafı izləyib tətbiqdaxili bildiriş və ayrıca seçdiyi halda neytral e-poçt ala bilər. |
+| **Davam** | Müəllifin “Sonra nə oldu?” mətni təsdiqdən sonra eyni URL-də görünür. Dəyişiklik sitemap və IndexNow növbəsində əks olunur. |
 | **Dil və görünüş** | 17 dil, 12 kateqoriya, axtarışlı dil menyusu, yumru bayraqlar, dilin öz adı və ingiliscə adı. Header-də desktop üçün bayraqla tam native ad, mobil üçün yalnız bayraq göstərilir; locale kodu istifadəçiyə çıxmır. Saxlanmış seçim cihaz və ölkə siqnalından üstündür. Seçilmiş lent yalnız həmin dildədir. |
 | **PWA və performans** | Gündüz/gecə rejimi, ana ekrana əlavə etmə, statik oflayn görünüş və ayrıca seçilən qaralama yaddaşı. Etiraf və şəxsi məlumat PWA keşinə yazılmır. |
 | **SEO və monetizasiya** | Hər təsdiqlənib yayımlanan etiraf orijinal dilində sabit URL və sitemap qeydi alır. AdSense yeganə monetizasiyadır. Uyğun oxu detalında bir reklam yeri, razılıqdan sonra sanitizasiya olunmuş GA4 ölçümü. |

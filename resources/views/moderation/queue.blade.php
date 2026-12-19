@@ -10,6 +10,16 @@
             ['urgent', 'workspace_urgent', 'triangle-alert', 'moderation.reports', ['priority' => 'urgent']],
             ['reports', 'reports_queue', 'message-circle', 'moderation.reports', []],
             ['appeals', 'appeals_queue', 'route', 'moderation.appeals', []],
+            ['comments', 'pending_comments', 'message-circle', 'moderation.participation', []],
+            ['author_responses', 'pending_author_responses', 'pen-line', 'moderation.participation', []],
+            ['continuations', 'pending_continuations', 'feather', 'moderation.participation', []],
+        ];
+        if ($isAdmin) {
+            $measures[] = ['ads', 'ads_review_required', 'layers', 'moderation.queue', ['state' => 'ads']];
+        }
+        $filters = [
+            'language' => $selected ?: null,
+            'assignment' => $filter->value !== 'all' ? $filter->value : null,
         ];
         $states = ['review' => 'state_review', 'public' => 'state_public', 'hidden' => 'state_hidden', 'withdrawn' => 'state_withdrawn', 'closed' => 'state_closed']
             + ($isAdmin ? ['ads' => 'ads_review_required'] : []);
@@ -20,33 +30,44 @@
             <a class="button button-primary" href="{{ route('moderation.confessions.create', ['locale' => $locale]) }}"><x-icon name="pen-line" class="icon-small" />{{ __('navigation.write') }}</a>
         </x-slot:actions>
 
+        <div class="workspace-results">
+            <h2>{{ $languageNames[$selected] ?? __('moderation.all_languages') }}</h2>
+            @if($filter->value !== 'all')<span>{{ __('staffflow.assigned', ['assignment' => $filter->options[$filter->value]]) }}</span>@endif
+        </div>
         <nav class="workspace-metrics" aria-label="{{ __('moderation.workspace_review') }}">
             @foreach($measures as [$key, $label, $icon, $route, $params])
-                <a href="{{ route($route, ['locale' => $locale] + $params) }}" @class(['workspace-metric', 'workspace-metric--urgent' => $key === 'urgent' && $counts[$key] > 0])>
+                @php
+                    $context = $route === 'moderation.participation' || $key === 'ads' ? ['language' => $selected ?: null] : $filters;
+                    $link = route($route, ['locale' => $locale] + $params + $context).($route === 'moderation.participation' ? '#pending_'.$key : '');
+                @endphp
+                <a href="{{ $link }}" @class(['workspace-metric', 'workspace-metric--urgent' => $key === 'urgent' && $counts[$key] > 0])>
                     <span class="workspace-metric-icon"><x-icon :name="$icon" /></span>
                     <strong>{{ $counts[$key] }}</strong>
                     <span class="workspace-metric-label">{{ __('moderation.'.$label) }}</span>
+                    @if($metrics[$key]->oldest)
+                        @php($oldest = \Illuminate\Support\Carbon::parse($metrics[$key]->oldest))
+                        <time class="workspace-metric-label" datetime="{{ $oldest->toAtomString() }}">{{ __('staffflow.oldest') }} · {{ $oldest->translatedFormat('d M Y H:i') }}</time>
+                    @endif
                 </a>
             @endforeach
         </nav>
 
         <details class="workspace-queue-filters" data-workspace-filters @if(request()->routeIs('moderation.queue.search')) data-filters-applied @endif open>
             <summary><x-icon name="list-filter" class="icon-small" />{{ __('moderation.workspace_filters') }} <x-icon name="chevron-down" class="icon-small" /></summary>
-            <form class="workspace-toolbar workspace-toolbar--queue" method="post" action="{{ route('moderation.queue.search', ['locale' => $locale]) }}">
+            <form class="workspace-toolbar workspace-toolbar--queue workspace-toolbar--wide" method="post" action="{{ route('moderation.queue.search', ['locale' => $locale]) }}">
                 @csrf
                 <x-form-field :label="__('moderation.search_moderation')" name="q">
                     <input id="q" name="q" type="search" value="{{ $search }}" maxlength="{{ config('lavbe.limits.confession_title') }}">
                 </x-form-field>
-                @if($allowed->count() > 1)
-                    <x-form-field name="language" :label="__('moderation.target_language')">
-                        <select id="language" name="language">
-                            <option value="">{{ __('moderation.all_languages') }}</option>
-                            @foreach($allowed as $language)
-                                <option value="{{ $language }}" @selected($selected === $language)>{{ $languageNames[$language] ?? $language }}</option>
-                            @endforeach
-                        </select>
-                    </x-form-field>
-                @endif
+                @include('moderation._language')
+                <x-form-field name="topic" :label="__('moderation.topic')">
+                    <select id="topic" name="topic">
+                        <option value="">—</option>
+                        @foreach($topics as $id => $name)
+                            <option value="{{ $id }}" @selected($topic === $id)>{{ $name }}</option>
+                        @endforeach
+                    </select>
+                </x-form-field>
                 <x-form-field name="state" :label="__('moderation.state')">
                     <select id="state" name="state">
                         @foreach($states as $state => $label)
@@ -54,7 +75,7 @@
                         @endforeach
                     </select>
                 </x-form-field>
-                <x-moderation-assignment-filter :value="$assignment" />
+                <x-moderation-assignment-filter :filter="$filter" />
                 <button class="button button-secondary" type="submit">{{ __('moderation.workspace_filter') }}</button>
             </form>
         </details>
@@ -87,7 +108,7 @@
         </div>
         @if(request()->routeIs('moderation.queue.search'))
             <x-pagination :paginator="$items" method="post" :action="route('moderation.queue.search', ['locale' => $locale])"
-                :fields="['q' => $search, 'state' => $selectedState, 'language' => $selected ?: null, 'assignment' => $assignment]" />
+                :fields="['q' => $search, 'topic' => $topic, 'state' => $selectedState, 'language' => $selected ?: null, 'assignment' => $filter->value]" />
         @else
             <x-pagination :paginator="$items" />
         @endif

@@ -176,7 +176,7 @@ textarea { width: 100%; min-height: 9rem; resize: vertical; padding: .75rem; fon
     <option value="home">Ana lent</option><option value="topic">Kateqoriya</option><option value="topics">Bütün mövzular</option><option value="search">Axtarış</option><option value="language">Dil seçici</option>
     <option value="read">Etirafı oxu</option><option value="write">Etiraf yaz</option><option value="sent">Göndəriş statusu</option>
     <option value="comment">Rəy yaz</option><option value="report">Şikayət</option><option value="mine">Mənim</option>
-    <option value="auth">Hesaba giriş</option><option value="recover">Bərpa</option><option value="settings">Ayar və bildirişlər</option><option value="consent">Razılıq seçimləri</option><option value="admin">Moderasiya</option><option value="legal">Qaydalar</option>
+    <option value="auth">Heyət girişi</option><option value="recover">Bərpa</option><option value="settings">Görünüş ayarları</option><option value="consent">Razılıq seçimləri</option><option value="admin">Moderasiya</option><option value="legal">Qaydalar</option>
     <option value="offline">Oflayn və sistem xətası</option>
   </select></label>
   <label>Vəziyyət <select id="state"></select></label>
@@ -218,9 +218,9 @@ const variants = {
   sent: {ready: "Baxışdadır", published: "Yayımlandı", changes: "Düzəliş istənib"},
   comment: {ready: "Ayrı rəy forması", keyboard: "Klaviatura açıqdır"},
   report: {ready: "Etiraf şikayəti", comment: "Rəy şikayəti", done: "Şikayət qəbul edilib"},
-  mine: {ready: "Məzmun və bildiriş", empty: "İlk giriş"},
+  mine: {ready: "Etiraflar və rəylər", empty: "İlk giriş"},
   auth: {ready: "E-poçtla giriş", sent: "Yoxlama linki göndərildi"},
-  settings: {ready: "Cihaz və bildiriş seçimləri"},
+  settings: {ready: "Görünüş seçimi"},
   consent: {ready: "Ayrı analitika və reklam seçimləri"},
   recover: {ready: "Bərpa forması", retry: "Bərpa alınmadı"},
   admin: {ready: "Etiraflar", comments: "Rəylər", reports: "Şikayətlər", stale: "Köhnə qərar"},
@@ -316,11 +316,11 @@ function content(screen, state) {
     case "sent": return sent(state);
     case "report": return report(state);
     case "mine": return title("Mənim") + '<div class="flow"><span class="chip">Etiraflarım</span><span class="chip">Rəylərim</span><span class="chip">İzlədiklərim</span><span class="chip">Bildirişlər</span></div>' +
-      notice(state === "empty" ? "Burada idarə etdiyin etiraflar görünəcək." : "Etirafın baxışdadır.") + button("Bərpa kodu ilə aç") + button("Ana ekrana əlavə et");
-    case "auth": return state === "sent" ? title("E-poçtunu yoxla") + notice("Müvafiqdirsə, giriş keçidi göndərildi.") :
-      title("Hesabına daxil ol") + '<label>E-poçt <input type="email"></label>' + button("Giriş linki göndər", true);
+      notice(state === "empty" ? "Burada bu brauzerdəki etiraf və rəylərin görünəcək." : "Etirafın baxışdadır.") + button("Bərpa kodu ilə aç") + button("Ana ekrana əlavə et");
+    case "auth": return state === "sent" ? title("Girişi təsdiqlə") + notice("Təsdiq kodunu daxil et.") :
+      title("Heyət girişi") + '<label>E-poçt <input type="email"></label>' + '<label>Şifrə <input type="password"></label>' + button("Daxil ol", true);
     case "settings": return title("Ayarlar") + '<div class="card stack"><label>Görünüş <select><option>Sistem</option><option>Gündüz</option><option>Gecə</option></select></label>' +
-      '<label><input type="checkbox"> E-poçt bildirişi</label><label><input type="checkbox"> Web Push</label></div>' + button("Yadda saxla", true);
+      '</div>' + button("Yadda saxla", true);
     case "consent": return title("Məxfilik seçimləri") + '<div class="card stack"><label><input type="checkbox"> Analitika</label><label><input type="checkbox"> Reklam seçimləri</label></div>' +
       '<div class="flow">' + button("İmtina et") + button("Seçimlərimi yadda saxla", true) + '</div>';
     case "recover": return title("Etirafı bərpa et") + (state === "retry" ? notice("Bərpa alınmadı. Kodu yoxla və yenidən cəhd et.") : "") + '<label>Bərpa kodu <input autocomplete="off"></label>' + button("Bərpa et", true);

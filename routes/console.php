@@ -1,6 +1,6 @@
 <?php
 
-use App\Models\UserNotification;
+use App\Support\Analytics\JobStatus;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -10,12 +10,11 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Schedule::command('lavbe:deliver-notifications')->everyMinute()->withoutOverlapping();
-Schedule::command('lavbe:indexnow')->everyMinute()->withoutOverlapping();
-Schedule::command('lavbe:prune-expired-cache')->daily()->withoutOverlapping();
-Schedule::command('lavbe:prune-confession-readers')->dailyAt(config('analytics.unique_read_cleanup_schedule'))->withoutOverlapping();
-Schedule::command('lavbe:prune-moderation-data --apply')->daily()
-    ->when(fn (): bool => (bool) config('retention.scheduled'))->withoutOverlapping();
+JobStatus::track('indexnow', Schedule::command('lavbe:indexnow')->everyMinute()->withoutOverlapping());
+JobStatus::track('cache', Schedule::command('lavbe:prune-expired-cache')->daily()->withoutOverlapping());
+JobStatus::track('readers', Schedule::command('lavbe:prune-confession-readers')->dailyAt(config('analytics.unique_read_cleanup_schedule'))->withoutOverlapping());
+JobStatus::track('retention', Schedule::command('lavbe:prune-moderation-data --apply')->daily()
+    ->when(fn (): bool => (bool) config('retention.scheduled'))->withoutOverlapping());
 
 Artisan::command('lavbe:prune-confession-readers {--batches=}', function (): int {
     $retentionDays = max(1, (int) config('analytics.unique_read_retention_days'));
@@ -46,28 +45,3 @@ Artisan::command('lavbe:prune-confession-readers {--batches=}', function (): int
 
     return self::SUCCESS;
 })->purpose('Remove expired per-confession unique-reader hashes in bounded batches');
-
-Artisan::command('lavbe:retry-notification-email {notification}', function (int $notification): int {
-    $row = UserNotification::query()->with('user')->find($notification);
-    if (! $row || $row->email_sent_at || $row->email_skipped_at || ! $row->email_failed_at) {
-        $this->error('Notification is not in a retryable failed state.');
-
-        return self::FAILURE;
-    }
-    if (! $row->user || ! $row->user->hasVerifiedEmail() || ! $row->user->email_notifications) {
-        $this->error('The verified recipient is not opted in for email.');
-
-        return self::FAILURE;
-    }
-
-    $row->forceFill([
-        'email_attempts' => 0,
-        'email_next_attempt_at' => now(),
-        'email_failed_at' => null,
-        'email_claimed_at' => null,
-        'last_error_code' => null,
-    ])->save();
-    $this->info("Notification {$row->id} is queued for retry.");
-
-    return self::SUCCESS;
-})->purpose('Requeue one exhausted, opted-in notification email without displaying its content');

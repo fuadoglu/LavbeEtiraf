@@ -12,7 +12,7 @@
                 <span class="language-current-name">{{ $lavbeLocale['native'] }}</span>
                 <x-icon name="chevron-down" class="icon-small" />
             </summary>
-            <form method="post" action="{{ route('locale.select', ['locale' => $lavbeLocale['segment']]) }}" class="language-picker">
+            <form method="post" action="{{ route('locale.select', ['locale' => $lavbeLocale['segment']]) }}" class="language-picker" @if(request()->routeIs('confessions.public')) data-story-switch="{{ __('notebook.switch') }}" @endif>
                 @csrf
                 <input type="hidden" name="return_to" value="{{ request()->getRequestUri() }}">
                 <label for="locale-search">{{ __('navigation.language_search') }}</label>

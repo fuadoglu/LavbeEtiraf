@@ -31,11 +31,11 @@ return [
     ],
     'privacy' => [
         'title' => 'Aviso de privacidad',
-        'body' => 'Guardamos el texto que envías, el tema que eliges y el nombre que decidas mostrar. El equipo de moderación puede leer las historias antes de que se publiquen. Si creas una cuenta, usamos tu correo electrónico para el acceso. Aunque omitas tu nombre, algunos detalles pueden identificarte a ti o a otra persona.',
+        'body' => 'Guardamos el texto que envías, el tema que eliges y el nombre que decidas mostrar. El equipo de moderación puede leer las historias antes de que se publiquen. Aunque omitas tu nombre, algunos detalles pueden identificarte a ti o a otra persona.',
         'sections' => [
             [
                 'heading' => 'Quién puede ver los datos',
-                'text' => 'El público ve el texto aprobado y el nombre que lo acompaña. El personal autorizado revisa los envíos pendientes, los motivos de las denuncias y las reclamaciones. Si tienes cuenta, tu correo se usa para acceder, recuperar el acceso y recibir las notificaciones que elijas.',
+                'text' => 'El público ve el texto aprobado y el nombre que lo acompaña. El personal autorizado revisa los envíos pendientes, los motivos de las denuncias y las reclamaciones. Puedes escribir y comentar sin registrarte. Al transferir publicaciones anteriores, usamos tus datos de acceso anteriores para comprobar que son tuyas.',
             ],
             [
                 'heading' => 'Lecturas y control de las publicaciones',
@@ -43,7 +43,7 @@ return [
             ],
             [
                 'heading' => 'Cuando denuncias un contenido',
-                'text' => 'Tu explicación ayuda a revisar el contenido concreto y el motivo elegido. No se publica como comentario. Puedes desactivar los avisos opcionales por correo en los ajustes de tu cuenta. Si tienes preguntas sobre plazos de conservación o destinatarios de tus datos, utiliza la página de solicitudes de privacidad.',
+                'text' => 'Tu explicación ayuda a revisar el contenido concreto y el motivo elegido. No se publica como comentario. Si tienes preguntas sobre plazos de conservación o destinatarios de tus datos, utiliza la página de solicitudes de privacidad.',
             ],
         ],
     ],
