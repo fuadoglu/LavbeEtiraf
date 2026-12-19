@@ -108,6 +108,29 @@
         });
     }
 
+    // The server renders all groups, so the form also works without JavaScript.
+    const bindTopics = (root) => {
+        const picker = root.querySelector('[data-topic-picker]');
+        if (!picker) return;
+        const parent = picker.querySelector('[data-topic-parent]');
+        const child = picker.querySelector('[data-topic-child]');
+        const placeholder = child.options[0];
+        const defaultText = placeholder.textContent;
+        const groups = new Map(Array.from(child.querySelectorAll('optgroup'), group => [group.dataset.parent, group]));
+        const sync = (selected = child.value) => {
+            const group = groups.get(parent.value);
+            child.disabled = !group;
+            placeholder.textContent = group ? defaultText : child.dataset.chooseParent;
+            child.replaceChildren(placeholder, ...(group ? [group] : []));
+            child.value = Array.from(child.options).some(option => option.value === selected) ? selected : '';
+        };
+        sync();
+        parent.addEventListener('change', () => sync(''));
+        return sync;
+    };
+    let syncTopics = bindTopics(document);
+    window.addEventListener?.('pageshow', () => syncTopics?.());
+
     const characterInput = document.querySelector('[data-character-count-input]');
     const characterCount = document.querySelector('[data-character-count]');
     const draftForm = characterInput?.closest?.('[data-confession-draft]');
@@ -152,6 +175,7 @@
             const title = draftForm.elements.namedItem('title');
             const contentLanguage = draftForm.elements.namedItem('content_locale');
             const topic = draftForm.elements.namedItem('category_key');
+            const subtopic = draftForm.elements.namedItem('subtopic_key');
             const expectation = draftForm.elements.namedItem('response_expectation');
             const reviews = draftForm.querySelector('[type="checkbox"][name="reviews_open"]');
             const restoreOption = (field, value) => {
@@ -179,6 +203,7 @@
                     characterInput.value = saved.body;
                     title.value = saved.title;
                     restoreOption(topic, saved.topic);
+                    syncTopics?.(saved.subtopic ?? '');
                     restoreOption(expectation, saved.expectation);
                     if (reviews && typeof saved.reviews === 'boolean') reviews.checked = saved.reviews;
                     draftSafe = true;
@@ -207,7 +232,7 @@
                     if (body.trim() || title.value.trim()) {
                         const revision = Math.random().toString(36).slice(2);
                         localStorage.setItem(draftKey, JSON.stringify({
-                            topic: topic?.value, expectation: expectation?.value, reviews: reviews?.checked,
+                            topic: topic?.value, subtopic: subtopic?.value, expectation: expectation?.value, reviews: reviews?.checked,
                             version: 2, body, title: title.value, contentLanguage: contentLanguage?.value, followsPageLanguage, submission,
                             expiresAt: Date.now() + retention, revision,
                         }));
@@ -225,7 +250,7 @@
                 followsPageLanguage = contentLanguage.value === defaultLanguage;
                 saveDraft();
             });
-            for (const field of [topic, expectation, reviews]) {
+            for (const field of [topic, subtopic, expectation, reviews]) {
                 field?.addEventListener('change', () => saveDraft());
             }
             languagePicker?.addEventListener('submit', () => {
@@ -245,6 +270,7 @@
                 draftSafe = false;
                 localStorage.removeItem(draftKey);
                 if (topic) topic.value = '';
+                syncTopics?.('');
                 if (expectation) expectation.value = '';
                 if (reviews) reviews.checked = true;
                 const byline = draftForm.elements.namedItem('author_display_name');
@@ -488,6 +514,7 @@
                 if (!nextPage) throw new Error('Search content unavailable');
 
                 searchPage.replaceChildren(...nextPage.childNodes);
+                syncTopics = bindTopics(searchPage);
                 const currentBanner = document.querySelector('.reader-consent-banner');
                 const nextBanner = nextDocument.querySelector('.reader-consent-banner');
                 if (currentBanner && nextBanner) {

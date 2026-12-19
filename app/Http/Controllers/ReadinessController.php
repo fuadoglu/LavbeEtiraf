@@ -26,8 +26,10 @@ final class ReadinessController
 
             if ($ready) {
                 $database->table('confessions')->select('public_revision_id', 'published_at')->limit(0)->get();
+                $database->table('confession_revisions')->select('subtopic_key')->limit(0)->get();
                 $database->table('confession_search_documents')->select('confession_id')->limit(0)->get();
                 $database->table('confession_search_grams')->select('gram')->limit(0)->get();
+                $database->table('confession_subtopics')->select('revision_id', 'subtopic_key', 'content_hash')->limit(0)->get();
             }
         } catch (Throwable) {
             $ready = false;

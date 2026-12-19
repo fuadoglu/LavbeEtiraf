@@ -4,10 +4,11 @@ namespace App\Support\Search;
 
 use App\Models\Confession;
 use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Lavbe\Subtopics;
 
 final readonly class DiscoveryUrls
 {
-    public function __construct(private LocaleRegistry $locales) {}
+    public function __construct(private LocaleRegistry $locales, private Subtopics $topics) {}
 
     public static function sitemap(string $segment, int $part): string
     {
@@ -36,6 +37,49 @@ final readonly class DiscoveryUrls
                 : ($counts[$category] ?? 0) >= $minimum);
         }
 
+        return $this->links($category, $eligible);
+    }
+
+    /** @param array<string, array<string, array<string, int>>> $counts */
+    public function subtopicAlternates(string $category, string $subtopic, array $counts): array
+    {
+        $minimum = $this->topics->indexingMinimum();
+
+        return $this->links($category, array_filter($counts,
+            static fn (array $groups): bool => ($groups[$category][$subtopic] ?? 0) >= $minimum
+        ), $subtopic);
+    }
+
+    /**
+     * @param  array<string, array<string, int>>  $counts
+     * @return array<string, list<array<string, string>>> Alternate groups by locale, ordered like the reader menu.
+     */
+    public function sitemapLandings(array $counts): array
+    {
+        $eligible = $this->topics->eligible();
+        $groups = [$this->alternates(null, $counts)];
+        foreach ($this->locales->catalog()['categories'] as $category) {
+            $key = $category['key'];
+            $groups[] = $this->alternates($key, $counts);
+            foreach ($this->topics->keys($key) as $subtopic) {
+                $groups[] = $this->subtopicAlternates($key, $subtopic, $eligible);
+            }
+        }
+
+        $landings = [];
+        foreach ($groups as $group) {
+            foreach (array_keys($group) as $code) {
+                if ($code !== 'x-default') {
+                    $landings[$code][] = $group;
+                }
+            }
+        }
+
+        return $landings;
+    }
+
+    private function links(?string $category, array $eligible, ?string $subtopic = null): array
+    {
         $base = rtrim((string) config('app.url'), '/');
         $links = [];
         foreach ($this->locales->all() as $language) {
@@ -44,7 +88,8 @@ final readonly class DiscoveryUrls
                 continue;
             }
 
-            $links[$code] = $base.'/'.$language['segment'].($category === null ? '' : '/topics/'.$category);
+            $links[$code] = $base.'/'.$language['segment'].($category === null ? '' : '/topics/'.$category)
+                .($subtopic === null ? '' : '/'.$subtopic);
         }
         $fallback = $this->locales->fallback()['code'];
         if (isset($links[$fallback])) {

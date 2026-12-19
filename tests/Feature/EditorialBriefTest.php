@@ -6,6 +6,7 @@ use App\Support\Automation\Engine;
 use App\Support\Automation\Production\Draft;
 use App\Support\Automation\Production\EditorialBrief;
 use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Lavbe\Subtopics;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -17,6 +18,28 @@ final class EditorialBriefTest extends TestCase
     use RefreshDatabase;
 
     private const DAY = '2026-12-01';
+
+    public function test_subjects_rotate_through_each_localized_category_without_immediate_repeats(): void
+    {
+        Http::preventStrayRequests();
+        $catalog = app(LocaleRegistry::class);
+        $topics = app(Subtopics::class);
+        foreach (array_column($catalog->all(), 'code') as $locale) {
+            foreach (array_column($catalog->catalog()['categories'], 'key') as $category) {
+                $keys = $topics->keys($category);
+                $labels = array_map(fn ($key) => $topics->label($category, $key, $locale), $keys);
+                $count = count($labels);
+                $briefs = array_map(fn ($slot) => EditorialBrief::for($locale, 'confession', $category, self::DAY, $slot), range(1, 2 * $count));
+                $subjects = array_column($briefs, 'subject');
+                $this->assertEqualsCanonicalizing($labels, array_slice($subjects, 0, $count));
+                $this->assertEqualsCanonicalizing($labels, array_slice($subjects, $count));
+                $this->assertNotSame($subjects[$count - 1], $subjects[$count], "$locale/$category");
+                $this->assertSame($briefs[$count], EditorialBrief::for($locale, 'confession', $category, self::DAY, $count + 1));
+                $this->assertArrayNotHasKey('subject', EditorialBrief::for($locale, 'comment', $category, self::DAY, 1));
+            }
+        }
+        Http::assertNothingSent();
+    }
 
     public function test_every_language_has_a_reproducible_varied_brief_and_local_reference(): void
     {
@@ -143,6 +166,7 @@ final class EditorialBriefTest extends TestCase
             $this->assertSame(['title', 'body', 'premise'], $request['text']['format']['schema']['required']);
             $this->assertSame($brief['register'], $input['register']);
             $this->assertSame($brief['context'], $input['context']);
+            $this->assertSame($brief['subject'], $input['subject']);
             $this->assertArrayNotHasKey('reference', $input);
             $this->assertNull($input['fiction']);
 
@@ -159,6 +183,7 @@ final class EditorialBriefTest extends TestCase
             'automation.input_cents_per_million' => 1, 'automation.output_cents_per_million' => 1,
             'automation.privacy_approved' => true, 'automation.notice_since' => now()->subMinute()->toDateTimeString(),
             'automation.auto_publish' => true,
+            'review.subtopics' => true,
         ]);
         DB::table('automation_controls')->update([
             'languages' => '["en"]', 'generate' => true, 'publish' => true, 'review' => true,
@@ -176,6 +201,8 @@ final class EditorialBriefTest extends TestCase
         Http::assertSentCount(2);
         [$quality, $review] = Http::recorded()->map(fn ($pair) => json_decode($pair[0]['input'], true))->all();
         $this->assertSame($brief['setting'], $quality['assignment']['setting']);
+        $this->assertSame($brief['subject'], $quality['assignment']['subject']);
+        $this->assertArrayNotHasKey('allowed_topics', $quality);
         $this->assertTrue($quality['assignment']['sourced_detail']);
         $this->assertArrayNotHasKey('reference', $quality['assignment']);
         $this->assertSame(['locale', 'kind', 'title', 'body'], array_keys($review));

@@ -14,7 +14,13 @@ final class ReviewMonitor
 {
     public static function scope(string $locale, string $kind): string
     {
-        return hash('sha256', json_encode([$locale, $kind, config('automation.model'), config('automation.policy')], JSON_THROW_ON_ERROR));
+        $version = [$locale, $kind, config('automation.model'), config('automation.policy')];
+        if ($kind === 'confession' && config('review.subtopics') === true) {
+            // A different provider schema needs fresh independent review comparisons.
+            $version[] = 'subtopics-v1';
+        }
+
+        return hash('sha256', json_encode($version, JSON_THROW_ON_ERROR));
     }
 
     public static function summary(string $locale, string $kind): array

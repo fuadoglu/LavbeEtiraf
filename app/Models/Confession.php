@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\HasStaffAssignee;
 use App\Support\Lavbe\ConfessionSearch;
+use App\Support\Lavbe\SubtopicIndex;
 use Database\Factories\ConfessionFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -20,6 +21,12 @@ class Confession extends Model
     protected static function booted(): void
     {
         static::saved(ConfessionSearch::update(...));
+        static::saved(static function (self $story): void {
+            if (($story->status === 'public' || $story->getRawOriginal('status') === 'public')
+                && $story->isDirty(['status', 'published_at', 'public_revision_id', 'origin', 'locale', 'category_key', 'deleted_at'])) {
+                app(SubtopicIndex::class)->refresh($story->id);
+            }
+        });
     }
 
     protected static function newFactory(): ConfessionFactory

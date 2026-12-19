@@ -15,21 +15,10 @@
         <form method="post" action="{{ route('search', ['locale' => $lavbeLocale['segment']]) }}" class="form-field search-form" role="search" aria-labelledby="search-title">
             @csrf
             <label for="feed-search">{{ __('lavbe.search_label') }}</label>
-            <input id="feed-search" type="search" name="q" value="{{ $query }}" maxlength="{{ config('lavbe.limits.search_query') }}" autocomplete="off" enterkeyhint="search" aria-describedby="search-hint" required>
+            <input id="feed-search" type="search" name="q" value="{{ $query }}" maxlength="{{ config('lavbe.limits.search_query') }}" autocomplete="off" enterkeyhint="search" aria-describedby="search-hint">
             <button class="button button-primary" type="submit"><x-icon name="search" class="icon-small" />{{ __('lavbe.search_submit') }}</button>
             <p class="field-description" id="search-hint">{{ __('lavbe.search_hint') }}</p>
-            <div class="search-topic-filter">
-                <label for="search-category">{{ __('lavbe.search_topic_filter') }}</label>
-                <div class="write-select">
-                    <select id="search-category" name="category">
-                        <option value="">{{ __('lavbe.all_categories') }}</option>
-                        @foreach($categories as $topic)
-                            <option value="{{ $topic['key'] }}" @selected($category === $topic['key'])>{{ $topic['label'] }}</option>
-                        @endforeach
-                    </select>
-                    <x-icon name="chevron-down" class="icon-small" />
-                </div>
-            </div>
+            <x-topic-picker search :categories="$categories" :category="$category" :subtopic="$subtopic ?? null" />
         </form>
         @if($results !== null)
             @if($results->isEmpty())
@@ -43,7 +32,7 @@
                 </p>
                 <div class="confession-feed feed-list" role="region" aria-labelledby="search-results-summary"><x-feed-items :confessions="$results" :search-query="$query" /></div>
                 @if($results->hasPages())
-                    <x-pagination :paginator="$results" method="post" :action="route('search', ['locale' => $lavbeLocale['segment']])" :fields="['q' => $query, 'category' => $category]" />
+                    <x-pagination :paginator="$results" method="post" :action="route('search', ['locale' => $lavbeLocale['segment']])" :fields="['q' => $query, 'category' => $category, 'subtopic' => $subtopic ?? '']" />
                 @endif
             @endif
         @endif

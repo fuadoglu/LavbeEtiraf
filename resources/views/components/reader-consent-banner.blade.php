@@ -19,9 +19,10 @@
             @if($retainSearch)
                 <input type="hidden" name="q" value="{{ $query }}">
                 <input type="hidden" name="category" value="{{ $category }}">
+                <input type="hidden" name="subtopic" value="{{ $subtopic ?? '' }}">
                 <input type="hidden" name="page" value="{{ $results->currentPage() }}">
             @else
-                <input type="hidden" name="return_to" value="{{ request()->routeIs('home', 'topic.show', 'fiction') ? request()->getRequestUri() : request()->getPathInfo() }}">
+                <input type="hidden" name="return_to" value="{{ request()->routeIs('home', 'topic.show', 'subtopic.show', 'fiction') ? request()->getRequestUri() : request()->getPathInfo() }}">
             @endif
             <button class="button button-secondary" type="submit" name="choice" value="accept">{{ __('consent.allow') }}</button>
             <button class="button button-secondary" type="submit" name="choice" value="decline">{{ __('consent.decline') }}</button>

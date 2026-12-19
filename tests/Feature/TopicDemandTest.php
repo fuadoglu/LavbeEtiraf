@@ -7,6 +7,7 @@ use App\Models\ModeratorGrant;
 use App\Models\ModeratorMfa;
 use App\Models\User;
 use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Lavbe\SubtopicIndex;
 use App\Support\Search\SearchInsights;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -61,9 +62,16 @@ class TopicDemandTest extends TestCase
         $page = fn ($path, $country, $impressions, $clicks) => ['keys' => ['https://example.test/az/'.$path, $country],
             'impressions' => $impressions, 'clicks' => $clicks, 'extra' => 'private synthetic text'];
         $topic = 'topics/family';
+        for ($i = 0; $i < 5; $i++) {
+            $story = Confession::factory()->create(['body' => 'Synthetic '.$i]);
+            app(SubtopicIndex::class)->override($story->id, $story->public_revision_id, 'mother');
+        }
         Http::fakeSequence()->push(self::TOTAL)
             ->push(self::EMPTY + ['rows' => [
-                $page($topic, 'aze', 20, 4),
+                $page($topic, 'aze', 15, 3),
+                $page($topic.'/mother', 'aze', 5, 1),
+                $page($topic.'/father', 'aze', 15, 3),
+                $page($topic.'/breakup', 'aze', 15, 3),
                 $page('confession/'.$reader->public_id, 'aze', 10, 2),
                 $page('confession/'.$fiction->public_id, 'aze', 15, 3),
                 $page('confession/'.$hidden->public_id, 'aze', 15, 3),
@@ -118,7 +126,9 @@ class TopicDemandTest extends TestCase
         ModeratorMfa::query()->create(['user_id' => $user->id, 'confirmed_at' => now()]);
         $this->actingAs($user)->withSession(['moderator.mfa_user_id' => $user->id, 'moderator.mfa_verified_at' => time()])
             ->get('/en/moderation/growth?month=2026-12&language=az&country=AZE')
-            ->assertOk()->assertSee('Topic plan')->assertSee('20.00%')->assertDontSee($reader->public_id);
+            ->assertOk()->assertSee('Topic plan')->assertSee('20.00%')
+            ->assertSee('ailə problemləri')->assertSee('Published subtopics')
+            ->assertSee('/az/topics/family/mother')->assertDontSee('/az/topics/family/father')->assertDontSee($reader->public_id);
         config(['services.search_console.property' => 'https://example.test/']);
         $this->assertNull($service->report('az', '2026-12', 'AZE', $coverage)['topics']['family']['impressions']);
     }

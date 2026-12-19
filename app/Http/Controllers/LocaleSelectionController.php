@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Confession;
 use App\Support\Http\ResponseHeaders;
 use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Lavbe\Subtopics;
 use App\Support\Moderation\StaffDestination;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -13,7 +15,7 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 class LocaleSelectionController extends Controller
 {
     private const RETURN_ROUTES = [
-        'home', 'topic.show', 'fiction', 'search', 'confessions.create', 'confessions.supported',
+        'home', 'topic.show', 'subtopic.show', 'fiction', 'search', 'confessions.create', 'confessions.supported',
         'confessions.device', 'my.index', 'legacy.start', 'legal.page',
         'moderation.login', 'moderation.setup',
     ];
@@ -62,16 +64,33 @@ class LocaleSelectionController extends Controller
         }
 
         $parameters = ['locale' => $selected] + $route->parameters();
-        if (in_array($name, ['topic.show', 'fiction'], true) && isset($parameters['category']) && ! $locales->category($parameters['category'])) {
+        if (in_array($name, ['topic.show', 'subtopic.show', 'fiction'], true) && isset($parameters['category']) && ! $locales->category($parameters['category'])) {
             return $fallback;
         }
-        if (in_array($name, ['home', 'topic.show', 'fiction'], true)) {
+        if ($name === 'subtopic.show') {
+            $category = $parameters['category'];
+            $code = $locales->contentCode($selected);
+            $available = app(Subtopics::class)->published($category, $code);
+            if (! isset($available[$code][$category][$parameters['subtopic']])) {
+                // An untranslated archive can still have relevant stories under its parent.
+                return Confession::query()->public()->where('locale', $code)->where('category_key', $category)->where('origin', '!=', 'ai')->exists()
+                    ? route('topic.show', ['locale' => $selected, 'category' => $category], false)
+                    : $fallback;
+            }
+        }
+        if (in_array($name, ['home', 'topic.show', 'subtopic.show', 'fiction'], true)) {
             if ($name !== 'fiction' && is_string($query['sort'] ?? null) && array_key_exists($query['sort'], config('lavbe.feed_orders'))) {
                 $parameters['sort'] = $query['sort'];
             }
             if ($current === $selected && is_string($query['page'] ?? null)
                 && filter_var($query['page'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 2]]) !== false) {
                 $parameters['page'] = $query['page'];
+            }
+        }
+        if ($name === 'confessions.create' && is_string($query['category'] ?? null) && $locales->category($query['category'])) {
+            $parameters['category'] = $query['category'];
+            if (is_string($query['subtopic'] ?? null) && app(Subtopics::class)->categoryFor($query['subtopic']) === $query['category']) {
+                $parameters['subtopic'] = $query['subtopic'];
             }
         }
         if (in_array($name, ['my.index', 'confessions.device'], true)

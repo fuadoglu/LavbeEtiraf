@@ -15,16 +15,16 @@ class SitemapController extends Controller
 {
     private const PROTOCOL_MAX_URLS = 50_000;
 
-    public function index(LocaleRegistry $locales): StreamedResponse
+    public function index(LocaleRegistry $locales, DiscoveryUrls $discovery): StreamedResponse
     {
         $localesList = $locales->all();
-        $stats = $this->localeStats();
+        $stats = $this->localeStats($discovery);
 
         return response()->stream(function () use ($localesList, $stats): void {
             echo '<?xml version="1.0" encoding="UTF-8"?>';
             echo '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
             foreach ($localesList as $locale) {
-                $parts = $this->pageCount($locale['segment'], $stats);
+                $parts = $this->pageCount($locale['code'], $stats);
                 for ($page = 1; $page <= $parts; $page++) {
                     echo '<sitemap><loc>'.$this->xml(DiscoveryUrls::sitemap($locale['segment'], $page)).'</loc></sitemap>';
                 }
@@ -38,28 +38,19 @@ class SitemapController extends Controller
         $localeRecord = $locales->bySegment($locale);
         abort_unless($localeRecord && filter_var($page, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false, 404);
         $page = (int) $page;
-        $stats = $this->localeStats();
-        $parts = $this->pageCount($locale, $stats);
+        $stats = $this->localeStats($discovery);
+        $code = $localeRecord['code'];
+        $parts = $this->pageCount($code, $stats);
         // Preserve old /{locale}/sitemap*.xml links after the last withdrawal.
         abort_unless($page <= $parts || ($page === 1 && ! request()->routeIs('sitemap.part')), 404);
-        $counts = $page === 1 ? $stats['categories'] : [];
-        $landings = [];
-        if ($page === 1) {
-            $code = $localeRecord['code'];
-            $home = $discovery->alternates(null, $counts);
-            if (isset($home[$code])) {
-                $landings[] = $home;
-            }
-            foreach ($locales->catalog()['categories'] as $category) {
-                $links = $discovery->alternates($category['key'], $counts);
-                if (isset($links[$code])) {
-                    $landings[] = $links;
-                }
-            }
-        }
+        // Story slices retain their fixed offsets. Landing URLs use the spare
+        // space in each part, including the unused tail of the last story page.
+        $storyCount = $stats['totals'][$code] ?? 0;
+        $offset = min(($page - 1) * $this->confessionPageSize(), $storyCount);
+        $perPage = min($this->confessionPageSize(), $storyCount - $offset);
+        $landingOffset = ($page - 1) * $this->limit() - $offset;
+        $landings = array_slice($stats['landings'][$code] ?? [], $landingOffset, $this->limit() - $perPage);
         $base = rtrim((string) config('app.url'), '/');
-        $perPage = $this->confessionPageSize();
-        $offset = ($page - 1) * $perPage;
 
         return response()->stream(function () use ($locale, $localeRecord, $landings, $base, $offset, $perPage): void {
             echo '<?xml version="1.0" encoding="UTF-8"?>';
@@ -97,18 +88,18 @@ class SitemapController extends Controller
         echo '</url>';
     }
 
-    /** @return array{totals: array<string, int>, categories: array<string, array<string, int>>} */
-    private function localeStats(): array
+    /** @return array{totals: array<string, int>, landings: array<string, list<array<string, string>>>} */
+    private function localeStats(DiscoveryUrls $discovery): array
     {
-        $stats = ['totals' => [], 'categories' => []];
+        $totals = $categories = [];
         foreach ($this->publicQuery()->select('locale', 'category_key')->selectRaw('COUNT(*) AS total, SUM(CASE WHEN origin = ? THEN 0 ELSE 1 END) AS human_total', ['ai'])
             ->groupBy('locale', 'category_key')->get() as $row) {
             $total = (int) $row->total;
-            $stats['totals'][$row->locale] = ($stats['totals'][$row->locale] ?? 0) + $total;
-            $stats['categories'][$row->locale][(string) $row->category_key] = (int) $row->human_total;
+            $totals[$row->locale] = ($totals[$row->locale] ?? 0) + $total;
+            $categories[$row->locale][(string) $row->category_key] = (int) $row->human_total;
         }
 
-        return $stats;
+        return ['totals' => $totals, 'landings' => $discovery->sitemapLandings($categories)];
     }
 
     private function confessionRows(string $locale, int $offset, int $remaining): \Generator
@@ -134,18 +125,23 @@ class SitemapController extends Controller
         }
     }
 
-    /** @param array{totals: array<string, int>, categories: array<string, array<string, int>>} $stats */
-    private function pageCount(string $locale, array $stats): int
+    /** @param array{totals: array<string, int>, landings: array<string, list<array<string, string>>>} $stats */
+    private function pageCount(string $code, array $stats): int
     {
-        $code = app(LocaleRegistry::class)->contentCode($locale);
         $count = $stats['totals'][$code] ?? 0;
+        $landings = count($stats['landings'][$code] ?? []);
 
-        return (int) ceil($count / $this->confessionPageSize());
+        return (int) max(ceil($count / $this->confessionPageSize()), ceil(($count + $landings) / $this->limit()));
+    }
+
+    private function limit(): int
+    {
+        return max(1, min(self::PROTOCOL_MAX_URLS, (int) config('seo.sitemap_max_urls')));
     }
 
     private function confessionPageSize(): int
     {
-        return max(1, min(self::PROTOCOL_MAX_URLS, (int) config('seo.sitemap_max_urls')) - (int) config('seo.sitemap_reserved_urls'));
+        return max(1, $this->limit() - max(1, (int) config('seo.sitemap_reserved_urls')));
     }
 
     private function publicQuery(?string $locale = null): Builder

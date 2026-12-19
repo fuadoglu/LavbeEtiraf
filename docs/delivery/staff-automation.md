@@ -10,6 +10,14 @@
 
 **SEO və gəlir** bölməsində gecikən və uğursuz işlər, son uğurlu icra vaxtı və təsirlənən dillər görünür. Dil keçidi son SEO ölçməsini açır. Planlayıcını və əlaqəni bərpa etdikdən sonra operator göstərilən dil üzrə SEO yoxlamasını icra edir. Bu yoxlama IndexNow göndərişini təkrarlamır. Mövzu həddinə yalnız insan yazıları daxildir.
 
+## Mövzu seçimi və düzəliş
+
+Müəllif istədikdə alt mövzunu seçir. Seçim mətnin versiyasında saxlanır. Moderator onu baxış ekranında görür. Əsas kateqoriya dəyişirsə əvvəlki alt mövzu yeni versiyaya köçürülmür. Birbaşa və planlı heyət yazılarında da seçim işləyir. Müəllif seçim etmədikdə dərc olunmuş yazıda yerli təsnifçi həmin kateqoriyanın dil nümunələrini müqayisə edir. Aydın üstünlük yoxdursa nəticə boş qalır. Dil üzrə səlahiyyətli moderator və ya admin cari açıq versiyada avtomatik rejimi, konkret alt mövzunu və ya boş seçimi saxlaya bilər. Düzəliş auditə düşür. Paralel düzəlişdə 409 alınarsa versiyanı yenidən aç. Açıq versiyada indeksin təkrar qurulması moderatorun seçimini saxlayır. Düzəlişin sıfırlanması əvvəlcə müəllifin seçimini bərpa edir. Gizlətmə indeks qeydini silir. Yenidən açılan versiyada müəllif seçimi saxlanır. Yeni versiya yenidən qiymətləndirilir.
+
+`LAVBE_AI_REVIEW_SUBTOPICS=false` ilkin vəziyyətdir. Yalnız icazəli OpenAI baxışında bu parametr açıldıqda eyni sorğuya uyğun açarlar və boş seçim əlavə edilir. Avtomatik təsdiq üçün dəyişən qiymətləndirmə çərçivəsində müqayisə yenilənməlidir. Yalnız təsdiqlənən etirafın yerli seçimi boşdursa provayderin uyğun təklifi qəbul edilir. Xətalı cavab insan baxışında qalır. Ayrı xidmət çağırışı yoxdur. Mövcud sorğunun token sərfi dəyişə bilər.
+
+Yaradıcılıq planında alt mövzular dil və kateqoriyaya uyğun növbələşir. Hədəf, büdcə, insan yazılarına görə azalma və dərc səlahiyyətləri dəyişmir. Süni mətn alt mövzu siyahısına daxil edilmir və indeksləmə həddini doldurmur.
+
 ## Gündəlik plan
 
 1. Admin **Gündəlik plan** bölməsində dil, mövzu və növ seçir. Etiraf və rəy üçün ayrı qaydalar var. Əvvəlcə dil və mövzu cütünün qaydası, sonra dilin qaydası, sonda ümumi qayda tətbiq edilir. 17 dil və 12 mövzu üzrə cəmi 408 seçim var.

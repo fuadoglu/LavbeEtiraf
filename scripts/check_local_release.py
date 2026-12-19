@@ -136,13 +136,16 @@ def drill(work, sock):
         print(f"MariaDB suite passed ({report['tests']} tests, {report['assertions']} assertions)")
     else:
         print("MariaDB suite passed")
-    audit_steps = len(list((ROOT / "database/migrations").glob("2026_12_22_*.php")))
+    audit_steps = len(list((ROOT / "database/migrations").glob("2026_12_2[23]_*.php")))
     if not audit_steps:
         raise RuntimeError("Missing release migrations")
     run("php", "artisan", "migrate:rollback", f"--step={audit_steps}", "--force")
     run("php", "artisan", "migrate", "--force")
-    if sql("SELECT COUNT(*) FROM editorial_calendar", "suite") != "0":
+    if any(sql(f"SELECT COUNT(*) FROM {table}", "suite") != "0" for table in ("editorial_calendar", "confession_subtopics")):
         raise RuntimeError("Unexpected state after migration replay")
+    if sql("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='suite' "
+           "AND TABLE_NAME='confession_revisions' AND COLUMN_NAME='subtopic_key'", "suite") != "1":
+        raise RuntimeError("Missing author subtopic after migration replay")
     print("Rollback and reapplication passed")
 
 

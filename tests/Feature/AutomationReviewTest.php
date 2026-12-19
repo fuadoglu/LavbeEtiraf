@@ -11,6 +11,7 @@ use App\Support\Automation\Engine;
 use App\Support\Automation\Review\LocalRisk;
 use App\Support\Automation\Review\ReviewMonitor;
 use App\Support\Automation\Review\ReviewRunner;
+use App\Support\Lavbe\Subtopics;
 use App\Support\Moderation\ModerationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -34,7 +35,7 @@ final class AutomationReviewTest extends TestCase
             'automation.notice_since' => now()->subDay()->toDateTimeString(),
             'automation.model' => 'test-model', 'automation.policy' => 'test-policy', 'automation.key' => 'stub',
             'automation.input_cents_per_million' => 10, 'automation.output_cents_per_million' => 20,
-            'review.min_safe_comparisons' => 1, 'review.pilot_percent' => 100, 'review.sample_percent' => 100,
+            'review.min_safe_comparisons' => 1, 'review.pilot_percent' => 100, 'review.sample_percent' => 100, 'review.subtopics' => false,
         ]);
         DB::table('automation_controls')->update([
             'review' => true, 'approve' => true, 'review_budget' => 50, 'languages' => '["az","en"]',
@@ -74,6 +75,7 @@ final class AutomationReviewTest extends TestCase
 
     public function test_closed_gate_or_old_unqualified_work_never_sends_text(): void
     {
+        config(['review.subtopics' => true]);
         Http::fake();
         $this->story();
         config(['automation.privacy_approved' => false]);
@@ -91,6 +93,98 @@ final class AutomationReviewTest extends TestCase
         $this->artisan('lavbe:review')->assertSuccessful();
         Http::assertNothingSent();
         $this->assertDatabaseCount('ai_reviews', 0);
+    }
+
+    public function test_optional_subtopics_share_one_review_call_and_require_new_confession_evidence(): void
+    {
+        $actor = $this->moderator();
+        $baseline = ReviewMonitor::scope('az', 'confession');
+        $comments = ReviewMonitor::scope('az', 'comment');
+        Http::fake(fn (Request $request) => $this->provider(
+            subtopic: isset($request['text']['format']['schema']['properties']['subtopic']) ? 'father' : null
+        ));
+
+        $ordinary = $this->story();
+        $this->artisan('lavbe:review')->assertSuccessful();
+        $this->decide($actor, $ordinary);
+        $this->assertTrue(ReviewMonitor::summary('az', 'confession')['qualified']);
+        $first = Http::recorded()->sole()[0];
+        $this->assertArrayNotHasKey('allowed_topics', json_decode($first['input'], true));
+        $this->assertSame(['verdict', 'reason'], $first['text']['format']['schema']['required']);
+
+        config(['review.subtopics' => true]);
+        $this->assertNotSame($baseline, ReviewMonitor::scope('az', 'confession'));
+        $this->assertSame($comments, ReviewMonitor::scope('az', 'comment'));
+        $this->assertFalse(ReviewMonitor::summary('az', 'confession')['qualified']);
+        $shadow = $this->story();
+        $this->artisan('lavbe:review')->assertSuccessful();
+        $this->assertSame('unpublished', $shadow->fresh()->status);
+        $this->assertDatabaseMissing('confession_subtopics', ['confession_id' => $shadow->id]);
+        $this->decide($actor, $shadow);
+        $this->assertDatabaseHas('confession_subtopics', ['confession_id' => $shadow->id, 'method' => 'local', 'subtopic_key' => null]);
+        $this->assertTrue(ReviewMonitor::summary('az', 'confession')['qualified']);
+
+        // Only the revision category is authoritative. A local match must win.
+        $live = $this->story(['category_key' => 'work'], ['category_key' => 'family']);
+        $local = $this->story([], ['body' => 'Anamın ad günü üçün özüm tort bişirdim.']);
+        $this->artisan('lavbe:review')->assertSuccessful();
+        $this->artisan('lavbe:review')->assertSuccessful();
+        Http::assertSentCount(4);
+        $this->assertDatabaseCount('automation_usage', 4);
+        $this->assertSame('public', $live->fresh()->status);
+        $this->assertDatabaseHas('confession_subtopics', [
+            'confession_id' => $live->id, 'revision_id' => $live->fresh()->public_revision_id,
+            'method' => 'openai', 'category_key' => 'family', 'subtopic_key' => 'father',
+        ]);
+        $this->assertDatabaseHas('confession_subtopics', ['confession_id' => $local->id, 'method' => 'local', 'subtopic_key' => 'mother']);
+        $catalog = app(Subtopics::class);
+        $keys = $catalog->keys('family');
+        foreach (Http::recorded()->skip(1) as [$request]) {
+            $this->assertFalse($request['store']);
+            $schema = $request['text']['format']['schema'];
+            $this->assertSame(['verdict', 'reason', 'subtopic'], $schema['required']);
+            $this->assertSame([...$keys, 'none'], $schema['properties']['subtopic']['enum']);
+            $input = json_decode($request['input'], true);
+            $this->assertSame(['locale', 'kind', 'title', 'body', 'allowed_topics'], array_keys($input));
+            $this->assertSame($keys, array_keys($input['allowed_topics']));
+            foreach ($keys as $key) {
+                $this->assertSame($catalog->label('family', $key, 'az'), $input['allowed_topics'][$key]);
+            }
+        }
+    }
+
+    public function test_invalid_review_key_requires_manual_review_but_none_is_a_valid_abstention(): void
+    {
+        config(['review.subtopics' => true]);
+        $actor = $this->moderator();
+        $calls = 0;
+        Http::fake(function () use (&$calls) {
+            return match (++$calls) {
+                1, 3 => $this->provider(subtopic: 'none'),
+                2 => $this->provider(subtopic: 'salary'), // Valid elsewhere, never in family.
+                4 => $this->provider('review', 'privacy', 'father'),
+            };
+        });
+        $training = $this->story();
+        $this->artisan('lavbe:review')->assertSuccessful();
+        $this->decide($actor, $training);
+        $invalid = $this->story([], ['body' => 'Atam ötən il bağda iki ağac əkdi.']);
+        $abstained = $this->story();
+        $referred = $this->story();
+        $this->artisan('lavbe:review')->assertSuccessful();
+        $this->artisan('lavbe:review')->assertSuccessful();
+        Http::assertSentCount(4);
+        $this->assertDatabaseHas('ai_reviews', ['target_id' => $invalid->id, 'state' => 'failed']);
+        $this->assertDatabaseHas('automation_usage', ['status' => 'failed', 'failure_code' => 'invalid']);
+        foreach ([$invalid, $referred] as $story) {
+            $this->assertSame('unpublished', $story->fresh()->status);
+            $this->assertDatabaseMissing('confession_subtopics', ['confession_id' => $story->id]);
+        }
+        $this->assertSame('public', $abstained->fresh()->status);
+        $this->assertDatabaseHas('confession_subtopics', ['confession_id' => $abstained->id, 'method' => 'local', 'subtopic_key' => null]);
+        $this->decide($actor, $invalid);
+        $this->assertDatabaseHas('confession_subtopics', ['confession_id' => $invalid->id, 'method' => 'local', 'subtopic_key' => 'father']);
+        Http::assertSentCount(4);
     }
 
     public function test_preflight_prioritizes_risks_without_egress_and_ignores_instructions(): void
@@ -168,6 +262,7 @@ final class AutomationReviewTest extends TestCase
 
     public function test_comment_approval_never_sends_its_parent_and_rechecks_parent_visibility(): void
     {
+        config(['review.subtopics' => true]);
         $parent = Confession::factory()->create(['body' => 'Parent fixture private context']);
         $actor = $this->moderator();
         $withdraw = false;
@@ -197,6 +292,11 @@ final class AutomationReviewTest extends TestCase
         $this->assertSame('unpublished', $third->fresh()->status);
         $this->assertDatabaseHas('ai_reviews', ['state' => 'stale', 'target_id' => $third->id]);
         $this->assertSame(0, ReviewMonitor::cases(['az'])->count());
+        Http::assertSentCount(3);
+        foreach (Http::recorded() as [$request]) {
+            $this->assertArrayNotHasKey('allowed_topics', json_decode($request['input'], true));
+            $this->assertSame(['verdict', 'reason'], $request['text']['format']['schema']['required']);
+        }
     }
 
     public function test_human_override_stops_the_slice_and_reopens_live_samples_until_new_policy_and_evidence(): void
@@ -301,7 +401,7 @@ final class AutomationReviewTest extends TestCase
         $this->assertDatabaseCount('moderation_outbox', 0);
     }
 
-    public function test_no_second_provider_call_and_no_late_approval_after_expiration_or_model_switch(): void
+    public function test_no_second_provider_call_or_late_approval_after_expiration_model_or_schema_switch(): void
     {
         $calls = 0;
         $this->story();
@@ -309,8 +409,10 @@ final class AutomationReviewTest extends TestCase
             if (++$calls === 1) {
                 $this->assertSame(0, app(ReviewRunner::class)->run());
                 $this->travel(2)->minutes();
-            } else {
+            } elseif ($calls === 2) {
                 config(['automation.model' => 'new-model']);
+            } else {
+                config(['review.subtopics' => true]);
             }
 
             return $this->provider();
@@ -318,8 +420,12 @@ final class AutomationReviewTest extends TestCase
         $this->artisan('lavbe:review')->assertSuccessful();
         $this->story();
         $this->artisan('lavbe:review')->assertSuccessful();
-        Http::assertSentCount(2);
-        $this->assertSame(2, DB::table('ai_reviews')->where('state', 'stale')->count());
+        $this->story();
+        $this->artisan('lavbe:review')->assertSuccessful();
+        $this->artisan('lavbe:review')->assertSuccessful();
+        Http::assertSentCount(3);
+        $this->assertSame(3, DB::table('ai_reviews')->where('state', 'stale')->count());
+        $this->assertDatabaseCount('confession_subtopics', 0);
         $this->assertDatabaseCount('moderation_audits', 0);
         $this->assertDatabaseCount('moderation_outbox', 0);
     }
@@ -436,10 +542,15 @@ final class AutomationReviewTest extends TestCase
             $decision === 'approve' ? 'acceptable' : 'privacy', null, null, bin2hex(random_bytes(16)), $decision === 'restore', (string) Str::uuid());
     }
 
-    private function provider(string $verdict = 'safe', string $reason = 'acceptable'): mixed
+    private function provider(string $verdict = 'safe', string $reason = 'acceptable', ?string $subtopic = null): mixed
     {
+        $output = compact('verdict', 'reason');
+        if ($subtopic !== null) {
+            $output['subtopic'] = $subtopic;
+        }
+
         return Http::response(['status' => 'completed', 'output' => [
-            ['type' => 'message', 'content' => [['type' => 'output_text', 'text' => json_encode(compact('verdict', 'reason'))]]],
+            ['type' => 'message', 'content' => [['type' => 'output_text', 'text' => json_encode($output)]]],
         ]]);
     }
 }

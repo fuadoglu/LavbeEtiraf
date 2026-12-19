@@ -136,7 +136,7 @@
         align-items: start;
     }
 
-    .composer-page > .confession-write-form > :not(.form-field:has(#content_locale, #category_key)) {
+    .composer-page > .confession-write-form > * {
         grid-column: 1 / -1;
     }
 

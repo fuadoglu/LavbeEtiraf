@@ -25,7 +25,7 @@ final class ModerationRetention
                     $confession = 'c.confession_id';
                 }
                 $fields = $table === 'confession_revisions'
-                    ? ['title' => null, 'author_display_name' => null, 'body' => '', 'moderator_message' => null]
+                    ? ['title' => null, 'author_display_name' => null, 'subtopic_key' => null, 'body' => '', 'moderator_message' => null]
                     : ['body' => ''];
                 $source->where('r.status', 'rejected')->where('r.reviewed_at', '<=', now()->subDays($days))
                     ->where(fn (Builder $query) => $query->whereNull('p.public_revision_id')

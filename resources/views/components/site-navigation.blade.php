@@ -1,5 +1,5 @@
 @php
-    $reading = request()->routeIs('home', 'topic.show', 'fiction', 'confessions.public', 'confessions.comments.create');
+    $reading = request()->routeIs('home', 'topic.show', 'subtopic.show', 'fiction', 'confessions.public', 'confessions.comments.create');
     $mine = request()->routeIs(
         'my.*', 'legacy.*', 'confessions.device', 'confessions.status',
         'confessions.recovery', 'confessions.recovery.form', 'participation.comment.*'

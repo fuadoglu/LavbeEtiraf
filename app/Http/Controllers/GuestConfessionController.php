@@ -15,6 +15,7 @@ use App\Support\Http\ResponseHeaders;
 use App\Support\Lavbe\ConfessionSubmission;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Lavbe\RoutePatterns;
+use App\Support\Lavbe\Subtopics;
 use App\Support\Moderation\EditorialCalendar;
 use App\Support\Participation\ParticipationService;
 use App\Support\Security\GuestSession;
@@ -31,11 +32,20 @@ use Symfony\Component\HttpFoundation\Response;
 
 class GuestConfessionController extends Controller
 {
-    public function create(string $locale, LocaleRegistry $locales): Response|View
+    public function create(string $locale, LocaleRegistry $locales, Subtopics $topics): Response|View
     {
         abort_unless($locales->bySegment($locale), 404);
 
+        $category = request()->query('category');
+        $subtopic = request()->query('subtopic');
+        if (($category === null || $category === '') && is_string($subtopic)) {
+            $category = $topics->categoryFor($subtopic);
+        }
+        $initialCategory = is_string($category) && $locales->category($category) ? $category : null;
+
         return $this->privateView('confessions.create', [
+            'initialCategory' => $initialCategory,
+            'initialSubtopic' => is_string($subtopic) && in_array($subtopic, $topics->keys($initialCategory ?? ''), true) ? $subtopic : null,
             'categories' => collect($locales->catalog()['categories'])->map(fn (array $item): array => [
                 'key' => $item['key'],
                 'label' => $item['labels'][app()->getLocale()] ?? $item['labels']['en'],
@@ -174,7 +184,7 @@ class GuestConfessionController extends Controller
         return $response;
     }
 
-    public function store(Request $request, string $locale, LocaleRegistry $locales): Response|View
+    public function store(Request $request, string $locale, LocaleRegistry $locales, Subtopics $topics): Response|View
     {
         abort_unless($locales->bySegment($locale), 404);
         $scheduled = $request->routeIs('moderation.calendar.store');
@@ -185,7 +195,14 @@ class GuestConfessionController extends Controller
 
         $categoryKeys = array_column($locales->catalog()['categories'], 'key');
         $contentCodes = array_column($locales->all(), 'code');
-        $validator = Validator::make($request->all(), [
+        $input = $request->all();
+        // Without JavaScript the grouped selector can submit just a subtopic.
+        // An explicit parent always wins and a mismatched child must fail.
+        if (($input['category_key'] ?? '') === '' && is_string($input['subtopic_key'] ?? null)) {
+            $input['category_key'] = $topics->categoryFor($input['subtopic_key']);
+        }
+        $subtopicKeys = is_string($input['category_key'] ?? null) ? $topics->keys($input['category_key']) : [];
+        $validator = Validator::make($input, [
             'title' => ['required', 'string', 'max:'.config('lavbe.limits.confession_title')],
             'author_display_name' => ['nullable', 'string', 'max:'.config('lavbe.limits.author_display_name')],
             'body' => ['required', 'string', function (string $attribute, mixed $value, \Closure $fail): void {
@@ -194,7 +211,8 @@ class GuestConfessionController extends Controller
                 }
             }],
             'content_locale' => ['sometimes', 'required', 'string', Rule::in($contentCodes)],
-            'category_key' => [$staffSubmission ? 'required' : 'nullable', 'string', Rule::in($categoryKeys)],
+            'category_key' => ['bail', $staffSubmission ? 'required' : 'nullable', 'string', Rule::in($categoryKeys)],
+            'subtopic_key' => ['bail', 'nullable', 'string', Rule::in($subtopicKeys)],
             'reviews_open' => ['sometimes', 'boolean'],
             'response_expectation' => ['nullable', Rule::in(['share', 'similar', 'advice'])],
             'age_confirmed' => ['accepted'],
@@ -209,8 +227,8 @@ class GuestConfessionController extends Controller
             'title.required' => __('guest.validation_title_required'),
             'title.max' => __('guest.validation_title_max'),
             'content_locale.*' => __('guest.content_language_invalid'),
-            'category_key.required' => __('guest.validation_topic'),
-            'category_key.in' => __('guest.validation_topic'),
+            'category_key.*' => __('guest.validation_topic'),
+            'subtopic_key.*' => __('topics.invalid'),
             'response_expectation.in' => __('guest.validation_expectation'),
             'idempotency_key.required' => __('guest.validation_refresh'),
             'idempotency_key.regex' => __('guest.validation_refresh'),
@@ -218,7 +236,9 @@ class GuestConfessionController extends Controller
         ]);
 
         if ($validator->fails()) {
-            $oldInput = $request->only(['title', 'author_display_name', 'body', 'content_locale', 'category_key', 'response_expectation', 'reviews_open', 'age_confirmed', 'remember_device', 'idempotency_key']);
+            $oldInput = $request->only(['title', 'author_display_name', 'body', 'content_locale', 'response_expectation', 'reviews_open', 'age_confirmed', 'remember_device', 'idempotency_key']);
+            $oldInput['category_key'] = is_string($input['category_key'] ?? null) ? $input['category_key'] : null;
+            $oldInput['subtopic_key'] = is_string($input['subtopic_key'] ?? null) ? $input['subtopic_key'] : null;
             if ($scheduled && is_string($request->input('publish_at'))) {
                 $oldInput['publish_at'] = $request->input('publish_at');
             }
@@ -252,6 +272,7 @@ class GuestConfessionController extends Controller
             'title' => $data['title'],
             'body' => $data['body'],
             'category_key' => $data['category_key'] ?? null,
+            ...(isset($data['subtopic_key']) ? ['subtopic_key' => $data['subtopic_key']] : []),
             'response_expectation' => $data['response_expectation'] ?? null,
             'author_display_name' => trim((string) ($request->input('author_display_name') ?? '')),
             'age_confirmed' => true,
@@ -351,7 +372,7 @@ class GuestConfessionController extends Controller
             $latest = $locked->revisions()->orderByDesc('revision')->firstOrFail();
             abort_unless($locked->canSubmitRevision($latest), 409);
             $locked->revisions()->where('status', 'pending')->update(['status' => 'cancelled', 'updated_at' => now()]);
-            $locked->revisions()->create($latest->only(['category_key', 'response_expectation']) + [
+            $locked->revisions()->create($latest->only(['category_key', 'subtopic_key', 'response_expectation']) + [
                 'author_display_name' => array_key_exists('author_display_name', $data) ? ($data['author_display_name'] ?: null) : $latest->author_display_name,
                 'revision' => $latest->revision + 1,
                 'title' => $data['title'],
@@ -436,6 +457,7 @@ class GuestConfessionController extends Controller
                     'author_display_name' => $publicRevision->author_display_name,
                     'body' => $publicRevision->body,
                     'category_key' => $publicRevision->category_key,
+                    'subtopic_key' => $publicRevision->subtopic_key,
                     'response_expectation' => $publicRevision->response_expectation,
                     'status' => 'pending',
                 ]);
@@ -455,7 +477,10 @@ class GuestConfessionController extends Controller
                 ? ConfessionRevision::query()->whereKey($confession->public_revision_id)->first()
                 : null;
             $publicHash = $publicRevision
-                ? hash_hmac('sha256', json_encode([$publicRevision->title, $publicRevision->body, $publicRevision->category_key], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), (string) config('app.key'))
+                ? hash_hmac('sha256', json_encode([
+                    $publicRevision->title, $publicRevision->body, $publicRevision->category_key,
+                    ...($publicRevision->subtopic_key !== null ? [$publicRevision->subtopic_key] : []),
+                ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), (string) config('app.key'))
                 : null;
             ModerationAudit::query()->create([
                 'actor_user_id' => null,

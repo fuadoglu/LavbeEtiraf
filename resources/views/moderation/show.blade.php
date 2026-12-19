@@ -36,6 +36,9 @@
                 <dl class="moderation-facts">
                     <div><dt>{{ __('moderation.target_language') }}</dt><dd>{{ strtoupper($confession->locale) }}</dd></div>
                     <div><dt>{{ __('moderation.topic') }}</dt><dd>{{ $topic['labels'][app()->getLocale()] ?? $topic['labels']['en'] ?? '—' }}</dd></div>
+                    @if($canReview && $topic && $revision->subtopic_key)
+                        <div><dt>{{ __('topics.label') }}</dt><dd>{{ app(\App\Support\Lavbe\Subtopics::class)->label($revision->category_key, $revision->subtopic_key, app()->getLocale()) }}</dd></div>
+                    @endif
                     <div><dt>{{ __('moderation.state') }}</dt><dd>{{ $revision->status === 'pending' ? __('moderation.state_review') : ($confession->status === 'public' ? __('moderation.state_public') : ($confession->status === 'hidden' ? __('moderation.state_hidden') : $confession->status)) }}</dd></div>
                 </dl>
                 <article class="moderation-story">
@@ -117,6 +120,9 @@
                     </details>
                 @endif
             </section>
+            @endif
+            @if($isPublicRevision && $confession->status === 'public' && $confession->origin !== 'ai' && $topic)
+                @include('moderation._subtopic')
             @endif
             @if($canDelete)
                 <details class="moderation-panel workspace-danger" @if($errors->has('confirm_terminal_delete')) open @endif>

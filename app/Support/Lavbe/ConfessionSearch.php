@@ -4,6 +4,7 @@ namespace App\Support\Lavbe;
 
 use App\Models\Confession;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 
 final class ConfessionSearch
@@ -63,7 +64,39 @@ final class ConfessionSearch
     }
 
     /** @return Builder<Confession> */
-    public static function query(string $locale, ?string $category, string $term): Builder
+    public static function query(string $locale, ?string $category, string $term, ?string $subtopic = null): Builder
+    {
+        $query = $term !== ''
+            ? self::matchingText($locale, $term)
+            : Confession::query()->join('confession_revisions as search_revision', 'search_revision.id', '=', 'confessions.public_revision_id');
+
+        // A category-only request browses the approved feed without scanning the text index.
+        if ($category !== null) {
+            $query->where('confessions.category_key', $category)->where('confessions.origin', '!=', 'ai');
+        } elseif ($term === '' || $subtopic !== null) {
+            $query->whereRaw('1 = 0');
+        }
+
+        if ($subtopic !== null) {
+            $query->join('confession_subtopics as st', static function (JoinClause $join): void {
+                $join->on('st.confession_id', 'confessions.id')
+                    ->on('st.revision_id', 'confessions.public_revision_id')
+                    ->on('st.category_key', 'confessions.category_key')
+                    ->on('st.locale', 'confessions.locale');
+            })->where('st.subtopic_key', $subtopic);
+        }
+
+        return $query->select('confessions.*')->withPublicActivity()->published()
+            ->where('confessions.locale', $locale)->whereNull('confessions.deleted_at')
+            ->where('confessions.published_at', '<=', now())
+            ->whereColumn('search_revision.confession_id', 'confessions.id')
+            ->whereColumn('search_revision.category_key', 'confessions.category_key')
+            ->where('search_revision.status', 'approved')
+            ->orderByDesc('confessions.published_at')->orderByDesc('confessions.id');
+    }
+
+    /** @return Builder<Confession> */
+    private static function matchingText(string $locale, string $term): Builder
     {
         $term = SearchPreview::fold($term, $locale);
         $length = min(self::MAX_GRAM_LENGTH, mb_strlen($term));
@@ -85,15 +118,11 @@ final class ConfessionSearch
         // Start with indexed candidates even when the optimizer estimates zero matches poorly.
         $source = "({$candidates->toSql()}) AS search_candidates"
             ." $join confessions ON confessions.id = search_candidates.confession_id"
-            ." $join confession_revisions AS search_revision ON search_revision.id = confessions.public_revision_id AND search_revision.confession_id = confessions.id"
+            ." $join confession_revisions AS search_revision ON search_revision.id = confessions.public_revision_id"
             ." $join confession_search_documents AS search_document ON search_document.confession_id = search_candidates.confession_id";
 
-        return Confession::query()->select('confessions.*')->withPublicActivity()->published()
-            ->fromRaw($source, $candidates->getBindings())
-            ->where('confessions.locale', $locale)->where('search_revision.status', 'approved')
-            ->when($category !== null, fn (Builder $query) => $query->where('confessions.category_key', $category))
+        return Confession::query()->fromRaw($source, $candidates->getBindings())
             ->whereRaw("($title > 0 OR $body > 0)", [$term, $term])
-            ->reorder()->orderByRaw("CASE WHEN $title > 0 THEN 0 ELSE 1 END", [$term])
-            ->orderByDesc('confessions.published_at')->orderByDesc('confessions.id');
+            ->orderByRaw("CASE WHEN $title > 0 THEN 0 ELSE 1 END", [$term]);
     }
 }

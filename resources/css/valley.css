@@ -121,7 +121,73 @@
     text-wrap: balance;
 }
 
-.feed-heading h1.category-title { font-weight: 450; }
+.feed-heading h1.category-title { font-weight: 450; overflow-wrap: anywhere; }
+
+.subtopic-links, .subtopic-trail {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: .125rem .75rem;
+    margin-inline: auto;
+    font-size: .92rem;
+    line-height: 1.45;
+}
+
+.subtopic-links { margin-block-start: .6rem; max-inline-size: 62rem; }
+.subtopic-ideas {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .1rem;
+    max-inline-size: 64ch;
+    margin: .4rem auto 0;
+    color: var(--muted);
+    font-size: .9rem;
+    line-height: 1.5;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+}
+.subtopic-ideas strong {
+    display: inline-flex;
+    align-items: center;
+    gap: .38rem;
+    padding-block: .38rem;
+    color: var(--text);
+    font-weight: 600;
+}
+.subtopic-ideas a {
+    color: var(--action);
+    display: inline-block;
+    max-inline-size: 100%;
+    padding-block: .35rem;
+    text-decoration: underline dotted;
+    text-underline-offset: .22em;
+}
+.subtopic-ideas a:hover { text-decoration-style: solid; }
+.subtopic-ideas .icon { flex-shrink: 0; }
+.topic-guide .topic-guide-ideas { margin-block-start: .3rem; overflow-wrap: anywhere; }
+.subtopic-trail { margin-block-end: .35rem; color: var(--muted); font-size: .86rem; }
+.subtopic-links a, .subtopic-trail a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.25rem;
+    min-inline-size: 0;
+    padding: .2rem .25rem;
+    overflow-wrap: anywhere;
+    color: var(--action);
+    text-underline-offset: .25em;
+    text-decoration: underline dotted;
+}
+.subtopic-links a[aria-current], .subtopic-links a:hover, .subtopic-trail a:hover {
+    text-decoration-style: solid;
+    text-decoration-thickness: .1em;
+}
+.subtopic-links a[aria-current] { color: var(--text); font-weight: 650; }
+
+@media (pointer: coarse) {
+    .subtopic-links a, .subtopic-trail a { min-block-size: 2.75rem; }
+}
 
 .feed-heading p {
     font-size: 1.02rem;
@@ -406,6 +472,10 @@
     .feed-heading--illustrated h1::before { top: -.36em; right: -.44em; width: .52em; }
     .feed-heading--illustrated p { display: none; }
     .feed-heading .category-title { font-size: 1.88rem; }
+    .feed-heading:has(.subtopic-trail) { padding-block-start: .5rem; }
+    .subtopic-trail > :not(:last-child), .subtopic-trail ~ p { display: none; }
+    .subtopic-links { gap: 0 .5rem; font-size: .875rem; }
+    .subtopic-links a { justify-content: center; line-height: 1.3; text-wrap: balance; hyphens: auto; }
 
     .site-footer { padding-inline: .85rem; }
     .feed-controls { gap: 0; margin-block: 0 1.32rem; }
@@ -426,6 +496,16 @@
     .confession-feed .story-title { margin-block: .85rem .4rem; }
     .story-open { font-size: 1.25rem; }
     .story-end { margin-block-start: .85rem; }
+}
+
+@media (max-width: 480px) {
+    .subtopic-links:has(a:nth-child(4)) a {
+        flex: 1 1 calc(50% - .25rem);
+        min-inline-size: min-content;
+        max-inline-size: 100%;
+        overflow-wrap: break-word;
+        padding-inline: 0;
+    }
 }
 
 @media (max-width: 360px) {

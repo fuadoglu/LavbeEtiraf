@@ -69,6 +69,13 @@ Təsdiq edilmiş cədvəli mühit konfiqurasiyasına köçür. `LAVBE_RETAIN_REJ
 2. Köhnə backup-ı şəbəkədən izolə olunmuş, yeni DB-də bərpa et. Bərpa prosesi üçün `APP_ENV=restore` qur. Əvvəl `php artisan lavbe:visibility-journal /private/path/visibility.jsonl` ilə tapılan fərqlərin sayını yoxla, sonra `--apply` ilə ən son məhdud görünürlük vəziyyətlərini tətbiq et. Təsdiq edilmiş qaydalara əsasən məzmun təmizləməsini yenidən işlə. Eyni jurnalı ikinci dəfə tətbiq etdikdə sıfır dəyişiklik gözlənir.
 3. Keçmişdə ictimai olmuş silinmiş etirafda 410, gizli və geri çəkilmiş etirafda 404 yoxla. Lent, daxili axtarış, önbaxış və XML-də həmin məzmun görünməməlidir. Faktiki jurnal vaxtını, backup tarixi, bərpa müddəti və həll edilmiş istisnaları ayrıca qeyd et.
 
+## LAV-121 · Mövcud məzmunun alt mövzu indeksi
+
+1. Ehtiyat nüsxəni yoxla. Sxem yenilənməsində `confession_subtopics` cədvəlini və `confession_revisions.subtopic_key` sütununu yaradan hər iki miqrasiyanı tətbiq et. Əvvəlki yazılarda müəllif seçimi boş qalır. Miqrasiya mövcud yazıları özü təsnif etmir.
+2. `php artisan lavbe:subtopics` ilə namizəd sayına bax. `php artisan lavbe:subtopics --apply --batch=100` ilə indeksi qur. Eyni əmri dil nümunələri dəyişəndə və ya yarımçıq icradan sonra yenidən işlətmək olar. Mətn dəyişmir və provayder sorğusu getmir. `LAVBE_AI_REVIEW_SUBTOPICS` standart halda söndürülüb.
+3. Ən azı beş fərqli uyğun mətn olan dil və alt mövzuda keçid, sitemap, canonical və dil alternativlərini yoxla. 1–4 fərqli yazıda keçid 200 və `noindex,follow` qaytarmalı, XML xəritəsinə düşməməlidir. Yazısız alt mövzunun adı ideya kimi görünür, onun ayrıca ünvanı 404 qaytarır. Yoxlamanı ayrıca sınaq bazasında `python3 scripts/check_seo_release.py http://127.0.0.1:8124 --allow-empty` ilə təkrarla.
+4. Geri qaytarmaq lazım olsa əvvəlcə uyğun tətbiq versiyasına keç. Geri miqrasiyadan əvvəl müəllif və moderator seçimlərini qorumaq üçün hər iki cədvəlin ehtiyat nüsxəsini saxla. Yerli təsnifat təkrar qurula bilər, moderatorun düzəlişləri isə həmin nüsxədən bərpa edilir.
+
 ## Çoxdilli SEO keçidi və canlı qəbul
 
 2026-12-03 auditində `lavbe.com` köhnə `/sitemaps/` strukturunu təqdim edirdi. İndeksdə 27 alt xəritə var idi və yoxlanmış xəritələrdə etiraf URL-i görünmədi. `nl`, `sv`, `nb`, `da`, `fi`, `pt-br` və `pl` yolları həmin auditdə 404 qaytardı. Keçid işi yalnız səlahiyyətli operatorun təsdiqlədiyi hosting və domenlə icra edilir.

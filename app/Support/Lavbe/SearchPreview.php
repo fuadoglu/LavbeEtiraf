@@ -9,6 +9,10 @@ final class SearchPreview
     /** @return array{before: string, match: string, after: string}|null */
     public static function make(string $body, string $query, int $limit): ?array
     {
+        if ($query === '') {
+            return null;
+        }
+
         $pattern = '~'.preg_quote($query, '~').'~iu';
         if (preg_match($pattern, $body, $found, PREG_OFFSET_CAPTURE) === 1) {
             [$matched, $start] = $found[0];

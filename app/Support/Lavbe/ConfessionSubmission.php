@@ -45,6 +45,7 @@ final class ConfessionSubmission
             'author_display_name' => ($data['author_display_name'] ?? null) ?: null,
             'body' => $data['body'],
             'category_key' => $data['category_key'] ?? null,
+            'subtopic_key' => $data['subtopic_key'] ?? null,
             'response_expectation' => $data['response_expectation'] ?? null,
             'status' => 'pending',
         ]);

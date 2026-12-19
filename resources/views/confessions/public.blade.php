@@ -11,7 +11,7 @@
         @include('components.public-analytics', ['pageType' => 'confession', 'measurementId' => $storyMeasurementId])
     @endif
     <x-public-search-meta :canonical="$canonical" :title="$storyTitle" :description="$description" type="article" />
-    <x-story-search-meta :canonical="$canonical" :title="$storyTitle" :category="$category" :story="$confession" />
+    <x-story-search-meta :canonical="$canonical" :title="$storyTitle" :category="$category" :subtopic="$subtopic ?? null" :story="$confession" />
 @endpush
 
 @section('content')
@@ -25,6 +25,10 @@
                     <x-icon :name="$category['icon']" class="icon-small" />
                     {{ $category['labels'][$localeRecord['code']] ?? $category['labels']['en'] }}
                 </a>
+                @if($subtopic ?? null)
+                    <span aria-hidden="true">›</span>
+                    <a href="{{ $subtopic['item'] }}">{{ $subtopic['name'] }}</a>
+                @endif
             @endif
         </nav>
         <header class="page-heading confession-heading">

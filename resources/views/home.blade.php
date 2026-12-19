@@ -3,9 +3,12 @@
 @php
     $topic = $category ? app(App\Support\Lavbe\LocaleRegistry::class)->category($category) : null;
     $languageCode = $lavbeLocale['code'];
-    $heading = $topic ? $topic['labels'][$languageCode] : __('lavbe.feed_title');
-    $description = $topic ? $topic['descriptions'][$languageCode] : __('lavbe.feed_meta_description');
-    $title = $heading.($confessions->currentPage() > 1 ? ' · '.__('lavbe.pagination_page', ['page' => $confessions->currentPage()]) : '');
+    $heading = $subtopic !== null ? $subtopicLinks[$subtopic] : ($topic['labels'][$languageCode] ?? __('lavbe.feed_title'));
+    $description = $subtopicDescription ?? $topic['descriptions'][$languageCode] ?? __('lavbe.feed_meta_description');
+    $title = $searchTitle.($confessions->currentPage() > 1 ? ' · '.__('lavbe.pagination_page', ['page' => $confessions->currentPage()]) : '');
+    $topicParams = ['locale' => $lavbeLocale['segment'], 'category' => $category];
+    $writeUrl = route('confessions.create', $topicParams + ['subtopic' => $subtopic]);
+    $scope = $topicParams + ($sort === 'new' ? [] : ['sort' => $sort]);
     $sortLabels = config('lavbe.feed_orders');
     $sortIcons = ['new' => 'sparkles', 'weekly' => 'calendar-days', 'popular' => 'flame'];
 @endphp
@@ -19,12 +22,17 @@
 @endif
 
 @push('head')
-    @include('components.public-analytics', ['pageType' => $topic ? 'topic' : 'home'])
+    @if($subtopic === null)
+        @include('components.public-analytics', ['pageType' => $topic ? 'topic' : 'home'])
+    @endif
     <x-public-search-meta :canonical="rtrim((string) config('app.url'), '/').$canonical" :title="$title" :description="$description" />
-    @if($sort !== 'new' || ! $categoryIndexable)
+    @if(! $categoryIndexable)
         <meta name="robots" content="noindex,follow">
-    @elseif($confessions->onFirstPage())
-        @foreach(app(\App\Support\Search\DiscoveryUrls::class)->alternates($category) as $code => $href)
+    @else
+        @if($subtopic !== null && $confessions->onFirstPage())
+            <x-subtopic-search-meta :canonical="rtrim((string) config('app.url'), '/').$canonical" :title="$title" :heading="$heading" :category="$topic" />
+        @endif
+        @foreach($alternates as $code => $href)
             <link rel="alternate" hreflang="{{ $code }}" href="{{ $href }}">
         @endforeach
     @endif
@@ -39,9 +47,37 @@
             'feed-heading--populated' => $confessions->isNotEmpty() && ! $topic,
         ])>
             <div class="feed-introduction">
+                @if($subtopic !== null)
+                    <nav class="subtopic-trail" aria-label="{{ __('lavbe.breadcrumb') }}">
+                        <a href="{{ route('home', ['locale' => $lavbeLocale['segment']]) }}">{{ __('lavbe.feed_title') }}</a>
+                        <span aria-hidden="true">/</span>
+                        <a href="{{ route('topic.show', ['locale' => $lavbeLocale['segment'], 'category' => $category]) }}">{{ $topic['labels'][$languageCode] }}</a>
+                    </nav>
+                @endif
                 <h1 id="feed-title" @if($topic) class="category-title" data-topic="{{ $category }}" @endif>@if($topic)<x-icon :name="$topic['icon']" />@endif{{ $heading }}</h1>
                 <p>{{ $topic ? $description : __('lavbe.feed_subtitle') }}</p>
             </div>
+            @if($subtopicLinks)
+                <nav class="subtopic-links" aria-label="{{ __('topics.browse') }}">
+                    @if($subtopic !== null)
+                        <a href="{{ route('topic.show', $scope) }}">{{ __('topics.all') }}</a>
+                    @endif
+                    @foreach($subtopicLinks as $key => $label)
+                        <a href="{{ route('subtopic.show', $scope + ['subtopic' => $key]) }}"
+                           @if($key === $subtopic) aria-current="page" @endif>{{ $label }}</a>
+                    @endforeach
+                </nav>
+            @endif
+            @if($subtopicIdeas)
+                <div class="subtopic-ideas">
+                    <strong><x-icon name="pen-line" class="icon-small" />{{ __('topics.ideas') }}</strong>
+                    <span>
+                        @foreach($subtopicIdeas as $key => $label)
+                            <a href="{{ route('confessions.create', $topicParams + ['subtopic' => $key]) }}">{{ $label }}</a>@unless($loop->last) · @endunless
+                        @endforeach
+                    </span>
+                </div>
+            @endif
         </header>
         <div class="feed-layout">
             <aside class="feed-topic-sidebar" aria-labelledby="feed-topics-heading">
@@ -54,9 +90,7 @@
                     <nav class="sort-panel" aria-label="{{ __('lavbe.sort_label') }}">
                         @foreach($sortLabels as $key => $label)
                             @php
-                                $href = $category
-                                    ? route('topic.show', ['locale' => $lavbeLocale['segment'], 'category' => $category, 'sort' => $key])
-                                    : route('home', ['locale' => $lavbeLocale['segment'], 'sort' => $key]);
+                                $href = route(request()->route()->getName(), request()->route()->parameters() + ['sort' => $key]);
                             @endphp
                             <a class="sort-link" href="{{ $href }}" @if($sort === $key) aria-current="page" @endif><x-icon :name="$sortIcons[$key]" class="icon-small" /><span class="sort-label-full">{{ __($label) }}</span><span class="sort-label-short">{{ $key === 'popular' ? __('lavbe.sort_popular_short') : __($label) }}</span></a>
                         @endforeach
@@ -75,7 +109,7 @@
                             <h2>{{ $category ? __('lavbe.category_empty') : __('lavbe.feed_empty') }}</h2>
                             <p>{{ __('lavbe.feed_empty_description') }}</p>
                         @endif
-                        <a class="button" href="{{ route('confessions.create', ['locale' => $lavbeLocale['segment']]) }}"><x-icon name="pen-line" />{{ __('guest.write_title') }}</a>
+                        <a class="button" href="{{ $writeUrl }}"><x-icon name="pen-line" />{{ __('guest.write_title') }}</a>
                     </div>
                     @include('components.reader-consent-banner')
                 @else

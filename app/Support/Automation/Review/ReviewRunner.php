@@ -4,6 +4,7 @@ namespace App\Support\Automation\Review;
 
 use App\Support\Automation\Engine;
 use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Lavbe\SubtopicIndex;
 use App\Support\Moderation\ModerationService;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -51,7 +52,7 @@ final class ReviewRunner
             // The only outbound call is outside the transaction. Never persist text or exception messages.
             $started = hrtime(true);
             try {
-                $result = $this->engine->assess($row->locale, $row->kind, $task['body'], $task['title']);
+                $result = $this->engine->assess($row->locale, $row->kind, $task['body'], $task['title'], $task['category']);
             } catch (Throwable) {
                 $result = null;
             }
@@ -89,6 +90,7 @@ final class ReviewRunner
             }
 
             return compact('id', 'state', 'version') + [
+                'category' => $row->kind === 'confession' ? $candidate->revision->category_key : null,
                 'body' => $candidate->revision->body, 'title' => $candidate->revision->title ?? null,
             ];
         }, (int) config('database.transaction_retries'));
@@ -135,6 +137,9 @@ final class ReviewRunner
             $query->update(['state' => $attempt ? 'eligible' : 'shadow', 'verdict' => $verdict, 'reason' => $reason] + $metrics);
             if ($attempt && ! $this->moderation->approveReviewed($job->id)) {
                 DB::table('ai_reviews')->where('id', $job->id)->update(['state' => 'shadow']);
+            } elseif ($attempt && $row->kind === 'confession' && config('review.subtopics') === true
+                && isset($result['subtopic']) && $result['subtopic'] !== 'none') {
+                app(SubtopicIndex::class)->suggest($job->confession_id, $job->revision_id, $result['subtopic']);
             }
         }, (int) config('database.transaction_retries'));
     }
