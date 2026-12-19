@@ -65,7 +65,8 @@
 
         <div class="confession-controls" data-share-control data-nosnippet>
             <div class="confession-actions">
-                <form method="post" action="{{ route('confessions.support', ['locale' => $localeRecord['segment'], 'publicId' => $confession->public_id]) }}" class="participation-action support-action">
+                <form method="post" action="{{ route('confessions.support', ['locale' => $localeRecord['segment'], 'publicId' => $confession->public_id]) }}" class="participation-action support-action"
+                      data-reader-reaction="support" data-failure="{{ __('ui.request_failed') }}">
                     @csrf
                     <input type="hidden" name="action" value="{{ $hasSupported ? 'unsupport' : 'support' }}">
                     <input type="hidden" name="idempotency_key" value="{{ \App\Support\Security\IdempotencyKey::generate() }}">

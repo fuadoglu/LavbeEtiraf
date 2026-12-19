@@ -19,7 +19,8 @@
     <div class="confession-body">{!! nl2br(e($comment->publicRevision->body)) !!}</div>
 
     <div class="comment-card-actions">
-        <form method="post" action="{{ route('confessions.comments.reaction', ['locale' => $localeRecord['segment'], 'publicId' => $confession->public_id, 'commentPublicId' => $comment->public_id] + $reactionContext) }}">
+        <form method="post" action="{{ route('confessions.comments.reaction', ['locale' => $localeRecord['segment'], 'publicId' => $confession->public_id, 'commentPublicId' => $comment->public_id] + $reactionContext) }}"
+              data-reader-reaction="{{ $comment->public_id }}" data-failure="{{ __('ui.request_failed') }}">
             @csrf
             <input type="hidden" name="action" value="{{ $isReacted ? 'unreact' : 'react' }}">
             <input type="hidden" name="idempotency_key" value="{{ \App\Support\Security\IdempotencyKey::generate() }}">

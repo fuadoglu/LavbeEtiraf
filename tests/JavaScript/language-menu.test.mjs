@@ -93,3 +93,12 @@ test('the language menu closes when keyboard focus moves outside it', () => {
     ui.menuListeners.focusout[0]({ relatedTarget: {} });
     assert.equal(ui.menu.open, false);
 });
+
+test('language search accepts keyboards without native Latin marks and dotted capital I', () => {
+    const ui = renderMenu(['Türkçe', 'Azərbaycan dili', 'Español', 'Italiano', '日本語']);
+    ['turkce', 'AZERBAYCAN', 'espanol', 'İTALİANO', '日本語'].forEach((value, index) => {
+        ui.search.value = value;
+        ui.listeners.input();
+        assert.deepEqual(ui.options.filter(option => !option.hidden), [ui.options[index]]);
+    });
+});

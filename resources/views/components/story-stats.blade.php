@@ -17,7 +17,7 @@
                     <x-icon :name="$stat['icon']" class="icon-small" /><span aria-hidden="true">{{ $count }}</span>
                 </a>
             @else
-                <span class="story-stat" role="img" aria-label="{{ __($stat['label'], ['count' => $count]) }}">
+                <span class="story-stat" role="img" aria-label="{{ __($stat['label'], ['count' => $count]) }}" @if($stat['icon'] === 'heart') data-support-stat @endif>
                     <x-icon :name="$stat['icon']" class="icon-small" /><span aria-hidden="true">{{ $count }}</span>
                 </span>
             @endif

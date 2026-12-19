@@ -133,6 +133,17 @@
 
     const characterInput = document.querySelector('[data-character-count-input]');
     const characterCount = document.querySelector('[data-character-count]');
+    // Normalize the visible text before any draft listener can persist it.
+    const updateRemaining = (event) => {
+        if (!characterInput || !characterCount || event?.isComposing) return;
+        const maximum = Number(characterCount.dataset.max);
+        const characters = [...characterInput.value];
+        if (characters.length > maximum) characterInput.value = characters.slice(0, maximum).join('');
+        characterCount.value = String(Math.max(0, maximum - characters.length));
+    };
+    characterInput?.addEventListener('input', updateRemaining);
+    characterInput?.addEventListener('compositionend', updateRemaining);
+    window.addEventListener?.('pageshow', updateRemaining);
     const draftForm = characterInput?.closest?.('[data-confession-draft]');
     const completedDraft = document.querySelector('[data-clear-confession-draft]');
     const draftScope = draftForm?.dataset.confessionDraft || completedDraft?.dataset.clearConfessionDraft;
@@ -277,6 +288,8 @@
                 if (byline) byline.value = '';
                 const age = draftForm.elements.namedItem('age_confirmed');
                 if (age) age.checked = false;
+                const rememberDevice = draftForm.elements.namedItem('remember_device');
+                if (rememberDevice) rememberDevice.checked = false;
                 const publishAt = draftForm.elements.namedItem('publish_at');
                 if (publishAt) publishAt.value = '';
                 sessionStorage.removeItem(pendingDraftKey);
@@ -317,21 +330,8 @@
     } catch {
         // The form remains usable if browser storage cannot be read.
     }
-    if (characterInput && characterCount) {
-        const maximum = Number(characterCount.dataset.max);
-        const updateRemaining = (event) => {
-            if (event?.isComposing) return;
-            const characters = [...characterInput.value];
-            if (characters.length > maximum) {
-                characterInput.value = characters.slice(0, maximum).join('');
-            }
-            characterCount.value = String(Math.max(0, maximum - [...characterInput.value].length));
-        };
-        updateRemaining();
-        characterInput.addEventListener('input', updateRemaining);
-        characterInput.addEventListener('compositionend', () => updateRemaining());
-        window.addEventListener?.('pageshow', () => updateRemaining());
-    }
+    // Restore the counter only after the saved text has been applied.
+    updateRemaining();
 
     const languageSearch = document.querySelector('[data-language-search]');
     if (languageSearch) {
@@ -350,10 +350,15 @@
         });
         const options = [...document.querySelectorAll('[data-language-option]')];
         const noMatches = menu.querySelector('[data-language-empty]');
+        // Accept Latin names typed on a keyboard without the native marks.
+        const foldName = (value) => value.trim().toLowerCase().normalize('NFD')
+            .replace(/([a-z])\p{M}+/gu, '$1').replaceAll('ə', 'e').replaceAll('ı', 'i')
+            .replaceAll('ø', 'o').replaceAll('ł', 'l');
+        const names = options.map((option) => foldName(option.dataset.search));
         function filterLanguages() {
-            const query = languageSearch.value.trim().toLocaleLowerCase();
-            options.forEach((option) => {
-                option.hidden = query !== '' && !option.dataset.search.toLocaleLowerCase().includes(query);
+            const query = foldName(languageSearch.value);
+            options.forEach((option, index) => {
+                option.hidden = query !== '' && !names[index].includes(query);
             });
             noMatches.hidden = !options.every((option) => option.hidden);
         }
@@ -390,6 +395,23 @@
         };
 
         updateThemeButton();
+        const systemTheme = window.matchMedia?.('(prefers-color-scheme: dark)');
+        const syncTheme = () => {
+            try {
+                const saved = localStorage.getItem('lavbe-theme');
+                root.dataset.theme = saved === 'day' || saved === 'night' ? saved : (systemTheme?.matches ? 'night' : 'day');
+                updateThemeButton();
+            } catch {
+                // Keep the current tab's choice when browser storage is blocked.
+            }
+        };
+        window.addEventListener('storage', (event) => {
+            if (event.key === 'lavbe-theme' || event.key === null) syncTheme();
+        });
+        window.addEventListener('pageshow', (event) => {
+            if (event.persisted) syncTheme();
+        });
+        systemTheme?.addEventListener?.('change', syncTheme);
         themeButton.addEventListener('click', () => {
             const next = root.dataset.theme === 'night' ? 'day' : 'night';
             root.dataset.theme = next;
@@ -483,6 +505,66 @@
     document.querySelectorAll('.topic-panel a').forEach((link) => {
         link.addEventListener('focus', () => {
             link.scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'nearest' });
+        });
+    });
+
+    // A reaction should not discard an unfinished reply or reset reading position.
+    // The existing POST remains usable without JS. Render only the server's confirmed state.
+    document.querySelectorAll('[data-reader-reaction]').forEach((form) => {
+        if (!window.fetch) return;
+        // A hidden field named "action" shadows the form.action property.
+        const endpoint = new URL(form.getAttribute('action'), location.href);
+        if (endpoint.origin !== location.origin) return;
+        const button = form.querySelector('button');
+        let pending = false;
+        let failure;
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            if (pending) return;
+            pending = true;
+            failure?.remove();
+            button.setAttribute('aria-disabled', 'true');
+            button.setAttribute('aria-busy', 'true');
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'POST', body: new FormData(form), cache: 'no-store', mode: 'same-origin',
+                });
+                const destination = new URL(response.url);
+                if (!response.ok || destination.origin !== location.origin || destination.pathname !== location.pathname) {
+                    throw new Error('Reaction unavailable');
+                }
+                // Inert markup avoids running scripts or loading images from the returned page.
+                const fragment = document.createElement('template');
+                fragment.innerHTML = await response.text();
+                const target = form.dataset.readerReaction;
+                const updated = Array.from(fragment.content.querySelectorAll('[data-reader-reaction]'))
+                    .find((item) => item.dataset.readerReaction === target);
+                const next = updated?.querySelector('button');
+                if (!next || next.getAttribute('aria-pressed') === button.getAttribute('aria-pressed')) {
+                    throw new Error('Reaction not confirmed');
+                }
+                for (const input of form.querySelectorAll('input[type="hidden"]')) {
+                    input.value = updated.elements.namedItem(input.name).value;
+                }
+                button.replaceChildren(...next.childNodes);
+                button.setAttribute('aria-pressed', next.getAttribute('aria-pressed'));
+                if (next.hasAttribute('aria-label')) button.setAttribute('aria-label', next.getAttribute('aria-label'));
+                if (target === 'support') {
+                    const stat = fragment.content.querySelector('.confession-stats [data-support-stat]');
+                    if (stat) document.querySelector('.confession-stats [data-support-stat]')?.replaceWith(stat);
+                }
+            } catch {
+                // Retrying automatically could repeat a POST the server has already processed.
+                failure = document.createElement('p');
+                failure.setAttribute('role', 'alert');
+                failure.className = 'field-description';
+                failure.textContent = form.dataset.failure;
+                form.parentElement.after(failure);
+            } finally {
+                pending = false;
+                button.removeAttribute('aria-disabled');
+                button.removeAttribute('aria-busy');
+            }
         });
     });
 
