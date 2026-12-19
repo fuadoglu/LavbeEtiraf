@@ -660,3 +660,9 @@ Lavbe-nin oxucu və heyət ekranlarında ortaq palitra, başlıq pilləsi, kart 
 Məhsul sahibinin son qərarına uyğun pastel rəngli xatirə dəftəri üslubu tətbiq edilir. Mövzular masaüstündə solda, hekayələr bir sütunda yerləşir. Başlıqlar Caveat, etiraf mətni Source Serif 4, idarə etiketləri Onest şriftindədir. Əvvəlki ikon ünvanlarında əl işi üslubunda çəkilmiş SVG-lər saxlanır. Yığım onları yoxlayır. Rəng və ölçü qaydaları heyət ekranlarını da əhatə edir. Yazı və oxu ekranı vahid sütun quruluşuna keçir. Kartdakı ayrıca mövzu keçidi sıralamanı saxlayır. Etirafın mənzərə nişanı açıq UUID əsasında seçilir. Kiçik ekranlarda yüngül WebP faylları işlədilir. Aktiv naviqasiya, tabların eyni hündürlüyü və hər iki görünüşdə üfüqi daşma ayrıca yoxlanır.
 
 Daxili səhifələr də eyni dəftər üslubunda hazırlanır. Hesab və şəxsi siyahılarda aktiv bölmə, razılıq seçimləri, rəyin vəziyyəti, müraciət nəticələri və xəta ekranları ayrıca yoxlanır. Nümunə məlumatla hazırlanmış Blade görünüşləri, beş dialoq, yeddi hüquqi səhifə və heyət paneli mobil və masaüstü ölçülərdə sınaqdan keçirilir. Yoxlama üçün həqiqi mətn və giriş məlumatlarından istifadə edilmir.
+
+## LAV-114 · Qeydiyyatsız oxucu, heyət və ölçmə
+
+**Issue:** [#238](https://github.com/fuadoglu/LavbeEtiraf/issues/238). **Asılılıq:** LAV-112, LAV-113. **Qəbul:** OWN-02, OWN-03, OWN-06, OWN-07, OWN-09, OWN-10, ACC-06, MOD-14, PWA-03, LOC-04, ADV-05, SEO-10, OPS-05, OPS-08.
+
+[İcra ardıcıllığı](guest-first.md) bu qərarın əhatəsini göstərir. Əvvəlki mərhələlərdəki oxucu hesabı, izləmə, bildiriş və hesabdan asılı giriş qeydləri tarixçədir. Qüvvədə olan qərar oxucunun yazılarına sessiya, könüllü brauzer yaddaşı və hər yazı üçün ayrıca bərpa kodu ilə girişidir. Hesablar yalnız heyət üçündür.
