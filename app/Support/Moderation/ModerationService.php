@@ -153,13 +153,18 @@ class ModerationService
                 } elseif ($decision === 'hide') {
                     abort_unless(in_array($confession->status, ['public', 'withdrawn'], true), 409);
                     abort_unless((int) $confession->public_revision_id === $revision->id && $revision->status === 'approved', 409);
+                    $confession->public_before_hide = $previousState === 'public';
+                    $confession->revisions()->where('status', 'pending')->update(['status' => 'cancelled']);
+                    $confession->republish_requested_at = null;
                     $confession->status = 'hidden';
                     $eventType = 'hide';
                 } elseif ($decision === 'restore') {
                     abort_unless($confession->status === 'hidden', 409);
                     abort_unless($restoreReviewed && (int) $confession->public_revision_id === $revision->id && $revision->status === 'approved', 422);
-                    $confession->status = 'public';
-                    $eventType = 'restore';
+                    // Lifting a moderation hold cannot undo a withdrawal by the author.
+                    $confession->status = $confession->public_before_hide ? 'public' : 'withdrawn';
+                    $confession->public_before_hide = false;
+                    $eventType = $confession->status === 'public' ? 'restore' : 'withdraw';
                 } else {
                     abort_unless(in_array($confession->status, ['unpublished', 'public', 'withdrawn', 'hidden'], true), 409);
                     ConfessionErasure::scrub($confession, now());

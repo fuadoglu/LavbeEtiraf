@@ -80,6 +80,9 @@ class GuestConfessionController extends Controller
             }
             $ownerships = ConfessionOwnership::query()->with('confession:id,public_id')->whereNull('user_id')
                 ->where(function ($query) use ($deviceHash, $legacyCookies): void {
+                    if ($deviceHash === null && $legacyCookies === []) {
+                        $query->whereRaw('1 = 0');
+                    }
                     if ($deviceHash !== null) {
                         $query->where('device_token_hash', $deviceHash);
                     }
@@ -103,6 +106,9 @@ class GuestConfessionController extends Controller
 
             $commentOwnerships = CommentOwnership::query()->with('comment:id,public_id')->whereNull('user_id')
                 ->where(function ($query) use ($deviceHash, $legacyCommentCookies): void {
+                    if ($deviceHash === null && $legacyCommentCookies === []) {
+                        $query->whereRaw('1 = 0');
+                    }
                     if ($deviceHash !== null) {
                         $query->where('device_token_hash', $deviceHash);
                     }
