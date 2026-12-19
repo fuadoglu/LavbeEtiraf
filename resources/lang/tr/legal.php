@@ -31,11 +31,11 @@ return [
     ],
     'privacy' => [
         'title' => 'Gizlilik bildirimi',
-        'body' => 'Gönderdiğin metni, seçtiğin konuyu ve varsa görünmesini istediğin adı saklarız. Moderatörler yazıyı yayımlanmadan önce okuyabilir. Hesap açarsan giriş için e-posta adresini kullanırız. Adını yazmasan bile anlattığın ayrıntılar seni veya başka birini tanınır hâle getirebilir.',
+        'body' => 'Gönderdiğin metni, seçtiğin konuyu ve varsa görünmesini istediğin adı saklarız. Moderatörler yazıyı yayımlanmadan önce okuyabilir. Adını yazmasan bile anlattığın ayrıntılar seni veya başka birini tanınır hâle getirebilir.',
         'sections' => [
             [
                 'heading' => 'Kim neyi görebilir?',
-                'text' => 'Okurlar onaylanmış metni ve yanında görünen adı görür. Yetkili moderatörler bekleyen yazıları, bildirim açıklamalarını ve itirazları inceler. Hesabın varsa e-posta adresin giriş, hesap kurtarma ve seçtiğin bildirimler için kullanılır.',
+                'text' => 'Okurlar onaylanmış metni ve yanında görünen adı görür. Yetkili moderatörler bekleyen yazıları, bildirim açıklamalarını ve itirazları inceler. Kayıt olmadan yazabilir ve yorum yapabilirsin. Önceki yazılarını aktarırken sana ait olduklarını eski giriş bilgilerinle doğrularız.',
             ],
             [
                 'heading' => 'Okunma sayımı ve yazı sahipliği',
@@ -43,7 +43,7 @@ return [
             ],
             [
                 'heading' => 'Bildirim yaptığında',
-                'text' => 'Açıklaman, moderatörün seçtiğin içeriği ve gerekçeni değerlendirmesine yardımcı olur. Herkese açık bir yorum olarak yayımlanmaz. İsteğe bağlı e-postaları hesap ayarlarından kapatabilirsin. Saklama süreleri veya verilerinin kimlerle paylaşıldığı hakkında gizlilik başvurusunda bulunabilirsin.',
+                'text' => 'Açıklaman, moderatörün seçtiğin içeriği ve gerekçeni değerlendirmesine yardımcı olur. Herkese açık bir yorum olarak yayımlanmaz. Saklama süreleri veya verilerinin kimlerle paylaşıldığı hakkında gizlilik başvurusunda bulunabilirsin.',
             ],
         ],
     ],

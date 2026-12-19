@@ -9,10 +9,12 @@ final class StaffDestination
 {
     public const SESSION_KEY = 'moderator.mfa_return';
 
+    public const AUDIT_TARGET = '/^(?:[1-9][0-9]{0,18}|[0-9a-f-]{36}|integrations|growth_ads|growth_search)$/Di';
+
     private const GET_ROUTES = [
         'moderation.queue', 'moderation.participation', 'moderation.reports', 'moderation.reports.show',
         'moderation.appeals', 'moderation.appeals.show', 'moderation.grants', 'moderation.audit',
-        'moderation.show', 'moderation.profile', 'moderation.settings',
+        'moderation.show', 'moderation.profile', 'moderation.settings', 'moderation.growth',
         'moderation.confessions.create', 'moderation.bulk.create',
     ];
 
@@ -29,6 +31,7 @@ final class StaffDestination
         'moderation.grants.search' => 'moderation.grants',
         'moderation.grants.store' => 'moderation.grants',
         'moderation.grants.revoke' => 'moderation.grants',
+        'moderation.growth.import' => 'moderation.growth',
         'moderation.settings.update' => 'moderation.settings',
         'moderation.profile.name' => 'moderation.profile',
         'moderation.profile.password' => 'moderation.profile',
@@ -68,15 +71,21 @@ final class StaffDestination
             default => [],
         };
         $safe = [];
+        if ($name === 'moderation.growth' && is_string($query['month'] ?? null) && preg_match('/^[0-9]{4}-(0[1-9]|1[0-2])$/D', $query['month'])) {
+            $safe['month'] = $query['month'];
+        }
         if (in_array($query['state'] ?? null, $states, true)) {
             $safe['state'] = $query['state'];
         }
         if (in_array($name, ['moderation.queue', 'moderation.reports', 'moderation.appeals'], true)
-            && in_array($query['assignment'] ?? null, ['all', 'mine', 'unassigned'], true)) {
+            && is_string($query['assignment'] ?? null) && preg_match('/^(?:all|mine|unassigned|staff-[1-9][0-9]{0,18})$/D', $query['assignment'])) {
             $safe['assignment'] = $query['assignment'];
         }
-        if ($name === 'moderation.queue' && in_array($query['language'] ?? null, array_column(app(LocaleRegistry::class)->all(), 'code'), true)) {
+        if (in_array($name, ['moderation.queue', 'moderation.reports', 'moderation.appeals', 'moderation.participation'], true) && in_array($query['language'] ?? null, array_column(app(LocaleRegistry::class)->all(), 'code'), true)) {
             $safe['language'] = $query['language'];
+        }
+        if ($name === 'moderation.queue' && is_string($query['topic'] ?? null) && app(LocaleRegistry::class)->category($query['topic'])) {
+            $safe['topic'] = $query['topic'];
         }
         if ($name === 'moderation.reports' && in_array($query['priority'] ?? null, ['urgent', 'legal', 'normal'], true)) {
             $safe['priority'] = $query['priority'];
@@ -87,13 +96,21 @@ final class StaffDestination
         ], true)) {
             $safe['type'] = $query['type'];
         }
+        if ($name === 'moderation.audit') {
+            foreach (['from' => '/^\d{4}-\d{2}-\d{2}$/D', 'until' => '/^\d{4}-\d{2}-\d{2}$/D',
+                'decision' => '/^[a-z_]{1,32}$/D', 'target' => self::AUDIT_TARGET] as $key => $pattern) {
+                if (is_string($query[$key] ?? null) && preg_match($pattern, $query[$key])) {
+                    $safe[$key] = $query[$key];
+                }
+            }
+        }
         $numbers = match ($name) {
             'moderation.show' => ['revision_id'],
             'moderation.queue' => ['queue_page'],
             'moderation.reports' => ['reports_page'],
             'moderation.reports.show' => ['submissions_page'],
             'moderation.appeals' => ['appeals_page'],
-            'moderation.audit' => ['page'],
+            'moderation.audit' => ['page', 'actor'],
             'moderation.grants' => ['grants_page', 'users_page'],
             'moderation.participation' => [
                 'pending_comments_page', 'visible_comments_page', 'pending_continuations_page',

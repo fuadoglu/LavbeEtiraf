@@ -31,11 +31,11 @@ return [
     ],
     'privacy' => [
         'title' => 'Tietosuojailmoitus',
-        'body' => 'Tallennamme lähettämäsi tekstin, valitsemasi aiheen ja mahdollisen näyttönimen. Moderaattorit voivat lukea tekstin ennen julkaisua. Jos luot tilin, kirjautumiseen käytetään sähköpostiosoitettasi. Vaikka jättäisit nimesi pois, kertomasi yksityiskohdat voivat paljastaa sinun tai toisen henkilöllisyyden.',
+        'body' => 'Tallennamme lähettämäsi tekstin, valitsemasi aiheen ja mahdollisen näyttönimen. Moderaattorit voivat lukea tekstin ennen julkaisua. Vaikka jättäisit nimesi pois, kertomasi yksityiskohdat voivat paljastaa sinun tai toisen henkilöllisyyden.',
         'sections' => [
             [
                 'heading' => 'Kuka näkee tiedot?',
-                'text' => 'Lukijat näkevät hyväksytyn tekstin ja sen yhteydessä näkyvän nimen. Valtuutetut moderaattorit käsittelevät lähetettyjä kirjoituksia, ilmoitusten perusteluja ja oikaisupyyntöjä. Tilin sähköpostiosoitetta käytetään kirjautumiseen, tilin palautukseen ja valitsemiisi ilmoituksiin.',
+                'text' => 'Lukijat näkevät hyväksytyn tekstin ja sen yhteydessä näkyvän nimen. Valtuutetut moderaattorit käsittelevät lähetettyjä kirjoituksia, ilmoitusten perusteluja ja oikaisupyyntöjä. Voit kirjoittaa ja kommentoida ilman rekisteröitymistä. Siirron yhteydessä varmistamme aiemmilla kirjautumistiedoillasi, että kirjoitukset ovat sinun.',
             ],
             [
                 'heading' => 'Lukutilastot ja hallintaoikeus',
@@ -43,7 +43,7 @@ return [
             ],
             [
                 'heading' => 'Kun ilmoitat sisällöstä',
-                'text' => 'Perustelusi auttaa moderaattoria arvioimaan valitsemaasi sisältöä ja ilmoituksen syytä. Sitä ei julkaista kommenttina. Voit poistaa vapaaehtoiset sähköposti-ilmoitukset käytöstä tilin asetuksissa. Voit kysyä tietojen säilytysajoista ja vastaanottajista tietosuojapyyntöjen sivulla.',
+                'text' => 'Perustelusi auttaa moderaattoria arvioimaan valitsemaasi sisältöä ja ilmoituksen syytä. Sitä ei julkaista kommenttina. Voit kysyä tietojen säilytysajoista ja vastaanottajista tietosuojapyyntöjen sivulla.',
             ],
         ],
     ],

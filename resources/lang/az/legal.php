@@ -31,11 +31,11 @@ return [
     ],
     'privacy' => [
         'title' => 'Məxfilik bildirişi',
-        'body' => 'Etiraf yazanda mətnini, seçdiyin mövzunu və göstərmək istədiyin adı saxlayırıq. Moderator yazını dərcdən əvvəl görür. Hesab açsan, giriş üçün e-poçt ünvanın işlədilir. Adını boş saxlaya bilərsən, amma hekayədəki təfərrüatlar səni və ya başqasını tanıda bilər.',
+        'body' => 'Etiraf yazanda mətnini, seçdiyin mövzunu və göstərmək istədiyin adı saxlayırıq. Moderator yazını dərcdən əvvəl görür. Adını boş saxlaya bilərsən, amma hekayədəki təfərrüatlar səni və ya başqasını tanıda bilər.',
         'sections' => [
             [
                 'heading' => 'Kim nəyi görə bilər?',
-                'text' => 'Oxucular təsdiqlənmiş mətni və onun yanında göstərilən adı görür. Səlahiyyətli moderatorlar gözləyən yazılara, şikayətlərin izahına və qərara etirazlara baxırlar. Hesabın varsa, e-poçtun giriş, bərpa və seçdiyin bildirişlər üçün istifadə olunur.',
+                'text' => 'Oxucular təsdiqlənmiş mətni və onun yanında göstərilən adı görür. Səlahiyyətli moderatorlar gözləyən yazılara, şikayətlərin izahına və qərara etirazlara baxırlar. Etiraf və rəy üçün qeydiyyat tələb olunmur. Köhnə hesabındakı yazıları köçürəndə sahibliyi əvvəlki giriş məlumatlarınla yoxlayırıq.',
             ],
             [
                 'heading' => 'Oxunuşlar və yazıya nəzarət',
@@ -43,7 +43,7 @@ return [
             ],
             [
                 'heading' => 'Şikayət edəndə',
-                'text' => 'Şikayətin izahı moderatorun seçdiyin məzmunu və səbəbi yoxlaması üçündür. İzah ictimai rəy kimi dərc edilmir. E-poçtla bildirişləri seçmisənsə, hesab ayarlarından dayandıra bilərsən. Məlumatlarının saxlanma müddəti və kimə ötürülməsi barədə sualı məxfilik müraciəti ilə göndərə bilərsən.',
+                'text' => 'Şikayətin izahı moderatorun seçdiyin məzmunu və səbəbi yoxlaması üçündür. İzah ictimai rəy kimi dərc edilmir. Məlumatlarının saxlanma müddəti və kimə ötürülməsi barədə sualı məxfilik müraciəti ilə göndərə bilərsən.',
             ],
         ],
     ],

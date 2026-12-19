@@ -31,11 +31,11 @@ return [
     ],
     'privacy' => [
         'title' => 'Avis de confidentialité',
-        'body' => 'Nous conservons le texte envoyé, le thème choisi et, si vous en indiquez un, le nom à afficher. L’équipe de modération peut lire le texte avant publication. Si vous ouvrez un compte, votre adresse e-mail sert à vous connecter. Certains détails du récit peuvent permettre de vous reconnaître, même sans nom.',
+        'body' => 'Nous conservons le texte envoyé, le thème choisi et, si vous en indiquez un, le nom à afficher. L’équipe de modération peut lire le texte avant publication. Certains détails du récit peuvent permettre de vous reconnaître, même sans nom.',
         'sections' => [
             [
                 'heading' => 'Qui peut voir quoi ?',
-                'text' => 'Le public voit le texte approuvé et le nom affiché. L’équipe de modération habilitée examine les textes en attente, les motifs des signalements et les recours. Si vous avez un compte, votre adresse électronique sert à la connexion, à la récupération et aux notifications choisies.',
+                'text' => 'Le public voit le texte approuvé et le nom affiché. L’équipe de modération habilitée examine les textes en attente, les motifs des signalements et les recours. Vous pouvez publier et commenter sans inscription. Pour transférer vos anciens textes, nous vérifions avec vos anciens identifiants que vous en êtes l’auteur.',
             ],
             [
                 'heading' => 'Mesure des lectures et accès',
@@ -43,7 +43,7 @@ return [
             ],
             [
                 'heading' => 'Lorsque vous signalez un contenu',
-                'text' => 'Votre explication aide à examiner le contenu précis et le motif choisi. Elle ne paraît pas comme commentaire public. Vous pouvez désactiver les notifications facultatives par courriel dans les paramètres du compte. Pour toute question sur les durées de conservation ou les destinataires des données, consultez la page des demandes relatives à la vie privée.',
+                'text' => 'Votre explication aide à examiner le contenu précis et le motif choisi. Elle ne paraît pas comme commentaire public. Pour toute question sur les durées de conservation ou les destinataires des données, consultez la page des demandes relatives à la vie privée.',
             ],
         ],
     ],

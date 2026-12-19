@@ -31,11 +31,11 @@ return [
     ],
     'privacy' => [
         'title' => 'Informacja o ochronie prywatności',
-        'body' => 'Przechowujemy przesłany tekst, wybrany temat i nazwę, którą zdecydujesz się pokazać. Zespół moderacji może przeczytać tekst przed publikacją. Jeśli założysz konto, adres e-mail służy do logowania. Nawet bez imienia szczegóły historii mogą pozwolić rozpoznać Ciebie lub kogoś innego.',
+        'body' => 'Przechowujemy przesłany tekst, wybrany temat i nazwę, którą zdecydujesz się pokazać. Zespół moderacji może przeczytać tekst przed publikacją. Nawet bez imienia szczegóły historii mogą pozwolić rozpoznać Ciebie lub kogoś innego.',
         'sections' => [
             [
                 'heading' => 'Kto ma dostęp do danych?',
-                'text' => 'Czytelnicy widzą zatwierdzony tekst i wyświetlaną przy nim nazwę. Upoważnieni moderatorzy rozpatrują nadesłane wpisy, uzasadnienia zgłoszeń i odwołania. Adres e-mail konta służy do logowania, odzyskiwania dostępu i wysyłania wybranych powiadomień.',
+                'text' => 'Czytelnicy widzą zatwierdzony tekst i wyświetlaną przy nim nazwę. Upoważnieni moderatorzy rozpatrują nadesłane wpisy, uzasadnienia zgłoszeń i odwołania. Możesz pisać i komentować bez rejestracji. Gdy przenosisz wcześniejsze wpisy, na podstawie poprzednich danych logowania sprawdzamy, czy należą do Ciebie.',
             ],
             [
                 'heading' => 'Statystyki i zarządzanie wpisem',
@@ -43,7 +43,7 @@ return [
             ],
             [
                 'heading' => 'Gdy zgłaszasz treść',
-                'text' => 'Uzasadnienie pomaga ocenić konkretną treść i wybrany powód zgłoszenia. Nie jest publikowane jako komentarz. Opcjonalne powiadomienia mailowe możesz wyłączyć w ustawieniach konta. Pytania o okresy przechowywania lub odbiorców danych możesz zadać za pośrednictwem strony wniosków dotyczących prywatności.',
+                'text' => 'Uzasadnienie pomaga ocenić konkretną treść i wybrany powód zgłoszenia. Nie jest publikowane jako komentarz. Pytania o okresy przechowywania lub odbiorców danych możesz zadać za pośrednictwem strony wniosków dotyczących prywatności.',
             ],
         ],
     ],

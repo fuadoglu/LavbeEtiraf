@@ -31,11 +31,11 @@ return [
     ],
     'privacy' => [
         'title' => 'Datenschutzhinweis',
-        'body' => 'Wir speichern deinen Text, das gewählte Thema und einen Anzeigenamen, falls du einen angibst. Das Moderationsteam kann deinen Beitrag vor der Veröffentlichung lesen. Bei einem Konto dient die E-Mail-Adresse zur Anmeldung. Auch ohne Namen können Einzelheiten dich oder andere erkennbar machen.',
+        'body' => 'Wir speichern deinen Text, das gewählte Thema und einen Anzeigenamen, falls du einen angibst. Das Moderationsteam kann deinen Beitrag vor der Veröffentlichung lesen. Auch ohne Namen können Einzelheiten dich oder andere erkennbar machen.',
         'sections' => [
             [
                 'heading' => 'Wer sieht welche Angaben?',
-                'text' => 'Lesende sehen den freigegebenen Text und den angezeigten Namen. Zuständige Moderierende prüfen eingereichte Texte, Meldungen und Einsprüche. Bei einem Konto dient deine E-Mail-Adresse der Anmeldung, der Wiederherstellung und den von dir gewählten Benachrichtigungen.',
+                'text' => 'Lesende sehen den freigegebenen Text und den angezeigten Namen. Zuständige Moderierende prüfen eingereichte Texte, Meldungen und Einsprüche. Für Geständnisse und Kommentare ist keine Registrierung erforderlich. Wenn du frühere Beiträge überträgst, prüfen wir mit deinen bisherigen Anmeldedaten, ob sie dir gehören.',
             ],
             [
                 'heading' => 'Lesestatistik und Zugriff',
@@ -43,7 +43,7 @@ return [
             ],
             [
                 'heading' => 'Wenn du etwas meldest',
-                'text' => 'Deine Begründung hilft bei der Prüfung des ausgewählten Beitrags. Sie erscheint nicht als öffentlicher Kommentar. Freiwillige E-Mail-Benachrichtigungen kannst du in den Kontoeinstellungen ausschalten. Fragen zu Speicherfristen und Empfängern deiner Daten kannst du über die Seite für Datenschutzanfragen stellen.',
+                'text' => 'Deine Begründung hilft bei der Prüfung des ausgewählten Beitrags. Sie erscheint nicht als öffentlicher Kommentar. Fragen zu Speicherfristen und Empfängern deiner Daten kannst du über die Seite für Datenschutzanfragen stellen.',
             ],
         ],
     ],

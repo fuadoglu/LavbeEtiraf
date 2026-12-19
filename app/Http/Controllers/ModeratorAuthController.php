@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ModeratorMfa;
+use App\Models\User;
 use App\Support\Http\ResponseHeaders;
 use App\Support\Moderation\LocalMfaBypass;
 use App\Support\Moderation\ModeratorMfaService;
@@ -34,22 +35,19 @@ class ModeratorAuthController extends Controller
         }
         RateLimiter::hit($rateKey, $limit['decay_seconds']);
 
-        if (! Auth::attempt(['email' => $data['email'], 'password' => $data['password']], false)) {
+        if (! Auth::attemptWhen(
+            ['email' => $data['email'], 'password' => $data['password']],
+            fn (User $user): bool => $user->hasVerifiedEmail()
+                && $user->moderatorGrants()->where('is_active', true)->whereNull('revoked_at')->exists(),
+        )) {
             return back()->withErrors(['email' => __('moderation.login_failed')])->onlyInput('email');
         }
         $request->session()->regenerate();
         $user = $request->user();
-        if (! $user || ! $user->email_verified_at || ! $user->moderatorGrants()->where('is_active', true)->whereNull('revoked_at')->exists()) {
-            Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
-            return back()->withErrors(['email' => __('moderation.login_failed')])->onlyInput('email');
-        }
         RateLimiter::clear($rateKey);
         $request->session()->forget([
             'moderator.mfa_verified_at', 'moderator.mfa_user_id',
-            'moderator.profile_email_change', StaffDestination::SESSION_KEY,
+            'moderator.profile_email_change', 'legacy_transfer', StaffDestination::SESSION_KEY,
         ]);
         AccountSessions::bind($request);
 

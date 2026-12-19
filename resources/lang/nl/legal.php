@@ -31,11 +31,11 @@ return [
     ],
     'privacy' => [
         'title' => 'Privacyverklaring',
-        'body' => 'We bewaren je tekst, het gekozen onderwerp en de naam die je eventueel wilt tonen. Moderators kunnen je inzending voor publicatie lezen. Bij een account gebruiken we je e-mailadres om je te laten inloggen. Ook zonder naam kunnen details in een verhaal jou of iemand anders herkenbaar maken.',
+        'body' => 'We bewaren je tekst, het gekozen onderwerp en de naam die je eventueel wilt tonen. Moderators kunnen je inzending voor publicatie lezen. Ook zonder naam kunnen details in een verhaal jou of iemand anders herkenbaar maken.',
         'sections' => [
             [
                 'heading' => 'Wie ziet welke gegevens?',
-                'text' => 'Lezers zien de goedgekeurde tekst en de getoonde naam. Bevoegde moderators bekijken inzendingen, meldingen en bezwaren. Heb je een account, dan gebruiken we je e-mailadres voor toegang, herstel en meldingen waarvoor je kiest.',
+                'text' => 'Lezers zien de goedgekeurde tekst en de getoonde naam. Bevoegde moderators bekijken inzendingen, meldingen en bezwaren. Je kunt zonder registratie schrijven en reageren. Bij het overzetten van eerdere bijdragen controleren we met je vorige inloggegevens of ze van jou zijn.',
             ],
             [
                 'heading' => 'Leesstatistieken en beheer',
@@ -43,7 +43,7 @@ return [
             ],
             [
                 'heading' => 'Als je iets meldt',
-                'text' => 'Je toelichting helpt bij het beoordelen van het specifieke bericht en de reden voor je melding. De toelichting verschijnt niet als openbare reactie. Je kunt optionele e-mailmeldingen uitzetten in je accountinstellingen. Vragen over bewaartermijnen of ontvangers van je gegevens kun je stellen via de pagina voor privacyverzoeken.',
+                'text' => 'Je toelichting helpt bij het beoordelen van het specifieke bericht en de reden voor je melding. De toelichting verschijnt niet als openbare reactie. Vragen over bewaartermijnen of ontvangers van je gegevens kun je stellen via de pagina voor privacyverzoeken.',
             ],
         ],
     ],

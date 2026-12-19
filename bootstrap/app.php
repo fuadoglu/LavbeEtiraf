@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ReadinessController;
+use App\Http\Middleware\RetireReaderSession;
 use App\Support\Lavbe\LocaleRegistry;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
@@ -22,8 +23,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withCommands()
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->authenticateSessions();
-        $middleware->redirectGuestsTo(fn (Request $request) => route($request->routeIs('moderation.*') ? 'moderation.login' : 'account.login', ['locale' => $request->route('locale') ?? app(LocaleRegistry::class)->fallback()['segment']]));
-        $middleware->redirectUsersTo(fn (Request $request) => route('account.home', ['locale' => $request->route('locale') ?? app(LocaleRegistry::class)->fallback()['segment']]));
+        $middleware->web(append: [RetireReaderSession::class]);
+        $middleware->redirectGuestsTo(fn (Request $request) => route('moderation.login', ['locale' => $request->route('locale') ?? app(LocaleRegistry::class)->fallback()['segment']]));
+        $middleware->redirectUsersTo(fn (Request $request) => route('my.index', ['locale' => $request->route('locale') ?? app(LocaleRegistry::class)->fallback()['segment']]));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->report(function (QueryException $exception): void {
@@ -32,7 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 'sqlstate' => preg_match('/^[A-Z0-9]{5}$/D', $state) === 1 ? $state : null,
             ]);
         })->stop();
-        $exceptions->dontFlash('confirmation_code');
+        $exceptions->dontFlash(['confirmation_code', 'recovery_code']);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

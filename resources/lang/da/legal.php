@@ -31,11 +31,11 @@ return [
     ],
     'privacy' => [
         'title' => 'Bekendtgørelse om beskyttelse af personlige oplysninger',
-        'body' => 'Vi gemmer den tekst, du indsender, dit emne og det navn, du eventuelt vælger at vise. Moderatorerne kan læse teksten inden udgivelse. Opretter du en konto, bruger vi din mailadresse til login. Selv uden navn kan detaljer i din historie gøre dig eller andre genkendelige.',
+        'body' => 'Vi gemmer den tekst, du indsender, dit emne og det navn, du eventuelt vælger at vise. Moderatorerne kan læse teksten inden udgivelse. Selv uden navn kan detaljer i din historie gøre dig eller andre genkendelige.',
         'sections' => [
             [
                 'heading' => 'Hvem ser hvad?',
-                'text' => 'Læsere ser den godkendte tekst og det viste navn. De ansvarlige moderatorer gennemgår indsendte tekster, anmeldelser og klager over afgørelser. Har du en konto, bruges din mailadresse til login, gendannelse og de beskeder, du vælger.',
+                'text' => 'Læsere ser den godkendte tekst og det viste navn. De ansvarlige moderatorer gennemgår indsendte tekster, anmeldelser og klager over afgørelser. Du kan skrive og kommentere uden registrering. Når du flytter tidligere indlæg, bruger vi dine gamle loginoplysninger til at tjekke, at indlæggene er dine.',
             ],
             [
                 'heading' => 'Læsestatistik og adgang',
@@ -43,7 +43,7 @@ return [
             ],
             [
                 'heading' => 'Når du anmelder noget',
-                'text' => 'Din forklaring hjælper med at vurdere det valgte indhold og årsagen til anmeldelsen. Den vises ikke som en offentlig kommentar. Du kan slå valgfrie mailbeskeder fra i kontoindstillingerne. Spørgsmål om opbevaringstid eller modtagere af dine oplysninger kan stilles via siden for privatlivsanmodninger.',
+                'text' => 'Din forklaring hjælper med at vurdere det valgte indhold og årsagen til anmeldelsen. Den vises ikke som en offentlig kommentar. Spørgsmål om opbevaringstid eller modtagere af dine oplysninger kan stilles via siden for privatlivsanmodninger.',
             ],
         ],
     ],

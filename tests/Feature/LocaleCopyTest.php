@@ -64,12 +64,13 @@ class LocaleCopyTest extends TestCase
                 ->assertSee(Lang::get('guest.write_body_hint', ['limit' => config('lavbe.limits.confession_body')], $code))
                 ->assertSee(Lang::get('guest.characters_remaining', [], $code))
                 ->assertSee(Lang::get('guest.write_public_search_notice', [], $code));
-            $this->get($base.'/account/password/forgot')->assertOk()
-                ->assertSee($base.'/account/login', false)
-                ->assertSee(Lang::get('account.login_title', [], $code));
+            $this->get($base.'/account/password/forgot')->assertNotFound();
+            $this->get($base.'/account/register')->assertNotFound();
+            $this->get($base.'/account/login')->assertNotFound();
+            $this->get($base.'/my')->assertOk()->assertSee(Lang::get('guest.device_title', [], $code))->assertDontSee('/account/');
             $this->get($base.'/my/device')->assertOk()->assertSee(Lang::get('guest.device_title', [], $code));
-            $this->get(route('account.login', ['locale' => $locale['segment']]))->assertOk()
-                ->assertSee(Lang::get('account.login_title', [], $code));
+            $this->get($base.'/moderation/login')->assertOk()->assertSee(Lang::get('moderation.login_title', [], $code));
+            $this->get($base.'/moderation/setup')->assertOk()->assertSee(Lang::get('transition.staff', [], $code));
             $this->get($base.'/topics/unknown-topic')->assertNotFound()->assertSee(Lang::get('ui.missing', [], $code));
             app()->setLocale('en');
             $this->get($base.'/missing-route')->assertNotFound()->assertSee(Lang::get('ui.missing', [], $code));

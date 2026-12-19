@@ -1,12 +1,12 @@
 <?php
 
-use App\Http\Controllers\AccountAuthController;
-use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AppealController;
 use App\Http\Controllers\BulkConfessionController;
 use App\Http\Controllers\ExternalConsentController;
+use App\Http\Controllers\GrowthController;
 use App\Http\Controllers\GuestConfessionController;
 use App\Http\Controllers\IndexNowKeyController;
+use App\Http\Controllers\LegacyTransferController;
 use App\Http\Controllers\LocaleSelectionController;
 use App\Http\Controllers\ModerationAdminController;
 use App\Http\Controllers\ModerationAssignmentController;
@@ -20,6 +20,7 @@ use App\Http\Controllers\ReaderConsentController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SiteIntegrationController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\StaffSetupController;
 use App\Http\Middleware\NormalizeFeedPage;
 use App\Http\Middleware\PrivateResponseHeaders;
 use App\Http\Middleware\RequireFreshModeratorMfa;
@@ -56,7 +57,7 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
     $routeThrottle = static function (string $key): string {
         $limit = config('lavbe.rate_limits.routes.'.$key);
 
-        return 'throttle:'.$limit['attempts'].','.$limit['decay_minutes'];
+        return 'throttle:'.$limit['attempts'].','.$limit['decay_minutes'].','.$key;
     };
 
     Route::get('/', function (string $locale, Request $request, LocaleRegistry $locales, FeedQuery $feed) {
@@ -146,26 +147,16 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
 
     Route::post('/language', LocaleSelectionController::class)->name('locale.select');
 
-    Route::get('/account/register', [AccountAuthController::class, 'registerForm'])->middleware([PrivateResponseHeaders::class, 'guest'])->name('account.register');
-    Route::post('/account/register', [AccountAuthController::class, 'register'])->middleware([PrivateResponseHeaders::class, 'guest', $routeThrottle('account_register')])->name('account.register.store');
-    Route::get('/account/login', [AccountAuthController::class, 'loginForm'])->middleware([PrivateResponseHeaders::class, 'guest'])->name('account.login');
-    Route::post('/account/login', [AccountAuthController::class, 'login'])->middleware([PrivateResponseHeaders::class, 'guest', $routeThrottle('account_login')])->name('account.login.store');
-    Route::get('/account/email/verify', [AccountAuthController::class, 'verificationNotice'])->middleware([PrivateResponseHeaders::class, 'auth'])->name('verification.notice');
-    Route::get('/account/email/verify/{id}/{hash}', [AccountAuthController::class, 'verify'])->whereNumber('id')->middleware([PrivateResponseHeaders::class, 'auth', 'signed', $routeThrottle('email_verify')])->name('verification.verify');
-    Route::post('/account/email/verification-notification', [AccountAuthController::class, 'resendVerification'])->middleware([PrivateResponseHeaders::class, 'auth', $routeThrottle('email_resend')])->name('verification.send');
-    Route::get('/account/password/forgot', [AccountAuthController::class, 'forgotForm'])->middleware([PrivateResponseHeaders::class, 'guest'])->name('password.request');
-    Route::post('/account/password/forgot', [AccountAuthController::class, 'forgot'])->middleware([PrivateResponseHeaders::class, 'guest', $routeThrottle('password_email')])->name('password.email');
-    Route::get('/account/password/reset/{token}', [AccountAuthController::class, 'resetForm'])->middleware([PrivateResponseHeaders::class, 'guest'])->name('password.reset');
-    Route::post('/account/password/reset', [AccountAuthController::class, 'reset'])->middleware([PrivateResponseHeaders::class, 'guest', $routeThrottle('password_update')])->name('password.update');
-    Route::post('/account/logout', [AccountAuthController::class, 'logout'])->middleware([PrivateResponseHeaders::class, 'auth'])->name('account.logout');
-    Route::middleware(['auth', 'verified', PrivateResponseHeaders::class])->group(function (): void {
-        Route::get('/my', [AccountController::class, 'home'])->name('account.home');
-        Route::put('/my/preferences', [AccountController::class, 'preferences'])->name('account.preferences');
-        Route::post('/my/follows/{publicId}', [AccountController::class, 'follow'])->name('account.follow');
-        Route::delete('/my/follows/{publicId}', [AccountController::class, 'unfollow'])->name('account.unfollow');
-        Route::post('/my/notifications/{notificationId}/read', [AccountController::class, 'readNotification'])->whereNumber('notificationId')->name('account.notifications.read');
-        Route::post('/my/{publicId}/claim', [AccountController::class, 'claimConfession'])->name('account.confessions.claim');
-        Route::post('/my/comments/{publicId}/claim', [AccountController::class, 'claimComment'])->name('account.comments.claim');
+    Route::middleware(PrivateResponseHeaders::class)->group(function () use ($routeThrottle): void {
+        Route::get('/my', [GuestConfessionController::class, 'deviceIndex'])->name('my.index');
+        Route::get('/my/transfer', [LegacyTransferController::class, 'index'])->name('legacy.start');
+        Route::post('/my/transfer', [LegacyTransferController::class, 'verify'])->middleware($routeThrottle('legacy_verify'))->name('legacy.verify');
+        Route::post('/my/transfer/select', [LegacyTransferController::class, 'select'])->middleware($routeThrottle('legacy_transfer'))->name('legacy.select');
+        Route::post('/my/transfer/confirm', [LegacyTransferController::class, 'confirm'])->middleware($routeThrottle('legacy_transfer'))->name('legacy.confirm');
+        Route::post('/my/transfer/exit', [LegacyTransferController::class, 'exit'])->name('legacy.exit');
+
+        Route::get('/moderation/setup', [StaffSetupController::class, 'form'])->name('moderation.setup');
+        Route::post('/moderation/setup', [StaffSetupController::class, 'store'])->middleware($routeThrottle('staff_setup'))->name('moderation.setup.store');
     });
 
     Route::get('/topics/{category}', function (string $locale, string $category, Request $request, LocaleRegistry $locales, FeedQuery $feed) {
@@ -242,6 +233,8 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
 
     Route::get('/write', [GuestConfessionController::class, 'create'])->middleware(PrivateResponseHeaders::class)->name('confessions.create');
     Route::post('/write', [GuestConfessionController::class, 'store'])->middleware(PrivateResponseHeaders::class)->name('confessions.store');
+    Route::post('/my/recover', [GuestConfessionController::class, 'recover'])
+        ->middleware(PrivateResponseHeaders::class)->name('confessions.recovery.lookup');
     Route::get('/my/{publicId}', [GuestConfessionController::class, 'status'])
         ->middleware(PrivateResponseHeaders::class)
         ->name('confessions.status');
@@ -303,6 +296,8 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
                 Route::post('/email', [ModeratorProfileController::class, 'requestEmailChange'])->name('email');
                 Route::post('/email/confirm', [ModeratorProfileController::class, 'confirmEmailChange'])->name('email.confirm');
             });
+            Route::get('/growth', [GrowthController::class, 'index'])->name('moderation.growth');
+            Route::post('/growth', [GrowthController::class, 'import'])->name('moderation.growth.import');
             Route::get('/settings', [SiteIntegrationController::class, 'edit'])->name('moderation.settings');
             Route::post('/settings', [SiteIntegrationController::class, 'update'])->name('moderation.settings.update');
             Route::post('/confessions/{confessionId}/ads', [SiteIntegrationController::class, 'reviewAdSuitability'])->whereNumber('confessionId')->name('moderation.confessions.ads');
