@@ -21,6 +21,7 @@ use App\Http\Controllers\PublicConfessionController;
 use App\Http\Controllers\PwaManifestController;
 use App\Http\Controllers\ReaderConsentController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SiteIntegrationController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StaffSetupController;
@@ -32,7 +33,6 @@ use App\Http\Middleware\RequireModeratorAdmin;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\ValidatePaginationParameters;
 use App\Support\Http\ResponseHeaders;
-use App\Support\Lavbe\ConfessionSearch;
 use App\Support\Lavbe\FeedQuery;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Lavbe\RoutePatterns;
@@ -152,48 +152,8 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
     Route::get('/topics/{category}/{subtopic}', FeedController::class)
         ->where('subtopic', '[a-z-]+')->middleware(NormalizeFeedPage::class)->name('subtopic.show');
 
-    Route::match(['GET', 'POST'], '/search', function (string $locale, Request $request, LocaleRegistry $locales, ReaderConsentController $readerConsent) {
-        abort_unless($locales->bySegment($locale), 404);
-        $choice = $request->isMethod('post') ? $request->input('choice') : null;
-        abort_unless($choice === null || in_array($choice, ['accept', 'decline'], true), 422);
-        $requestedPage = $request->input('page', 1);
-        abort_unless((is_string($requestedPage) || is_int($requestedPage))
-            && preg_match('/^[1-9][0-9]*$/D', (string) $requestedPage) === 1
-            && filter_var($requestedPage, FILTER_VALIDATE_INT) !== false, 404);
-        $submittedQuery = $request->isMethod('post') ? $request->input('q', '') : '';
-        abort_unless(is_string($submittedQuery), 422);
-        $query = trim($submittedQuery);
-        abort_if(mb_strlen($query, 'UTF-8') > (int) config('lavbe.limits.search_query'), 422);
-        $category = $request->isMethod('post') ? ($request->input('category') ?? '') : '';
-        abort_unless(is_string($category) && ($category === '' || $locales->category($category) !== null), 422);
-        $results = null;
-        if ($query !== '') {
-            $results = ConfessionSearch::query(app()->getLocale(), $category !== '' ? $category : null, $query)
-                ->paginate((int) config('feed.page_size'), ['*'], 'page', (int) $requestedPage);
-            abort_if($results->currentPage() > $results->lastPage(), 404);
-        }
-
-        $categories = array_map(fn (array $topic): array => [
-            'key' => $topic['key'],
-            'label' => $topic['labels'][app()->getLocale()] ?? $topic['labels']['en'],
-            'icon' => $topic['icon'],
-        ], $locales->catalog()['categories']);
-
-        $readerConsentOverride = match ($choice) {
-            'accept' => 'accepted',
-            'decline' => 'declined',
-            default => null,
-        };
-        $response = response()->view('search', compact('query', 'results', 'categories', 'category', 'readerConsentOverride'))
-            ->header('X-Robots-Tag', ResponseHeaders::ROBOTS_NO_INDEX)
-            ->header('Cache-Control', ResponseHeaders::CACHE_NO_STORE_PRIVATE)
-            ->header('Referrer-Policy', ResponseHeaders::REFERRER_NO_REFERRER);
-        if ($choice !== null) {
-            $readerConsent->applyChoice($request, $response, $choice);
-        }
-
-        return $response;
-    })->middleware('throttle:reader-search')->name('search');
+    Route::match(['GET', 'POST'], '/search', SearchController::class)
+        ->middleware('throttle:reader-search')->name('search');
 
     Route::get('/write', [GuestConfessionController::class, 'create'])->middleware(PrivateResponseHeaders::class)->name('confessions.create');
     Route::post('/write', [GuestConfessionController::class, 'store'])->middleware(PrivateResponseHeaders::class)->name('confessions.store');

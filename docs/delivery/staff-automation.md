@@ -12,7 +12,7 @@
 
 ## Mövzu seçimi və düzəliş
 
-Dərc olunmuş yazıda yerli təsnifçi həmin kateqoriyanın dil nümunələrini müqayisə edir. Aydın üstünlük yoxdursa nəticə boş qalır. Dil üzrə səlahiyyətli moderator və ya admin cari açıq versiyada avtomatik rejimi, konkret alt mövzunu və ya boş seçimi saxlaya bilər. Düzəliş auditə düşür. Paralel düzəlişdə 409 alınarsa versiyanı yenidən aç. İndeksin təkrar qurulması əl seçimini saxlayır. Yeni versiya yenidən qiymətləndirilir.
+Müəllif istədikdə alt mövzunu seçir. Seçim mətnin versiyasında saxlanır. Moderator onu baxış ekranında görür. Əsas kateqoriya dəyişirsə əvvəlki alt mövzu yeni versiyaya köçürülmür. Birbaşa və planlı heyət yazılarında da seçim işləyir. Müəllif seçim etmədikdə dərc olunmuş yazıda yerli təsnifçi həmin kateqoriyanın dil nümunələrini müqayisə edir. Aydın üstünlük yoxdursa nəticə boş qalır. Dil üzrə səlahiyyətli moderator və ya admin cari açıq versiyada avtomatik rejimi, konkret alt mövzunu və ya boş seçimi saxlaya bilər. Düzəliş auditə düşür. Paralel düzəlişdə 409 alınarsa versiyanı yenidən aç. Açıq versiyada indeksin təkrar qurulması moderatorun seçimini saxlayır. Düzəlişin sıfırlanması əvvəlcə müəllifin seçimini bərpa edir. Gizlətmə indeks qeydini silir. Yenidən açılan versiyada müəllif seçimi saxlanır. Yeni versiya yenidən qiymətləndirilir.
 
 `LAVBE_AI_REVIEW_SUBTOPICS=false` ilkin vəziyyətdir. Yalnız icazəli OpenAI baxışında bu parametr açıldıqda eyni sorğuya uyğun açarlar və boş seçim əlavə edilir. Avtomatik təsdiq üçün dəyişən qiymətləndirmə çərçivəsində müqayisə yenilənməlidir. Yalnız təsdiqlənən etirafın yerli seçimi boşdursa provayderin uyğun təklifi qəbul edilir. Xətalı cavab insan baxışında qalır. Ayrı xidmət çağırışı yoxdur. Mövcud sorğunun token sərfi dəyişə bilər.
 

@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'label' => 'Alt mövzu',
+    'author_choice' => 'Müəllifin seçimi',
+    'automatic' => 'Avtomatik seçim',
+    'invalid' => 'Seçilmiş alt mövzu bu əsas mövzuya uyğun deyil.',
+    'choose_parent' => 'Əvvəl əsas mövzunu seç',
     'browse' => 'Oxuya biləcəyin mövzular',
     'ideas' => 'Yazmaq üçün mövzular',
     'all' => 'Hamısı',

@@ -14,17 +14,9 @@
 
             <x-content-language-select :languages="$contentLanguages" :default="$defaultLanguage" />
 
-            <x-form-field name="category_key" :label="__('guest.write_topic')">
-                <div class="write-select">
-                    <select @if(old('_form_errors.category_key') || $errors->has('category_key')) aria-describedby="category_key-description" @endif aria-invalid="{{ old('_form_errors.category_key') || $errors->has('category_key') ? 'true' : 'false' }}" id="category_key" name="category_key" @required(request()->routeIs('moderation.*'))>
-                        <option value="">—</option>
-                        @foreach($categories as $category)
-                            <option value="{{ $category['key'] }}" @selected(old('category_key', $initialCategory ?? null) === $category['key'])>{{ $category['label'] }}</option>
-                        @endforeach
-                    </select>
-                    <x-icon name="chevron-down" class="icon-small" />
-                </div>
-            </x-form-field>
+            <x-topic-picker :categories="$categories"
+                :category="old('category_key', $initialCategory ?? null)"
+                :subtopic="old('subtopic_key', $initialSubtopic ?? null)" />
             @php($topicCatalog = app(\App\Support\Lavbe\Subtopics::class))
             <details class="topic-guide">
                 <summary>{{ __('guest.topic_guide') }}</summary>

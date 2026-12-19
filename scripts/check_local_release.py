@@ -143,6 +143,9 @@ def drill(work, sock):
     run("php", "artisan", "migrate", "--force")
     if any(sql(f"SELECT COUNT(*) FROM {table}", "suite") != "0" for table in ("editorial_calendar", "confession_subtopics")):
         raise RuntimeError("Unexpected state after migration replay")
+    if sql("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='suite' "
+           "AND TABLE_NAME='confession_revisions' AND COLUMN_NAME='subtopic_key'", "suite") != "1":
+        raise RuntimeError("Missing author subtopic after migration replay")
     print("Rollback and reapplication passed")
 
 

@@ -97,9 +97,10 @@ class SubtopicDiscoveryTest extends TestCase
                 $page = $this->get($path.'?sort=new')->assertOk()->assertSee('noindex,follow')
                     ->assertSee($root.'/write?category='.$key)->assertDontSee($path.'/')
                     ->assertSee(trans('topics.ideas', [], $language['code']));
-                foreach ($topics->labels($key, $language['code']) as $label) {
-                    $page->assertSee($label);
-                    $guide->assertSee($label);
+                foreach ($topics->labels($key, $language['code']) as $child => $label) {
+                    $this->assertSame($key, $topics->categoryFor($child));
+                    $page->assertSee($label)->assertSee($root.'/write?category='.$key.'&subtopic='.$child);
+                    $guide->assertSee($label)->assertSee('value="'.$child.'"', false);
                     $seen++;
                 }
             }
@@ -114,6 +115,12 @@ class SubtopicDiscoveryTest extends TestCase
             ->assertSee(self::PATH.'?sort=popular')->assertSee('/en/write?category=family');
         $this->get('/en/write?category=family')->assertOk()
             ->assertSee('value="family" selected', false);
+        $this->get('/en/write?category=family&subtopic=mother')->assertOk()
+            ->assertSee('value="mother" selected', false);
+        $this->post('/en/language', ['locale' => 'az', 'return_to' => '/en/write?category=family&subtopic=mother'])
+            ->assertRedirect('/az/write?category=family&subtopic=mother');
+        $this->post('/en/language', ['locale' => 'az', 'return_to' => '/en/write?category=family&subtopic=divorce'])
+            ->assertRedirect('/az/write?category=family');
         $this->get('/en/write?category=unknown')->assertOk()->assertDontSee('value="unknown"', false);
         $this->post('/en/language', ['locale' => 'az', 'return_to' => '/en/write?category=family&extra=1'])
             ->assertRedirect('/az/write?category=family');

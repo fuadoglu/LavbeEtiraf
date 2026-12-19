@@ -7,7 +7,7 @@
 12 mövzunu və sabit açarları saxladıq. İnsanlar həm anonim hekayə oxumaq, həm də konkret bir vəziyyətlə bağlı başqasının yaşadıqlarını öyrənmək istəyə bilər. Həmin iki niyyəti ayrı ölçürük. Məsələn, ABŞ-da “anonymous confessions” və “I hate my job” üçün təxminlər bir-birinə yaxındır. Polşada “anonimowe wyznania” güclü görünür. Fransada “je me sens seul” daha çox axtarılır. Bu fərqlər bütün dillərdə eyni sözü önə çıxarmaq üçün əsas vermir.
 
 - Menyuda [qısa mövzu adları](../../spec/catalog.json), axtarış nəticələri üçün hər dilə uyğun 12 təsviri başlıq var. Hekayənin müəllif başlığı dəyişmir.
-- [72 alt mövzu](../../spec/subtopics.json) məzmuna görə seçilir. Məsələn, evlilik, ayrılıq və qarşılıqsız sevgi eyni əsas mövzunun fərqli oxu yollarıdır. Oxucu yalnız əsas kateqoriyanı seçir. İlk təsdiqli uyğun yazıdan oxuma keçidi görünür. Yazı olmayan mövzular ideya kimi təqdim olunur. Beş fərqli uyğun mətndən sonra səhifə indekslənməyə təklif edilir.
+- [72 alt mövzu](../../spec/subtopics.json) məzmuna görə seçilir. Məsələn, evlilik, ayrılıq və qarşılıqsız sevgi eyni əsas mövzunun fərqli oxu yollarıdır. Yazı və axtarış formalarında əsas kateqoriyaya uyğun alt mövzu seçmək mümkündür. Alt mövzu könüllüdür. İlk təsdiqli uyğun yazıdan oxuma keçidi görünür. Yazı olmayan mövzular ideya kimi təqdim olunur. Beş fərqli uyğun mətndən sonra səhifə indekslənməyə təklif edilir.
 - Hər dildə 12 redaksiya nümunəsi adminin mövzu planında görünür. Aşağıdakı tarixi bazar təxminləri iş vaxtı analitikaya qarışmır. [Canlı müşahidələr](search-automation.md) ayrıca toplanır.
 
 ## Əhatə və məhdudiyyətlər

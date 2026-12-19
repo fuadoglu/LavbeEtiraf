@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'label' => 'Alt konu',
+    'author_choice' => 'Yazarın seçimi',
+    'automatic' => 'Otomatik',
+    'invalid' => 'Bu alt konu seçtiğin ana konuya ait değil.',
+    'choose_parent' => 'Önce ana konuyu seç',
     'browse' => 'Konulara göre itiraflar',
     'ideas' => 'Yazabileceğin konular',
     'all' => 'Tümü',

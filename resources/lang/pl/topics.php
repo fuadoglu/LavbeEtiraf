@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'label' => 'Podtemat',
+    'author_choice' => 'Wybór autora',
+    'automatic' => 'Automatycznie',
+    'invalid' => 'Ten podtemat nie pasuje do wybranego tematu.',
+    'choose_parent' => 'Najpierw wybierz temat',
     'browse' => 'Wyznania według tematu',
     'ideas' => 'Pomysły na wpis',
     'all' => 'Wszystkie',

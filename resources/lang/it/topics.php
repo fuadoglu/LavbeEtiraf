@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'label' => 'Sottotema',
+    'author_choice' => 'Scelta dell’autore',
+    'automatic' => 'Automatico',
+    'invalid' => 'Questo sottotema non corrisponde all’argomento scelto.',
+    'choose_parent' => 'Scegli prima un argomento',
     'browse' => 'Storie per tema',
     'ideas' => 'Spunti per scrivere',
     'all' => 'Tutte',

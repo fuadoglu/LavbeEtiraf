@@ -89,6 +89,9 @@ class LocaleSelectionController extends Controller
         }
         if ($name === 'confessions.create' && is_string($query['category'] ?? null) && $locales->category($query['category'])) {
             $parameters['category'] = $query['category'];
+            if (is_string($query['subtopic'] ?? null) && app(Subtopics::class)->categoryFor($query['subtopic']) === $query['category']) {
+                $parameters['subtopic'] = $query['subtopic'];
+            }
         }
         if (in_array($name, ['my.index', 'confessions.device'], true)
             && in_array($query['section'] ?? null, ['confessions', 'comments', 'drafts'], true)) {

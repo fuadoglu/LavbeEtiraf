@@ -23,6 +23,22 @@ final class Subtopics
         return $this->map[$category] ?? [];
     }
 
+    /** The grouped, non-JavaScript selector may submit a subtopic on its own. */
+    public function categoryFor(string $key): ?string
+    {
+        $match = null;
+        foreach ($this->map as $category => $keys) {
+            if (in_array($key, $keys, true)) {
+                if ($match !== null) {
+                    return null;
+                }
+                $match = $category;
+            }
+        }
+
+        return $match;
+    }
+
     /** @return list<string> */
     public function terms(string $category, string $key, string $locale): array
     {

@@ -117,6 +117,7 @@ class ModerationService
                         throw ValidationException::withMessages(['category_key' => __('staffflow.category')]);
                     }
                     if ($decision === 'approve' && $categoryKey !== null && $categoryKey !== $revision->category_key) {
+                        // The author's subtopic belongs only to the original category.
                         $corrected = $revision->only(['title', 'author_display_name', 'body', 'response_expectation']);
                         $revision->forceFill(['status' => 'cancelled'])->save();
                         $revision = $confession->revisions()->create($corrected + [
@@ -513,6 +514,7 @@ class ModerationService
             'author_display_name' => $revision->author_display_name,
             'body' => $revision->body,
             'category_key' => $revision->category_key,
+            ...($revision->subtopic_key !== null ? ['subtopic_key' => $revision->subtopic_key] : []),
         ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), (string) config('app.key'));
     }
 

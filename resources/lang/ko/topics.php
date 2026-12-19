@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'label' => '세부 주제',
+    'author_choice' => '작성자의 선택',
+    'automatic' => '자동 선택',
+    'invalid' => '선택한 주제에 속하지 않는 세부 주제예요.',
+    'choose_parent' => '먼저 주제를 선택해 주세요',
     'browse' => '주제별로 읽기',
     'ideas' => '글쓰기 주제',
     'all' => '전체',

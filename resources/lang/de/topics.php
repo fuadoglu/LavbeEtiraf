@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'label' => 'Unterthema',
+    'author_choice' => 'Wahl der schreibenden Person',
+    'automatic' => 'Automatisch',
+    'invalid' => 'Dieses Unterthema gehört nicht zum gewählten Thema.',
+    'choose_parent' => 'Wähle zuerst ein Thema',
     'browse' => 'Geschichten nach Thema',
     'ideas' => 'Ideen zum Schreiben',
     'all' => 'Alle',

@@ -45,6 +45,11 @@ class MySqlSmokeTest extends TestCase
         try {
             $story = Confession::factory()->create(['title' => 'SQL fixture 41', 'body' => 'A rare fixture with 100% ölçü']);
             $this->getJson('/ready')->assertOk();
+            app(SubtopicIndex::class)->override($story->id, $story->public_revision_id, 'mother');
+            $scope = ['category' => 'family', 'subtopic' => 'mother'];
+            $this->post('/az/search', $scope)->assertOk()->assertSeeText($story->title);
+            $this->post('/az/search', $scope + ['q' => '100% OLC'])->assertOk()->assertSeeText($story->title);
+            $this->post('/az/search', ['category' => 'family', 'subtopic' => 'father'])->assertOk()->assertDontSeeText($story->title);
             $this->post('/az/search', ['q' => '100% OLC'])->assertOk()->assertSeeText($story->title);
             $this->post('/az/search', ['q' => '100_ OLC'])->assertOk()->assertDontSeeText($story->title);
             $story->forceFill(['status' => 'withdrawn'])->save();

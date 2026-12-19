@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'label' => 'Subtopic',
+    'author_choice' => 'Author’s choice',
+    'automatic' => 'Automatic',
+    'invalid' => 'This subtopic does not match the selected topic.',
+    'choose_parent' => 'Choose a topic first',
     'browse' => 'Explore stories',
     'ideas' => 'Writing ideas',
     'all' => 'All',

@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'label' => 'Undertema',
+    'author_choice' => 'Forfatterens valg',
+    'automatic' => 'Automatisk',
+    'invalid' => 'Undertemaet hører ikke til temaet du har valgt.',
+    'choose_parent' => 'Velg et tema først',
     'browse' => 'Historier etter tema',
     'ideas' => 'Skriveideer',
     'all' => 'Alle',

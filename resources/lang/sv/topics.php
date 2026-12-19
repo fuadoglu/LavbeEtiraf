@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'label' => 'Underämne',
+    'author_choice' => 'Författarens val',
+    'automatic' => 'Automatiskt',
+    'invalid' => 'Det här underämnet hör inte till det valda ämnet.',
+    'choose_parent' => 'Välj ett ämne först',
     'browse' => 'Berättelser efter ämne',
     'ideas' => 'Skrivinspiration',
     'all' => 'Alla',

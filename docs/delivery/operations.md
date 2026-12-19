@@ -71,10 +71,10 @@ Təsdiq edilmiş cədvəli mühit konfiqurasiyasına köçür. `LAVBE_RETAIN_REJ
 
 ## LAV-121 · Mövcud məzmunun alt mövzu indeksi
 
-1. Ehtiyat nüsxəni yoxla. Sxem yenilənməsində `confession_subtopics` cədvəlini yarat. Miqrasiya mövcud yazıları özü təsnif etmir.
+1. Ehtiyat nüsxəni yoxla. Sxem yenilənməsində `confession_subtopics` cədvəlini və `confession_revisions.subtopic_key` sütununu yaradan hər iki miqrasiyanı tətbiq et. Əvvəlki yazılarda müəllif seçimi boş qalır. Miqrasiya mövcud yazıları özü təsnif etmir.
 2. `php artisan lavbe:subtopics` ilə namizəd sayına bax. `php artisan lavbe:subtopics --apply --batch=100` ilə indeksi qur. Eyni əmri dil nümunələri dəyişəndə və ya yarımçıq icradan sonra yenidən işlətmək olar. Mətn dəyişmir və provayder sorğusu getmir. `LAVBE_AI_REVIEW_SUBTOPICS` standart halda söndürülüb.
 3. Ən azı beş fərqli uyğun mətn olan dil və alt mövzuda keçid, sitemap, canonical və dil alternativlərini yoxla. 1–4 fərqli yazıda keçid 200 və `noindex,follow` qaytarmalı, XML xəritəsinə düşməməlidir. Yazısız alt mövzunun adı ideya kimi görünür, onun ayrıca ünvanı 404 qaytarır. Yoxlamanı ayrıca sınaq bazasında `python3 scripts/check_seo_release.py http://127.0.0.1:8124 --allow-empty` ilə təkrarla.
-4. Geri qaytarmaq lazım olsa əvvəlcə uyğun tətbiq versiyasına keç. Cədvəli silməzdən əvvəl əl seçimlərini qorumaq üçün ehtiyat nüsxə saxla. Yerli təsnifat təkrar qurula bilər, moderatorun düzəlişləri isə həmin nüsxədən bərpa edilir.
+4. Geri qaytarmaq lazım olsa əvvəlcə uyğun tətbiq versiyasına keç. Geri miqrasiyadan əvvəl müəllif və moderator seçimlərini qorumaq üçün hər iki cədvəlin ehtiyat nüsxəsini saxla. Yerli təsnifat təkrar qurula bilər, moderatorun düzəlişləri isə həmin nüsxədən bərpa edilir.
 
 ## Çoxdilli SEO keçidi və canlı qəbul
 

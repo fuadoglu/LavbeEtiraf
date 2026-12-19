@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'label' => 'Underemne',
+    'author_choice' => 'Forfatterens valg',
+    'automatic' => 'Automatisk',
+    'invalid' => 'Underemnet passer ikke til det valgte emne.',
+    'choose_parent' => 'Vælg først et emne',
     'browse' => 'Læs historier efter emne',
     'ideas' => 'Idéer til at skrive',
     'all' => 'Alle',

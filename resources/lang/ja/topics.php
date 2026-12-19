@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'label' => 'サブトピック',
+    'author_choice' => '投稿者の選択',
+    'automatic' => '自動選択',
+    'invalid' => '選んだテーマにこのサブトピックは含まれていません。',
+    'choose_parent' => '先にテーマを選んでください',
     'browse' => 'テーマ別に読む',
     'ideas' => '書いてみたいテーマ',
     'all' => 'すべて',

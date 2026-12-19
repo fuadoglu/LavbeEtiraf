@@ -13,7 +13,7 @@ function setup(initial = {}, scope = 'guest', pageLanguage = 'az') {
         removeItem: (key) => stored.delete(key),
     };
     const nodes = {};
-    for (const key of ['optIn', 'clear', 'restore', 'conflict', 'body', 'title', 'contentLocale', 'topic', 'expectation', 'reviews', 'form', 'languagePicker']) {
+    for (const key of ['optIn', 'clear', 'restore', 'conflict', 'body', 'title', 'contentLocale', 'topic', 'subtopic', 'expectation', 'reviews', 'form', 'languagePicker']) {
         nodes[key] = {
             value: '', checked: false, hidden: key === 'restore' || key === 'conflict',
             listeners: {}, addEventListener(name, callback) {
@@ -33,13 +33,24 @@ function setup(initial = {}, scope = 'guest', pageLanguage = 'az') {
     nodes.form.dataset = { confessionDraft: scope, defaultContentLanguage: pageLanguage };
     nodes.contentLocale.value = pageLanguage;
     nodes.contentLocale.options = ['az', 'de', 'pt-BR'].map((value) => ({ value }));
-    nodes.topic.options = [{value:'family'}];
+    nodes.topic.options = [{value:''}, {value:'family'}, {value:'grief'}];
+    const groups = [
+        {dataset: {parent: 'family'}, options: [{value:'mother'}, {value:'father'}]},
+        {dataset: {parent: 'grief'}, options: [{value:'motherhood'}, {value:'fatherhood'}]},
+    ];
+    nodes.subtopic.options = [{value:'', textContent:'Automatic'}];
+    nodes.subtopic.dataset = {chooseParent: 'Choose a topic first'};
+    nodes.subtopic.querySelectorAll = () => groups;
+    nodes.subtopic.replaceChildren = (placeholder, group) => {
+        nodes.subtopic.options = [placeholder, ...(group?.options ?? [])];
+    };
+    const picker = {querySelector: selector => selector === '[data-topic-parent]' ? nodes.topic : nodes.subtopic};
     nodes.expectation.options = [{value:'advice'}];
-    nodes.form.elements = { namedItem: (name) => ({ category_key: nodes.topic, response_expectation: nodes.expectation, title: nodes.title, content_locale: nodes.contentLocale, idempotency_key: { value: 'test-key' } })[name] };
+    nodes.form.elements = { namedItem: (name) => ({ category_key: nodes.topic, subtopic_key: nodes.subtopic, response_expectation: nodes.expectation, title: nodes.title, content_locale: nodes.contentLocale, idempotency_key: { value: 'test-key' } })[name] };
     nodes.body.closest = () => nodes.form;
     const document = {
         documentElement: {},
-        querySelector: (selector) => ({ '[data-character-count-input]': nodes.body, '.language-picker': nodes.languagePicker })[selector] ?? null,
+        querySelector: (selector) => ({ '[data-topic-picker]': picker, '[data-character-count-input]': nodes.body, '.language-picker': nodes.languagePicker })[selector] ?? null,
         querySelectorAll: () => [], addEventListener() {},
     };
     vm.runInNewContext(source, { document, navigator: {}, window: {confirm: () => false}, localStorage: storage,
@@ -174,5 +185,43 @@ test('a stale tab cannot overwrite, uncheck or clear a newer draft before the st
         assert.equal(stored.get(key), newer);
         assert.equal(nodes.conflict.hidden, false);
         assert.equal(nodes.body.value, 'Older text');
+    }
+});
+
+test('the subtopic selector follows the parent and opt-in draft, and clears on change', () => {
+    const { nodes, stored } = setup();
+    assert.equal(nodes.subtopic.disabled, true);
+    assert.equal(nodes.subtopic.options[0].textContent, 'Choose a topic first');
+    nodes.topic.value = 'grief';
+    nodes.topic.listeners.change();
+    assert.equal(nodes.subtopic.disabled, false);
+    assert.equal(nodes.subtopic.options[0].textContent, 'Automatic');
+    assert.deepEqual(nodes.subtopic.options.map(o => o.value), ['', 'motherhood', 'fatherhood']);
+    nodes.body.value = 'Synthetic test';
+    nodes.subtopic.value = 'motherhood';
+    nodes.subtopic.listeners.change();
+    assert.equal(stored.size, 0);
+    nodes.optIn.checked = true;
+    nodes.optIn.listeners.change();
+    const after = setup(Object.fromEntries(stored), 'guest', 'de');
+    assert.equal(after.nodes.topic.value, 'grief');
+    assert.equal(after.nodes.subtopic.value, 'motherhood');
+    after.nodes.topic.value = 'family';
+    after.nodes.topic.listeners.change();
+    assert.equal(after.nodes.subtopic.value, '');
+    assert.deepEqual(after.nodes.subtopic.options.map(o => o.value), ['', 'mother', 'father']);
+    assert.equal(JSON.parse(after.stored.get('lavbe-confession-draft:guest')).subtopic, '');
+    after.nodes.clear.listeners.click();
+    assert.equal(after.nodes.topic.value, '');
+    assert.equal(after.nodes.subtopic.disabled, true);
+    assert.equal(after.stored.size, 0);
+});
+
+test('unknown and mismatched stored subtopics never survive restoration', () => {
+    for (const subtopic of ['retired', 'fatherhood', undefined]) {
+        const saved = { version: 2, body:'Synthetic', title:'', topic:'family', subtopic, expiresAt:Date.now() + 86400000 };
+        const {nodes} = setup({ 'lavbe-confession-draft:guest': JSON.stringify(saved) });
+        assert.equal(nodes.subtopic.value, '');
+        assert.equal(nodes.subtopic.disabled, false);
     }
 });

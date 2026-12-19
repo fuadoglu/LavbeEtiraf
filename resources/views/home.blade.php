@@ -7,7 +7,7 @@
     $description = $subtopicDescription ?? $topic['descriptions'][$languageCode] ?? __('lavbe.feed_meta_description');
     $title = $searchTitle.($confessions->currentPage() > 1 ? ' · '.__('lavbe.pagination_page', ['page' => $confessions->currentPage()]) : '');
     $topicParams = ['locale' => $lavbeLocale['segment'], 'category' => $category];
-    $writeUrl = route('confessions.create', $topicParams);
+    $writeUrl = route('confessions.create', $topicParams + ['subtopic' => $subtopic]);
     $scope = $topicParams + ($sort === 'new' ? [] : ['sort' => $sort]);
     $sortLabels = config('lavbe.feed_orders');
     $sortIcons = ['new' => 'sparkles', 'weekly' => 'calendar-days', 'popular' => 'flame'];
@@ -70,8 +70,12 @@
             @endif
             @if($subtopicIdeas)
                 <div class="subtopic-ideas">
-                    <a href="{{ $writeUrl }}"><x-icon name="pen-line" class="icon-small" />{{ __('topics.ideas') }}</a>
-                    <span>{{ implode(' · ', $subtopicIdeas) }}</span>
+                    <strong><x-icon name="pen-line" class="icon-small" />{{ __('topics.ideas') }}</strong>
+                    <span>
+                        @foreach($subtopicIdeas as $key => $label)
+                            <a href="{{ route('confessions.create', $topicParams + ['subtopic' => $key]) }}">{{ $label }}</a>@unless($loop->last) · @endunless
+                        @endforeach
+                    </span>
                 </div>
             @endif
         </header>

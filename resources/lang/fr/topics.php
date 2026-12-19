@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'label' => 'Sous-thème',
+    'author_choice' => 'Choix de l’auteur',
+    'automatic' => 'Automatique',
+    'invalid' => 'Ce sous-thème ne correspond pas au thème choisi.',
+    'choose_parent' => 'Choisis d’abord un thème',
     'browse' => 'Confidences par thème',
     'ideas' => 'Idées pour écrire',
     'all' => 'Tout',

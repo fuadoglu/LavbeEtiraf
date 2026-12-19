@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'label' => 'Ala-aihe',
+    'author_choice' => 'Kirjoittajan valinta',
+    'automatic' => 'Automaattinen',
+    'invalid' => 'Tämä ala-aihe ei kuulu valitsemaasi aiheeseen.',
+    'choose_parent' => 'Valitse ensin aihe',
     'browse' => 'Tarinoita aiheittain',
     'ideas' => 'Kirjoitusideoita',
     'all' => 'Kaikki',

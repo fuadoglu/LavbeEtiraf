@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'label' => 'Subonderwerp',
+    'author_choice' => 'Keuze van de auteur',
+    'automatic' => 'Automatisch',
+    'invalid' => 'Dit subonderwerp hoort niet bij het gekozen onderwerp.',
+    'choose_parent' => 'Kies eerst een onderwerp',
     'browse' => 'Verhalen per thema',
     'ideas' => 'Schrijfideeën',
     'all' => 'Alles',

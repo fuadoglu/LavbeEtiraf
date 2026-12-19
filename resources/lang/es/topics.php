@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'label' => 'Subtema',
+    'author_choice' => 'Elección del autor',
+    'automatic' => 'Automático',
+    'invalid' => 'Este subtema no corresponde al tema que elegiste.',
+    'choose_parent' => 'Elige primero un tema',
     'browse' => 'Confesiones por tema',
     'ideas' => 'Ideas para escribir',
     'all' => 'Todas',

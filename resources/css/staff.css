@@ -279,7 +279,6 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .moderation-compose :is(.write-form, .sharing-options) > * { grid-column: 1 / -1; }
-    .moderation-compose .write-form > .form-field:has(:is(#content_locale, #category_key)),
     .moderation-compose .sharing-options > .form-field { grid-column: auto; align-content: start; }
     .moderation-compose .topic-guide ul { column-gap: 2rem; }
 }

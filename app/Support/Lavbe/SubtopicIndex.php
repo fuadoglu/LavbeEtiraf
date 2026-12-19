@@ -45,7 +45,7 @@ final readonly class SubtopicIndex
                 && $this->topics->keys((string) $story->category_key)
                 && ($this->locales->resolveTag($story->locale)['code'] ?? null) === $story->locale) {
                 $revision = $story->publicRevision()->where('confession_id', $id)->where('status', 'approved')
-                    ->where('category_key', $story->category_key)->lockForUpdate()->first(['id', 'title', 'body']);
+                    ->where('category_key', $story->category_key)->lockForUpdate()->first(['id', 'title', 'body', 'subtopic_key']);
             }
             if (! $revision || ($expectedRevision !== null && $expectedRevision !== $revision->id)) {
                 abort_if($method === 'manual', 409);
@@ -59,12 +59,23 @@ final readonly class SubtopicIndex
             $previous = $rows->lockForUpdate()->first();
             $sameEdition = $previous && (int) $previous->revision_id === $revision->id
                 && $previous->category_key === $story->category_key && $previous->locale === $story->locale;
-            if ($sameEdition && $method !== 'manual'
-                && ($previous->method !== 'local' || ($method === 'openai' && $previous->subtopic_key !== null))) {
+            if ($sameEdition && $previous->method === 'manual' && $method !== 'manual') {
                 return false;
             }
 
-            if ($method === 'local') {
+            // A public revision's valid author choice survives a full rebuild, a
+            // hidden/restored publication and even the absence of the index row.
+            $hasAuthorChoice = in_array($revision->subtopic_key, $this->topics->keys($story->category_key), true);
+            if ($method === 'openai' && ($hasAuthorChoice || ($sameEdition && $previous->subtopic_key !== null))) {
+                return false;
+            }
+            if ($method === 'local' && $hasAuthorChoice) {
+                $method = 'author';
+                $key = $revision->subtopic_key;
+            } elseif ($method === 'local') {
+                if ($sameEdition && $previous->method === 'openai') {
+                    return false;
+                }
                 $key = $this->classifier->classify($story->locale, $story->category_key, (string) $revision->title, $revision->body);
             } elseif ($key !== null && ! in_array($key, $this->topics->keys($story->category_key), true)) {
                 abort_if($method === 'manual', 422);
