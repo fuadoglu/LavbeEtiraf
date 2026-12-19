@@ -44,7 +44,8 @@ final class Studio
                     $row->body = $bodies->get($row->published_id);
                 }
             }
-            unset($row->fingerprint, $row->similarity, $row->ciphertext);
+            $row->brief = $row->brief && ($row->title || $row->body) ? json_decode($row->brief, true) : null;
+            unset($row->fingerprint, $row->similarity, $row->ciphertext, $row->title_hash, $row->opening_hash, $row->ending_hash, $row->premise_hash, $row->premise_signatures);
 
             return $row;
         });
@@ -62,15 +63,10 @@ final class Studio
             if ($count < 1) {
                 return [];
             }
-            shuffle($rows);
+            $rows = $this->planner->schedule($rows);
             $slots = $enabled = [];
             foreach ($rows as $row) {
                 ['locale' => $locale, 'category' => $category, 'kind' => $kind] = $row;
-                $due = $this->planner->due(min($row['target'], $row['ceiling']));
-                if (! $row['remaining'] || $row['attempts'] >= $row['ceiling'] + 1
-                    || $due <= $row['ai'] + $row['reserved']) {
-                    continue;
-                }
                 $enabled[$locale][$kind] ??= $this->engine->enabled('generate', $locale, $kind);
                 if (! $enabled[$locale][$kind]) {
                     continue;
@@ -129,9 +125,10 @@ final class Studio
             return;
         }
         [$task, $parentBody, $scope] = $ticket;
-        $response = $this->engine->generate($task->locale, $task->kind, $task->category, $parentBody);
+        $brief = EditorialBrief::for($task->locale, $task->kind, $task->category, $task->day, $task->slot);
+        $response = $this->engine->generate($task->locale, $task->kind, $task->category, $parentBody, $brief);
         $draft = Draft::validate($task, $response);
-        $auto = $this->guard($id, 'reserved', null, function ($task) use ($draft, $scope) {
+        $auto = $this->guard($id, 'reserved', null, function ($task) use ($draft, $scope, $brief) {
             if ($scope !== $this->scope()) {
                 $this->transition($task, 'skipped', null);
 
@@ -143,12 +140,13 @@ final class Studio
 
                 return false;
             }
+            $fields['brief'] = json_encode($brief, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
             $this->transition($task, 'draft', null, $fields);
 
             return $this->engine->enabled('publish', $task->locale, $task->kind);
         });
         if ($auto && hrtime(true) / 1e9 + config('automation.timeout') <= $deadline
-            && $this->engine->checkDraft($task->locale, $task->kind, $draft->body, $draft->title)) {
+            && $this->engine->checkDraft($task->locale, $task->kind, $draft->body, $draft->title, $brief)) {
             $this->publish($id, null, $scope);
         }
     }

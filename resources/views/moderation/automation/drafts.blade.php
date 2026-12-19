@@ -3,6 +3,9 @@
         <div class="moderation-card-meta"><span class="moderation-pill">{{ __('automation.'.$item->status) }}</span>{{ $topics[$item->category] }} · {{ __('automation.'.$item->kind) }} · {{ $item->created_at }}</div>
         @if($item->title)<h2>{{ $item->title }}</h2>@endif
         @if($item->body)<div class="confession-body">{{ $item->body }}</div>@endif
+        @if($item->brief)
+            @include('moderation.automation.brief', ['brief'=>$item->brief, 'expanded'=>false])
+        @endif
         @if(in_array($item->status,['draft','published']))
             <form method="post" action="{{ route('moderation.automation.draft',$route) }}" class="studio-draft">
                 @csrf

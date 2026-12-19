@@ -87,9 +87,10 @@ final class GrowthController extends Controller
         $categories = $locales->catalog()['categories'];
         $settings = SiteIntegrationSetting::current();
         $adBlock = $tags->settingsBlock($settings);
+        $analyticsBlock = $tags->analyticsBlock($settings);
 
         return view('moderation.growth', compact(
-            'month', 'coverage', 'categories', 'delivery', 'jobs', 'adBlock', 'settings', 'countryReport', 'issues',
+            'month', 'coverage', 'categories', 'delivery', 'jobs', 'adBlock', 'analyticsBlock', 'settings', 'countryReport', 'issues',
         ));
     }
 

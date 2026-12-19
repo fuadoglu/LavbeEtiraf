@@ -41,6 +41,7 @@ use Illuminate\Support\Facades\Route;
 Route::pattern('publicId', RoutePatterns::UUID_V4);
 Route::pattern('targetPublicId', RoutePatterns::UUID_V4);
 Route::pattern('commentPublicId', RoutePatterns::UUID_V4);
+Route::get('/ads.txt', [SiteIntegrationController::class, 'adsTxt'])->name('ads.txt');
 Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('robots');
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap.index');
 Route::get('/sitemap-{locale}-{page}.xml', [SitemapController::class, 'locale'])
@@ -133,6 +134,8 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
     Route::get('/sitemap.xml', [SitemapController::class, 'locale'])->defaults('page', 1)->name('sitemap.locale');
     Route::get('/sitemap-{page}.xml', [SitemapController::class, 'locale'])->whereNumber('page')->name('sitemap.locale.page');
 
+    Route::get('/confession/{publicId}/ad-check', [PublicConfessionController::class, 'adCheck'])
+        ->middleware(PrivateResponseHeaders::class)->name('confessions.ad-check');
     Route::get('/confession/{publicId}', [PublicConfessionController::class, 'show'])->name('confessions.public');
     Route::get('/report/{type}/{targetPublicId}', [ReportController::class, 'create'])
         ->whereIn('type', RoutePatterns::REPORT_TARGET_TYPES)

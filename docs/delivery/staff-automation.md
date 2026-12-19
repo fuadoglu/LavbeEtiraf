@@ -17,6 +17,16 @@
 3. Bu gün ilk dəfə yayımlanan qonaq və heyət yazıları hədəfdən çıxılır. Son 30 dəqiqədə baxışa verilmiş yazılar birlikdə həmin seçim üçün ən çox bir yer saxlayır. Qalıq AI həddi ilə məhdudlaşdırılır. Yayımlanmış AI yazıları və ayrılmış yerlər də çıxılır. Məsələn, hədəf 6, AI həddi 3, insan yazısı 4, gözləyən yazı 1, hazır AI qaralaması 1 olduqda boş yer qalmır.
 4. Redaktə və bərpa yeni ilk yayım sayılmır. Geri çəkilmiş AI yazısının yerinə avtomatik yenisi əlavə olunmur. Köhnə məlumatlarda mövcud yayım tarixi başlanğıc götürülür. Təsdiqlənən CSV mənbəyi heyətə aid edilir, qalan naməlum mənbələr ayrıca göstərilir. Hər bazar ertəsi son dörd tam həftə üzrə gündəlik orta insan iştirakını hədəf aralığının orta qiymətindən çıxırıq. Qalığı yuxarı yuvarlaqlaşdırırıq. Nəticə sıfırdan aşağı düşmür. Mövcud AI həddini azaltmaq mümkündürsə, panel bunu təklif edir. Qayda yalnız admin təsdiqi ilə dəyişir.
 
+### Həftəlik hədəflər və növbə
+
+Cədvəl bugündən başlayaraq yeddi yerli təqvim gününü göstərir. Hər gün üçün interval daxilində seçilən say həmin dil, mövzu və növ üzrə ümumi hədəfdir. Bərabər minimum və maksimum sabit say verir. Hədəflər dəyişməz qayda, server açarı və vaxt qurşağı ilə təkrar hesablananda eyni qalır. Həqiqi yayım sayı insan iştirakından, büdcədən, icazələrdən və keyfiyyət qərarından asılıdır. Ümumi limitin göstəricisi bütün dillərdə artıq yayılan və ayrılan yerləri birlikdə sayır.
+
+Dil və ya mövzu üçün xüsusi həddi götürmək istədikdə **Ümumi qaydaya qayıt** seçimini işarələ. Önbaxışa baxıb təsdiqlə. Mövzu dilin qaydasına, dil ümumi qaydaya qayıdır. Ümumi qayda silinmir. Bu dəyişiklik də jurnala düşür.
+
+Növbə əvvəl həmin gün edilən cəhdləri, sonra yeddi tamamlanmış gündəki cəhdləri nəzərə alır. Hər dilin daxilində az işlənmiş mövzu və məzmun növü önə çıxır. Bərabərlikdə sıra gün üzrə qarışdırılır. Ayrılmış vaxt, günlük hədd, uğursuz cəhd sayı, icazə və sual üçün uyğun hekayənin mövcudluğu ayrıca yoxlanır.
+
+**İdarəetmə** səhifəsi server icazəsini, açarın mövcudluğunu, model və siyasət formatını, token qiymətlərinin daxil edilməsini göstərir. Bu yerli yoxlama provayderlə bağlantını təsdiqləmir. Provayderin bildirdiyi giriş və çıxış tokenləri gün üzrə toplanır. Məlumat yoxdursa xətt görünür. Büdcədən ayrılan məbləğ ehtiyatlı yuxarı hesablamadır. Hesablaşmanı provayderin hesabatından yoxla. Nasazlıq üçün yalnız əlaqə vəziyyəti, HTTP kodu, etibarsız cavab və ya dayandırılma saxlanır.
+
 ## Aktivləşdirmədən əvvəl
 
 Bu addımlar səlahiyyətli operator üçündür. Sayt AI olmadan işləyə bilir.
@@ -37,7 +47,7 @@ Bu addımlar səlahiyyətli operator üçündür. Sayt AI olmadan işləyə bili
 
 Sınaq qruplarının siyahısı hər iki avtomatik əməliyyat üçün ortaqdır. İcazələri dəyişməzdən əvvəl seçilmiş bütün dil və növləri yoxla. Yayıma keçməzdən əvvəl hər dil üçün redaktor nümunələri oxumalıdır. Əlifba və oxşarlıq yoxlaması dilin təbiiliyini və orijinallığı sübut etmir.
 
-**Yaratma.** Provayderə dil, mövzu təsviri, mətn hədləri və sual üçün yalnız uyğun AI hekayəsinin mətni verilir. Suallar ən çox bir dəfə, açıq və rəy qəbul edən, gözləyən şikayəti, açıq və ya gözləyən rəyi olmayan AI hekayəsinə əlavə edilir. Yayımdan əvvəl yer və ana yazının vəziyyəti yenidən yoxlanır. Mənşə lentdə, hekayədə və strukturlaşdırılmış məlumatda göstərilir. AI sualı populyarlıq xalına daxil edilmir.
+**Yaratma.** Provayderə dil, mövzu təsviri, yazı planı, mətn hədləri və sual üçün yalnız uyğun AI hekayəsinin mətni verilir. Suallar ən çox bir dəfə, açıq və rəy qəbul edən, gözləyən şikayəti, açıq və ya gözləyən rəyi olmayan AI hekayəsinə əlavə edilir. Yayımdan əvvəl yer və ana yazının vəziyyəti yenidən yoxlanır. Mənşə lentdə, hekayədə və strukturlaşdırılmış məlumatda göstərilir. AI sualı populyarlıq xalına daxil edilmir.
 
 **Oxucu lenti.** “Yeni”, “Bu həftə” və “Məşhur” sıralamaları və mövzu lentləri AI hekayələrini göstərmir. Həmin dildə və seçilmiş mövzuda təsdiqlənmiş açıq AI yazısı varsa, lentdən `/{locale}/fiction` və ya `/{locale}/fiction/{category}` ünvanına keçid görünür. Bu bölmədə hər səhifədə ən çox 12 işarələnmiş hekayə var. Bütün açıq hekayələrin fərdi ünvanları sayt xəritəsində qalır. Mövzu səhifəsinin indekslənmə həddi hesablananda AI yazıları sayılmır. `lavbe:seo-audit` hər iki lentin daxili keçidlərini ayrıca yoxlayır.
 
@@ -53,3 +63,11 @@ Sınaq qruplarının siyahısı hər iki avtomatik əməliyyat üçün ortaqdır
 - Modelin təhlükəsiz saydığı yazı rədd edilərsə, düzəlişə göndərilərsə və ya gizlədilərsə, həmin sınaq dayanır. Təsirlənən açıq təsdiqlər təkrar baxışa qaytarılır. Səbəbi araşdır, düzəlişi sənədləşdir və dəyişmiş model və ya siyasət üçün yenidən sübut topla.
 - Təcili halda admin **İdarəetmə → Avtomatlaşdırmanı dayandır** seçir. Dörd icazə bağlanır. Operator lazım gəlsə server açarını da söndürür və konfiqurasiya keşini yeniləyir. Artıq getmiş sorğu geri çağırılmır. Son əməliyyatları, açıq nümunələri və gözləyən işləri yoxla. AI yazısını və ya paketini **Qaralamalar** bölməsindən geri çək. Paket bir neçə dili əhatə edə bilər. Qonaq yazısının gizlədilməsi ayrıca moderator qərarıdır.
 - Yenidən aktivləşdirmədən əvvəl hadisənin UTC vaxtını, versiyanı, təsir dairəsini, görülən tədbiri və məsul şəxsi qorunan əməliyyat qeydində saxla. Real mətn, açar və şəxsiyyəti müəyyən edən məlumatı sınağa və açıq repoya köçürmə.
+
+## AI-05 · Hekayənin dili, mühiti və təkrarların yoxlanması
+
+Hər hekayə açıq AI nişanı ilə verilən bədii mətndir. Təbii danışıq üçün sistem dil və mövzu üzrə kataloqdakı adı, təsviri və həmin dilə aid danışıq nümunələrini əsas götürür. Hər gün eyni dil və mövzu üzrə ilk altı cəhddə altı ayrı təhkiyə tərzi, forma, başlanğıc, sonluq, mühit və uzunluq aralığı seçilir. Eyni cəhdin planı sabit qalır. Mətnin uzunluğu boşluqlar daxil olmaqla Unicode simvolları ilə ölçülür. Yapon və Koreya dillərinin aralıqları ayrıca hesablanır. Sual üçün yalnız uyğun AI hekayəsi əsas götürülür. Sualda şəxsi təcrübə iddiası və uydurma davam olmamalıdır.
+
+`config/editorial.php` faylında 17 dilin hər biri üçün beş gündəlik səhnə və mənbəli bir detal var. Məsələn, [Bakı metrosunda keçid](https://metro.gov.az/news/377) və [İstanbulda bərə marşrutu](https://sehirhatlari.istanbul/tr/timetables/domestic-trips/inner-istanbul-ferry-lines/kadikoy-karakoy-besiktas-768) yalnız mühiti təsvir etmək üçündür. Hekayədəki adam və hadisələr uydurmadır. Dilə görə insanın milliyyəti, yaşadığı şəhər və inancları təxmin edilmir. Mənbə keçidi heyətin baxışı üçün saxlanır. Provayderə URL ötürülmür və generator canlı internet axtarışı aparmır. Redaktor yerli detalı, müraciət formasını və dialoqu yoxlamalıdır. Köhnəlmiş məlumatı dəyişərkən profildəki mənbəni də yenilə.
+
+Yeni hekayənin adı və mətni normallaşdırılır. Süjetin əsasını model dörd–səkkiz fərqli ingilis açar sözü ilə ifadə edir. Sıralanmış dəstin və sözlərin yalnız açarlı həşləri saxlanır. Bütün dillər üzrə son 120 uyğun süjetlə müqayisədə bir söz əlavə olunubsa, silinibsə və ya dəyişibsə də təkrar sayılır. Eyni mətn, eyni başlıq və ya eyni açar sözlər dəsti təkrar qəbul edilmir. Əvvəlki qaralamalar üçün çatışmayan həşlər sonradan yaradılmır. Eyni dildə və eyni növdə son 120 müqayisə edilə bilən mətn üzrə oxşarlıq, başlanğıc və sonluq da yoxlanılır. Uzun cümləni təkrarlayaraq həcm dolduran mətn saxlanmır. Sinonimlərlə qurulan oxşar süjetlər bu yoxlamalardan keçə bilər. Avtomatik yayım üçün ayrıca keyfiyyət yoxlaması mövzuya uyğunluğu, dilin təbiiliyini və yerli detalların inandırıcılığını qiymətləndirir. Hər dil üçün real model nümunələrinin redaktor baxışı yenə vacibdir.

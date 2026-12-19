@@ -6,6 +6,7 @@ use App\Http\Middleware\RequireModeratorAccount;
 use App\Models\ModerationAudit;
 use App\Models\ModeratorGrant;
 use App\Support\Automation\Engine;
+use App\Support\Automation\Production\EditorialBrief;
 use App\Support\Automation\Production\Planner;
 use App\Support\Automation\Production\Studio;
 use App\Support\Automation\Review\ReviewMonitor;
@@ -53,7 +54,9 @@ class AutomationController extends Controller
         }
         if ($section === 'plan') {
             $planner = app(Planner::class);
-            $rows = collect($planner->rows())->whereStrict('locale', $language)->whereStrict('kind', $kind)->keyBy('category');
+            $plan = collect($planner->rows());
+            $data['allocated'] = $plan->sum('reserved') + $plan->sum('ai');
+            $rows = $plan->whereStrict('locale', $language)->whereStrict('kind', $kind)->keyBy('category');
             $data['rows'] = $rows;
             $data['row'] = $rows->get($topic);
             $data['configured'] = DB::table('ai_production_rules')->where('kind', $kind)->whereIn('locale', ['*', $language])->get()->keyBy(fn ($v) => $v->locale.'/'.$v->category);
@@ -63,6 +66,8 @@ class AutomationController extends Controller
             // Use four completed weeks, independent of today's random target.
             // Suggestions can lower a ceiling. Only a confirmed plan changes it.
             $row = $data['row'];
+            $data['week'] = $planner->forecast($row);
+            $data['brief'] = EditorialBrief::for($language, $kind, $topic, $data['day'], $row['attempts'] + 1);
             $gap = ($row['minimum'] + $row['maximum']) / 2 - $data['recent']['people'] / 28;
             $data['suggested'] = max(0, min($row['ceiling'], (int) ceil($gap)));
         } elseif ($section === 'drafts') {
@@ -76,6 +81,9 @@ class AutomationController extends Controller
             $data['items'] = ReviewMonitor::cases([$language], $state)->where('review.kind', $kind)
                 ->paginate(config('lavbe.pagination.moderation_history'))->withQueryString();
         } else {
+            $data['checks'] = Engine::prerequisites();
+            $data['tokens'] = DB::table('automation_usage')->where('day', Engine::today())
+                ->selectRaw('sum(input_tokens) as total_in, sum(output_tokens) as total_out')->first();
             $data['spent'] = ['generation' => Engine::spent('generate'), 'review' => Engine::spent('review')];
             $data['last'] = DB::table('automation_usage')->orderByDesc('id')->limit(8)->get();
         }
@@ -112,9 +120,9 @@ class AutomationController extends Controller
             'topic' => ['required', 'string', Rule::in(array_column($this->registry->catalog()['categories'], 'key'))],
             'kind' => ['required', Rule::in(Engine::KINDS)], 'scope' => ['required', 'in:pair,language,global'],
             'minimum' => 'required|integer|min:0|lte:maximum', 'maximum' => 'required|integer|min:0|max:'.config('automation.production.max_target'),
-            'ceiling' => 'required|integer|min:0|lte:maximum', 'action' => 'required|in:preview,apply',
+            'ceiling' => 'required|integer|min:0|lte:maximum', 'action' => 'required|in:preview,apply', 'inherit' => 'sometimes|in:1',
         ]);
-        $args = [$input['scope'] === 'global' ? '*' : $input['language'], $input['scope'] === 'pair' ? $input['topic'] : '*', $input['kind'], (int) $input['minimum'], (int) $input['maximum'], (int) $input['ceiling']];
+        $args = [$input['scope'] === 'global' ? '*' : $input['language'], $input['scope'] === 'pair' ? $input['topic'] : '*', $input['kind'], (int) $input['minimum'], (int) $input['maximum'], (int) $input['ceiling'], isset($input['inherit'])];
         $impact = $planner->preview(...$args);
         $signature = hash_hmac('sha256', json_encode([$args, (int) $input['version'], $impact, $request->user()->id, $planner->day()], JSON_THROW_ON_ERROR), $request->session()->token());
         if ($input['action'] === 'preview') {

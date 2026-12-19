@@ -15,6 +15,8 @@ final class MonthlyReports
 
     public const ADS = ['locale', 'ad_impressions', 'earnings', 'currency'];
 
+    public const ADS_VIEWABILITY = [...self::ADS, 'ad_page_views', 'active_view_pct'];
+
     public static function recordResponse(string $locale, bool $withAd): void
     {
         DB::table('growth_months')->upsert([[
@@ -31,7 +33,7 @@ final class MonthlyReports
         $allowed = array_column(app(LocaleRegistry::class)->all(), 'code');
         $csv = preg_split('/\r\n|\n|\r/', rtrim($file->get(), "\r\n"));
         $columns = str_getcsv(Str::chopStart(array_shift($csv), "\xef\xbb\xbf"), escape: '');
-        if (! in_array($columns, [self::SEARCH, self::ADS], true) || ! $csv || count($csv) > count($allowed)) {
+        if (! in_array($columns, [self::SEARCH, self::ADS, self::ADS_VIEWABILITY], true) || ! $csv || count($csv) > count($allowed)) {
             throw ValidationException::withMessages(['report' => __('moderation.bulk_invalid')]);
         }
         $source = $columns === self::SEARCH ? 'search' : 'ads';
@@ -46,6 +48,12 @@ final class MonthlyReports
             }
             if ($source === 'search' && $row['indexed_pages'] === '') {
                 $row['indexed_pages'] = null;
+            }
+            // Replacing a report must not combine new revenue with stale denominators.
+            if ($source === 'ads') {
+                foreach (['ad_page_views', 'active_view_pct'] as $key) {
+                    $row[$key] = ($row[$key] ?? '') === '' ? null : $row[$key];
+                }
             }
             $rows[$language] = $row + ['month' => $month, $source.'_updated_at' => $time];
         }
@@ -73,7 +81,11 @@ final class MonthlyReports
                 && $count($row['impressions']) && $count($row['clicks']) && $row['clicks'] <= $row['impressions'];
         }
 
-        return $count($row['ad_impressions'])
+        $percent = $row['active_view_pct'] ?? '';
+
+        return ($percent === '' || (preg_match('/^[0-9]{1,3}(\.[0-9]{1,2})?$/D', $percent) === 1 && (float) $percent <= 100))
+            && (($row['ad_page_views'] ?? '') === '' || $count($row['ad_page_views']))
+            && $count($row['ad_impressions'])
             && preg_match('/^-?[0-9]{1,12}(\.[0-9]{1,4})?$/D', (string) $row['earnings']) === 1
             && preg_match('/^[A-Z]{3}$/D', (string) $row['currency']) === 1;
     }

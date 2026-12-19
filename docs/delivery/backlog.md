@@ -678,3 +678,9 @@ Daxili səhifələr də eyni dəftər üslubunda hazırlanır. Hesab və şəxsi
 **Issue:** [#242](https://github.com/fuadoglu/LavbeEtiraf/issues/242). **Asılılıq:** LAV-114, LAV-115. **Qəbul:** MOD-15, UI-41, AI-01, AI-02, AI-03, AI-04.
 
 Əvvəlki mərhələlərdə təsvir olunan əl ilə moderasiya əsas rejim olaraq qalır. Məhdud avtomatik təsdiq yalnız yeni etirafın və əsas rəyin ilk versiyasına şamil olunur. Əvvəlcə paneldə qərar və səbəbin uyğunluğu, şikayətin cari baxış müddəti, filtrə qayıdış və CSV önbaxışı yoxlanır. Sonra [AI iş sahəsində](staff-automation.md) mənbə, boş yer və büdcə hesablanır. Uydurma hekayə və müzakirə sualı hazırlamaq, onları yayımlamaq, qonaq yazılarını qiymətləndirmək və təsdiqləmək dörd ayrı icazədir. Hamısı ilkin olaraq bağlıdır. Sınaq məlumatı canlı pilot üçün sübut sayılmır. İctimai yayım, provayder seçiminin təsdiqi və faktiki məlumat ötürülməsi ayrıca operator qərarıdır.
+
+## LAV-117 · Heyət paneli, redaksiya planı və reklam ölçmələri
+
+**Issue:** [#244](https://github.com/fuadoglu/LavbeEtiraf/issues/244). **Asılılıq:** LAV-116. **Qəbul:** UI-42, AI-05, AI-06, ADV-06.
+
+Oxucu tərəfdə xatirə dəftəri saxlanır. Heyət üçün ayrıca iş üslubu əvvəlki ortaq palitra və 48 px sahə qərarını əvəz edir. [Yazı planı](staff-automation.md) 17 dilin gündəlik danışığını, mənbəli detalları, süjet və ifadə oxşarlığını, dil və mövzular arasında bölgünü nəzərə alır. OpenAI hazırlığı və istifadəsi açarları göstərmədən izlənir. [GA4 və AdSense](../seo-ads-analytics.md) idarəsində mobil reklam, satıcı təsdiqi və faktiki göstəricilər ayrıdır. Canlı hesablar, razılıq infrastrukturu, dil nümunələri və cihaz sınaqları operatorun buraxılış yoxlamasına qalır.

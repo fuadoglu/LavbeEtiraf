@@ -1,0 +1,83 @@
+<?php
+
+namespace App\Support\Automation\Production;
+
+use App\Support\Lavbe\LocaleRegistry;
+use InvalidArgumentException;
+
+final class EditorialBrief
+{
+    private const DIMENSIONS = [
+        'voice' => ['quiet', 'candid', 'wry', 'tender', 'conflicted', 'flustered'],
+        'form' => ['scene', 'memory', 'note', 'dialogue', 'habit', 'contrast'],
+        'opening' => ['mid-action', 'small omission', 'overheard fragment', 'sensory detail', 'unexpected relief', 'repeated gesture'],
+        'ending' => ['unfinished action', 'small decision', 'unanswered thought', 'changed routine', 'concrete image', 'plain admission'],
+        'tension' => ['loyalty versus honesty', 'relief mixed with guilt', 'pride versus needing help', 'kindness with a hidden motive', 'independence versus belonging', 'envy alongside affection', 'duty versus desire', 'what I said versus what I did'],
+        'perspective' => ['first time living alone', 'adult caring for another adult', 'newcomer trying to fit in', 'person usually asked for help', 'someone starting over in midlife', 'adult revisiting a once familiar place', 'person learning to set boundaries'],
+    ];
+
+    // Unicode character ranges, not token counts. Keep room for a natural ending.
+    private const LENGTHS = [
+        'confession' => [[170, 330], [280, 490], [390, 670], [510, 850], [690, 1080], [900, 1450]],
+        'comment' => [[24, 100], [35, 135], [45, 170]],
+    ];
+
+    public static function for(string $locale, string $kind, string $category, string $day, int $slot): array
+    {
+        $profile = config('editorial')[$locale] ?? null;
+        $topic = app(LocaleRegistry::class)->category($category);
+        if (! $profile || ! isset(self::LENGTHS[$kind], $topic['labels'][$locale]) || $slot < 1) {
+            throw new InvalidArgumentException('Unknown editorial assignment.');
+        }
+
+        // Each dimension has its own shuffled deck. A retry of the same slot
+        // keeps the brief, and the first six stories get six distinct voices.
+        $seed = implode('|', [$day, $locale, $category, $kind]);
+        $pick = static function (string $axis, array $values) use ($seed, $slot) {
+            $round = intdiv($slot - 1, count($values));
+            $order = [];
+            foreach ($values as $index => $value) {
+                $order[$index] = hash_hmac('sha256', "editorial|$seed|$axis|$round|$index", config('app.key'));
+            }
+            asort($order);
+
+            return $values[array_keys($order)[($slot - 1) % count($values)]];
+        };
+
+        [$min, $max] = $pick('length', self::LENGTHS[$kind]);
+        $scale = match ($locale) {
+            'ja' => 0.45, 'ko' => 0.65, default => 1,
+        };
+        $brief = [
+            'topic' => $topic['labels'][$locale],
+            'context' => $topic['descriptions'][$locale] ?? '',
+            'register' => $profile['register'],
+            'min_chars' => (int) floor($min * $scale),
+            'max_chars' => min((int) ceil($max * $scale), config('lavbe.limits.'.$kind.'_body')),
+            'setting' => null, 'reference' => null,
+        ];
+        if ($kind === 'comment') {
+            $brief['focus'] = $pick('focus', ['a choice', 'a detail', 'an alternative', 'a turning point', 'an unspoken feeling']);
+
+            return $brief + array_fill_keys(array_keys(self::DIMENSIONS), null);
+        }
+        $brief['setting'] = $pick('setting', [$profile['detail'], ...$profile['scenes']]);
+        if ($brief['setting'] === $profile['detail']) {
+            $brief['reference'] = $profile['reference'];
+        }
+        foreach (self::DIMENSIONS as $key => $values) {
+            $brief[$key] = $pick($key, $values);
+        }
+
+        return $brief;
+    }
+
+    /** Attribution stays with staff. The provider only needs the approved detail. */
+    public static function instructions(array $brief): array
+    {
+        $brief['sourced_detail'] = isset($brief['reference']);
+        unset($brief['reference']);
+
+        return array_filter($brief, static fn ($value) => $value !== null);
+    }
+}

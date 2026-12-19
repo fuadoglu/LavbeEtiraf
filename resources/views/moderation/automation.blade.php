@@ -30,7 +30,11 @@
             @endif
             @if($errors->any())<x-status tone="error">{{ $errors->first() }}</x-status>@endif
             @if($admin && ! $ready)
-                <div class="studio-notice"><x-icon name="shield-check" class="icon-small" /> {{ __('automation.offline') }}</div>
+                <div class="studio-notice">
+                    <x-icon name="shield-check" class="icon-small" />
+                    <span>{{ __('automation.offline') }}</span>
+                    @if($section!=='settings')<a href="{{ $url(['section'=>'settings']) }}">OpenAI</a>@endif
+                </div>
             @endif
             @if($section !== 'settings')
                 <form method="get" class="studio-fields studio-filter" action="{{ route('moderation.automation',$route) }}">

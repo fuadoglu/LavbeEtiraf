@@ -256,4 +256,86 @@ final class GrowthTest extends TestCase
             'wrong_canonical' => 1, 'not_indexable' => 1, 'sitemap_errors' => 2]);
         Http::assertSentCount(8);
     }
+
+    public function test_publisher_declaration_requires_explicit_admin_opt_in_and_does_not_activate_tags(): void
+    {
+        config(['external_tags.ready' => false]);
+        $this->staff();
+        $url = '/en/moderation/settings';
+        $this->get('/ads.txt')->assertNotFound();
+        $data = ['expected_lock_version' => '1', 'ads_txt_enabled' => '1'];
+        $this->post($url, $data + ['mobile_story_slot_id' => '<script>'])->assertSessionHasErrors(['adsense_client_id', 'mobile_story_slot_id']);
+        $this->post($url, $data + ['adsense_client_id' => 'ca-pub-1234567890123456', 'mobile_story_slot_id' => '1234567890'])
+            ->assertRedirect($url)->assertSessionHasNoErrors();
+        $this->get('/ads.txt')->assertOk()->assertHeader('Content-Type', 'text/plain; charset=UTF-8')
+            ->assertContent("google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\n");
+        $this->get($url)->assertSee(__('growth.environment'))->assertSee('/ads.txt')->assertSee('1234567890');
+        $this->post($url, $data + ['adsense_client_id' => 'ca-pub-1234567890123456'])->assertStatus(409)->assertSee(__('monetization.mobile'));
+        $this->assertFalse(SiteIntegrationSetting::current()->ads_enabled);
+        $this->post($url, ['expected_lock_version' => 2, 'adsense_client_id' => 'ca-pub-1234567890123456'])->assertRedirect();
+        $this->get('/ads.txt')->assertNotFound();
+    }
+
+    public function test_story_tags_are_separate_from_report_fields_and_lazy_ads_recheck_permission(): void
+    {
+        config(['external_tags.ready' => true]);
+        $settings = SiteIntegrationSetting::current();
+        $settings->update([
+            'ga4_enabled' => true, 'ga4_measurement_id' => 'G-ANALYTICS1',
+            'ads_enabled' => true, 'adsense_client_id' => 'ca-pub-1234567890123456',
+            'story_slot_enabled' => true, 'story_slot_id' => '1234567890', 'mobile_story_slot_id' => '9876543210',
+        ]);
+        $story = Confession::factory()->create(['locale' => 'en', 'reviews_open' => false])->refresh();
+        $story->forceFill(['ad_review_visibility_version' => $story->visibility_version])->save();
+        $url = '/en/confession/'.$story->public_id;
+        $check = $url.'/ad-check';
+        $this->get($url)->assertSee('confession-report-dialog')->assertSee('<textarea', false);
+        $this->get($check)->assertNotFound();
+        $this->withCookie(ExternalTags::ANALYTICS_COOKIE, 'accepted')->get($url)
+            ->assertDontSee('googlesyndication.com')->assertDontSee('<textarea', false)
+            ->assertSeeInOrder(["gtag('consent', 'default'", "gtag('consent', 'update'", 'story_end_visible', 'googletagmanager.com'], false);
+        $this->withCookie(ExternalTags::ADS_COOKIE, 'accepted');
+        $result = $this->get($url.'?utm_content=private-string')->assertOk()->assertSee('googlesyndication.com')
+            ->assertSee('9876543210')->assertSee('data-ad-slot="1234567890"', false)->assertSee('IntersectionObserver')
+            ->assertDontSee('<textarea', false)->assertDontSee('confession-report-dialog')->assertSee('confession-report-options-dialog');
+        $this->assertSame(1, substr_count($result->getContent(), '<ins class="adsbygoogle"'));
+        preg_match('/<script>\s*window\.dataLayer.*?<\/script>/s', $result->getContent(), $ga);
+        $this->assertNotEmpty($ga);
+        $this->assertStringNotContainsString($story->public_id, $ga[0]);
+        $this->assertStringNotContainsString('private-string', $ga[0]);
+        $this->assertStringNotContainsString($story->publicRevision->title, $ga[0]);
+        $this->assertStringNotContainsString($story->publicRevision->body, $ga[0]);
+        $this->withHeader('X-Ad-Version', $settings->lock_version.'-'.$story->visibility_version);
+        $this->get($check)->assertNoContent()->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+        $this->withHeader('Purpose', 'prefetch')->get($url)->assertDontSee('googletagmanager.com')->assertDontSee('googlesyndication.com');
+        $this->flushHeaders()->withHeader('X-Ad-Version', $settings->lock_version.'-'.$story->visibility_version);
+        $this->withCookie(ExternalTags::ADS_COOKIE, 'declined')->get($check)->assertNotFound();
+        $this->withCookie(ExternalTags::ADS_COOKIE, 'accepted');
+        $settings->update(['lock_version' => 2]);
+        $this->get($check)->assertNotFound();
+        $this->withHeader('X-Ad-Version', '2-'.$story->visibility_version)->get($check)->assertNoContent();
+        $story->forceFill(['visibility_version' => $story->visibility_version + 1])->save();
+        $this->get($check)->assertNotFound();
+        $settings->update(['ga4_measurement_id' => 'invalid', 'adsense_client_id' => 'invalid', 'ads_txt_enabled' => true]);
+        $this->get('/ads.txt')->assertNotFound();
+        $this->get($url)->assertDontSee('googletagmanager.com')->assertDontSee('googlesyndication.com');
+    }
+
+    public function test_page_rpm_uses_provider_page_views_and_legacy_replacement_clears_stale_metrics(): void
+    {
+        $this->staff();
+        $url = '/en/moderation/growth';
+        $upload = fn ($csv) => $this->from($url)->post($url, [
+            'month' => now()->format('Y-m'), 'report' => UploadedFile::fake()->createWithContent('ads.csv', $csv),
+        ]);
+        $header = "locale,ad_impressions,earnings,currency,ad_page_views,active_view_pct\n";
+        $upload($header."en,150,1.725,EUR,250,76.19\nde,0,0,EUR,0,")->assertSessionHasNoErrors();
+        $this->get($url)->assertOk()->assertSee('6.90 EUR')->assertSee('76.19%');
+        foreach (['-1,0', '20,100.01', '20,=1', '10,2.456'] as $invalid) {
+            $upload($header.'en,100,2.15,EUR,'.$invalid)->assertSessionHasErrors('report');
+        }
+        $this->assertDatabaseHas('growth_months', ['locale' => 'en', 'ad_page_views' => 250]);
+        $upload("locale,ad_impressions,earnings,currency\nen,80,0.5,EUR")->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('growth_months', ['locale' => 'en', 'ad_page_views' => null, 'active_view_pct' => null]);
+    }
 }

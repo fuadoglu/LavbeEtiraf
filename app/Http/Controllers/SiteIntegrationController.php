@@ -17,6 +17,17 @@ use Symfony\Component\HttpFoundation\Response;
 
 class SiteIntegrationController extends Controller
 {
+    public function adsTxt(ExternalTags $tags): Response
+    {
+        $record = $tags->publisherRecord(SiteIntegrationSetting::current());
+
+        return response($record ? $record."\n" : '', $record ? 200 : 404, [
+            'Content-Type' => ResponseHeaders::CONTENT_TYPE_TEXT,
+            'X-Content-Type-Options' => ResponseHeaders::CONTENT_TYPE_OPTIONS_NOSNIFF,
+            'Cache-Control' => ResponseHeaders::CACHE_NO_STORE,
+        ]);
+    }
+
     public function edit(): Response|View
     {
         return $this->privateView('moderation.site-settings', ['settings' => SiteIntegrationSetting::current()]);
@@ -26,9 +37,11 @@ class SiteIntegrationController extends Controller
     {
         $adsRequired = $request->boolean('ads_enabled') || $request->boolean('story_slot_enabled');
         $validator = Validator::make($request->all(), [
-            'ga4_measurement_id' => [Rule::requiredIf($request->boolean('ga4_enabled')), 'nullable', 'string', 'regex:/^G-[A-Z0-9]{6,20}$/D'],
-            'adsense_client_id' => [Rule::requiredIf($adsRequired), 'nullable', 'string', 'regex:/^ca-pub-[0-9]{16}$/D'],
-            'story_slot_id' => [Rule::requiredIf($adsRequired), 'nullable', 'string', 'regex:/^[0-9]{6,20}$/D'],
+            'ga4_measurement_id' => [Rule::requiredIf($request->boolean('ga4_enabled')), 'nullable', 'string', 'regex:'.ExternalTags::GA_ID],
+            'adsense_client_id' => [Rule::requiredIf($adsRequired || $request->boolean('ads_txt_enabled')), 'nullable', 'string', 'regex:'.ExternalTags::CLIENT_ID],
+            'story_slot_id' => [Rule::requiredIf($adsRequired), 'nullable', 'string', 'regex:'.ExternalTags::SLOT_ID],
+            'mobile_story_slot_id' => ['nullable', 'string', 'regex:'.ExternalTags::SLOT_ID],
+            'ads_txt_enabled' => ['sometimes', 'accepted'],
             'ga4_enabled' => ['sometimes', 'accepted'],
             'ads_enabled' => ['sometimes', 'accepted'],
             'story_slot_enabled' => ['sometimes', 'accepted'],
@@ -41,7 +54,7 @@ class SiteIntegrationController extends Controller
         if ($validator->fails()) {
             $old = array_filter($request->only([
                 'ga4_measurement_id', 'adsense_client_id', 'story_slot_id', 'ga4_enabled', 'ads_enabled',
-                'story_slot_enabled', 'expected_lock_version',
+                'story_slot_enabled', 'mobile_story_slot_id', 'ads_txt_enabled', 'expected_lock_version',
             ]), fn ($value) => is_string($value) || is_numeric($value));
             $old['_form_errors'] = array_fill_keys($validator->errors()->keys(), __('growth.invalid'));
 
@@ -56,6 +69,8 @@ class SiteIntegrationController extends Controller
             'adsense_client_id' => $data['adsense_client_id'] ?? null,
             'story_slot_enabled' => $request->boolean('story_slot_enabled'),
             'story_slot_id' => $data['story_slot_id'] ?? null,
+            'mobile_story_slot_id' => $data['mobile_story_slot_id'] ?? null,
+            'ads_txt_enabled' => $request->boolean('ads_txt_enabled'),
         ];
         $conflict = DB::transaction(function () use ($request, $values, $data): ?SiteIntegrationSetting {
             $settings = SiteIntegrationSetting::query()->whereKey(1)->lockForUpdate()->firstOrFail();
@@ -82,18 +97,20 @@ class SiteIntegrationController extends Controller
         }, (int) config('database.transaction_retries'));
         if ($conflict) {
             $labels = [
-                'ga4_enabled' => 'settings_ga4_enabled',
-                'ads_enabled' => 'settings_ads_enabled',
-                'story_slot_enabled' => 'settings_slot_enabled',
-                'ga4_measurement_id' => 'settings_ga4_id',
-                'adsense_client_id' => 'settings_ads_client',
-                'story_slot_id' => 'settings_story_slot',
+                'ga4_enabled' => 'moderation.settings_ga4_enabled',
+                'ads_enabled' => 'moderation.settings_ads_enabled',
+                'story_slot_enabled' => 'moderation.settings_slot_enabled',
+                'ga4_measurement_id' => 'moderation.settings_ga4_id',
+                'adsense_client_id' => 'moderation.settings_ads_client',
+                'story_slot_id' => 'moderation.settings_story_slot',
+                'mobile_story_slot_id' => 'monetization.mobile',
+                'ads_txt_enabled' => 'monetization.publisher',
             ];
             $differences = array_keys(array_diff_assoc($values, $conflict->only(array_keys($values))));
 
             return $this->privateView('moderation.site-settings', [
                 'settings' => $conflict,
-                'differentFields' => array_map(fn ($key) => __('moderation.'.$labels[$key]), $differences),
+                'differentFields' => array_map(fn ($key) => __($labels[$key]), $differences),
             ])->setStatusCode(409);
         }
 

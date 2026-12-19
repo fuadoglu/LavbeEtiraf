@@ -31,17 +31,19 @@
     $currentSection = collect($groups)->flatMap(fn ($group) => $group['items'])->first(fn ($section) => in_array($route, $section['active'], true)) ?? $groups[0]['items'][0];
 @endphp
 @section('page-icon', $currentSection['icon'])
+@section('staff-account')
+    <div class="workspace-account">
+        <span class="workspace-account-icon"><x-icon :name="$isAdmin ? 'shield-check' : 'users-round'" /></span>
+        <div><strong><bdi>{{ $member->name }}</bdi></strong><span>{{ __($isAdmin ? 'moderation.grant_admin' : 'moderation.grant_moderator') }}</span></div>
+    </div>
+@endsection
 
 <div class="moderation-workspace">
     <aside class="moderation-sidebar">
-        <div class="workspace-account">
-            <span class="workspace-account-icon"><x-icon :name="$isAdmin ? 'shield-check' : 'users-round'" /></span>
-            <div><strong>{{ $member->name }}</strong><span>{{ __($isAdmin ? 'moderation.grant_admin' : 'moderation.grant_moderator') }}</span></div>
-        </div>
         <details class="moderation-menu" data-moderation-menu="(max-width: 900px)" open>
             <summary>
                 <span class="workspace-nav-icon"><x-icon :name="$currentSection['icon']" class="icon-small" /></span>
-                <span class="workspace-nav-label">{{ $currentSection['label'] }}</span>
+                <span class="workspace-nav-label">{{ __('moderation.workspace_navigation') }}</span>
                 <x-icon name="chevron-down" class="icon-small moderation-menu-chevron" />
             </summary>
             <script>

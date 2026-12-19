@@ -18,7 +18,7 @@
                 <div><dt>{{ __('moderation.state_public') }}</dt><dd>{{ array_sum(array_column($coverage, 'total')) }}</dd></div>
                 <div><dt>{{ __('growth.approved') }}</dt><dd>{{ array_sum(array_column(array_column($coverage, 'ads'), 'approved')) }}</dd></div>
                 <div><dt>{{ __('moderation.settings_ads') }}</dt><dd>{{ $adBlock ? __('growth.'.$adBlock) : __('moderation.workspace_enabled') }}</dd></div>
-                <div><dt>{{ __('moderation.settings_ga4') }}</dt><dd>{{ __(config('external_tags.ready') && $settings->ga4_enabled && $settings->ga4_measurement_id ? 'moderation.workspace_enabled' : 'moderation.workspace_disabled') }}</dd></div>
+                <div><dt>{{ __('moderation.settings_ga4') }}</dt><dd>{{ __($analyticsBlock ?? 'moderation.workspace_enabled') }}</dd></div>
             </dl>
             <p class="field-description">{{ __('growth.consent') }}</p>
             @php($needsRecovery = $delivery->failed || collect($jobs)->contains(fn($job) => in_array($job['state'], ['late', 'failed'], true)))
@@ -111,6 +111,8 @@
                 <p>{{ __('moderation.target_language') }} · {{ implode(', ', array_keys($coverage)) }}</p>
                 <p>Search Console<br><code>{{ implode(',', \App\Support\Analytics\MonthlyReports::SEARCH) }}</code></p>
                 <p>AdSense<br><code>{{ implode(',', \App\Support\Analytics\MonthlyReports::ADS) }}</code></p>
+                <p>AdSense · Active View<br><code>{{ implode(',', \App\Support\Analytics\MonthlyReports::ADS_VIEWABILITY) }}</code></p>
+                <p class="field-description">{{ __('monetization.metrics') }}</p>
                 <form class="growth-controls" method="post" action="{{ route('moderation.growth.import', $params) }}" enctype="multipart/form-data">
                     @csrf
                     <x-form-field name="month" id="upload-month" :label="__('growth.month')">
@@ -177,6 +179,9 @@
                             <div><dt>{{ __('growth.measured') }}</dt><dd>{{ $metrics->measured_responses ?? $unknown }}</dd></div>
                             <div><dt>{{ __('growth.with_ad') }}</dt><dd>{{ $metrics->ad_responses ?? $unknown }}</dd></div>
                             <div><dt>AdSense · {{ __('growth.impressions') }}</dt><dd>{{ $metrics->ad_impressions ?? $unknown }}</dd></div>
+                            <div><dt>AdSense · {{ __('monetization.page_views') }}</dt><dd>{{ $metrics->ad_page_views ?? $unknown }}</dd></div>
+                            <div><dt>Page RPM</dt><dd>{{ $metrics->ad_page_views && $metrics->earnings !== null ? number_format(1000 * $metrics->earnings / $metrics->ad_page_views, 2).' '.$metrics->currency : $unknown }}</dd></div>
+                            <div><dt>Active View</dt><dd>{{ $metrics->active_view_pct !== null ? number_format($metrics->active_view_pct, 2).'%' : $unknown }}</dd></div>
                             <div><dt>{{ __('growth.earnings') }}</dt><dd>{{ $metrics->earnings === null ? $unknown : $metrics->earnings.' '.$metrics->currency }}</dd></div>
                         </dl>
                     @else

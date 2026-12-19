@@ -20,6 +20,19 @@ use Symfony\Component\HttpFoundation\Response;
 
 class PublicConfessionController extends Controller
 {
+    // A page may remain open long after the reader or operator changed their preferences.
+    public function adCheck(Request $request, string $locale, string $publicId, LocaleRegistry $locales, ExternalTags $tags): Response
+    {
+        if (! config('external_tags.ready') || $request->cookie(ExternalTags::ADS_COOKIE) !== 'accepted') {
+            return response('', 404);
+        }
+        $story = Confession::query()->public()->where('public_id', $publicId)
+            ->where('locale', $locales->contentCode($locale))->first();
+        $slot = $story ? $tags->adSlot($request, $story, app(GuestConfessionController::class)->canManage($request, $story)) : null;
+
+        return response('', $slot && $request->header('X-Ad-Version') === $slot['version'] ? 204 : 404);
+    }
+
     public function show(Request $request, string $locale, string $publicId, LocaleRegistry $locales, ParticipationService $participation, UniqueReadCounter $readCounter, ConfessionRecommendations $recommendations): Response|View
     {
         $localeRecord = $locales->bySegment($locale);
@@ -131,7 +144,9 @@ class PublicConfessionController extends Controller
 
         $tags = app(ExternalTags::class);
         $adSlot = $tags->adSlot($request, $confession, $ownerCanParticipate);
-        $response = response()->view('confessions.public', compact('adSlot', 'pages', 'confession', 'revision', 'canonical', 'description', 'category', 'localeRecord', 'comments', 'continuations', 'ownerCanParticipate', 'pendingResponses', 'hasSupported', 'ownedCommentIds', 'recommended', 'threadRoot', 'threadPublicId', 'threadReplies', 'reactedCommentIds'))
+        $storyMeasurementId = ! $confession->reviews_open && ! $ownerCanParticipate ? $tags->analytics($request) : null;
+        $hasExternalTags = $adSlot !== null || $storyMeasurementId !== null;
+        $response = response()->view('confessions.public', compact('storyMeasurementId', 'hasExternalTags', 'adSlot', 'pages', 'confession', 'revision', 'canonical', 'description', 'category', 'localeRecord', 'comments', 'continuations', 'ownerCanParticipate', 'pendingResponses', 'hasSupported', 'ownedCommentIds', 'recommended', 'threadRoot', 'threadPublicId', 'threadReplies', 'reactedCommentIds'))
             ->header('Cache-Control', ResponseHeaders::CACHE_PRIVATE_NO_STORE)
             ->header('X-Robots-Tag', ResponseHeaders::ROBOTS_INDEX)
             ->header('Referrer-Policy', ResponseHeaders::REFERRER_NO_REFERRER)

@@ -9,6 +9,7 @@ use App\Support\Lavbe\LocaleRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -423,6 +424,27 @@ class UiFoundationTest extends TestCase
 
         $this->post('/en/search', ['q' => '12345'])->assertOk();
         $this->post('/en/search', ['q' => '123456'])->assertStatus(422);
+    }
+
+    public function test_staff_and_reader_load_separate_styles_and_matching_browser_palettes(): void
+    {
+        $console = Vite::asset('resources/css/staff.css');
+        $reader = Vite::asset('resources/css/lavbe.css');
+
+        foreach (['/az/moderation/login', '/de/moderation/login', '/_ui/admin-preview'] as $url) {
+            $this->get($url)->assertOk()
+                ->assertSee($console)->assertDontSee($reader)
+                ->assertSee('data-day="'.config('staff-theme.day.page').'" data-night="'.config('staff-theme.night.page').'"', false)
+                ->assertSee('--theme-day-action:'.config('staff-theme.day.action'), false)
+                ->assertSee('--theme-night-action:'.config('staff-theme.night.action'), false)
+                ->assertDontSee('class="site-footer"', false);
+        }
+
+        $this->get('/az')->assertOk()
+            ->assertSee($reader)->assertDontSee($console)
+            ->assertSee('data-day="'.config('theme.day.page').'" data-night="'.config('theme.night.page').'"', false)
+            ->assertSee('class="site-footer"', false)
+            ->assertDontSee('class="workspace-account"', false);
     }
 
     public function test_admin_preview_is_synthetic_and_is_not_exposed_as_an_admin_route(): void

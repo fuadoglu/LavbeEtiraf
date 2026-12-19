@@ -7,8 +7,8 @@
 @endif
 
 @push('head')
-    @if(! $confession->reviews_open && ! $ownerCanParticipate)
-        @include('components.public-analytics', ['pageType' => 'confession'])
+    @if($storyMeasurementId ?? null)
+        @include('components.public-analytics', ['pageType' => 'confession', 'measurementId' => $storyMeasurementId])
     @endif
     <x-public-search-meta :canonical="$canonical" :title="$storyTitle" :description="$description" type="article" />
     <x-story-search-meta :canonical="$canonical" :title="$storyTitle" :category="$category" :story="$confession" />
@@ -56,11 +56,7 @@
         @endif
 
         @if($adSlot)
-            <aside class="confession-ad-slot" aria-label="{{ __('moderation.settings_ads') }}">
-                <ins class="adsbygoogle" style="display:block" data-ad-client="{{ $adSlot['client'] }}" data-ad-slot="{{ $adSlot['slot'] }}" data-ad-format="auto" data-full-width-responsive="true"></ins>
-            </aside>
-            <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ urlencode($adSlot['client']) }}" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-            <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+            @include('components.story-ad')
         @endif
 
         <div class="confession-controls" data-share-control data-nosnippet>
@@ -187,18 +183,21 @@
     @push('dialogs')
         <x-dialog id="confession-report-options-dialog" :title="__('reports.report_action')">
             <nav class="report-choice-actions" aria-label="{{ __('reports.report_action') }}">
-                <a class="button button-secondary" href="{{ route('reports.create', ['locale' => $localeRecord['segment'], 'type' => 'confession', 'targetPublicId' => $confession->public_id]) }}" data-dialog-open="confession-report-dialog"><x-icon name="message-circle" class="icon-small" />{{ __('reports.community_title') }}</a>
-                <a class="button button-secondary" href="{{ route('reports.legal.create', ['locale' => $localeRecord['segment'], 'type' => 'confession', 'targetPublicId' => $confession->public_id]) }}" data-dialog-open="confession-legal-dialog"><x-icon name="triangle-alert" class="icon-small" />{{ __('reports.legal_title') }}</a>
+                <a class="button button-secondary" href="{{ route('reports.create', ['locale' => $localeRecord['segment'], 'type' => 'confession', 'targetPublicId' => $confession->public_id]) }}" @unless($hasExternalTags ?? false) data-dialog-open="confession-report-dialog" @endunless><x-icon name="message-circle" class="icon-small" />{{ __('reports.community_title') }}</a>
+                <a class="button button-secondary" href="{{ route('reports.legal.create', ['locale' => $localeRecord['segment'], 'type' => 'confession', 'targetPublicId' => $confession->public_id]) }}" @unless($hasExternalTags ?? false) data-dialog-open="confession-legal-dialog" @endunless><x-icon name="triangle-alert" class="icon-small" />{{ __('reports.legal_title') }}</a>
             </nav>
         </x-dialog>
-        <x-dialog id="confession-report-dialog" :title="__('reports.community_title')">
-            <p>{{ __('reports.target_confession') }}: {{ $revision->title }}</p>
-            @include('reports.form', ['channel' => 'community', 'confession' => $confession, 'targetType' => 'confession', 'targetPublicId' => $confession->public_id, 'locale' => $localeRecord['segment'], 'idempotencyKey' => \App\Support\Security\IdempotencyKey::generate()])
-        </x-dialog>
-        <x-dialog id="confession-legal-dialog" :title="__('reports.legal_title')">
-            <p>{{ __('reports.target_confession') }}: {{ $revision->title }}</p>
-            <x-status tone="warning">{{ __('reports.legal_separation') }}</x-status>
-            @include('reports.form', ['channel' => 'legal', 'confession' => $confession, 'targetType' => 'confession', 'targetPublicId' => $confession->public_id, 'locale' => $localeRecord['segment'], 'idempotencyKey' => \App\Support\Security\IdempotencyKey::generate()])
-        </x-dialog>
+        {{-- Keep report fields on first-party pages when an external script is present. --}}
+        @unless($hasExternalTags ?? false)
+            <x-dialog id="confession-report-dialog" :title="__('reports.community_title')">
+                <p>{{ __('reports.target_confession') }}: {{ $revision->title }}</p>
+                @include('reports.form', ['channel' => 'community', 'confession' => $confession, 'targetType' => 'confession', 'targetPublicId' => $confession->public_id, 'locale' => $localeRecord['segment'], 'idempotencyKey' => \App\Support\Security\IdempotencyKey::generate()])
+            </x-dialog>
+            <x-dialog id="confession-legal-dialog" :title="__('reports.legal_title')">
+                <p>{{ __('reports.target_confession') }}: {{ $revision->title }}</p>
+                <x-status tone="warning">{{ __('reports.legal_separation') }}</x-status>
+                @include('reports.form', ['channel' => 'legal', 'confession' => $confession, 'targetType' => 'confession', 'targetPublicId' => $confession->public_id, 'locale' => $localeRecord['segment'], 'idempotencyKey' => \App\Support\Security\IdempotencyKey::generate()])
+            </x-dialog>
+        @endunless
     @endpush
 @endsection

@@ -51,7 +51,11 @@ Header-də istifadəçinin təqdim etdiyi tam vektor logo göstərilir. Sıralam
 
 ## Heyətin gündəlik planı və AI baxışı
 
+Heyətin girişi, növbəsi, yazı və idarəetmə ekranları ayrıca gündüz və gecə üslubundadır. Oxucu səhifələrində pastel xatirə dəftəri üslubu saxlanır. Moderator icazəli dillərində baxış aparır. OpenAI planı, avtomatlaşdırma, xarici xidmətlər və gəlir ayarları admin üçündür.
+
 Admin hər dil və mövzu üçün etiraf və rəy hədəflərini ayrıca müəyyən edir. Hədəf həmin gün yayımlanan bütün yeni oxucu və heyət yazılarını nəzərə alır. İnsanlar yazdıqca AI üçün boş yer azalır. Hədəfi doldurmaq məcburi deyil. Həqiqi yazıları qəbul etmək üçün say məhdudiyyəti bu plandan asılı deyil.
+
+Yeddi günlük cədvəl seçilmiş dil, mövzu və məzmun növü üzrə ümumi hədəfi göstərir. Gündəlik say interval daxilində dəyişə bilər. Mühərrik son yeddi gündə daha az cəhd edilən dillərə və mövzulara üstünlük verir. Yerli danışıq, təhkiyə, uzunluq, məkan və süjet növbələşir. Mənbəli detal hekayənin mühiti üçün istifadə olunur.
 
 Mühərrikin yaratdığı hekayə “Lavbe AI · Uydurma hekayə” imzası ilə görünür. AI yalnız öz hekayəsinin altında “Lavbe AI · Müzakirə sualı” imzası ilə bir sual verə bilər. Mühərrik oxucunun yerinə təcrübə danışmır, ona cavab yazmır və reaksiya vermir. Heyətin hazır CSV idxalı ayrıca iş axınıdır.
 
@@ -62,3 +66,7 @@ Qonağın hər yeni etirafı və əsas rəyi əvvəlcə baxışa düşür. Avtom
 ## Axtarışdan gələn oxucular
 
 Təsdiqlənmiş etirafın bir orijinal dil ünvanı var. Ölkə hesabatı həmin dilin müxtəlif bazarlarda necə tapıldığını göstərir. Hər ölkə üçün süni nüsxə yaradılmır. Təsdiq, reklam uyğunluğu, xarici axtarış motorunun səhifəni tapması, indeksə salması və istifadəçinin klik etməsi ayrı hadisələrdir. Şəxsi səhifələr kəşf mexanizmlərinə daxil edilmir. [İnteqrasiya və ölçmə qaydaları](delivery/search-automation.md) buraxılışdan əvvəl operator tərəfindən yoxlanır.
+
+## Ölçmə və reklam
+
+Saytın reklam modeli AdSense-dir. Yalnız uyğunluğu ayrıca təsdiqlənmiş, rəy forması bağlı oxu səhifəsində etirafdan sonra bir reklam yeri var. Mobil ID eyni yerdə əsas ID-ni əvəz edə bilər. Yer əvvəlcədən ayrılır. Reklam görünüşə yaxınlaşanda server razılığı və uyğunluğu yenidən yoxlayır. Admin mülkiyyəti təsdiqlədikdən sonra birbaşa satıcı qeydini ayrıca aça bilər. GA4 analitika razılığı ilə işləyir. Gəlir və görünmə hesabatı üçün [ölçmə qaydaları](seo-ads-analytics.md) tətbiq olunur.
