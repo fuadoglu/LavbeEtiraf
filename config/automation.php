@@ -18,6 +18,7 @@ return [
     'production' => [
         'timezone' => env('LAVBE_FEED_WEEK_TIMEZONE', 'Asia/Baku'),
         'daily_limit' => (int) env('LAVBE_AI_DAILY_LIMIT', 25),
+        'daily_min_percent' => (int) env('LAVBE_AI_DAILY_MIN_PERCENT', 70),
         'batch' => (int) env('LAVBE_AI_BATCH', 3),
         'max_target' => 25,
     ],

@@ -61,7 +61,8 @@ class AutomationController extends Controller
             $data['row'] = $rows->get($topic);
             $data['configured'] = DB::table('ai_production_rules')->where('kind', $kind)->whereIn('locale', ['*', $language])->get()->keyBy(fn ($v) => $v->locale.'/'.$v->category);
             $data['day'] = $planner->day();
-            $data['limit'] = $planner->limit();
+            $data['pool'] = $planner->pool($plan->all());
+            $data['limit'] = $data['pool']['available'];
             $data['recent'] = $this->recent($language, $topic, $kind);
             // Use four completed weeks, independent of today's random target.
             // Suggestions can lower a ceiling. Only a confirmed plan changes it.

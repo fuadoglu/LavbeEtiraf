@@ -5,6 +5,7 @@ namespace App\Support\Automation\Production;
 use App\Models\ModerationAudit;
 use App\Models\ModeratorGrant;
 use App\Models\User;
+use App\Support\Automation\Engine;
 use App\Support\Lavbe\LocaleRegistry;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -130,6 +131,24 @@ final class Planner
         return max(0, (int) config('automation.production.daily_limit', 25));
     }
 
+    /** A busy combination must not simply move the displaced AI job to a different language. */
+    public function pool(array $rows): array
+    {
+        $maximum = $this->limit();
+        $percentage = max(0, min(100, (int) config('automation.production.daily_min_percent')));
+        $minimum = (int) ceil($maximum * $percentage / 100);
+        $target = $this->draw('pool|'.$this->day(), $minimum, $maximum);
+        $languages = Engine::controls()->languages;
+        $people = 0;
+        foreach ($rows as $row) {
+            if ($row['ceiling'] > 0 && in_array($row['locale'], $languages, true)) {
+                $people += min($row['target'], $row['guest'] + $row['staff']);
+            }
+        }
+
+        return compact('minimum', 'maximum', 'target', 'people') + ['available' => max(0, $target - $people)];
+    }
+
     /** Pace both aggregate and individual limits so real posts can fill today's target. */
     public function due(int $limit): int
     {
@@ -143,10 +162,16 @@ final class Planner
     private function target(array $rule, string $day): int
     {
         $key = implode('|', [$day, $rule['locale'], $rule['category'], $rule['kind']]);
+
+        return $this->draw($key, $rule['minimum'], $rule['maximum']);
+    }
+
+    private function draw(string $key, int $minimum, int $maximum): int
+    {
         $seed = hash_hmac('sha256', $key, (string) config('app.key'));
         $fraction = hexdec(substr($seed, 0, 8)) / 4294967296;
 
-        return $rule['minimum'] + (int) floor($fraction * (1 + $rule['maximum'] - $rule['minimum']));
+        return $minimum + (int) floor($fraction * (1 + $maximum - $minimum));
     }
 
     /** The same draw drives the preview and the real job, even through DST. */
@@ -235,7 +260,7 @@ final class Planner
         $rows = $this->rows();
         $updates = [];
         $cancelled = [];
-        $free = max(0, $this->limit() - array_sum(array_column($rows, 'ai')));
+        $free = max(0, $this->pool($rows)['available'] - array_sum(array_column($rows, 'ai')));
         $capacities = [];
         foreach ($rows as $row) {
             $capacities[$row['locale']][$row['category']][$row['kind']] = $row['capacity'];

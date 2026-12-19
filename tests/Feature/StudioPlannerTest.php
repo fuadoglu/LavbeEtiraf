@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Confession;
 use App\Models\ModeratorGrant;
 use App\Models\ModeratorMfa;
 use App\Models\User;
@@ -56,6 +57,37 @@ class StudioPlannerTest extends TestCase
         $this->assertLessThanOrEqual(17, max($targets));
         $this->assertDatabaseCount('ai_production_tasks', 0);
         Http::assertNothingSent();
+    }
+
+    public function test_shared_budget_varies_by_day_and_reduces_instead_of_moving_unused_capacity_to_other_languages(): void
+    {
+        $this->freezeTime();
+        $planner = app(Planner::class);
+        config(['automation.production.daily_limit' => 25, 'automation.production.daily_min_percent' => 70]);
+        DB::table('automation_controls')->update(['languages' => '["az","en"]']);
+        $planner->setRule($this->staff(), '*', '*', 'confession', 2, 2);
+        $rows = $planner->rows();
+        $draws = [];
+        for ($day = 0; $day < 21; $day++) {
+            $pool = $planner->pool($rows);
+            $this->assertSame($pool, $planner->pool($rows));
+            $draws[] = $pool['target'];
+            $this->travel(1)->day();
+        }
+        $this->assertGreaterThan(1, count(array_unique($draws)));
+        $this->assertGreaterThanOrEqual(18, min($draws));
+        $this->assertLessThanOrEqual(25, max($draws));
+        foreach (['az', 'az', 'az', 'de', 'en'] as $locale) {
+            Confession::factory()->create(['origin' => 'guest', 'locale' => $locale, 'category_key' => 'family', 'first_published_at' => now()]);
+        }
+        $pool = $planner->pool($planner->rows());
+        $this->assertSame(3, $pool['people']);
+        $this->assertSame($pool['target'] - 3, $pool['available']);
+        config(['automation.production.daily_limit' => 2, 'automation.production.daily_min_percent' => 100]);
+        $this->assertSame(0, $planner->pool($planner->rows())['available']);
+        $this->get(self::URL)->assertOk()->assertViewHas('limit', 0);
+        config(['automation.production.daily_limit' => 0]);
+        $this->assertSame(0, $planner->pool($rows)['target']);
     }
 
     public function test_rotation_considers_attempts_and_covers_the_languages_before_repeating_a_topic(): void

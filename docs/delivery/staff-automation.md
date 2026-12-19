@@ -19,7 +19,9 @@
 
 ### Həftəlik hədəflər və növbə
 
-Cədvəl bugündən başlayaraq yeddi yerli təqvim gününü göstərir. Hər gün üçün interval daxilində seçilən say həmin dil, mövzu və növ üzrə ümumi hədəfdir. Bərabər minimum və maksimum sabit say verir. Hədəflər dəyişməz qayda, server açarı və vaxt qurşağı ilə təkrar hesablananda eyni qalır. Həqiqi yayım sayı insan iştirakından, büdcədən, icazələrdən və keyfiyyət qərarından asılıdır. Ümumi limitin göstəricisi bütün dillərdə artıq yayılan və ayrılan yerləri birlikdə sayır.
+Cədvəl bugündən başlayaraq yeddi yerli təqvim gününü göstərir. Hər gün üçün interval daxilində seçilən say həmin dil, mövzu və növ üzrə ümumi hədəfdir. Bərabər minimum və maksimum sabit say verir. Hədəflər dəyişməz qayda, server açarı və vaxt qurşağı ilə təkrar hesablananda eyni qalır. Həqiqi yayım sayı insan iştirakından, büdcədən, icazələrdən və keyfiyyət qərarından asılıdır. Ümumi limitin göstəricisi bütün dillərdə artıq yayılan və ayrılan yerləri birlikdə sayır. Günün ümumi hədəfi `LAVBE_AI_DAILY_LIMIT` həddinin `LAVBE_AI_DAILY_MIN_PERCENT` faizi ilə tam hədd arasında seçilir. Aşağı sərhəd yuxarı yuvarlaqlaşdırılır. İlkin 70% və 25 həddi ilə interval 18–25 olur. 100% sabit hədd verir. Bu hədd minimum yayım öhdəliyi yaratmır.
+
+Seçilmiş dillərdə AI həddi müsbət olan hər mövzu və növ üzrə insan yazılarının həmin günün hədəfinə çatan hissəsi ümumi saydan da çıxılır. Məsələn, ümumi hədəf 21, həmin seçimlərdə hədəflərə daxil olan 6 yeni insan yazısı varsa, AI həmin gün ən çox 15 yer istifadə edə bilər. Artıq yayılanlar geri çəkilmir. İnsan iştirakı artanda əvvəl ayrılmış, hələ istifadə olunmamış artıq yerlər buraxılır. Növbəyə düşməzdən və dərcdən əvvəl ümumi və fərdi hədlər ayrıca yoxlanılır.
 
 Dil və ya mövzu üçün xüsusi həddi götürmək istədikdə **Ümumi qaydaya qayıt** seçimini işarələ. Önbaxışa baxıb təsdiqlə. Mövzu dilin qaydasına, dil ümumi qaydaya qayıdır. Ümumi qayda silinmir. Bu dəyişiklik də jurnala düşür.
 

@@ -55,7 +55,7 @@ Heyətin girişi, növbəsi, yazı və idarəetmə ekranları ayrıca gündüz v
 
 Admin hər dil və mövzu üçün etiraf və rəy hədəflərini ayrıca müəyyən edir. Hədəf həmin gün yayımlanan bütün yeni oxucu və heyət yazılarını nəzərə alır. İnsanlar yazdıqca AI üçün boş yer azalır. Hədəfi doldurmaq məcburi deyil. Həqiqi yazıları qəbul etmək üçün say məhdudiyyəti bu plandan asılı deyil.
 
-Yeddi günlük cədvəl seçilmiş dil, mövzu və məzmun növü üzrə ümumi hədəfi göstərir. Gündəlik say interval daxilində dəyişə bilər. Mühərrik son yeddi gündə daha az cəhd edilən dillərə və mövzulara üstünlük verir. Yerli danışıq, təhkiyə, uzunluq, məkan və süjet növbələşir. Mənbəli detal hekayənin mühiti üçün istifadə olunur.
+Yeddi günlük cədvəl seçilmiş dil, mövzu və məzmun növü üzrə ümumi hədəfi göstərir. Hər seçim üzrə hədəf və ortaq gündəlik hədd öz intervallarında dəyişə bilər. Seçilmiş dillərdə planı dolduran insan yazıları ortaq AI həddini də azaldır. Mühərrik son yeddi gündə daha az cəhd edilən dillərə və mövzulara üstünlük verir. Yerli danışıq, təhkiyə, uzunluq, məkan və süjet növbələşir. Mənbəli detal hekayənin mühiti üçün istifadə olunur.
 
 Mühərrikin yaratdığı hekayə “Lavbe AI · Uydurma hekayə” imzası ilə görünür. AI yalnız öz hekayəsinin altında “Lavbe AI · Müzakirə sualı” imzası ilə bir sual verə bilər. Mühərrik oxucunun yerinə təcrübə danışmır, ona cavab yazmır və reaksiya vermir. Heyətin hazır CSV idxalı ayrıca iş axınıdır.
 

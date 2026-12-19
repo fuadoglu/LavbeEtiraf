@@ -59,7 +59,7 @@ final class Studio
         $slots = DB::transaction(function () use ($batch, $count) {
             $this->planner->lock();
             $rows = $this->planner->synchronize();
-            $count = min($count, $this->planner->due($this->planner->limit()) - array_sum(array_column($rows, 'ai')) - array_sum(array_column($rows, 'reserved')));
+            $count = min($count, $this->planner->due($this->planner->pool($rows)['available']) - array_sum(array_column($rows, 'ai')) - array_sum(array_column($rows, 'reserved')));
             if ($count < 1) {
                 return [];
             }
@@ -258,7 +258,7 @@ final class Studio
         $rows = $this->planner->rows();
         $held = DB::table('ai_production_tasks')->where('day', $task->day)->where('id', '<=', $task->id)
             ->whereIn('status', ['reserved', 'draft']);
-        if (array_sum(array_column($rows, 'ai')) + (clone $held)->count() > $this->planner->limit()) {
+        if (array_sum(array_column($rows, 'ai')) + (clone $held)->count() > $this->planner->pool($rows)['available']) {
             return false;
         }
         foreach ($rows as $row) {

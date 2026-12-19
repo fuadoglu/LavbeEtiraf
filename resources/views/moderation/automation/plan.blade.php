@@ -125,6 +125,7 @@
         </table>
         <div class="studio-capacity">
             <label for="studio-cap">{{ __('automation.limits') }} · {{ $allocated }} / {{ $limit }}</label>
+            <small>{{ __('automation.target') }} {{ $pool['target'] }} ({{ $pool['minimum'] }}–{{ $pool['maximum'] }}) · {{ __('studio.people') }} {{ $pool['people'] }}</small>
             <progress id="studio-cap" max="{{ max(1, $limit) }}" value="{{ min($allocated, $limit) }}"></progress>
         </div>
         <p class="field-description">{{ __('automation.source') }} · {{ __('automation.'.$row['source']) }}</p>
