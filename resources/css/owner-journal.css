@@ -1,0 +1,168 @@
+/* Account access and the private notebook. */
+.write-page.account-auth { max-inline-size: 32rem; }
+.account-auth .account-switch {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    margin-block: -.5rem 0;
+    font-size: .96rem;
+}
+.account-auth div.account-switch { justify-content: space-between; }
+.account-switch a, .write-page.submission-result > a,
+.write-page.submission-result > p > a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    gap: .5rem;
+    text-decoration: underline;
+    text-decoration-color: var(--pencil-ink);
+    text-underline-offset: .23em;
+}
+.account-switch a:hover, .write-page.submission-result a:hover { text-decoration-color: currentColor; }
+.account-auth > form > .button { width: 100%; }
+
+/* A tinted index tab with a pencil mark for the current section. */
+.account-page .account-sections > a {
+    --marker: var(--peach);
+    position: relative;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-content: center;
+    text-align: center;
+    gap: .25rem .4rem;
+    padding: .58rem .35rem;
+    background: var(--grain), color-mix(in srgb, var(--marker) var(--wash), var(--surface));
+    border-radius: var(--paper-radius);
+}
+.account-page .account-sections > a:nth-child(2) { --marker: var(--sage); }
+.account-page .account-sections > a:nth-child(3) { --marker: var(--blue); }
+.account-page .account-sections > a:nth-child(4) { --marker: var(--gold); }
+.account-page .account-sections > a:is(:hover, [aria-current]) {
+    color: var(--action);
+    border-color: var(--action);
+}
+.account-page .account-sections > a[aria-current] { font-weight: 700; }
+.account-sections > a[aria-current]::after {
+    position: absolute;
+    content: "";
+    bottom: -.22rem;
+    width: 65%;
+    height: .46rem;
+    background: var(--brand-accent-color);
+    mask: var(--pencil) center / 100% 100% no-repeat;
+    pointer-events: none;
+}
+.account-sections .account-unread {
+    max-inline-size: 100%;
+    margin: 0;
+    background: var(--action);
+    color: var(--action-contrast);
+    font-weight: 650;
+}
+.account-page .account-panel { margin-block-start: .3rem; gap: .85rem; }
+.account-page .account-empty {
+    border-radius: var(--paper-radius);
+    background: var(--grain), var(--surface);
+    border: 1px solid var(--line);
+    padding-block: clamp(1.5rem, 5vw, 2.6rem);
+}
+.account-empty .icon {
+    width: 2.4rem;
+    height: 2.4rem;
+    transform: rotate(-6deg);
+}
+.account-page .account-item, .device-page .device-confession-list .feed-card {
+    border-radius: var(--paper-radius);
+    box-shadow: var(--ink-panel-shadow);
+    gap: .45rem .85rem;
+}
+.account-page .account-item :is(h2, p) a, .device-page .feed-card h2 a {
+    color: var(--text);
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-decoration-color: var(--pencil-ink);
+    text-underline-offset: .17em;
+}
+.account-page .account-item a:not(.button):hover, .device-page .feed-card h2 a:hover {
+    color: var(--action);
+    text-decoration-color: currentColor;
+}
+.account-panel .account-item :is(h2, form, .account-item-copy) { min-inline-size: 0; max-inline-size: 100%; }
+.account-panel .account-item .button { font-size: .93rem; }
+.device-page .device-page-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+}
+.device-page-actions .button { text-align: center; }
+.device-page .device-page-actions:has(> :nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+@media (max-width: 38rem) {
+    .device-page .device-page-actions:has(> :nth-child(3)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .device-page-actions > :first-child:nth-last-child(3) { grid-column: 1 / -1; }
+    .account-page .account-sections > a { font-size: .85rem; }
+    .account-page .account-item > :is(form, .button), .account-item > form > .button,
+    .account-page .account-preferences-link { width: 100%; }
+}
+
+/* Keep short results, recovery codes and longer ownership controls on a single leaf. */
+.write-page.submission-result {
+    gap: .85rem;
+    border-radius: var(--paper-radius);
+    background: var(--grain), var(--surface);
+    box-shadow: var(--ink-panel-shadow);
+}
+.write-page.submission-result > a { justify-self: start; }
+.write-page.submission-result > :is(p, a) + a { margin-block-start: -.35rem; }
+.write-page.submission-result .submission-alias {
+    margin: 0;
+    font: 650 .9rem/1.45 var(--font-body);
+    color: var(--text);
+}
+.write-page.submission-result > .submission-alias + p { margin-block-start: -.55rem; font-size: .9rem; }
+.write-page.submission-result > .owner-revision {
+    white-space: normal;
+    background: var(--grain), color-mix(in srgb, var(--peach) var(--wash), var(--surface-raised));
+    border-radius: var(--paper-radius);
+}
+.write-page .owner-revision > :is(p, h2) { white-space: pre-wrap; margin: 0; }
+.write-page .owner-revision p:not(.submission-alias) { font: 1.08rem/1.7 var(--editorial-serif); }
+.write-page .recovery-code {
+    grid-template-columns: minmax(0, 1fr);
+    border-radius: var(--paper-radius);
+    border: 1px dashed var(--edge);
+    background: color-mix(in srgb, var(--gold) var(--wash), var(--surface-raised));
+}
+.write-page.submission-result code {
+    display: block;
+    padding: .7rem;
+    background: var(--surface-raised);
+    border: 1px solid var(--line);
+    line-height: 1.6;
+    user-select: all;
+    -webkit-user-select: all;
+}
+.write-page.submission-result > form {
+    display: grid;
+    gap: .75rem;
+    grid-template-columns: minmax(0, 1fr);
+}
+.write-page.submission-result > form:has(#confirm_withdraw, #confirm_republish) {
+    border-block-start: 1px solid var(--line);
+    padding-block-start: 1rem;
+}
+.write-page.submission-result > form:has(#confirm_withdraw) .button { color: var(--danger); }
+.write-page.submission-result > details > summary {
+    padding: .6rem 0;
+    min-block-size: 2.75rem;
+    font-weight: 600;
+    color: var(--action);
+    cursor: pointer;
+}
+.write-page.submission-result > details .write-form {
+    padding: .5rem 0 0;
+    border: 0;
+    background: transparent;
+}
+.write-page.submission-result > details textarea { font: 1.08rem/1.7 var(--editorial-serif); }

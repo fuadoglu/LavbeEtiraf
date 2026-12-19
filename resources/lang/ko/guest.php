@@ -18,7 +18,7 @@ return [
     'device_forget' => '이 기기 기억 해제',
     'device_forget_hint' => '이 브라우저에 저장된 접근 권한을 삭제합니다. 복구 코드는 계속 유효합니다.',
     'device_forgotten' => '이 기기를 기억 해제했습니다. 고백 복구 코드로 다시 접근할 수 있습니다.',
-    'write_public_search_notice' => '고백이 승인되면 공개되며 검색 결과에 표시될 수 있습니다.',
+    'write_public_search_notice' => '게시물은 먼저 운영진이 검토합니다. 승인된 글은 공개되며 검색 결과에 표시될 수 있습니다.',
     'write_subject' => '제목',
     'write_body' => '고백 내용',
     'write_body_hint' => '가장 먼저 떠오르는 이야기부터 써 보세요. :limit 자까지 쓸 수 있어요.',

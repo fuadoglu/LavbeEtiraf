@@ -22,6 +22,8 @@ return [
     'previous' => 'Əvvəlki',
     'next' => 'Növbəti səhifə',
     'search_title' => 'Axtar',
+    'search_topic_filter' => 'Mövzu üzrə süz',
+    'browse_topics' => 'Mövzulara bax',
     'search_label' => 'Açar söz',
     'search_submit' => 'Axtar',
     'search_hint' => 'Başlıqda və etirafın mətnində axtarılır. Məsələn, «köç» və ya «dostluq».',

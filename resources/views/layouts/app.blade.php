@@ -35,19 +35,19 @@
             }
         })();
     </script>
-    @vite(['resources/css/app.css', 'resources/css/plum-ink.css', 'resources/js/app.js'])
+    @vite(['resources/css/app.css', 'resources/css/lavbe.css', 'resources/js/app.js'])
 </head>
 <body @if($staffPage) class="moderation-body" @endif>
     <a class="skip-link" href="#main">{{ __('navigation.skip') }}</a>
     <div class="app-shell">
         <x-site-header :staff-page="$staffPage" />
-        @unless($staffPage)
-            @include('components.reader-consent-banner')
-        @endunless
         <main id="main" class="page-content @if($staffPage) page-content--moderation @endif" tabindex="-1">
             @yield('content')
         </main>
         @unless($staffPage)
+            @sectionMissing('reader-consent-in-feed')
+                @include('components.reader-consent-banner')
+            @endif
             <footer class="site-footer">
                 <div class="site-footer-inner">
                     <a class="site-footer-brand-link" href="{{ route('home', ['locale' => $lavbeLocale['segment'] ?? request()->route('locale', 'en')]) }}" aria-label="{{ config('app.name') }}">

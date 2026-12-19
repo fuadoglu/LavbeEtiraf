@@ -19,16 +19,25 @@
             <a href="{{ route('home', ['locale' => $localeRecord['segment']]) }}">{{ __('lavbe.feed_title') }}</a>
             @if($category)
                 <span aria-hidden="true">›</span>
-                <a href="{{ route('topic.show', ['locale' => $localeRecord['segment'], 'category' => $revision->category_key]) }}">{{ $category['labels'][$localeRecord['code']] ?? $category['labels']['en'] }}</a>
+                <a href="{{ route('topic.show', ['locale' => $localeRecord['segment'], 'category' => $revision->category_key]) }}">
+                    <x-icon :name="$category['icon']" class="icon-small" />
+                    {{ $category['labels'][$localeRecord['code']] ?? $category['labels']['en'] }}
+                </a>
             @endif
         </nav>
-        <div class="confession-reading-card">
         <header class="page-heading confession-heading">
             <h1 id="confession-title">{{ $storyTitle }}</h1>
-            <p class="story-meta confession-author-meta"><span>{{ $revision->author_display_name ?: $confession->author_alias }}</span><span aria-hidden="true">·</span><time datetime="{{ $confession->published_at->toAtomString() }}" lang="{{ $localeRecord['code'] }}">{{ $confession->published_at->locale($localeRecord['code'])->translatedFormat('j F Y') }}</time></p>
+            <div class="confession-author-meta">
+                <x-valley-mark :identity="$confession->public_id" />
+                <div>
+                    <bdi>{{ $revision->author_display_name ?: $confession->author_alias }}</bdi>
+                    <time datetime="{{ $confession->published_at->toAtomString() }}" lang="{{ $localeRecord['code'] }}">{{ $confession->published_at->locale($localeRecord['code'])->translatedFormat('j F Y') }}</time>
+                </div>
+            </div>
         </header>
-        <div class="confession-body">{!! nl2br(e($revision->body)) !!}</div>
-        <x-story-stats class="confession-stats" :reads="$confession->unique_read_count" :comments="$comments->total()" :supports="$confession->support_count" :show-zero="true" />
+        <div class="confession-text">
+            <x-story-prose :body="$revision->body" />
+            <x-story-stats class="confession-stats" :reads="$confession->unique_read_count" :comments="$comments->total()" :supports="$confession->support_count" :show-zero="true" comments-href="#comments" />
         </div>
 
         @if($continuations->isNotEmpty())
@@ -36,7 +45,7 @@
                 <h2 id="continuation-heading">{{ __('participation.continuation_heading') }}</h2>
                 @foreach($continuations as $continuation)
                     <article class="participation-card">
-                        <div class="confession-body">{!! nl2br(e($continuation->publicRevision->body)) !!}</div>
+                        <x-story-prose :body="$continuation->publicRevision->body" />
                         <p class="muted"><time datetime="{{ $continuation->published_at->toAtomString() }}" lang="{{ $localeRecord['code'] }}">{{ $continuation->published_at->locale($localeRecord['code'])->translatedFormat('j F Y') }}</time></p>
                     </article>
                 @endforeach
@@ -96,7 +105,12 @@
                 <h2 id="recommended-heading">{{ __('participation.recommended_heading') }}</h2>
                 <ul class="recommended-story-list">
                     @foreach($recommended as $recommendation)
-                        <li><a class="recommended-story-link" href="{{ route('confessions.public', ['locale' => $localeRecord['segment'], 'publicId' => $recommendation->public_id]) }}">{{ $recommendation->publicRevision->title ?: __('lavbe.untitled_confession') }}</a></li>
+                        <li>
+                            <a class="recommended-story-link" href="{{ route('confessions.public', ['locale' => $localeRecord['segment'], 'publicId' => $recommendation->public_id]) }}">
+                                <span>{{ $recommendation->publicRevision->title ?: __('lavbe.untitled_confession') }}</span>
+                                <x-icon name="arrow-left" class="icon-small" />
+                            </a>
+                        </li>
                     @endforeach
                 </ul>
             </section>
@@ -106,7 +120,7 @@
             <div class="confession-comments-heading">
                 <h2 id="comments-heading">{{ __('participation.comments_heading') }}</h2>
                 @if($confession->reviews_open)
-                    <a href="#comment-body-new">{{ __('participation.comment_label') }}</a>
+                    <a href="#comment-body-new"><x-icon name="pen-line" class="icon-small" />{{ __('participation.comment_label') }}</a>
                 @endif
             </div>
             @forelse($comments as $comment)
@@ -141,7 +155,7 @@
                     <input type="hidden" name="comment_scope" value="inline">
                     <input type="hidden" name="idempotency_key" value="{{ \App\Support\Security\IdempotencyKey::generate() }}">
                     <x-form-field :label="__('participation.comment_label')" name="body" id="comment-body-new" :error="old('comment_scope') === 'inline' ? (old('_comment_body_error') ?: $errors->first('body')) : null">
-                        <textarea id="comment-body-new" name="body" @if(old('comment_scope') === 'inline' && (old('_comment_body_error') || $errors->has('body'))) autofocus aria-describedby="comment-body-new-description" @endif aria-invalid="{{ old('comment_scope') === 'inline' && (old('_comment_body_error') || $errors->has('body')) ? 'true' : 'false' }}" required>{{ old('comment_scope') === 'inline' ? old('body') : '' }}</textarea>
+                        <textarea id="comment-body-new" name="body" maxlength="{{ config('lavbe.limits.comment_body') }}" @if(old('comment_scope') === 'inline' && (old('_comment_body_error') || $errors->has('body'))) autofocus aria-describedby="comment-body-new-description" @endif aria-invalid="{{ old('comment_scope') === 'inline' && (old('_comment_body_error') || $errors->has('body')) ? 'true' : 'false' }}" required>{{ old('comment_scope') === 'inline' ? old('body') : '' }}</textarea>
                     </x-form-field>
                     <label class="age-confirmation"><input id="remember-comment-device" type="checkbox" name="remember_device" value="1"><span>{{ __('participation.remember_device') }}</span></label>
                     <button class="button button-primary" type="submit">{{ __('participation.comment_submit') }}</button>

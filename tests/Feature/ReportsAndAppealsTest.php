@@ -32,10 +32,16 @@ class ReportsAndAppealsTest extends TestCase
         config(['lavbe.rate_limits.actions.report.attempts' => 10]);
         [$confession, $revision] = $this->publicConfession();
         $comment = $this->publicComment($confession);
+        foreach (['/az/report/comment/', '/az/legal/report/comment/'] as $path) {
+            $this->get($path.$comment->public_id)->assertOk()
+                ->assertSee('<bdi>Reader</bdi>', false)->assertDontSee('<bdi>Guest</bdi>', false);
+        }
+        config(['analytics.unique_read_tracking_enabled' => true]);
         $reporter = User::factory()->create();
         $this->actingAs($reporter);
         $response = $this->post($this->reportUrl('confession', $confession->public_id), $this->reportPayload('spam', 'Private explanation'));
-        $response->assertStatus(202);
+        $response->assertStatus(202)->assertDontSee('class="reader-consent-banner"', false)
+            ->assertSee('href="http://localhost/az/confession/'.$confession->public_id.'"', false);
         $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
         $group = ReportGroup::query()->firstOrFail();
         $newFact = $this->reportPayload('threat', 'Different safety detail');
@@ -49,7 +55,8 @@ class ReportsAndAppealsTest extends TestCase
         $this->assertSame(3, $group->fresh()->report_count);
         $this->assertSame('urgent', $group->fresh()->priority);
         $this->assertSame('public', $confession->fresh()->status);
-        $this->post($this->reportUrl('comment', $comment->public_id), $this->reportPayload('spam'))->assertStatus(202);
+        $this->post($this->reportUrl('comment', $comment->public_id), $this->reportPayload('spam'))->assertStatus(202)
+            ->assertSee('href="http://localhost/az/confession/'.$confession->public_id.'"', false);
         $this->assertSame(2, ReportGroup::query()->count());
         $this->post($this->reportUrl('confession', $confession->public_id, 'legal'), $this->reportPayload('privacy', 'Legal context'))->assertStatus(202);
         $this->assertSame(3, ReportGroup::query()->count());

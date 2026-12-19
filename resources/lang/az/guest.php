@@ -18,7 +18,7 @@ return [
     'device_forget' => 'Bu cihazı unut',
     'device_forget_hint' => 'Bu brauzerin yadda saxlanmış girişini ləğv edir. Bərpa kodları qüvvədə qalır.',
     'device_forgotten' => 'Bu cihaz unuduldu. Yenidən giriş üçün etirafın bərpa kodundan istifadə et.',
-    'write_public_search_notice' => 'Etirafın təsdiqlənsə, hamıya açıq olacaq və axtarış nəticələrində görünə bilər.',
+    'write_public_search_notice' => 'Yazını əvvəlcə moderator oxuyur. Təsdiqlənsə, hamıya açıq olur və axtarışda görünə bilər.',
     'write_subject' => 'Başlıq',
     'write_body' => 'Etirafın mətni',
     'write_body_hint' => 'Sözə haradan başlamaq rahatdırsa, oradan başla. :limit işarəyə qədər yaza bilərsən.',

@@ -18,7 +18,7 @@ return [
     'device_forget' => 'Glem denne enhed',
     'device_forget_hint' => 'Denne browsers gemte adgang fjernes. Gendannelseskoderne er stadig gyldige.',
     'device_forgotten' => 'Enheden er glemt. Brug en gendannelseskode for at få adgang igen.',
-    'write_public_search_notice' => 'Hvis din bekendelse godkendes, bliver den offentlig og kan vises i søgeresultater.',
+    'write_public_search_notice' => 'En moderator læser din fortælling først. Hvis den godkendes, er den offentlig og kan vises i søgeresultater.',
     'write_subject' => 'Overskrift',
     'write_body' => 'Din bekendelse',
     'write_body_hint' => 'Begynd dér, hvor det føles naturligt. Du har op til :limit tegn.',

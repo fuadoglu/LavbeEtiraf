@@ -18,7 +18,7 @@ return [
     'device_forget' => 'Oublier cet appareil',
     'device_forget_hint' => 'L’accès mémorisé de ce navigateur sera supprimé. Les codes de récupération restent valides.',
     'device_forgotten' => 'Cet appareil a été oublié. Utilisez un code de récupération pour retrouver l’accès.',
-    'write_public_search_notice' => 'Si votre confession est approuvée, elle sera publique et pourra apparaître dans les résultats de recherche.',
+    'write_public_search_notice' => 'La modération lit votre texte en premier. Une fois approuvé, il devient public et peut apparaître dans les résultats de recherche.',
     'write_subject' => 'Titre',
     'write_body' => 'Votre témoignage',
     'write_body_hint' => 'Commencez par ce qui vous vient. Vous avez jusqu’à :limit caractères.',

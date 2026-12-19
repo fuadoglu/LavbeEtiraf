@@ -18,7 +18,7 @@ return [
     'device_forget' => 'Glöm den här enheten',
     'device_forget_hint' => 'Den sparade åtkomsten för den här webbläsaren tas bort. Återställningskoder fortsätter att gälla.',
     'device_forgotten' => 'Enheten har glömts. Använd en återställningskod för att få åtkomst igen.',
-    'write_public_search_notice' => 'Om din bekännelse godkänns blir den offentlig och kan visas i sökresultat.',
+    'write_public_search_notice' => 'En moderator läser din berättelse först. Om den godkänns blir den offentlig och kan visas i sökresultat.',
     'write_subject' => 'Rubrik',
     'write_body' => 'Din bekännelse',
     'write_body_hint' => 'Börja där det känns naturligt. Du har upp till :limit tecken på dig.',

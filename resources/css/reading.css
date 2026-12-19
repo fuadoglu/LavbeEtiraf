@@ -1,0 +1,411 @@
+/* The public editor and the published story share a single reading column. */
+.page-content:has(> :is(.composer-page, .confession-detail)) {
+    width: min(100% - 2rem, 46rem);
+}
+
+.composer-page.write-page,
+.confession-detail {
+    width: 100%;
+    max-width: none;
+}
+
+.composer-page.write-page {
+    gap: clamp(.8rem, 3vw, 1.6rem);
+}
+
+.composer-page .write-disclosure {
+    display: flex;
+    align-items: flex-start;
+    gap: .55rem;
+    margin-block-start: .65rem;
+    color: var(--action);
+}
+
+.write-disclosure .icon { margin-block-start: .1rem; }
+.write-disclosure p { margin: 0; font-size: .94rem; line-height: 1.55; }
+.write-disclosure strong { color: var(--text); }
+
+.composer-page > .confession-write-form {
+    gap: 1.25rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+:is(.composer-page, .moderation-compose) .form-field:has([data-character-count-input]) {
+    grid-template-columns: minmax(0, 1fr) fit-content(48%);
+    align-items: baseline;
+}
+
+:is(.composer-page, .moderation-compose) .character-counter {
+    grid-area: 1 / 2;
+    margin: 0;
+    line-height: 1.4;
+}
+
+:is(.composer-page, .moderation-compose) .character-counter output {
+    color: var(--action);
+    font-weight: 700;
+}
+
+:is(.composer-page, .moderation-compose) .form-field:has([data-character-count-input]) > :is(textarea, .field-description) {
+    grid-column: 1 / -1;
+}
+
+/* One faint rule per text line, carried along as the textarea scrolls. */
+.moderation-body .page-content--moderation .moderation-compose .confession-write-form .form-field textarea[data-character-count-input],
+.composer-page .confession-write-form .form-field textarea {
+    --rule: color-mix(in srgb, var(--edge) 17%, transparent);
+    min-height: 9rem;
+    height: clamp(12rem, 32dvh, 21rem);
+    padding: 1rem clamp(.9rem, 3vw, 1.5rem);
+    font: var(--ink-reading-size)/1.85 var(--editorial-serif);
+    background-image: linear-gradient(transparent calc(100% - 1px), var(--rule) 0), var(--grain);
+    background-size: 100% 1lh, auto;
+    background-origin: content-box;
+    background-attachment: local;
+    box-shadow: var(--ink-panel-shadow);
+}
+
+:is(.composer-page, .moderation-compose) .confession-write-form .form-field textarea:focus-visible {
+    box-shadow: none;
+}
+
+.composer-page .field-description {
+    font-size: .86rem;
+    line-height: 1.5;
+}
+
+.composer-page .confession-write-form .topic-guide {
+    margin-block-start: -.7rem;
+    padding: 0;
+    border: none;
+    background: transparent;
+}
+
+.composer-page .topic-guide > ul {
+    gap: .95rem;
+    list-style: none;
+    padding-inline-start: 0;
+}
+
+.composer-page .topic-guide[open] {
+    padding: .4rem 1rem .75rem;
+    background: var(--grain), var(--surface);
+    border-radius: var(--paper-radius);
+    box-shadow: var(--ink-panel-shadow);
+}
+.composer-page .topic-guide-name { margin-block-end: .3rem; }
+.composer-page .topic-guide li { padding-block: .75rem 0; border-top: 1px dashed var(--line); }
+.composer-page .topic-guide-name .icon { color: var(--topic-ink); }
+
+.composer-page .sharing-options {
+    gap: 1rem;
+    padding: clamp(.9rem, 3vw, 1.4rem);
+    border-radius: var(--paper-radius);
+    box-shadow: var(--ink-panel-shadow);
+    background: var(--grain), color-mix(in srgb, var(--sage) var(--wash), var(--surface-raised));
+}
+
+.sharing-options > h2,
+.confession-detail .participation-section > h2,
+.confession-comments-heading h2 {
+    color: var(--text);
+    font: 680 clamp(1.6rem, 3vw, 2rem)/1.2 var(--script);
+    letter-spacing: normal;
+}
+
+.composer-page .confession-write-form .age-confirmation {
+    border-radius: var(--control-radius);
+}
+
+.composer-page > .confession-write-form > .age-confirmation {
+    padding-inline: 0;
+    border: 0;
+    background: transparent;
+}
+
+.composer-page .age-confirmation + .age-confirmation { margin-block-start: -1.25rem; }
+.composer-page .age-confirmation:has([aria-invalid="true"]) { color: var(--danger); }
+
+@media (min-width: 42rem) {
+    .composer-page.write-page > .confession-write-form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+    }
+
+    .composer-page > .confession-write-form > :not(.form-field:has(#content_locale, #category_key)) {
+        grid-column: 1 / -1;
+    }
+
+    .composer-page .topic-guide > ul {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Story, byline and prose */
+.confession-detail .confession-breadcrumb {
+    justify-content: center;
+    gap: 0 .65rem;
+    margin: 0;
+}
+
+.confession-breadcrumb a {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    min-block-size: 2.75rem;
+}
+
+.confession-breadcrumb .icon { color: var(--action); }
+
+.confession-detail .confession-heading {
+    display: grid;
+    justify-items: center;
+    gap: 1rem;
+    --tape: var(--peach);
+    position: relative;
+    margin-block: 1.5rem 1.25rem;
+    padding: 1.6rem .65rem 1.35rem;
+    border-radius: var(--paper-radius);
+    background: var(--grain), color-mix(in srgb, var(--tape) var(--wash), var(--surface-raised));
+    box-shadow: var(--ink-panel-shadow);
+    border: 0;
+}
+
+.confession-detail .confession-heading h1 {
+    text-align: center;
+    margin: 0;
+}
+
+.confession-author-meta {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    line-height: 1.45;
+    font-size: .91rem;
+}
+
+.confession-author-meta bdi,
+.comment-card-header bdi { color: var(--text); font-weight: 650; }
+
+.confession-author-meta time {
+    display: block;
+    color: var(--muted);
+    font-size: var(--font-meta-size);
+}
+
+.confession-text,
+.confession-continuations .confession-body {
+    font: var(--ink-reading-size)/1.8 var(--editorial-serif);
+}
+
+.confession-text > .confession-body,
+.confession-continuations .confession-body {
+    max-inline-size: var(--ink-measure);
+    margin-inline: auto;
+}
+
+.confession-body > p { margin: 0; }
+.confession-body > p + p { margin-block-start: 1em; }
+
+.confession-stats {
+    align-items: center;
+    margin-block-start: 1rem;
+    font-family: var(--font-body);
+}
+
+.confession-stats .story-stat-link {
+    justify-content: center;
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+    color: var(--action);
+    border-radius: var(--control-radius);
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}
+
+.confession-stats .story-stat-link:hover { background: var(--ink-wash); }
+.confession-detail .confession-controls {
+    padding-block: .6rem 1.3rem;
+    border: 0;
+}
+.confession-actions .button {
+    background-image: var(--grain);
+    box-shadow: var(--ink-panel-shadow);
+}
+.confession-actions .button .icon { color: var(--action); width: 1.23rem; height: 1.23rem; flex-basis: 1.23rem; }
+.confession-actions .button[aria-pressed="true"] { border-color: var(--action); }
+.confession-detail .confession-actions [data-share-button] .icon { color: var(--success); }
+.confession-actions .confession-report-button .icon { color: var(--warning); }
+.confession-actions .button { border-radius: var(--control-radius); }
+.confession-action-glyph { display: contents; }
+.confession-actions .support-count { order: 1; }
+.support-action [aria-pressed="true"] .icon,
+.comment-reaction[aria-pressed="true"] .icon { color: var(--brand-accent-color); }
+
+/* Related reading and discussion stay in the natural document flow. */
+.confession-detail .participation-section {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    margin-block-start: clamp(1.75rem, 4vw, 2.75rem);
+}
+
+.confession-detail .recommended-stories { gap: .55rem; }
+.recommended-stories .recommended-story-list > li + li { border-top: 0; }
+.recommended-story-list .recommended-story-link {
+    font: 550 clamp(1.05rem, 1.65vw, 1.18rem)/1.45 var(--editorial-serif);
+    padding-block: .8rem;
+}
+
+.recommended-story-link {
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: .9rem;
+    color: var(--text);
+    font-weight: 550;
+    text-decoration: none;
+}
+
+.recommended-story-link .icon { color: var(--action); }
+.recommended-story-link:dir(ltr) .icon { transform: rotate(180deg); }
+
+.recommended-story-link:is(:hover, :focus-visible) {
+    color: var(--action);
+    text-decoration: underline;
+}
+
+.confession-comments-heading,
+.comment-card-header .story-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .25rem 1rem;
+}
+
+.confession-comments-heading a,
+.comment-reply-composer > summary {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    gap: .45rem;
+    font-size: .92rem;
+    font-weight: 650;
+}
+
+.confession-comments-heading a:hover,
+.comment-reply-composer > summary:hover { text-decoration: underline; }
+.comment-reply-composer > summary::-webkit-details-marker { display: none; }
+.comment-reply-composer[open] > summary { text-decoration: underline; }
+#comment-body-new { scroll-margin-block-start: 1rem; }
+
+.confession-detail :is(.participation-card, .participation-form) {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+.confession-detail .participation-card {
+    padding: clamp(.95rem, 2.4vw, 1.35rem);
+    border: 1px solid var(--line);
+    border-radius: var(--paper-radius);
+    background: var(--grain), var(--surface);
+    box-shadow: var(--ink-panel-shadow);
+}
+
+.confession-detail .comment-reply-card {
+    padding: .85rem 1rem;
+    border: 0;
+    border-inline-start: 2px solid var(--pencil-ink);
+    background: var(--grain), color-mix(in srgb, var(--blue) var(--wash), var(--surface));
+}
+
+.confession-detail .comment-replies {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+}
+
+.confession-detail .author-response {
+    background: var(--grain), color-mix(in srgb, var(--sage) var(--wash), var(--surface));
+    border: 0;
+    border-radius: var(--control-radius);
+}
+
+.confession-comments .confession-body { font: 1.075rem/1.62 var(--editorial-serif); }
+.confession-comments > .muted { margin: 0; }
+.confession-comments .comment-reply-composer { border-block-start: 1px dashed var(--line); padding-block-start: .32rem; }
+.confession-detail .comment-card-actions { font-size: .9rem; }
+.confession-detail .comment-reaction { padding-inline: .75rem; }
+.confession-detail .comment-card-actions .comment-reaction .icon { color: var(--action); }
+.confession-detail .comment-reaction[aria-pressed="true"] { border-color: var(--action); }
+.confession-comments .comment-composer {
+    background: var(--grain), color-mix(in srgb, var(--peach) var(--wash), var(--surface));
+    padding: clamp(.85rem, 2.4vw, 1.25rem);
+    border: 1px solid var(--line);
+    border-radius: var(--paper-radius);
+}
+:is(.confession-detail, .write-page) .participation-form .form-field textarea,
+.dialog-content .write-form .form-field textarea, .write-page:not(.composer-page) > .write-form .form-field textarea {
+    --rule: color-mix(in srgb, var(--edge) 14%, transparent);
+    font: 1.06rem/1.75 var(--editorial-serif);
+    background-image: linear-gradient(transparent calc(100% - 1px), var(--rule) 0), var(--grain);
+    background-size: 100% 1lh, auto;
+    background-origin: content-box;
+    background-attachment: local;
+}
+.confession-detail .comment-card-actions a { color: var(--muted); }
+.confession-detail .comment-card-actions a:hover { text-decoration: underline; }
+
+.confession-detail .participation-section > form {
+    display: grid;
+    gap: 1rem;
+}
+
+.confession-detail .age-confirmation {
+    font-size: .95rem;
+    cursor: pointer;
+}
+
+@media (min-width: 36rem) {
+    .confession-detail .comment-composer {
+        grid-template-columns: minmax(0, 1fr) fit-content(52%);
+        align-items: center;
+    }
+    .comment-composer .form-field { grid-column: 1 / -1; }
+}
+
+@media (max-width: 600px) {
+    .write-disclosure p { font-size: .88rem; line-height: 1.45; }
+    .composer-page .write-disclosure { margin-block-start: .4rem; }
+    .composer-page .confession-write-form .form-field textarea {
+        height: clamp(10rem, 25dvh, 14rem);
+    }
+    .confession-detail .confession-heading { margin-block-start: 1.1rem; padding-block: 1.15rem 1rem; gap: .7rem; }
+    .confession-detail .participation-form > .button { justify-self: stretch; }
+}
+
+@media (max-width: 560px) {
+    .confession-actions { gap: .35rem; }
+    .confession-actions .button {
+        flex-direction: column;
+        gap: .3rem;
+        min-block-size: 3.85rem;
+        padding: .45rem .3rem;
+        font-size: .83rem;
+    }
+
+    .confession-action-glyph {
+        display: inline-flex;
+        align-items: center;
+        gap: .3rem;
+        min-inline-size: 0;
+        max-inline-size: 100%;
+    }
+
+    .confession-actions .support-count { order: 0; }
+}

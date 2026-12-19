@@ -22,6 +22,8 @@ return [
     'previous' => 'Назад',
     'next' => 'Далее',
     'search_title' => 'Поиск',
+    'search_topic_filter' => 'Фильтр по теме',
+    'browse_topics' => 'Просмотреть темы',
     'search_label' => 'Ключевое слово',
     'search_submit' => 'Найти',
     'search_hint' => 'Поиск по заголовкам и текстам. Попробуйте «переезд» или «дружба».',

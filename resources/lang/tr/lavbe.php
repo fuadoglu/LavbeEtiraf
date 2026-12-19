@@ -22,6 +22,8 @@ return [
     'previous' => 'Önceki',
     'next' => 'Sonraki',
     'search_title' => 'Ara',
+    'search_topic_filter' => 'Konuya göre filtrele',
+    'browse_topics' => 'Konuları keşfet',
     'search_label' => 'Anahtar kelime',
     'search_submit' => 'Ara',
     'search_hint' => 'Başlıklarda ve itiraf metinlerinde ara. Örneğin “taşınma” ya da “arkadaşlık”.',

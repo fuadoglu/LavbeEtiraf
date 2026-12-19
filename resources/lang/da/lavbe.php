@@ -22,6 +22,8 @@ return [
     'previous' => 'Forrige',
     'next' => 'Næste',
     'search_title' => 'Søg',
+    'search_topic_filter' => 'Filtrér efter emne',
+    'browse_topics' => 'Gå på opdagelse i emnerne',
     'search_label' => 'Søgeord',
     'search_submit' => 'Søg',
     'search_hint' => 'Søg i titler og fortællinger, f.eks. efter »flytning« eller »venskab«.',

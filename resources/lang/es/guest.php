@@ -18,7 +18,7 @@ return [
     'device_forget' => 'Olvidar este dispositivo',
     'device_forget_hint' => 'Se eliminará el acceso guardado de este navegador. Los códigos de recuperación seguirán funcionando.',
     'device_forgotten' => 'Se olvidó este dispositivo. Usa un código de recuperación para volver a acceder.',
-    'write_public_search_notice' => 'Si se aprueba tu confesión, será pública y puede aparecer en los resultados de búsqueda.',
+    'write_public_search_notice' => 'El equipo de moderación lee tu relato primero. Si lo aprueba, será público y podrá aparecer en los resultados de búsqueda.',
     'write_subject' => 'Título',
     'write_body' => 'Tu confesión',
     'write_body_hint' => 'Empieza por donde te resulte más fácil. Tienes hasta :limit caracteres.',

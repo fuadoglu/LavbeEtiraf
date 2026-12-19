@@ -18,7 +18,7 @@ return [
     'device_forget' => 'Dimentica questo dispositivo',
     'device_forget_hint' => 'L’accesso salvato per questo browser verrà rimosso. I codici di recupero restano validi.',
     'device_forgotten' => 'Questo dispositivo è stato dimenticato. Usa un codice di recupero per riottenere l’accesso.',
-    'write_public_search_notice' => 'Se approvata, la confessione sarà pubblica e potrebbe comparire nei risultati di ricerca.',
+    'write_public_search_notice' => 'Un moderatore legge il tuo racconto prima della pubblicazione. Se viene approvato, diventa pubblico e può comparire nei risultati di ricerca.',
     'write_subject' => 'Titolo',
     'write_body' => 'La tua confessione',
     'write_body_hint' => 'Comincia da dove ti viene più naturale. Hai a disposizione :limit caratteri.',

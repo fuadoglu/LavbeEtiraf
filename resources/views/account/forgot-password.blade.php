@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', __('account.forgot_title'))
 @section('content')
-    <section class="write-page">
+    <section class="write-page account-auth">
         <h1>{{ __('account.forgot_title') }}</h1>
         @if(session('status'))<x-status tone="success">{{ session('status') }}</x-status>@endif
         <form class="write-form" method="post" action="{{ route('password.email', ['locale' => request()->route('locale')]) }}">

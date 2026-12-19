@@ -18,7 +18,7 @@ return [
     'device_forget' => 'Glem denne enheten',
     'device_forget_hint' => 'Den lagrede tilgangen for denne nettleseren fjernes. Gjenopprettingskoder gjelder fortsatt.',
     'device_forgotten' => 'Enheten er glemt. Bruk en gjenopprettingskode for å få tilgang igjen.',
-    'write_public_search_notice' => 'Hvis bekjennelsen godkjennes, blir den offentlig og kan vises i søkeresultater.',
+    'write_public_search_notice' => 'En moderator leser innlegget ditt først. Hvis det blir godkjent, er det offentlig og kan vises i søkeresultater.',
     'write_subject' => 'Overskrift',
     'write_body' => 'Bekjennelsen din',
     'write_body_hint' => 'Begynn der det føles naturlig. Du har inntil :limit tegn.',

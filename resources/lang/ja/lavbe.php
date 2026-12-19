@@ -22,6 +22,8 @@ return [
     'previous' => '前へ',
     'next' => '次へ',
     'search_title' => '検索',
+    'search_topic_filter' => 'テーマで絞り込む',
+    'browse_topics' => 'テーマから探す',
     'search_label' => 'キーワード',
     'search_submit' => '検索',
     'search_hint' => 'タイトルと本文を検索できます。「引っ越し」や「友情」などで試してみてください。',

@@ -18,7 +18,7 @@ return [
     'device_forget' => 'この端末を忘れる',
     'device_forget_hint' => 'このブラウザーに保存されたアクセス権を削除します。復旧コードは引き続き有効です。',
     'device_forgotten' => 'この端末を忘れました。告白の復旧コードを使ってアクセスを回復してください。',
-    'write_public_search_notice' => '告白が承認されると公開され、検索結果に表示される場合があります。',
+    'write_public_search_notice' => '投稿はまずモデレーターが確認します。承認された投稿は公開され、検索結果に表示されることがあります。',
     'write_subject' => 'タイトル',
     'write_body' => '告白の内容',
     'write_body_hint' => '書きやすいところから始めてください。:limit 文字まで書けます。',

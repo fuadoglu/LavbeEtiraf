@@ -18,7 +18,7 @@ return [
     'device_forget' => 'Forget this device',
     'device_forget_hint' => 'This removes this browser’s remembered access. Recovery codes remain valid.',
     'device_forgotten' => 'This device has been forgotten. Use a confession recovery code to regain access.',
-    'write_public_search_notice' => 'If approved, your confession will be public and may appear in search results.',
+    'write_public_search_notice' => 'A moderator reads your story first. An approved story is public and may appear in search results.',
     'write_subject' => 'Title',
     'write_body' => 'Your confession',
     'write_body_hint' => 'Start wherever feels right. You have up to :limit characters.',

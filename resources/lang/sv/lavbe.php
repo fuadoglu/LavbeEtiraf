@@ -22,6 +22,8 @@ return [
     'previous' => 'Föregående',
     'next' => 'Nästa',
     'search_title' => 'Sök',
+    'search_topic_filter' => 'Filtrera efter ämne',
+    'browse_topics' => 'Utforska ämnen',
     'search_label' => 'Sökord',
     'search_submit' => 'Sök',
     'search_hint' => 'Sök i rubriker och berättelser, till exempel efter ”flytt” eller ”vänskap”.',

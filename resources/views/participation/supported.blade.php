@@ -4,7 +4,7 @@
 @push('head')<meta name="robots" content="noindex,nofollow">@endpush
 @section('content')
 <section class="supported-page" aria-labelledby="supported-title">
-    <header class="supported-heading">
+    <header class="page-heading supported-heading">
         <h1 id="supported-title">{{ __('participation.supported_heading') }}</h1>
         @if($confessions->total() > 0)
             <span class="supported-count">{{ $confessions->total() }}</span>
@@ -13,7 +13,7 @@
 
     @if($confessions->isEmpty())
         <div class="supported-empty">
-            <span class="empty-mark"><x-icon name="heart" class="icon-large" /></span>
+            <span class="empty-mark" aria-hidden="true"></span>
             <h2>{{ __('participation.supported_empty') }}</h2>
             <p>{{ __('participation.supported_hint') }}</p>
             <div class="supported-actions">

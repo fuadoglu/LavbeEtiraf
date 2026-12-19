@@ -65,7 +65,11 @@ class ReportController extends Controller
 
         $outcome = (string) $request->attributes->get('report_submission_outcome', 'new');
 
-        return response()->view('reports.submitted', ['channel' => $channel, 'outcome' => $outcome], $outcome === 'duplicate' ? 200 : 202)
+        return response()->view('reports.submitted', [
+            'channel' => $channel,
+            'outcome' => $outcome,
+            'storyId' => $confession->public_id,
+        ], $outcome === 'duplicate' ? 200 : 202)
             ->header('Cache-Control', ResponseHeaders::CACHE_PRIVATE_NO_STORE)
             ->header('X-Robots-Tag', ResponseHeaders::ROBOTS_PRIVATE)
             ->header('Referrer-Policy', ResponseHeaders::REFERRER_NO_REFERRER);

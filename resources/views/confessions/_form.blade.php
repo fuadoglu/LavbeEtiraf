@@ -29,16 +29,17 @@
                 <summary>{{ __('guest.topic_guide') }}</summary>
                 <ul>
                     @foreach($categories as $category)
-                        <li><div class="topic-guide-name"><x-icon :name="$category['icon']" class="icon-small" />{{ $category['label'] }}</div><span>{{ $category['description'] }}</span></li>
+                        <li data-topic="{{ $category['key'] }}"><div class="topic-guide-name"><x-icon :name="$category['icon']" class="icon-small" />{{ $category['label'] }}</div><span>{{ $category['description'] }}</span></li>
                     @endforeach
                 </ul>
             </details>
 
             <section class="sharing-options" aria-labelledby="sharing-options-heading">
                 <h2 id="sharing-options-heading">{{ __('guest.write_options') }}</h2>
-                <p class="field-description">{{ __('guest.author_name_hint') }}</p>
                 <x-form-field name="author_display_name" :label="__('guest.author_name_label')" :error="$errors->first('author_display_name')">
-                    <input id="author_display_name" name="author_display_name" maxlength="{{ config('lavbe.limits.author_display_name') }}" value="{{ old('author_display_name') }}" autocomplete="off">
+                    @php($invalidAuthor = old('_form_errors.author_display_name') || $errors->has('author_display_name'))
+                    <input id="author_display_name" name="author_display_name" aria-describedby="author-visibility{{ $invalidAuthor ? ' author_display_name-description' : '' }}" aria-invalid="{{ $invalidAuthor ? 'true' : 'false' }}" maxlength="{{ config('lavbe.limits.author_display_name') }}" value="{{ old('author_display_name') }}" autocomplete="off">
+                    <p class="field-description" id="author-visibility">{{ __('guest.author_name_hint') }}</p>
                 </x-form-field>
                 <x-form-field name="response_expectation" :label="__('guest.write_expectation')">
                     <div class="write-select">
@@ -79,7 +80,9 @@
             </label>
             @endguest
 
-            <p class="write-review-note">{{ __('guest.write_public_search_notice') }} @if(request()->routeIs('moderation.confessions.create')){{ __('moderation.staff_publish_notice') }}@else{{ __('guest.write_intro') }}@endif</p>
+            @if(request()->routeIs('moderation.confessions.create'))
+                <p class="write-review-note">{{ __('moderation.staff_publish_notice') }}</p>
+            @endif
             <button class="button button-primary" type="submit">{{ request()->routeIs('moderation.confessions.create') ? __('moderation.staff_publish') : __('guest.write_submit') }}</button>
         </form>
 

@@ -6,7 +6,8 @@
     <section class="write-page submission-result">
         <h1>{{ __('guest.write_status_title') }}</h1>
         @php($latest = $confession->revisions->first())
-        <p>{{ match ($confession->status) { 'withdrawn' => __('guest.write_withdrawn'), 'public' => __('moderation.staff_published'), default => __('guest.write_pending_title') } }}</p>
+        @php($state = $confession->status === 'unpublished' ? ($latest?->status ?? 'unpublished') : $confession->status)
+        <p>{{ $state === 'withdrawn' ? __('guest.write_withdrawn') : __('state.'.$state) }}</p>
         @if($confession->status === 'hidden')<p><a href="{{ route('appeals.create', ['locale' => $lavbeLocale['segment'], 'type' => 'confession', 'targetPublicId' => $confession->public_id]) }}">{{ __('reports.appeal_title') }}</a></p>@endif
         <p class="submission-alias">{{ $confession->author_alias }}</p>
         @php($contentLanguage = app(\App\Support\Lavbe\LocaleRegistry::class)->resolveTag($confession->locale))
@@ -15,7 +16,7 @@
             <p><a href="{{ route('confessions.public', ['locale' => $contentLanguage['segment'], 'publicId' => $confession->public_id]) }}">{{ __('guest.read_published') }}</a></p>
         @endif
         @if($confession->revisions->isNotEmpty())
-            <article class="owner-revision">
+            <article class="owner-revision" lang="{{ $contentLanguage['code'] }}">
                 @if($confession->revisions->first()->title)<h2>{{ $confession->revisions->first()->title }}</h2>@endif
                 <p>{{ $confession->revisions->first()->body }}</p>
             </article>

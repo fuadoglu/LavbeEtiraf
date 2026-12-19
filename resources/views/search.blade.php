@@ -9,7 +9,9 @@
 
 @section('content')
     <section class="search-page" aria-labelledby="search-title" data-search-page>
-        <h1 id="search-title">{{ __('lavbe.search_title') }}</h1>
+        <header class="page-heading">
+            <h1 id="search-title">{{ __('lavbe.search_title') }}</h1>
+        </header>
         <form method="post" action="{{ route('search', ['locale' => $lavbeLocale['segment']]) }}" class="form-field search-form" role="search" aria-labelledby="search-title">
             @csrf
             <label for="feed-search">{{ __('lavbe.search_label') }}</label>
@@ -17,13 +19,16 @@
             <button class="button button-primary" type="submit"><x-icon name="search" class="icon-small" />{{ __('lavbe.search_submit') }}</button>
             <p class="field-description" id="search-hint">{{ __('lavbe.search_hint') }}</p>
             <div class="search-topic-filter">
-                <label for="search-category">{{ __('lavbe.categories') }}</label>
-                <select id="search-category" name="category">
-                    <option value="">{{ __('lavbe.all_categories') }}</option>
-                    @foreach($categories as $topic)
-                        <option value="{{ $topic['key'] }}" @selected($category === $topic['key'])>{{ $topic['label'] }}</option>
-                    @endforeach
-                </select>
+                <label for="search-category">{{ __('lavbe.search_topic_filter') }}</label>
+                <div class="write-select">
+                    <select id="search-category" name="category">
+                        <option value="">{{ __('lavbe.all_categories') }}</option>
+                        @foreach($categories as $topic)
+                            <option value="{{ $topic['key'] }}" @selected($category === $topic['key'])>{{ $topic['label'] }}</option>
+                        @endforeach
+                    </select>
+                    <x-icon name="chevron-down" class="icon-small" />
+                </div>
             </div>
         </form>
         @if($results !== null)
@@ -44,7 +49,7 @@
         @endif
         @if($results === null || $results->isEmpty())
             <section class="search-topics" aria-labelledby="search-topics-title">
-                <h2 id="search-topics-title">{{ __('lavbe.topics_button') }}</h2>
+                <h2 id="search-topics-title">{{ __('lavbe.browse_topics') }}</h2>
                 <x-topic-links :categories="$categories" :current-locale="$lavbeLocale" :show-all="false" />
             </section>
         @endif

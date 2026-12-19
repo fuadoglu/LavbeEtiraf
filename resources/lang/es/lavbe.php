@@ -22,6 +22,8 @@ return [
     'previous' => 'Anterior',
     'next' => 'Siguiente',
     'search_title' => 'Buscar',
+    'search_topic_filter' => 'Filtrar por tema',
+    'browse_topics' => 'Explorar temas',
     'search_label' => 'Palabra clave',
     'search_submit' => 'Buscar',
     'search_hint' => 'Busca en títulos y relatos, por ejemplo «mudanza» o «amistad».',

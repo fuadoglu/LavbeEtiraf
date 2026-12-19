@@ -14,7 +14,7 @@
 
         @if($confessions->isEmpty())
             <div class="empty-state device-empty">
-                <span class="empty-mark"><x-icon name="book-open" class="icon-large" /></span>
+                <span class="empty-mark" aria-hidden="true"></span>
                 <p>{{ __('guest.device_empty') }}</p>
                 <a class="button" href="{{ route('confessions.create', ['locale' => $lavbeLocale['segment']]) }}"><x-icon name="pen-line" />{{ __('guest.write_title') }}</a>
             </div>
@@ -22,8 +22,9 @@
             <div class="device-confession-list">
                 @foreach($confessions as $confession)
                     @php($revision = $confession->revisions->sortByDesc('revision')->first())
+                    @php($state = $confession->status === 'unpublished' ? ($revision?->status ?? 'unpublished') : $confession->status)
                     <article class="feed-card">
-                        <p class="device-confession-status">{{ __('guest.device_status') }}: {{ __('state.'.($confession->status === 'unpublished' ? 'pending' : $confession->status)) }}</p>
+                        <p class="device-confession-status">{{ __('guest.device_status') }}: {{ __('state.'.$state) }}</p>
                         <h2>
                             <a href="{{ route('confessions.status', ['locale' => app(App\Support\Lavbe\LocaleRegistry::class)->urlSegment($confession->locale), 'publicId' => $confession->public_id]) }}" @if($revision?->title) lang="{{ $confession->locale }}" @endif>{{ $revision?->title ?: __('lavbe.untitled_confession') }}</a>
                         </h2>

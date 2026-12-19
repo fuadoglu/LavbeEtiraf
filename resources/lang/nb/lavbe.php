@@ -22,6 +22,8 @@ return [
     'previous' => 'Forrige',
     'next' => 'Neste',
     'search_title' => 'Søk',
+    'search_topic_filter' => 'Filtrer etter tema',
+    'browse_topics' => 'Utforsk temaer',
     'search_label' => 'Søkeord',
     'search_submit' => 'Søk',
     'search_hint' => 'Søk i titler og fortellinger, for eksempel etter «flytting» eller «vennskap».',

@@ -22,6 +22,8 @@ return [
     'previous' => 'Anterior',
     'next' => 'Próxima',
     'search_title' => 'Buscar',
+    'search_topic_filter' => 'Filtrar por assunto',
+    'browse_topics' => 'Explorar assuntos',
     'search_label' => 'Palavra-chave',
     'search_submit' => 'Buscar',
     'search_hint' => 'Busque nos títulos e relatos. Experimente “mudança” ou “amizade”.',

@@ -18,7 +18,7 @@ return [
     'device_forget' => 'Dieses Gerät vergessen',
     'device_forget_hint' => 'Der gespeicherte Zugriff dieses Browsers wird entfernt. Wiederherstellungscodes bleiben gültig.',
     'device_forgotten' => 'Dieses Gerät wurde vergessen. Mit einem Wiederherstellungscode erhältst du wieder Zugriff.',
-    'write_public_search_notice' => 'Wenn dein Geständnis genehmigt wird, ist es öffentlich und kann in Suchergebnissen erscheinen.',
+    'write_public_search_notice' => 'Deinen Text liest zuerst das Moderationsteam. Nach der Freigabe ist er öffentlich und kann in Suchergebnissen erscheinen.',
     'write_subject' => 'Überschrift',
     'write_body' => 'Dein Geständnis',
     'write_body_hint' => 'Fang da an, wo es sich für dich richtig anfühlt. Du hast bis zu :limit Zeichen.',

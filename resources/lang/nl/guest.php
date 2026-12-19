@@ -18,7 +18,7 @@ return [
     'device_forget' => 'Dit apparaat vergeten',
     'device_forget_hint' => 'De opgeslagen toegang van deze browser wordt verwijderd. Herstelcodes blijven geldig.',
     'device_forgotten' => 'Dit apparaat is vergeten. Gebruik een herstelcode om weer toegang te krijgen.',
-    'write_public_search_notice' => 'Als je bekentenis wordt goedgekeurd, is die openbaar en kan die in zoekresultaten verschijnen.',
+    'write_public_search_notice' => 'Een moderator leest je verhaal eerst. Na goedkeuring is het openbaar en kan het in zoekresultaten verschijnen.',
     'write_subject' => 'Titel',
     'write_body' => 'Je bekentenis',
     'write_body_hint' => 'Begin waar je wilt. Je hebt ruimte voor :limit tekens.',

@@ -1,16 +1,5 @@
-<!-- @license lucide-static v1.75.0 - ISC -->
-<svg
-  class="lucide lucide-compass"
-  xmlns="http://www.w3.org/2000/svg"
-  width="24"
-  height="24"
-  viewBox="0 0 24 24"
-  fill="none"
-  stroke="currentColor"
-  stroke-width="2"
-  stroke-linecap="round"
-  stroke-linejoin="round"
->
-  <circle cx="12" cy="12" r="10" />
-  <path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" />
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#473842" stroke-opacity="1" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke-width="1.85" d="M10.7 2.5C5.4 3.4 1.8 7.2 2.5 13.5C3 18.9 7.8 22.2 13.3 21.6C19.1 21 22.8 15.9 21.4 9.7C20.4 4.9 16 1.6 10 2.6"/>
+  <path stroke-width="1.65" d="M16.8 6.8Q15.8 10.3 14.4 13.8Q11 15.8 7.3 17.4Q8.5 13.8 9.9 10.1Q13.2 8.3 16.8 6.8Z"/>
+  <path fill="#473842" stroke="none" fill-rule="evenodd" d="M10.1 10.1L14.6 13.6L7.5 17.2Z"/>
 </svg>

@@ -11,7 +11,10 @@
 @endphp
 <article id="comment-{{ $comment->public_id }}" class="participation-card comment-card{{ $nested ? ' comment-reply-card' : '' }}">
     <header class="comment-card-header">
-        <p class="story-meta">{{ $comment->author_alias }} <span aria-hidden="true">·</span> <time datetime="{{ $comment->published_at->toAtomString() }}">{{ $comment->published_at->format('Y-m-d') }}</time></p>
+        <p class="story-meta">
+            <bdi>{{ $comment->author_alias }}</bdi>
+            <time datetime="{{ $comment->published_at->toAtomString() }}" lang="{{ $localeRecord['code'] }}">{{ $comment->published_at->locale($localeRecord['code'])->translatedFormat('j F Y') }}</time>
+        </p>
     </header>
     <div class="confession-body">{!! nl2br(e($comment->publicRevision->body)) !!}</div>
 
@@ -43,7 +46,7 @@
             <input type="hidden" name="response_comment_public_id" value="{{ $comment->public_id }}">
             <input type="hidden" name="idempotency_key" value="{{ \App\Support\Security\IdempotencyKey::generate() }}">
             <x-form-field :label="__('participation.author_response')" name="body" :id="'response-body-'.$comment->id" :error="$responseError">
-                <textarea id="response-body-{{ $comment->id }}" name="body" @if($responseError) autofocus aria-describedby="response-body-{{ $comment->id }}-description" @endif required>{{ $hasOldResponse ? old('body') : '' }}</textarea>
+                <textarea id="response-body-{{ $comment->id }}" name="body" maxlength="{{ config('lavbe.limits.response_body') }}" aria-invalid="{{ $responseError ? 'true' : 'false' }}" @if($responseError) autofocus aria-describedby="response-body-{{ $comment->id }}-description" @endif required>{{ $hasOldResponse ? old('body') : '' }}</textarea>
             </x-form-field>
             <button class="button button-secondary" type="submit">{{ __('participation.comment_submit') }}</button>
         </form>
@@ -51,7 +54,7 @@
 
     @if($allowReply && $commentsOpen)
         <details class="comment-reply-composer" @if($hasOldReply) open @endif>
-            <summary>{{ __('participation.comment_reply') }}</summary>
+            <summary><x-icon name="message-circle" class="icon-small" />{{ __('participation.comment_reply') }}</summary>
             <form method="post" action="{{ route('confessions.comments.store', ['locale' => $localeRecord['segment'], 'publicId' => $confession->public_id]) }}" class="participation-form">
                 @csrf
                 <input type="hidden" name="comment_scope" value="reply">

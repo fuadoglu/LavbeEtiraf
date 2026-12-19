@@ -49,11 +49,11 @@ class AppServiceProvider extends ServiceProvider
         ResetPassword::createUrlUsing(fn ($user, string $token): string => URL::route('password.reset', [
             'locale' => app(LocaleRegistry::class)->urlSegment($user->preferredLocale()), 'token' => $token, 'email' => $user->getEmailForPasswordReset(),
         ]));
-        View::composer(['errors::404', 'components.site-header', 'components.site-navigation'], function ($view): void {
+        View::composer(['errors::*', 'components.site-header', 'components.site-navigation'], function ($view): void {
             $registry = app(LocaleRegistry::class);
             $segment = request()->route('locale') ?? request()->segment(1);
             $locale = $registry->bySegment((string) $segment) ?? $registry->fallback();
-            if ($view->name() === 'errors::404') {
+            if (str_starts_with($view->name(), 'errors::')) {
                 app()->setLocale($locale['code']);
             }
             $view->with('lavbeLocale', $locale);
