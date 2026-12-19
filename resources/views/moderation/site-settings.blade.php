@@ -67,6 +67,27 @@
                 <label class="age-confirmation"><input type="checkbox" name="story_slot_enabled" value="1" @checked(session()->hasOldInput('expected_lock_version') ? old('story_slot_enabled') : $settings->story_slot_enabled)><span>{{ __('moderation.settings_slot_enabled') }}</span></label>
                 <p class="field-description">{{ __('moderation.settings_ads_gate') }}</p>
             </section>
+            @foreach(['home', 'topic'] as $surface)
+                @php
+                    $enabledName = $surface.'_slot_enabled';
+                    $reason = $tags->settingsBlock($settings, $surface);
+                @endphp
+                <section class="moderation-panel" aria-labelledby="ads-{{ $surface }}">
+                    <header class="moderation-panel-heading">
+                        <h2 id="ads-{{ $surface }}">{{ __('placements.'.$surface) }}</h2>
+                        <span @class(['moderation-pill', 'moderation-pill--inactive' => (bool) $reason])>{{ __($reason ? 'growth.'.$reason : 'moderation.workspace_enabled') }}</span>
+                    </header>
+                    <p class="field-description">{{ __('placements.position', ['count' => config('external_tags.feed_after')]) }}</p>
+                    @foreach([$surface.'_slot_id' => 'placements.slot', 'mobile_'.$surface.'_slot_id' => 'monetization.mobile'] as $field => $label)
+                        <x-form-field :name="$field" :label="__($label)">
+                            <input id="{{ $field }}" name="{{ $field }}" value="{{ old($field, $settings->{$field}) }}"
+                                   @if(old('_form_errors.'.$field) || $errors->has($field)) aria-describedby="{{ $field }}-description" aria-invalid="true" @endif
+                                   inputmode="numeric" pattern="[0-9]{6,20}" dir="ltr" autocomplete="off">
+                        </x-form-field>
+                    @endforeach
+                    <label class="age-confirmation"><input type="checkbox" name="{{ $enabledName }}" value="1" @checked(session()->hasOldInput('expected_lock_version') ? old($enabledName) : $settings->{$enabledName})><span>{{ __('placements.activate') }}</span></label>
+                </section>
+            @endforeach
             <div class="moderation-actions workspace-settings-save"><button class="button button-primary" type="submit">{{ __('moderation.settings_save') }}</button></div>
         </form>
     </x-moderation-shell>

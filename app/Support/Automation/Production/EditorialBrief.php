@@ -52,6 +52,7 @@ final class EditorialBrief
             'topic' => $topic['labels'][$locale],
             'context' => $topic['descriptions'][$locale] ?? '',
             'register' => $profile['register'],
+            'dialogue' => $profile['dialogue'],
             'min_chars' => (int) floor($min * $scale),
             'max_chars' => min((int) ceil($max * $scale), config('lavbe.limits.'.$kind.'_body')),
             'setting' => null, 'reference' => null,
@@ -61,7 +62,10 @@ final class EditorialBrief
 
             return $brief + array_fill_keys(array_keys(self::DIMENSIONS), null);
         }
-        $brief['setting'] = $pick('setting', [$profile['detail'], ...$profile['scenes']]);
+        // Each six-story cycle contains five everyday scenes and one sourced scene.
+        $cycle = intdiv($slot - 1, 6);
+        $scenes = $cycle % 2 === 0 ? $profile['scenes'] : $profile['more_scenes'];
+        $brief['setting'] = $pick('setting', [$profile['detail'], ...$scenes]);
         if ($brief['setting'] === $profile['detail']) {
             $brief['reference'] = $profile['reference'];
         }

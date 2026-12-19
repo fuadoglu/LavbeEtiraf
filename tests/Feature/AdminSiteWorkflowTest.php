@@ -9,6 +9,7 @@ use App\Models\ModeratorMfa;
 use App\Models\SiteIntegrationSetting;
 use App\Models\User;
 use App\Support\Analytics\ExternalTags;
+use App\Support\Analytics\PublicTraffic;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Moderation\ModeratorMfaService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -71,7 +72,7 @@ class AdminSiteWorkflowTest extends TestCase
 
     public function test_external_tags_require_separate_consent_and_current_ad_review(): void
     {
-        config(['external_tags.ready' => true]);
+        config(['external_tags.ready' => true, 'external_tags.cookiebot_domain_group' => '40000000-0000-4000-8000-000000000001']);
         $admin = $this->staff('admin', '*');
         $this->actingAs($admin)->withSession($this->freshMfaSession($admin));
         $this->post('/az/moderation/settings', $this->settings())->assertRedirect();
@@ -110,7 +111,7 @@ class AdminSiteWorkflowTest extends TestCase
 
     public function test_consent_recheck_is_private_and_staging_cannot_publish_tags_or_ads_txt(): void
     {
-        config(['external_tags.ready' => true]);
+        config(['external_tags.ready' => true, 'external_tags.cookiebot_domain_group' => '40000000-0000-4000-8000-000000000001']);
         SiteIntegrationSetting::current()->update([
             'ga4_measurement_id' => 'G-EXAMPLE', 'ga4_enabled' => true,
             'ads_txt_enabled' => true, 'adsense_client_id' => 'ca-pub-1234567890123456',
@@ -133,6 +134,89 @@ class AdminSiteWorkflowTest extends TestCase
             $this->get('/ads.txt')->assertNotFound();
             $this->get('/en')->assertDontSee('googletagmanager.com');
             $this->withCookie(ExternalTags::ADS_COOKIE, 'accepted')->get($url)->assertExactJson($denied);
+        }
+    }
+
+    public function test_feed_slots_require_every_card_reviewed_and_recheck_identity_order_version_and_consent(): void
+    {
+        $admin = $this->staff('admin', '*');
+        $this->actingAs($admin)->withSession($this->freshMfaSession($admin));
+        $settings = '/en/moderation/settings';
+        $data = [
+            'ads_enabled' => '1', 'ads_txt_enabled' => '1', 'adsense_client_id' => 'ca-pub-1234567890123456',
+            'home_slot_enabled' => '1', 'home_slot_id' => '11111111', 'mobile_home_slot_id' => '33333333',
+            'topic_slot_enabled' => '1', 'topic_slot_id' => '22222222', 'expected_lock_version' => 1,
+        ];
+        $this->post($settings, ['home_slot_id' => 'bad', 'mobile_topic_slot_id' => '<script>'] + $data)
+            ->assertSessionHasErrors(['home_slot_id', 'mobile_topic_slot_id']);
+        $this->post($settings, $data)->assertRedirect($settings);
+        $this->post($settings, ['topic_slot_id' => '44444444'] + $data)->assertStatus(409);
+        $this->get($settings)->assertOk()->assertSee('33333333')->assertSee('22222222');
+        $stories = Confession::factory()->count(6)->create(['locale' => 'en', 'reviews_open' => true]);
+        $story = $stories->first()->refresh();
+        Confession::query()->where('id', '!=', $story->id)->update(['ad_review_visibility_version' => $story->visibility_version]);
+        config(['external_tags.ready' => true, 'external_tags.cookiebot_domain_group' => '40000000-0000-4000-8000-000000000001']);
+        $this->withCookie(ExternalTags::ADS_COOKIE, 'accepted')->get('/en')->assertDontSee('adsbygoogle');
+        $this->get('/en/moderation/confessions/'.$story->id)->assertSee(__('placements.feed_only'));
+        $this->post('/en/moderation/confessions/'.$story->id.'/ads', [
+            'eligible' => '1', 'expected_visibility_version' => $story->visibility_version,
+        ])->assertRedirect();
+        $this->get('/en/confession/'.$story->public_id)->assertDontSee('adsbygoogle')->assertDontSee('consent.cookiebot.com');
+        $response = $this->get('/en')->assertOk()->assertSee('33333333')
+            ->assertSee('data-ad-slot="11111111"', false)->assertSee('consent.cookiebot.com')->assertDontSee('<textarea', false);
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+        $this->assertSame(1, substr_count($response->getContent(), '<ins class="adsbygoogle"'));
+        $this->assertSame(5, substr_count(explode('<ins class="adsbygoogle"', $response->getContent())[0], 'class="story-card"'));
+        $this->get('/en/topics/family?sort=popular')->assertSee('data-ad-slot="22222222"', false);
+        $slot = $response->viewData('adSlot');
+        $this->withHeader('X-Ad-Version', $slot['version'])->get($slot['check'])->assertNoContent();
+        $this->get($slot['check'].'&extra=1')->assertForbidden();
+        $this->withCookie(ExternalTags::ADS_COOKIE, 'declined')->get($slot['check'])->assertNotFound();
+        $this->withCookie(ExternalTags::ADS_COOKIE, 'accepted');
+        $story->increment('visibility_version');
+        $this->get($slot['check'])->assertNotFound();
+        $story->forceFill(['ad_review_visibility_version' => $story->visibility_version])->save();
+        $this->get($slot['check'])->assertNotFound();
+        $this->get('/en')->assertSee('adsbygoogle');
+        $story->forceFill(['status' => 'hidden'])->save();
+        $this->get('/en')->assertDontSee('adsbygoogle');
+    }
+
+    public function test_first_party_public_traffic_is_separate_from_tags_and_does_not_capture_identity(): void
+    {
+        $story = Confession::factory()->create(['locale' => 'en', 'reviews_open' => true]);
+        $url = '/en/confession/'.$story->public_id;
+        $this->post('/en/external-consent', ['purpose' => 'traffic', 'choice' => 'accept'])->assertNotFound();
+        config(['external_tags.aggregate_traffic' => true, 'external_tags.ready' => false]);
+        $this->get('/en/legal/cookies')->assertSee(__('placements.notice'));
+        $this->post('/en/external-consent', ['purpose' => 'traffic', 'choice' => 'accept'])
+            ->assertCookie(PublicTraffic::COOKIE, 'accepted');
+        $this->get($url)->assertOk();
+        $this->assertDatabaseCount('public_traffic_months', 0);
+        $this->withCookie(PublicTraffic::COOKIE, 'accepted');
+        $this->get($url.'?content=private')->assertDontSee('googletagmanager.com')->assertDontSee('consent.cookiebot.com');
+        $this->get($url);
+        $this->withHeader('Purpose', 'prefetch')->get($url);
+        $this->flushHeaders()->get('/en');
+        $this->get('/en/topics/family');
+        $this->get('/en/search');
+        $this->withCookie(PublicTraffic::COOKIE, 'declined')->get($url);
+        $this->assertDatabaseCount('public_traffic_months', 3);
+        $rows = PublicTraffic::summary(now()->format('Y-m'), 'en');
+        $this->assertSame(2, (int) $rows['story']->views);
+        $this->assertSame(4, (int) $rows->sum('views'));
+        $this->assertSame(0, (int) $rows->sum('slots'));
+        $this->assertEmpty(PublicTraffic::summary(now()->format('Y-m'), 'az'));
+        $this->assertDatabaseCount('confession_readers', 0);
+    }
+
+    public function test_a_missing_cmp_identifier_fails_closed_even_with_analytics_consent(): void
+    {
+        SiteIntegrationSetting::current()->update(['ga4_measurement_id' => 'G-EXAMPLE', 'ga4_enabled' => true]);
+        foreach ([null, '<script>', 'unknown'] as $cmp) {
+            config(['external_tags.ready' => true, 'external_tags.cookiebot_domain_group' => $cmp]);
+            $this->withCookie(ExternalTags::ANALYTICS_COOKIE, 'accepted')->get('/en')
+                ->assertDontSee('consent.cookiebot.com')->assertDontSee('googletagmanager.com');
         }
     }
 
@@ -167,7 +251,7 @@ class AdminSiteWorkflowTest extends TestCase
     {
         return [
             'ga4_enabled' => '1', 'ga4_measurement_id' => 'G-ABCDEF12',
-            'ads_enabled' => '1', 'adsense_client_id' => 'ca-pub-1234567890123456',
+            'ads_enabled' => '1', 'ads_txt_enabled' => '1', 'adsense_client_id' => 'ca-pub-1234567890123456',
             'story_slot_enabled' => '1', 'story_slot_id' => '1234567890',
             'expected_lock_version' => 1,
         ];

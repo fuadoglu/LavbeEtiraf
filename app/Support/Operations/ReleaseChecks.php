@@ -3,6 +3,8 @@
 namespace App\Support\Operations;
 
 use App\Models\ModeratorGrant;
+use App\Support\Automation\Budget;
+use App\Support\Automation\Engine;
 use App\Support\Lavbe\LocaleRegistry;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -74,6 +76,8 @@ final class ReleaseChecks
                 && strlen((string) $mfa) === 32 && config('app.key') !== 'base64:'.base64_encode($mfa)
                 && (clone $grants)->exists()
                 && ! $grants->whereDoesntHave('user.moderatorMfa', fn ($q) => $q->whereNotNull('confirmed_at')->whereNotNull('secret_ciphertext'))->exists(),
+            'ai_configuration' => ! config('automation.enabled') || (Engine::ready()
+                && Budget::monthly()['cap'] > 0),
             'mail' => config('mail.default') === 'smtp' && filled(config('mail.mailers.smtp.host')),
             'operator' => filled(config('lavbe.operator_name')) && filter_var($email, FILTER_VALIDATE_EMAIL)
                 && ! preg_match('/@(example\.(com|org|net)|.+\.(test|invalid|example))$/iD', $email),
@@ -82,8 +86,7 @@ final class ReleaseChecks
             'retention' => config('retention.scheduled') && self::retention(),
             'restore' => self::recent('growth.restore_checked_on', 'Y-m-d', config('operations.restore_max_days') * 86400),
             'backup' => self::recent('operations.last_backup', 'Y-m-d H:i:s', config('operations.backup_max_hours') * 3600),
-            'scheduler' => DB::table('scheduled_job_statuses')->where('job', 'heartbeat')
-                ->whereBetween('succeeded_at', [now()->subMinutes(config('operations.heartbeat_minutes')), now()])->exists(),
+            'scheduler' => Monitor::heartbeat(),
         ];
     }
 }

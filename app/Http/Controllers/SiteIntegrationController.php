@@ -35,11 +35,19 @@ class SiteIntegrationController extends Controller
 
     public function update(Request $request, string $locale): Response
     {
-        $adsRequired = $request->boolean('ads_enabled') || $request->boolean('story_slot_enabled');
+        $feedRequired = $request->boolean('home_slot_enabled') || $request->boolean('topic_slot_enabled');
+        $storyRequired = $request->boolean('story_slot_enabled') || ($request->boolean('ads_enabled') && ! $feedRequired);
+        $adsRequired = $storyRequired || $feedRequired;
         $validator = Validator::make($request->all(), [
             'ga4_measurement_id' => [Rule::requiredIf($request->boolean('ga4_enabled')), 'nullable', 'string', 'regex:'.ExternalTags::GA_ID],
             'adsense_client_id' => [Rule::requiredIf($adsRequired || $request->boolean('ads_txt_enabled')), 'nullable', 'string', 'regex:'.ExternalTags::CLIENT_ID],
-            'story_slot_id' => [Rule::requiredIf($adsRequired), 'nullable', 'string', 'regex:'.ExternalTags::SLOT_ID],
+            'story_slot_id' => [Rule::requiredIf($storyRequired), 'nullable', 'string', 'regex:'.ExternalTags::SLOT_ID],
+            'home_slot_enabled' => ['sometimes', 'accepted'],
+            'topic_slot_enabled' => ['sometimes', 'accepted'],
+            'home_slot_id' => [Rule::requiredIf($request->boolean('home_slot_enabled')), 'nullable', 'string', 'regex:'.ExternalTags::SLOT_ID],
+            'topic_slot_id' => [Rule::requiredIf($request->boolean('topic_slot_enabled')), 'nullable', 'string', 'regex:'.ExternalTags::SLOT_ID],
+            'mobile_home_slot_id' => ['nullable', 'string', 'regex:'.ExternalTags::SLOT_ID],
+            'mobile_topic_slot_id' => ['nullable', 'string', 'regex:'.ExternalTags::SLOT_ID],
             'mobile_story_slot_id' => ['nullable', 'string', 'regex:'.ExternalTags::SLOT_ID],
             'ads_txt_enabled' => ['sometimes', 'accepted'],
             'ga4_enabled' => ['sometimes', 'accepted'],
@@ -55,6 +63,8 @@ class SiteIntegrationController extends Controller
             $old = array_filter($request->only([
                 'ga4_measurement_id', 'adsense_client_id', 'story_slot_id', 'ga4_enabled', 'ads_enabled',
                 'story_slot_enabled', 'mobile_story_slot_id', 'ads_txt_enabled', 'expected_lock_version',
+                'home_slot_enabled', 'home_slot_id', 'mobile_home_slot_id',
+                'topic_slot_enabled', 'topic_slot_id', 'mobile_topic_slot_id',
             ]), fn ($value) => is_string($value) || is_numeric($value));
             $old['_form_errors'] = array_fill_keys($validator->errors()->keys(), __('growth.invalid'));
 
@@ -72,6 +82,11 @@ class SiteIntegrationController extends Controller
             'mobile_story_slot_id' => $data['mobile_story_slot_id'] ?? null,
             'ads_txt_enabled' => $request->boolean('ads_txt_enabled'),
         ];
+        foreach (['home', 'topic'] as $surface) {
+            $values[$surface.'_slot_enabled'] = $request->boolean($surface.'_slot_enabled');
+            $values[$surface.'_slot_id'] = $data[$surface.'_slot_id'] ?? null;
+            $values['mobile_'.$surface.'_slot_id'] = $data['mobile_'.$surface.'_slot_id'] ?? null;
+        }
         $conflict = DB::transaction(function () use ($request, $values, $data): ?SiteIntegrationSetting {
             $settings = SiteIntegrationSetting::query()->whereKey(1)->lockForUpdate()->firstOrFail();
             if ($settings->lock_version !== (int) $data['expected_lock_version']) {
@@ -107,6 +122,11 @@ class SiteIntegrationController extends Controller
                 'ads_txt_enabled' => 'monetization.publisher',
             ];
             $differences = array_keys(array_diff_assoc($values, $conflict->only(array_keys($values))));
+            foreach (['home', 'topic'] as $surface) {
+                $labels[$surface.'_slot_enabled'] = 'placements.'.$surface;
+                $labels[$surface.'_slot_id'] = 'placements.'.$surface;
+                $labels['mobile_'.$surface.'_slot_id'] = 'monetization.mobile';
+            }
 
             return $this->privateView('moderation.site-settings', [
                 'settings' => $conflict,
@@ -130,7 +150,8 @@ class SiteIntegrationController extends Controller
             abort_unless($confession->visibility_version === (int) $data['expected_visibility_version'], 409);
             $previous = $tags->decision($confession);
             abort_if(isset($data['expected_decision']) && $data['expected_decision'] !== $previous, 409);
-            abort_if($data['eligible'] === '1' && $tags->contentBlock($confession), 409);
+            abort_if($data['eligible'] === '1' && $tags->contentBlock($confession)
+                && ! $tags->feedReviewAllowed($confession, SiteIntegrationSetting::current()), 409);
             $confession->ad_rejection_visibility_version = $data['eligible'] === '0' ? $confession->visibility_version : null;
             $confession->ad_review_visibility_version = $data['eligible'] === '1' ? $confession->visibility_version : null;
             $confession->save();

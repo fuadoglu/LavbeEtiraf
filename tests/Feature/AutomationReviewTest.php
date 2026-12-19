@@ -30,7 +30,7 @@ final class AutomationReviewTest extends TestCase
         $this->freezeTime();
         Http::preventStrayRequests();
         config([
-            'automation.enabled' => true, 'automation.privacy_approved' => true, 'automation.auto_approve' => true,
+            'automation.max_monthly_cents' => 1000, 'automation.enabled' => true, 'automation.privacy_approved' => true, 'automation.auto_approve' => true,
             'automation.notice_since' => now()->subDay()->toDateTimeString(),
             'automation.model' => 'test-model', 'automation.policy' => 'test-policy', 'automation.key' => 'stub',
             'automation.input_cents_per_million' => 10, 'automation.output_cents_per_million' => 20,

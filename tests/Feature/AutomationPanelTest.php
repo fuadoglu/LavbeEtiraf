@@ -118,8 +118,23 @@ class AutomationPanelTest extends TestCase
     private function openTestGate(): void
     {
         Http::preventStrayRequests();
-        config(['automation.enabled' => true, 'automation.key' => 'test-only', 'automation.model' => 'stub', 'automation.input_cents_per_million' => 1, 'automation.output_cents_per_million' => 1]);
+        config(['automation.max_monthly_cents' => 1000, 'automation.enabled' => true, 'automation.key' => 'test-only', 'automation.model' => 'stub', 'automation.input_cents_per_million' => 1, 'automation.output_cents_per_million' => 1]);
         DB::table('automation_controls')->update(['languages' => '["az"]', 'generate' => true, 'review' => true, 'generation_budget' => 1, 'review_budget' => 1]);
+    }
+
+    public function test_editorial_feedback_and_monthly_limits_are_admin_only_and_version_checked(): void
+    {
+        $this->staff();
+        $this->openTestGate();
+        $url = self::URL.'/settings';
+        $settings = ['action' => 'save', 'version' => 1, 'monthly_budget' => 1001, 'generation_budget' => 20, 'review_budget' => 10];
+        $this->postJson($url, $settings)->assertUnprocessable()->assertJsonValidationErrors('monthly_budget');
+        $settings['monthly_budget'] = 10;
+        $this->post($url, $settings)->assertStatus(303);
+        $this->assertSame(10, (int) Engine::controls()->monthly_budget);
+        $this->post($url, ['monthly_budget' => 0] + $settings)->assertConflict();
+        $this->assertSame(10, (int) Engine::controls()->monthly_budget);
+        $this->get(self::URL.'?section=settings')->assertOk()->assertSee(__('ai_budget.monthly'));
     }
 
     private function responseFixture(array $data): array
@@ -147,6 +162,9 @@ class AutomationPanelTest extends TestCase
         $this->assertDatabaseCount('confessions', 0);
         $this->get(self::URL.'?section=drafts')->assertOk()->assertSee('Yoxlama sətiri');
         $input = ['id' => $draft->id, 'batch' => $draft->batch_id, 'language' => 'az', 'action' => 'publish'];
+        $this->postJson(self::URL.'/drafts', $input + ['confirm' => 1, 'assessment' => 'risk'])->assertUnprocessable();
+        $this->postJson(self::URL.'/drafts', $input + ['confirm' => 1, 'assessment' => 'untrusted text'])->assertUnprocessable();
+        $input['assessment'] = 'natural';
         $this->post(self::URL.'/drafts', $input)->assertSessionHasErrors('confirm');
         config(['automation.enabled' => false]);
         $this->post(self::URL.'/drafts', $input + ['confirm' => 1])->assertConflict();
@@ -154,6 +172,10 @@ class AutomationPanelTest extends TestCase
         config(['automation.enabled' => true]);
         $this->post(self::URL.'/drafts', $input + ['confirm' => 1])->assertStatus(303);
         $story = Confession::sole();
+        $this->assertDatabaseHas('ai_production_tasks', ['id' => $draft->id, 'editor_assessment' => 'natural']);
+        $this->assertDatabaseHas('automation_usage', ['production_task_id' => $draft->id, 'purpose' => 'generate']);
+        $this->get(self::URL.'?section=settings')->assertOk()->assertSee(__('ai_budget.natural'))->assertDontSee('Yoxlama sətiri');
+        unset($input['assessment']);
         $this->get('/az')->assertSee(__('automation.story_label'))->assertDontSee($story->author_alias);
         $this->get('/az/confession/'.$story->public_id)->assertOk()->assertSee(__('automation.story_label'))->assertDontSee($story->author_alias);
         $this->get(self::URL.'?section=drafts&state=published')->assertOk();

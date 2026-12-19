@@ -58,12 +58,16 @@ Artisan::command('lavbe:prune-confession-readers {--batches=}', function (): int
     return self::SUCCESS;
 })->purpose('Remove expired per-confession unique-reader hashes in bounded batches');
 
-Schedule::command('lavbe:review')->everyMinute()
-    ->when(fn (): bool => Engine::ready() && Engine::reviewDisclosed() && Engine::controls()->review)
+Schedule::command('lavbe:monitor --notify')->everyFiveMinutes()
+    ->when(fn (): bool => app()->isProduction() && ! config('app.debug') && filled(config('operations.alert_to')))
     ->withoutOverlapping(5);
-Schedule::command('lavbe:produce')->everyFifteenMinutes()
+
+JobStatus::track('ai_review', Schedule::command('lavbe:review')->everyMinute()
+    ->when(fn (): bool => Engine::ready() && Engine::reviewDisclosed() && Engine::controls()->review)
+    ->withoutOverlapping(5));
+JobStatus::track('ai_generation', Schedule::command('lavbe:produce')->everyFifteenMinutes()
     ->when(fn (): bool => Engine::ready() && Engine::controls()->generate)
-    ->withoutOverlapping(10);
+    ->withoutOverlapping(10));
 
 // Expire encrypted drafts even after all outbound services have been turned off.
 Schedule::command('lavbe:produce --limit=0')->dailyAt('00:05')

@@ -171,46 +171,106 @@ test('ad withdrawal removes a loaded unit and defeats an in-flight permission ch
     }
 });
 
-test('stale permissions cannot override revocation on broadcast, storage, reconnect or history restoration', async () => {
+function setupConsent() {
     const events = {};
     const add = (name, cb) => { events[name] = cb; };
-    const document = { visibilityState: 'visible', addEventListener: add };
+    const scripts = [];
+    const document = {
+        visibilityState: 'visible', addEventListener: add,
+        createElement() { return { dataset: {} }; }, querySelector() { return null; },
+        head: { appendChild(script) { scripts.push(script); } },
+    };
     const window = { addEventListener: add };
     const navigator = { onLine: true };
     let channel;
     let reply;
-    class BroadcastChannel { constructor() { channel = this; } }
+    class BroadcastChannel {
+        constructor() { channel = this; }
+        postMessage() {}
+        close() {}
+    }
     const fetch = (url, options) => {
         assert.equal(options.cache, 'no-store');
         return new Promise(resolve => { reply = body => resolve({ ok: true, json: async () => body }); });
     };
     const settle = () => new Promise(resolve => setImmediate(resolve));
-    runInNewContext(inlineScript('external-consent-guard', ['"/check"']), { window, document, navigator, fetch, BroadcastChannel });
+    runInNewContext(inlineScript('external-consent-guard', ['"synthetic"', '"/check"']), { window, document, navigator, fetch, BroadcastChannel });
     const { active } = window.lavbeConsent;
     const both = { analytics: true, ads: true };
+    const bind = () => {
+        window.Cookiebot = { consent: { statistics: true, marketing: true, method: 'explicit' } };
+        window.__tcfapi = (operation, version, callback) => {
+            assert.equal(operation, 'addEventListener');
+            assert.equal(version, 2);
+            events.tcf = callback;
+        };
+        scripts[0].onload();
+    };
+    return { window, events, active, settle, both, bind, scripts, channel, get reply() { return reply; } };
+}
+
+test('stale permissions cannot override revocation on broadcast, storage, reconnect or history restoration', async () => {
+    const api = setupConsent();
+    const { events, active, settle, both, channel } = api;
     assert.equal(active('ads'), false);
-    reply(both);
+    api.reply(both);
     await settle();
+    api.bind();
+    events.tcf({ cmpId: 134, cmpStatus: 'loaded', gdprApplies: false, eventStatus: 'tcloaded' }, true);
     assert.equal(active('analytics'), true);
     events.pagehide();
     events.pageshow({ persisted: true });
     assert.equal(active('analytics'), false);
     channel.onmessage({ data: 'analytics' });
-    reply(both);
+    api.reply(both);
     await settle();
     assert.equal(active('analytics'), false);
     assert.equal(active('ads'), true);
     events.offline();
     assert.equal(active('ads'), false);
     events.online();
-    const stale = reply;
+    const stale = api.reply;
     events.visibilitychange();
     stale(both);
     await settle();
     assert.equal(active('ads'), false);
-    reply(both);
+    api.reply(both);
     await settle();
     assert.equal(active('ads'), true);
     events.storage({ key: 'lavbe-consent-revoked', newValue: 'ads' });
+    assert.equal(active('ads'), false);
+});
+
+test('pending, incomplete or untrusted CMP signals never authorise a Google ad, and withdrawal is sticky', async () => {
+    const api = setupConsent();
+    const { events, active, both, window, settle, scripts } = api;
+    assert.equal(scripts.length, 0);
+    api.reply(both);
+    await settle();
+    assert.equal(active('analytics'), false);
+    assert.equal(active('ads'), false);
+    assert.equal(scripts[0].dataset.framework, 'TCF');
+    assert.equal(scripts[0].referrerPolicy, 'no-referrer');
+    api.bind();
+    assert.equal(active('analytics'), true);
+    const data = {
+        cmpId: 134, cmpStatus: 'loaded', eventStatus: 'useractioncomplete', tcString: 'synthetic', gdprApplies: true,
+        vendor: { disclosedVendors: {755: true}, consents: {755: true}, legitimateInterests: {755: true} },
+        purpose: { consents: {1: true, 3: true, 4: true}, legitimateInterests: {2: true, 7: true, 9: true, 10: true} },
+    };
+    for (const overrides of [{cmpId: 17}, {gdprApplies: undefined}, {cmpStatus: 'stub'}, {eventStatus: 'cmpuishown'},
+        {purpose: {}}, {vendor: {...data.vendor, disclosedVendors: {}}}, {tcString: ''}]) {
+        events.tcf({...data, ...overrides}, true);
+        assert.equal(active('ads'), false);
+    }
+    events.tcf(data, false);
+    assert.equal(active('ads'), false);
+    events.tcf(data, true);
+    assert.equal(active('ads'), true);
+    window.Cookiebot.consent = { marketing: false, method: 'implied', statistics: true };
+    events.CookiebotOnDecline();
+    assert.equal(active('analytics'), false);
+    assert.equal(active('ads'), false);
+    events.tcf(data, true);
     assert.equal(active('ads'), false);
 });

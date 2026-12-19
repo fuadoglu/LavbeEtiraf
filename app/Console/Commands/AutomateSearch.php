@@ -6,6 +6,7 @@ use App\Models\Confession;
 use App\Support\Analytics\JobStatus;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Search\SearchConsoleClient;
+use App\Support\Search\SearchInsights;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -175,10 +176,7 @@ final class AutomateSearch extends Command
                 Cache::put($deferKey, $waiting, now()->addHour());
                 throw $error;
             }
-            DB::table('search_url_checks')->updateOrInsert(['confession_id' => $item->id, 'site_key' => $site], [
-                'visibility_version' => $item->visibility_version,
-                'indexed' => $result === 'PASS', 'checked_at' => now(),
-            ]);
+            SearchInsights::record($site, [$item->id => [$item->visibility_version, $result, now()]]);
         }
 
         return true;

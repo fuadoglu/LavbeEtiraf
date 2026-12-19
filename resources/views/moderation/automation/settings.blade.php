@@ -6,7 +6,7 @@
     <dl class="studio-checks">
         @foreach($checks as $label=>$ok)
             <div>
-                <dt>{{ __('studio.'.$label) }}</dt>
+                <dt>{{ __($label === 'monthly' ? 'ai_budget.monthly' : 'studio.'.$label) }}</dt>
                 <dd class="{{ $ok ? 'studio-ok' : 'studio-wait' }}">{{ $ok ? __('automation.available') : ($label==='server' ? __('moderation.workspace_disabled') : __('studio.missing')) }}</dd>
             </div>
         @endforeach
@@ -27,6 +27,21 @@
             @endforeach
         </div>
         <div class="studio-fields studio-cost">
+            <label>{{ __('ai_budget.monthly') }} · {{ __('automation.cents') }}
+                <input type="number" min="0" max="{{ config('automation.max_monthly_cents') }}" name="monthly_budget" required value="{{ $month['cap'] }}">
+                <small>{{ __('automation.maximum') }} · {{ config('automation.max_monthly_cents') }}</small>
+            </label>
+            <div class="studio-capacity">
+                <strong id="studio-monthly-budget">{{ $month['month'] }} · {{ __('ai_budget.reserved') }} {{ $month['reserved'] }} / {{ $month['cap'] }}</strong>
+                @if($month['cap'] > 0)
+                    <progress aria-labelledby="studio-monthly-budget" value="{{ min($month['reserved'], $month['cap']) }}" max="{{ $month['cap'] }}"></progress>
+                @else
+                    <small>{{ __('moderation.workspace_disabled') }}</small>
+                @endif
+                @if($month['threshold'])
+                    <strong role="status" class="studio-wait">{{ __('ai_budget.threshold') }} ≥ {{ $month['threshold'] }}%</strong>
+                @endif
+            </div>
             @foreach(['generation','review'] as $channel)
                 @php($name=$channel.'_budget')
                 <label>{{ __('automation.'.$name) }} · {{ __('automation.cents') }}
@@ -50,6 +65,7 @@
         <button type="submit" class="button button-primary" name="action" value="save">{{ __('moderation.settings_save') }}</button>
     </section>
 </form>
+@include('moderation.automation.costs')
 <section class="moderation-panel">
     <header class="moderation-panel-heading"><h2>{{ __('automation.activity') }}</h2></header>
     @forelse($last as $entry)

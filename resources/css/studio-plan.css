@@ -84,7 +84,7 @@
 .studio-matrix tbody tr:has([aria-current]) { background: var(--hint); color: var(--action); }
 .studio-matrix a[aria-current] { font-weight: 700; }
 .studio-notice a { margin-inline-start: auto; font-weight: 600; white-space: nowrap; flex: none; }
-.studio-checks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; font-size: .9rem; }
+.studio-checks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .75rem; font-size: .9rem; }
 .studio-checks dt { font-weight: 600; }
 .studio-checks dd { font-size: .85rem; }
 .studio-ok { color: var(--success); }

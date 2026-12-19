@@ -1,0 +1,43 @@
+@php
+    $estimate = static fn ($value) => $value === null ? '—' : number_format($value / \App\Support\Automation\Budget::MICROCENTS, 4, '.', ' ');
+@endphp
+<section class="moderation-panel">
+    <header class="moderation-panel-heading">
+        <h2>{{ __('ai_budget.estimate') }} · {{ $month['month'] }}</h2>
+        <span class="moderation-pill">{{ __('automation.cents') }}</span>
+    </header>
+    <p class="field-description">{{ __('ai_budget.estimate_hint') }}</p>
+    @forelse($costs as $code => $summary)
+        <details class="studio-brief">
+            <summary>{{ $languages[$code] }} · {{ __('ai_budget.estimate') }} {{ $estimate($summary['estimate']) }}</summary>
+            <div>
+                <dl class="studio-stats">
+                    @foreach(['calls', 'reserved', 'published', 'unit'] as $metric)
+                        <div>
+                            <dt>{{ __($metric === 'published' ? 'automation.published' : 'ai_budget.'.$metric) }}</dt>
+                            <dd>{{ $metric === 'unit' ? $estimate($summary[$metric]) : $summary[$metric] }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
+                @foreach($summary['rows'] as $row)
+                    <div class="studio-log">
+                        <div>
+                            <strong>{{ __('automation.'.$row->kind) }} · {{ __('automation.'.$row->purpose) }} × {{ $row->calls }}</strong>
+                            <small>
+                                {{ __('automation.'.$row->status) }}
+                                @if($row->outcome) · {{ __('automation.'.$row->outcome) }} @endif
+                                @if($row->editor_assessment) · {{ __('ai_budget.'.$row->editor_assessment) }} @endif
+                            </small>
+                        </div>
+                        <span>
+                            {{ __('ai_budget.estimate') }} {{ $estimate($row->estimate) }}
+                            <small>{{ __('ai_budget.reserved') }} {{ $row->reserved }}</small>
+                        </span>
+                    </div>
+                @endforeach
+            </div>
+        </details>
+    @empty
+        <x-moderation-empty compact>{{ __('moderation.workspace_empty') }}</x-moderation-empty>
+    @endforelse
+</section>

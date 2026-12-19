@@ -30,6 +30,7 @@ use App\Http\Middleware\RequireModeratorAdmin;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\ValidatePaginationParameters;
 use App\Support\Analytics\ExternalTags;
+use App\Support\Analytics\FeedAds;
 use App\Support\Http\ResponseHeaders;
 use App\Support\Lavbe\ConfessionSearch;
 use App\Support\Lavbe\FeedQuery;
@@ -84,7 +85,9 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
 
         $canonical = route('home', ['locale' => $locale], false).($confessions->currentPage() > 1 ? '?page='.$confessions->currentPage() : '');
 
+        $adSlot = app(FeedAds::class)->forPage($request, $confessions, $category, $sort);
         $response = response()->view('home', [
+            'adSlot' => $adSlot,
             'category' => $category,
             'sort' => $sort,
             'locale' => $request->attributes->get('lavbe.locale'),
@@ -95,7 +98,7 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
             'categoryIndexable' => $confessions->total() > 0,
         ]);
 
-        return app(ExternalTags::class)->analytics($request)
+        return $adSlot || app(ExternalTags::class)->analytics($request)
             ? $response->header('Cache-Control', ResponseHeaders::CACHE_PRIVATE_NO_STORE)
             : $response;
     })->middleware(NormalizeFeedPage::class)->name('home');
@@ -115,6 +118,8 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
     Route::get('/manifest.webmanifest', [PwaManifestController::class, 'show'])->name('pwa.manifest');
     Route::post('/reader-consent', [ReaderConsentController::class, 'update'])->middleware(PrivateResponseHeaders::class)->name('reader-consent.update');
     Route::get('/external-consent/check', [ExternalConsentController::class, 'check'])->middleware(PrivateResponseHeaders::class)->name('external-consent.check');
+    Route::get('/feed/ad-check', [ExternalConsentController::class, 'feedCheck'])
+        ->middleware([PrivateResponseHeaders::class, 'signed:relative'])->name('feed.ad-check');
     Route::post('/external-consent', [ExternalConsentController::class, 'update'])->middleware(PrivateResponseHeaders::class)->name('external-consent.update');
     Route::get('/my/device', [GuestConfessionController::class, 'deviceIndex'])->middleware(PrivateResponseHeaders::class)->name('confessions.device');
     Route::post('/my/device/forget', [GuestConfessionController::class, 'forgetDevice'])->middleware(PrivateResponseHeaders::class)->name('confessions.device.forget');
@@ -192,7 +197,9 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
 
         $canonical = route('topic.show', ['locale' => $locale, 'category' => $category], false).($confessions->currentPage() > 1 ? '?page='.$confessions->currentPage() : '');
 
+        $adSlot = app(FeedAds::class)->forPage($request, $confessions, $category, $sort);
         $response = response()->view('home', [
+            'adSlot' => $adSlot,
             'category' => $category,
             'sort' => $sort,
             'locale' => $request->attributes->get('lavbe.locale'),
@@ -205,7 +212,7 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
             'categoryIndexable' => $confessions->total() >= max(1, (int) config('seo.category_min_public_items')),
         ]);
 
-        return app(ExternalTags::class)->analytics($request)
+        return $adSlot || app(ExternalTags::class)->analytics($request)
             ? $response->header('Cache-Control', ResponseHeaders::CACHE_PRIVATE_NO_STORE)
             : $response;
     })->middleware(NormalizeFeedPage::class)->name('topic.show');

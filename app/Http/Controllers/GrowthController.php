@@ -10,6 +10,7 @@ use App\Support\Analytics\MonthlyReports;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Search\IndexNowDispatcher;
 use App\Support\Search\SearchConsoleClient;
+use App\Support\Search\SearchInsights;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +24,9 @@ final class GrowthController extends Controller
         $month = $request->query('month') ?? DB::table('growth_months')->max('month') ?? now()->format('Y-m');
         abort_unless(is_string($month) && preg_match('/^[0-9]{4}-(0[1-9]|1[0-2])$/D', $month), 404);
         $countryReport = $this->countryReport($request, $month, array_column($locales->all(), 'code'));
+        $searchInsights = app(SearchInsights::class)->report($countryReport['language'] ?? app()->getLocale());
+        $providerCost = config('operations.costs_enabled') ? DB::table('provider_costs')
+            ->where('project_hash', hash('sha256', (string) config('operations.cost_project')))->where('month', $month)->first() : null;
         $metrics = DB::table('growth_months')->where('month', $month)->get()->keyBy('locale');
         $sample = Confession::query()->public()
             ->join('search_url_checks as checks', function ($join): void {
@@ -86,11 +90,11 @@ final class GrowthController extends Controller
         $jobs = JobStatus::snapshot($indexNowReady);
         $categories = $locales->catalog()['categories'];
         $settings = SiteIntegrationSetting::current();
-        $adBlock = $tags->settingsBlock($settings);
+        $adBlock = $tags->anySettingsBlock($settings);
         $analyticsBlock = $tags->analyticsBlock($settings);
 
         return view('moderation.growth', compact(
-            'month', 'coverage', 'categories', 'delivery', 'jobs', 'adBlock', 'analyticsBlock', 'settings', 'countryReport', 'issues',
+            'month', 'coverage', 'categories', 'delivery', 'jobs', 'adBlock', 'analyticsBlock', 'settings', 'countryReport', 'issues', 'searchInsights', 'providerCost',
         ));
     }
 

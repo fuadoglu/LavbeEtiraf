@@ -8,8 +8,11 @@ return [
     'restore_max_days' => 30,
     'backup_max_hours' => 24,
     'heartbeat_minutes' => 5,
+    'incident_minutes' => 15,
     'oldest_delivery_minutes' => 30,
     'last_backup' => env('LAVBE_LAST_BACKUP_UTC'),
+    'costs_enabled' => env('LAVBE_COSTS_ENABLED', false),
+    'cost_project' => env('LAVBE_COST_PROJECT'),
     'alert_to' => env('LAVBE_ALERT_EMAIL'),
     'alert_repeat_minutes' => 60,
 ];

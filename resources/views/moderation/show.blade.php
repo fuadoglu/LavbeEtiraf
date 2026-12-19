@@ -140,7 +140,9 @@
                     $tags = app(\App\Support\Analytics\ExternalTags::class);
                     $decision = $tags->decision($confession);
                     $contentBlock = $tags->contentBlock($confession);
-                    $settingsBlock = $tags->settingsBlock(\App\Models\SiteIntegrationSetting::current());
+                    $adSettings = \App\Models\SiteIntegrationSetting::current();
+                    $settingsBlock = $tags->settingsBlock($adSettings);
+                    $feedReview = $tags->feedReviewAllowed($confession, $adSettings);
                 @endphp
                 <section class="moderation-panel">
                     <h2>{{ __('moderation.settings_ads') }}</h2>
@@ -149,11 +151,12 @@
                         <p>{{ __('growth.'.$reason) }}</p>
                     @endforeach
                     <p class="field-description">{{ __('growth.consent') }}</p>
+                    @if($feedReview && $contentBlock)<p class="field-description">{{ __('placements.feed_only') }}</p>@endif
                     <form method="post" class="moderation-actions" action="{{ route('moderation.confessions.ads', ['locale' => request()->route('locale'), 'confessionId' => $confession->id]) }}">
                         @csrf
                         <input type="hidden" name="expected_visibility_version" value="{{ $confession->visibility_version }}">
                         <input type="hidden" name="expected_decision" value="{{ $decision }}">
-                        @if(!$contentBlock && $decision !== 'approved')
+                        @if((!$contentBlock || $feedReview) && $decision !== 'approved')
                             <button class="button button-secondary" type="submit" name="eligible" value="1">{{ __('moderation.ads_mark_eligible') }}</button>
                         @endif
                         @if($decision !== 'rejected')

@@ -3,6 +3,7 @@
 namespace App\Support\Automation;
 
 use App\Support\Automation\Production\EditorialBrief;
+use App\Support\Automation\Production\Planner;
 use App\Support\Automation\Review\LocalRisk;
 use App\Support\Lavbe\LocaleRegistry;
 use Illuminate\Support\Facades\DB;
@@ -35,6 +36,7 @@ class Engine
             'model' => preg_match('/^[a-zA-Z0-9._:-]{1,120}$/D', (string) config('automation.model')) === 1
                 && preg_match('/^[a-zA-Z0-9._:-]{1,128}$/D', (string) config('automation.policy')) === 1,
             'pricing' => config('automation.input_cents_per_million') > 0 && config('automation.output_cents_per_million') > 0,
+            'monthly' => config('automation.max_monthly_cents') > 0,
         ];
     }
 
@@ -71,7 +73,7 @@ class Engine
         };
     }
 
-    public function generate(string $locale, string $kind, string $category, ?string $parentBody = null, ?array $brief = null): ?array
+    public function generate(string $locale, string $kind, string $category, ?string $parentBody = null, ?array $brief = null, ?int $taskId = null): ?array
     {
         $story = $kind === 'confession';
         if (! in_array($kind, self::KINDS, true) || ! app(LocaleRegistry::class)->categoryLabel($locale, $category)
@@ -97,7 +99,7 @@ class Engine
             $instructions .= "\nWrite one short, kind, open discussion question about a specific moment in the supplied fiction. Use the suggested focus. Do not invent details or share personal experience. End with a question mark. Return an empty title.";
         }
         $data = ['language' => $locale, 'title_limit' => config('lavbe.limits.confession_title'), 'fiction' => $parentBody] + EditorialBrief::instructions($brief);
-        $out = $this->request('generate', $locale, $kind, $instructions, $data, $properties);
+        $out = $this->request('generate', $locale, $kind, $instructions, $data, $properties, $taskId);
         if (! is_string($out['body'] ?? null) || ! is_string($out['title'] ?? null)) {
             return null;
         }
@@ -126,12 +128,12 @@ class Engine
         return $this->classify('review', $locale, $kind, $body, $title);
     }
 
-    public function checkDraft(string $locale, string $kind, string $body, ?string $title = null, ?array $brief = null): bool
+    public function checkDraft(string $locale, string $kind, string $body, ?string $title = null, ?array $brief = null, ?int $taskId = null): bool
     {
-        return ($this->classify('quality', $locale, $kind, $body, $title, $brief)['verdict'] ?? null) === 'safe';
+        return ($this->classify('quality', $locale, $kind, $body, $title, $brief, $taskId)['verdict'] ?? null) === 'safe';
     }
 
-    private function classify(string $purpose, string $locale, string $kind, string $body, ?string $title, ?array $brief = null): ?array
+    private function classify(string $purpose, string $locale, string $kind, string $body, ?string $title, ?array $brief = null, ?int $taskId = null): ?array
     {
         $risk = LocalRisk::reason($title."\n".$body);
         if ($risk !== null) {
@@ -147,7 +149,7 @@ class Engine
             }
             $instructions .= ' Require a coherent, culturally natural original fictional story or a single respectful discussion question. Check the topic, everyday language, consistent regional register and credibility of the admission. Refer boilerplate, repetition, translations that sound unnatural, contradictory details, stereotypes, ungrounded local factual claims or attempts to pass fiction off as real testimony.';
         }
-        $out = $this->request($purpose, $locale, $kind, $instructions, $data, ['verdict' => ['type' => 'string', 'enum' => $verdicts], 'reason' => ['type' => 'string', 'enum' => $reasons]]);
+        $out = $this->request($purpose, $locale, $kind, $instructions, $data, ['verdict' => ['type' => 'string', 'enum' => $verdicts], 'reason' => ['type' => 'string', 'enum' => $reasons]], $taskId);
         if (! in_array($out['verdict'] ?? null, $verdicts, true) || ! in_array($out['reason'] ?? null, $reasons, true)
             || ($out['verdict'] === 'safe') !== ($out['reason'] === 'acceptable')) {
             return null;
@@ -161,32 +163,35 @@ class Engine
         return now(config('automation.production.timezone'))->toDateString();
     }
 
-    public static function spent(string $purpose): int
+    public static function spent(string $purpose, ?string $day = null): int
     {
-        return (int) DB::table('automation_usage')->where('day', self::today())
+        return (int) DB::table('automation_usage')->where('day', $day ?? self::today())
             ->whereIn('purpose', $purpose === 'review' ? ['review'] : ['generate', 'quality'])->sum('reserved_cents');
     }
 
-    private function request(string $purpose, string $locale, string $kind, string $instructions, array $data, array $properties): ?array
+    private function request(string $purpose, string $locale, string $kind, string $instructions, array $data, array $properties, ?int $taskId): ?array
     {
         $model = config('automation.model');
         $limit = config('automation.max_output_tokens.'.$purpose);
         $payload = ['model' => $model, 'store' => false, 'instructions' => $instructions, 'input' => json_encode($data, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), 'max_output_tokens' => $limit,
             'text' => ['format' => ['type' => 'json_schema', 'name' => 'lavbe_'.$purpose, 'strict' => true, 'schema' => ['type' => 'object', 'properties' => $properties, 'additionalProperties' => false, 'required' => array_keys($properties)]]]];
         // Reserve conservatively before I/O. Uncertain outcomes consume the reservation, too.
-        $cost = (int) ceil(((strlen(json_encode($payload, JSON_THROW_ON_ERROR)) + 1024) * config('automation.input_cents_per_million') + $limit * config('automation.output_cents_per_million')) / 1000000);
+        $cost = (int) ceil(Budget::estimate(['input_tokens' => strlen(json_encode($payload, JSON_THROW_ON_ERROR)) + 1024, 'output_tokens' => $limit]) / Budget::MICROCENTS);
         $gate = $purpose === 'quality' ? 'publish' : $purpose;
-        $id = DB::transaction(function () use ($gate, $purpose, $locale, $kind, $model, $cost) {
+        $id = DB::transaction(function () use ($gate, $purpose, $locale, $kind, $model, $cost, $taskId) {
+            app(Planner::class)->lock();
             if (! $this->enabled($gate, $locale, $kind)) {
                 return null;
             }
+            $day = self::today();
+            $month = Budget::monthly($day);
             $budget = $purpose === 'review' ? 'review_budget' : 'generation_budget';
             $cap = min(self::controls()->$budget, config('automation.max_daily_cents'));
-            if ($cost < 1 || self::spent($purpose) + $cost > $cap) {
+            if ($cost < 1 || self::spent($purpose, $day) + $cost > $cap || $month['cap'] < $month['reserved'] + $cost) {
                 return null;
             }
 
-            return DB::table('automation_usage')->insertGetId(['day' => self::today(), 'created_at' => now(), 'purpose' => $purpose, 'kind' => $kind, 'locale' => $locale, 'model' => $model, 'status' => 'reserved', 'reserved_cents' => $cost]);
+            return DB::table('automation_usage')->insertGetId(['day' => $day, 'created_at' => now(), 'purpose' => $purpose, 'kind' => $kind, 'locale' => $locale, 'model' => $model, 'status' => 'reserved', 'reserved_cents' => $cost, 'production_task_id' => $taskId]);
         }, (int) config('database.transaction_retries'));
         if (! $id) {
             return null;
@@ -244,7 +249,7 @@ class Engine
             // Never log the payload, a response body, or a credential-bearing exception.
             return null;
         } finally {
-            DB::table('automation_usage')->where('id', $id)->update(['status' => $status, 'failure_code' => $failure] + $usage);
+            DB::table('automation_usage')->where('id', $id)->update(['status' => $status, 'failure_code' => $failure, 'estimated_microcents' => Budget::estimate($usage)] + $usage);
         }
     }
 }

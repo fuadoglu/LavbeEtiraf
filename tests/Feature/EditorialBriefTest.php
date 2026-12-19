@@ -30,6 +30,10 @@ final class EditorialBriefTest extends TestCase
             $this->assertSame($catalog->categoryLabel($locale, 'grief'), $briefs[0]['topic']);
             $this->assertNotEmpty($briefs[0]['context']);
             $this->assertNotEmpty($briefs[0]['register']);
+            $this->assertNotEmpty($briefs[0]['dialogue']);
+            $second = array_map(fn ($slot) => EditorialBrief::for($locale, 'confession', 'grief', self::DAY, $slot), range(7, 12));
+            $dailyScenes = collect([...$briefs, ...$second])->whereNull('reference')->pluck('setting')->unique();
+            $this->assertCount(10, $dailyScenes);
             foreach (['voice', 'form', 'perspective', 'opening', 'ending', 'setting', 'tension', 'min_chars'] as $axis) {
                 $this->assertCount(6, array_unique(array_column($briefs, $axis)), $locale.' '.$axis);
             }
@@ -101,7 +105,7 @@ final class EditorialBriefTest extends TestCase
     public function test_provider_requires_the_assignment_length_and_a_compact_internal_premise(): void
     {
         Http::preventStrayRequests();
-        config(['automation.enabled' => true, 'automation.key' => 'test-only', 'automation.model' => 'stub', 'automation.input_cents_per_million' => 1, 'automation.output_cents_per_million' => 1]);
+        config(['automation.max_monthly_cents' => 1000, 'automation.enabled' => true, 'automation.key' => 'test-only', 'automation.model' => 'stub', 'automation.input_cents_per_million' => 1, 'automation.output_cents_per_million' => 1]);
         DB::table('automation_controls')->update(['languages' => '["ja"]', 'generate' => true, 'generation_budget' => 10]);
         $brief = EditorialBrief::for('ja', 'confession', 'family', self::DAY, 1);
         $valid = [
@@ -135,7 +139,7 @@ final class EditorialBriefTest extends TestCase
     {
         Http::preventStrayRequests();
         config([
-            'automation.enabled' => true, 'automation.key' => 'test-only', 'automation.model' => 'stub',
+            'automation.max_monthly_cents' => 1000, 'automation.enabled' => true, 'automation.key' => 'test-only', 'automation.model' => 'stub',
             'automation.input_cents_per_million' => 1, 'automation.output_cents_per_million' => 1,
             'automation.privacy_approved' => true, 'automation.notice_since' => now()->subMinute()->toDateTimeString(),
             'automation.auto_publish' => true,

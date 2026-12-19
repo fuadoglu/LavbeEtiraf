@@ -25,7 +25,7 @@
             document.removeEventListener('visibilitychange', load);
             window.removeEventListener('resize', load);
             try {
-                const permission = await fetch({{ \Illuminate\Support\Js::from(route('confessions.ad-check', ['locale' => $localeRecord['segment'], 'publicId' => $confession->public_id], false)) }}, {
+                const permission = await fetch({{ \Illuminate\Support\Js::from($adSlot['check']) }}, {
                     mode: 'same-origin', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer',
                     headers: { 'X-Ad-Version': {{ \Illuminate\Support\Js::from($adSlot['version']) }} }
                 });

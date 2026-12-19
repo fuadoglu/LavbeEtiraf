@@ -80,7 +80,7 @@
                     @include('components.reader-consent-banner')
                 @else
                     <div class="confession-feed feed-list" aria-label="{{ __('lavbe.feed_title') }}">
-                        <x-feed-items :confessions="$confessions" :sort="$sort" :active-category="$category" show-reader-consent />
+                        <x-feed-items :confessions="$confessions" :sort="$sort" :active-category="$category" :ad-slot="$adSlot ?? null" show-reader-consent />
                     </div>
                     @if($hasFiction)
                         @include('components.fiction-link')

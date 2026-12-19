@@ -6,6 +6,7 @@ use App\Models\Confession;
 use App\Models\ModerationAudit;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Search\SearchConsoleClient;
+use App\Support\Search\SearchInsights;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -42,6 +43,7 @@ final class SyncSearchConsole extends Command
         $remaining = max(0, (int) config('services.search_console.inspection_limit'));
         $rows = [];
         $countries = [];
+        $inspections = [];
         try {
             $token = $client->accessToken();
             foreach ($languages as $language) {
@@ -69,18 +71,22 @@ final class SyncSearchConsole extends Command
                     }
                 }
                 if ($inspect) {
-                    $ids = Confession::query()->public()->where('locale', $language['code'])
-                        ->limit($remaining + 1)->pluck('public_id');
-                    if ($ids->count() > $remaining) {
+                    $stories = Confession::query()->public()->where('locale', $language['code'])
+                        ->orderBy('id')->limit($remaining + 1)->get(['id', 'public_id', 'visibility_version']);
+                    if ($stories->count() > $remaining) {
                         $this->error('Inspection budget exceeded. Select one language or import verified totals.');
 
                         return self::FAILURE;
                     }
-                    $remaining -= $ids->count();
+                    $remaining -= $stories->count();
                     $row['indexed_pages'] = 0;
-                    foreach ($ids as $id) {
-                        $verdict = $client->inspect($prefix.'/confession/'.$id, $token);
-                        $row['indexed_pages'] += (int) ($verdict === 'PASS');
+                    foreach ($stories as $story) {
+                        if (! Confession::query()->public()->whereKey($story->id)->where('visibility_version', $story->visibility_version)->exists()) {
+                            throw new RuntimeException;
+                        }
+                        $result = $client->inspect($prefix.'/confession/'.$story->public_id, $token);
+                        $row['indexed_pages'] += (int) $result['indexed'];
+                        $inspections[$story->id] = [$story->visibility_version, $result, now()];
                     }
                 }
                 $rows[] = $row;
@@ -92,7 +98,10 @@ final class SyncSearchConsole extends Command
         }
 
         if ($rows) {
-            DB::transaction(function () use ($rows, $month, $countries): void {
+            $saved = DB::transaction(function () use ($rows, $month, $countries, $inspections, $client): bool {
+                if (! SearchInsights::record($client->siteKey(), $inspections)) {
+                    return false;
+                }
                 foreach ($rows as $row) {
                     DB::table('growth_months')->upsert([$row], ['month', 'locale'],
                         array_values(array_diff(array_keys($row), ['month', 'locale'])));
@@ -113,7 +122,14 @@ final class SyncSearchConsole extends Command
                     'reason' => $month.' / '.count($rows), 'previous_state' => 'metrics',
                     'new_state' => 'imported', 'request_id' => (string) Str::uuid(), 'created_at' => now(),
                 ]);
+
+                return true;
             }, (int) config('database.transaction_retries'));
+            if (! $saved) {
+                $this->error('Publication changed during inspection. No changes saved.');
+
+                return self::FAILURE;
+            }
         }
         $this->info('Updated languages: '.count($rows));
 

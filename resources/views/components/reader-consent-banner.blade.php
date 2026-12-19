@@ -28,3 +28,9 @@
         </form>
     </aside>
 @endif
+@if(request()->routeIs('home', 'topic.show', 'confessions.public') && (app(\App\Support\Analytics\ExternalTags::class)->enabled() || \App\Support\Analytics\PublicTraffic::enabled()))
+    <div class="reader-choice-links" data-nosnippet>
+        <a href="{{ route('legal.page', ['locale' => $localeSegment, 'page' => 'cookies']) }}#cookie-choices">{{ __('placements.choices') }}</a>
+        <button type="button" hidden data-cmp-renew>Cookiebot</button>
+    </div>
+@endif

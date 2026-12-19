@@ -1,0 +1,95 @@
+<?php
+
+namespace App\Support\Search;
+
+use App\Models\Confession;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+
+final readonly class SearchInsights
+{
+    public function __construct(private SearchConsoleClient $client) {}
+
+    /**
+     * The first observed PASS measures inspection latency too, never Google's exact index time.
+     * A URL check is valid for one property and one currently visible revision.
+     *
+     * @param  array<int, array{int, array{indexed: bool, reason: ?string}, Carbon}>  $inspections  Results by story ID.
+     */
+    public static function record(string $site, array $inspections): bool
+    {
+        if (! $inspections) {
+            return true;
+        }
+
+        return DB::transaction(function () use ($site, $inspections): bool {
+            $ids = array_keys($inspections);
+            $stories = Confession::query()->public()->whereKey($ids)->orderBy('id')->lockForUpdate()
+                ->get(['id', 'published_at', 'public_updated_at', 'visibility_version']);
+            if ($stories->count() !== count($ids)) {
+                return false;
+            }
+            $prior = DB::table('search_url_checks')->where('site_key', $site)
+                ->whereIn('confession_id', $ids)->lockForUpdate()->get()->keyBy('confession_id');
+
+            $rows = [];
+            foreach ($stories as $story) {
+                [$version, $result, $checked] = $inspections[$story->id];
+                if ((int) $story->visibility_version !== (int) $version) {
+                    return false;
+                }
+                $old = $prior->get($story->id);
+                if ($old && (int) $old->visibility_version !== (int) $version) {
+                    $old = null;
+                }
+                if ($old && $old->checked_at > $checked->toDateTimeString()) {
+                    return false;
+                }
+                $seconds = $old?->first_pass_seconds;
+                $date = $story->public_updated_at ?? $story->published_at;
+                if ($seconds === null && ($old?->indexed || $result['indexed'])) {
+                    $observed = $old?->indexed ? Carbon::parse($old->checked_at) : $checked;
+                    if ($observed >= $date) {
+                        $seconds = $observed->timestamp - $date->timestamp;
+                    }
+                }
+                $rows[] = [
+                    'confession_id' => $story->id, 'site_key' => $site, 'visibility_version' => $version,
+                    'indexed' => $result['indexed'], 'reason' => $result['reason'],
+                    'first_pass_seconds' => $seconds, 'checked_at' => $checked,
+                ];
+            }
+            foreach (array_chunk($rows, 100) as $chunk) {
+                DB::table('search_url_checks')->upsert($chunk, ['confession_id', 'site_key']);
+            }
+
+            return true;
+        }, (int) config('database.transaction_retries'));
+    }
+
+    public function report(string $locale): array
+    {
+        $site = $this->client->siteKey();
+        $now = now();
+        $current = Confession::query()->public()->where('confessions.locale', $locale)
+            ->where('published_at', '<=', $now)
+            ->leftJoin('search_url_checks as checks', static function ($join) use ($site): void {
+                $join->on('checks.confession_id', '=', 'confessions.id')
+                    ->on('checks.visibility_version', '=', 'confessions.visibility_version')
+                    ->where('checks.site_key', '=', $site);
+            });
+        $windows = [];
+        foreach ([7, 28] as $days) {
+            $windows[$days] = (clone $current)->where('published_at', '>=', $now->copy()->subDays($days))
+                ->selectRaw('COUNT(*) AS published, COUNT(checks.checked_at) AS checked, SUM(checks.indexed) AS indexed_count,
+                    COUNT(checks.first_pass_seconds) AS observed, AVG(checks.first_pass_seconds) AS mean_seconds')
+                ->first();
+        }
+
+        $reasons = $current->where('checks.checked_at', '>=', $now->copy()->subDays(28))->where('checks.indexed', false)
+            ->selectRaw('checks.reason, COUNT(*) AS total')->groupBy('checks.reason')->orderByDesc('total')
+            ->pluck('total', 'reason');
+
+        return compact('locale', 'windows', 'reasons');
+    }
+}

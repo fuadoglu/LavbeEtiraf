@@ -134,7 +134,7 @@ class StudioPlannerTest extends TestCase
         Http::preventStrayRequests();
         $url = self::URL.'?section=settings';
         $this->get($url)->assertOk()->assertSee(__('studio.credential'))->assertSee(__('studio.missing'));
-        config(['automation.enabled' => true, 'automation.privacy_approved' => true, 'automation.notice_since' => now()->subMinute()->format('Y-m-d H:i:s'),
+        config(['automation.max_monthly_cents' => 1000, 'automation.enabled' => true, 'automation.privacy_approved' => true, 'automation.notice_since' => now()->subMinute()->format('Y-m-d H:i:s'),
             'automation.key' => 'only-for-fake-requests', 'automation.model' => 'test-model', 'automation.input_cents_per_million' => 1, 'automation.output_cents_per_million' => 1]);
         DB::table('automation_controls')->update(['languages' => '["az"]', 'review' => true, 'review_budget' => 3]);
         Http::fake(['*' => Http::sequence()->push(['status' => 'completed', 'usage' => ['input_tokens' => 421, 'output_tokens' => 62],

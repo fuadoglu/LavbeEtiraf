@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Confession;
 use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Operations\ReleaseChecks;
 use App\Support\Search\DiscoveryUrls;
 use DOMDocument;
 use DOMXPath;
@@ -26,7 +27,7 @@ final class AuditSeo extends Command
         $languages = collect($locales->all())
             ->when($this->option('locale') !== null, fn ($items) => $items->where('code', $this->option('locale')));
         $permitted = match (true) {
-            app()->environment('production') && ! config('app.debug') => preg_match('~\Ahttps://[a-zA-Z0-9.-]+\z~D', $origin),
+            app()->environment('production') && ! config('app.debug') && ! ReleaseChecks::hasDemo() => preg_match('~\Ahttps://[a-zA-Z0-9.-]+\z~D', $origin),
             app()->environment('local', 'testing') => preg_match('~\Ahttps?://(?:localhost|127\.0\.0\.1)(?::[0-9]+)?\z~D', $origin),
             default => false,
         };

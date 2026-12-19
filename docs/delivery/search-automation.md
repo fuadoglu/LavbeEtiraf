@@ -32,6 +32,14 @@
 
 `/{locale}/moderation/growth` bölməsində son icra, uğursuzluq, gecikmə, son yeddi günlük yoxlanmış cari versiyaların nəticələri, aylıq ölkə və dil statistikası ayrıdır. Son yeddi günlük nisbətin surəti PASS, məxrəci yoxlanmış açıq versiya sayıdır. Nəticəsi olmayan seçmə naməlum göstərilir. Aylıq tam indeks sayını seçmə ilə əvəz etmə.
 
+### İndekslənmənin izlənməsi
+
+Google URL Inspection bölməsində seçilən dil üzrə son 7 və 28 gündə yayımlanmış və indi açıq olan yazılar görünür. Bölmə aylıq hesabatdan asılı olmadan bu gündən geriyə hesablayır. Hər qrup üçün yoxlanmış cari versiyaların sayı və onlardan neçəsinin son yoxlamada PASS aldığı göstərilir. Yoxlanmamış səhifələr nəticə nisbətinə daxil edilmir. Səhifə dəyişəndə əvvəlki versiyanın nəticəsi etibarsız olur. Gizli, geri çəkilmiş və başqa mülkiyyətə aid nəticələr göstərilmir.
+
+Orta müddət cari versiyanın ictimai yenilənmə vaxtından ilk müşahidə edilmiş PASS nəticəsinə qədər olan saatları göstərir. Nümunənin ölçüsü ayrıca verilir. Google-un faktiki indeksləmə anı məlum deyil. Ölçməyə yoxlamalar arasındakı müddət də təsir edir. Yenidən yoxlama ilk müşahidəni silmir. Köhnə sətirlərdə bu məlumat yoxdursa tətbiq növbəti ölçmədə məlum olan ən erkən müsbət yoxlamanı istifadə edir.
+
+Səbəblər son 28 gündə yoxlanmış bütün cari açıq yazıların son nəticələrinə aiddir. [Google-un standart statusları](https://developers.google.com/webmaster-tools/v1/urlInspection.index/UrlInspectionResult) əsasında robots.txt, noindex, 404, digər əldəetmə xətası, indeksdən kənarda qalma və ümumi xəta ayrılır. Sərbəst izahlar, Google-un seçdiyi URL və sorğunun xam cavabı saxlanılmır. Əl ilə `--inspect` yoxlamasında sorğu zamanı hər hansı versiya dəyişərsə həmin hesabat yazılmır.
+
 [Search Analytics](https://developers.google.com/webmaster-tools/v1/searchanalytics/query) veb axtarışını dilin URL prefiksi ilə süzür. Ölkə ziyarətçinin axtarış bazarını göstərir. Müəllifin yaşadığı ölkə bu məlumatdan müəyyən edilmir. Ölkə sətirləri natamam ola bilər. Dil üzrə yekun müstəqil sorğudan alınır. Ay, dil, üçhərfli ölkə kodu, klik, göstərim və alınma vaxtı saxlanır. CTR kliklərin göstərimlərə faiz nisbətidir. Manual təkrar yoxlama üçün `php artisan lavbe:search-console 2026-11 --locale=pt-BR --countries` əmrində ayı dəyiş.
 
 ## Xəta və dayandırma

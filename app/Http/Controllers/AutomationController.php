@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Middleware\RequireModeratorAccount;
 use App\Models\ModerationAudit;
 use App\Models\ModeratorGrant;
+use App\Support\Automation\Budget;
 use App\Support\Automation\Engine;
 use App\Support\Automation\Production\EditorialBrief;
 use App\Support\Automation\Production\Planner;
@@ -83,6 +84,8 @@ class AutomationController extends Controller
                 ->paginate(config('lavbe.pagination.moderation_history'))->withQueryString();
         } else {
             $data['checks'] = Engine::prerequisites();
+            $data['month'] = Budget::monthly();
+            $data['costs'] = Budget::report($data['month']['month']);
             $data['tokens'] = DB::table('automation_usage')->where('day', Engine::today())
                 ->selectRaw('sum(input_tokens) as total_in, sum(output_tokens) as total_out')->first();
             $data['spent'] = ['generation' => Engine::spent('generate'), 'review' => Engine::spent('review')];
@@ -160,10 +163,14 @@ class AutomationController extends Controller
             $fields = $request->validate([
                 'languages' => ['array'], 'languages.*' => ['string', 'distinct', Rule::in(array_keys($this->languages()))],
                 'generation_budget' => "required|integer|min:0|max:$max", 'review_budget' => "required|integer|min:0|max:$max",
+                'monthly_budget' => 'sometimes|integer|min:0|max:'.max(0, (int) config('automation.max_monthly_cents')),
                 'purposes' => 'array', 'purposes.*' => ['string', 'distinct', Rule::in(Engine::PURPOSES)],
                 'pilot' => 'array', 'pilot.*' => 'string|distinct',
             ]);
             $languages = $fields['languages'] ?? [];
+            if (isset($fields['monthly_budget'])) {
+                $patch['monthly_budget'] = (int) $fields['monthly_budget'];
+            }
             $pilot = $fields['pilot'] ?? [];
             $permitted = [];
             foreach ($languages as $language) {
@@ -194,8 +201,12 @@ class AutomationController extends Controller
     public function draft(Request $request, string $locale, Studio $studio)
     {
         $data = $request->validate(['action' => 'required|in:publish,skip,withdraw,batch', 'id' => 'required_unless:action,batch|integer|min:1', 'batch' => 'required_if:action,batch|uuid', 'confirm' => 'accepted_if:action,withdraw,batch,publish',
+            'assessment' => ['nullable', 'string', 'prohibited_unless:action,publish,skip', Rule::in(Studio::ASSESSMENTS)],
             'language' => ['required', 'string', Rule::in(array_keys($this->languages()))]]);
-        $ok = $data['action'] === 'batch' ? $studio->withdrawBatch($request->user(), $data['batch']) > 0 : $studio->decide($request->user(), (int) $data['id'], $data['action']);
+        if (isset($data['assessment']) && ($data['action'] === 'publish') !== ($data['assessment'] === 'natural')) {
+            throw ValidationException::withMessages(['assessment' => __('ai_budget.editor').' · '.__('ai_budget.'.$data['assessment'])]);
+        }
+        $ok = $data['action'] === 'batch' ? $studio->withdrawBatch($request->user(), $data['batch']) > 0 : $studio->decide($request->user(), (int) $data['id'], $data['action'], $data['assessment'] ?? null);
         abort_unless($ok, 409);
 
         return redirect()->route('moderation.automation', ['locale' => $locale, 'section' => 'drafts', 'language' => $data['language'], 'state' => in_array($data['action'], ['withdraw', 'batch']) ? 'published' : 'draft'], 303)->with('status', __('moderation.decision_saved'));
