@@ -15,6 +15,8 @@ final class Studio
 {
     use Publication;
 
+    public const ASSESSMENTS = ['natural', 'language', 'setting', 'repeat', 'risk'];
+
     public function __construct(private Planner $planner, private Engine $engine) {}
 
     public function drafts(?string $locale = null, ?string $status = null, ?string $batch = null): LengthAwarePaginator
@@ -126,7 +128,7 @@ final class Studio
         }
         [$task, $parentBody, $scope] = $ticket;
         $brief = EditorialBrief::for($task->locale, $task->kind, $task->category, $task->day, $task->slot);
-        $response = $this->engine->generate($task->locale, $task->kind, $task->category, $parentBody, $brief);
+        $response = $this->engine->generate($task->locale, $task->kind, $task->category, $parentBody, $brief, $id);
         $draft = Draft::validate($task, $response);
         $auto = $this->guard($id, 'reserved', null, function ($task) use ($draft, $scope, $brief) {
             if ($scope !== $this->scope()) {
@@ -146,21 +148,33 @@ final class Studio
             return $this->engine->enabled('publish', $task->locale, $task->kind);
         });
         if ($auto && hrtime(true) / 1e9 + config('automation.timeout') <= $deadline
-            && $this->engine->checkDraft($task->locale, $task->kind, $draft->body, $draft->title, $brief)) {
+            && $this->engine->checkDraft($task->locale, $task->kind, $draft->body, $draft->title, $brief, $id)) {
             $this->publish($id, null, $scope);
         }
     }
 
-    public function decide(User $admin, int $id, string $decision): bool
+    public function decide(User $admin, int $id, string $decision, ?string $assessment = null): bool
     {
         abort_unless(in_array($decision, ['publish', 'skip', 'withdraw'], true), 422);
+        if ($assessment !== null) {
+            abort_unless(in_array($assessment, self::ASSESSMENTS, true)
+                && ($assessment === 'natural' ? $decision === 'publish' : $decision === 'skip'), 422);
+        }
         if ($decision === 'publish') {
-            return $this->publish($id, $admin);
+            return $this->publish($id, $admin, assessment: $assessment);
         }
 
-        return DB::transaction(function () use ($admin, $id, $decision) {
+        return DB::transaction(function () use ($admin, $id, $decision, $assessment) {
             $this->planner->lock($admin);
             $task = DB::table('ai_production_tasks')->where('id', $id)->lockForUpdate()->firstOrFail();
+            if ($assessment !== null) {
+                if ($task->status !== 'draft' || $task->day !== $this->planner->day() || ! Draft::read($task)) {
+                    return false;
+                }
+                $this->transition($task, 'skipped', $admin, ['editor_assessment' => $assessment]);
+
+                return true;
+            }
 
             return $this->cancel($task, $admin, $decision);
         }, (int) config('database.transaction_retries'));
@@ -197,9 +211,9 @@ final class Studio
         return false;
     }
 
-    private function publish(int $id, ?User $admin, ?array $checkedScope = null): bool
+    private function publish(int $id, ?User $admin, ?array $checkedScope = null, ?string $assessment = null): bool
     {
-        return (bool) $this->guard($id, 'draft', $admin, function ($task, $parent) use ($admin, $checkedScope) {
+        return (bool) $this->guard($id, 'draft', $admin, function ($task, $parent) use ($admin, $checkedScope, $assessment) {
             if (! $admin && ($checkedScope !== $this->scope() || ! $this->engine->enabled('publish', $task->locale, $task->kind))) {
                 return false;
             }
@@ -212,7 +226,7 @@ final class Studio
             $content = $task->kind === 'confession'
                 ? $this->publishStory($task, $draft, $admin)
                 : $this->publishQuestion($parent, $draft, $admin);
-            $this->transition($task, 'published', $admin, ['published_id' => $content->id, 'published_at' => now()]);
+            $this->transition($task, 'published', $admin, ['published_id' => $content->id, 'published_at' => now(), 'editor_assessment' => $assessment]);
 
             return true;
         });

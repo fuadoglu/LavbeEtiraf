@@ -1063,3 +1063,16 @@
     font-variant-numeric: tabular-nums;
 }
 .moderation-body .workspace-metric-label { overflow-wrap: anywhere; }
+
+.calendar-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding-block: .8rem;
+    border-block-start: 1px solid var(--line);
+}
+.calendar-item > div { flex: 1 1 18rem; min-inline-size: 0; overflow-wrap: anywhere; }
+.calendar-item strong { display: block; }
+.moderation-compose input[type="datetime-local"] { box-sizing: border-box; min-inline-size: 0; max-inline-size: 100%; }

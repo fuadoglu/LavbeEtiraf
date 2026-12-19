@@ -8,6 +8,7 @@ return [
     'allow_bootstrap' => (bool) env('LAVBE_ALLOW_ADMIN_BOOTSTRAP', false),
     'local_skip_mfa' => (bool) env('MODERATOR_LOCAL_SKIP_MFA', false),
     'mfa_fresh_seconds' => 300,
+    'calendar' => ['days' => 90, 'batch' => 20, 'attempts' => 3, 'grace_minutes' => 60],
     'bulk' => [
         'max_rows' => 25,
         'max_bytes' => 650_000,

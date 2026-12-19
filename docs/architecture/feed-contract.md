@@ -20,6 +20,14 @@ Ana və kateqoriya lentləri eyni `FeedQuery` read modelindən istifadə edir. Y
 
 Xal bərabərdirsə yayım vaxtı və ID sabit ardıcıllıq yaradır. Populyarlıq sorğusunun hər iki aqreqatı qruplaşmadan əvvəl cari dilin açıq etiraflarına və təsdiqlənmiş versiyalarına məhdudlaşır. Həftəlik lentdə uyğun etiraf qalmadıqda həmin həftəyə aid boş vəziyyət göstərilir. `EXPLAIN ANALYZE`, istehsala yaxın məlumat həcmi və real hostinqdə p95 ayrıca buraxılış yoxlamalarıdır.
 
+## Başqa etirafları oxu
+
+Oxucuların yazıları ilə AI bədii mətnlərinin namizədləri ayrı seçilir. Hər dil və mənbə qrupu üçün 12 kateqoriyanın hər birindən ən yeni dörd və ən çox aktiv dəstəyi olan səkkiz yazı indeksə uyğun sıralanıb bir `UNION ALL` sorğusunda alınır. Əvvəl yeni yazılar götürülür, sonra təkrarlar çıxarılaraq hər mövzuda səkkiz yerə qədər doldurulur. Standart hədlər `config/lavbe.php` faylındadır. On dəqiqəlik ortaq keşdə yalnız ID-lər var. Hər sorğuda həm keş, həm də sessiya üzrə dil, mənbə, açıq vəziyyət və cari təsdiqli versiya yoxlanır.
+
+Ən çox üç başlıq ayrı-ayrı mövzulardan gəlir. Cari mövzu seçilmir. Yaxın mövzularla yanaşı mümkün olduqda bir yer başqa mövzuya ayrılır. Eyni mövzuda başlığın ortaq söz sayı üstünlük verir. Bərabərlikdə `config/feed.php` üzrə standart əlavə xal `0.75 × dəstək / (dəstək + 5) + 0.25 × oxunuş / (oxunuş + 50)` olur. Burada dəstək aktiv dəstəklərin, oxunuş isə razılıqla ölçülmüş unikal oxunuşların ümumi sayıdır. Bu iki göstəricinin əhatə dairəsi fərqlidir. Buna görə hər biri ayrıca çəkilənir. Xal bir ortaq sözün təsirindən aşağı qalır. Bərabər nəticələr qarışdırılır.
+
+Sessiyada son 30 açılmış yazının ID-si və seçilmiş tövsiyə ID-ləri saxlanır. Oxunmamış tövsiyələr sıralarını qoruyur. Boş yerlər əvvəlcə oxunmamış yazılarla doldurulur. Öncədən yükləmə sessiyanı dəyişmir. Əlavə kuki və oxucu profili yaradılmır.
+
 ## Axtarış
 
 Axtarış seçilmiş dilin təsdiqlənmiş açıq etirafları ilə işləyir. POST forması sorğunu HTTP gövdəsində daşıyır və nəticə formasında saxlayır. Nəticələr `noindex`, `private, no-store` və `no-referrer` qaytarır. Axtarış səhifəsində reklam və analitika söndürülür.
@@ -32,4 +40,4 @@ Yayım, redaktə, gizlətmə və geri çəkmə indeksi eyni verilənlər bazası
 
 Canonical HTML səhifələri öz nömrəli URL-sinə işarə edir. Feed fragment endpoint-i yoxdur. Sitemap yalnız canlı public etirafları göstərir. Geri çəkmə və silmə sorğudan dərhal sonra feed və XML-dən məzmunu çıxarır; kənar keş yalnız bunun origin-də yenidən yoxlanmasına zəmanət verərsə istifadə oluna bilər. İctimai etiraf detail-i iştirakçıya görə dəyişən hissələr ehtiva edə bilər və ümumi HTML CDN keşi almır.
 
-**Əlaqəli qəbul:** UI-02, FEED-01, FEED-02, FEED-03, SEO-04, PAG-02.
+**Əlaqəli qəbul:** UI-02, FEED-01, FEED-02, FEED-03, DISC-01, DISC-02, SEO-04, PAG-02.

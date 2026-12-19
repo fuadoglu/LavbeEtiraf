@@ -1,0 +1,107 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Support\Automation\Budget;
+use App\Support\Automation\Engine;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+final class AutomationBudgetTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo(now('UTC')->setDate(2027, 1, 31)->setTime(19, 59, 57));
+        Http::preventStrayRequests();
+        config([
+            'automation.production.timezone' => 'Asia/Baku',
+            'automation.max_monthly_cents' => 10,
+            'automation.enabled' => true,
+            'automation.key' => 'stub',
+            'automation.model' => 'fixture',
+            'automation.input_cents_per_million' => 2,
+            'automation.output_cents_per_million' => 4,
+            'automation.privacy_approved' => true,
+            'automation.notice_since' => now()->subHour()->toDateTimeString(),
+        ]);
+        DB::table('automation_controls')->update([
+            'languages' => '["en","az"]', 'generate' => true, 'review' => true,
+            'generation_budget' => 50, 'review_budget' => 50,
+        ]);
+    }
+
+    public function test_both_channels_share_the_month_limit_and_reset_at_local_midnight(): void
+    {
+        Http::fake(fn () => Http::response([], 503));
+        $engine = app(Engine::class);
+        foreach ([0, 0, 0, 0, 50, 50, 50, 80, 80, 100] as $i => $expected) {
+            $i % 2 ? $engine->generate('en', 'confession', 'family') : $engine->assess('az', 'comment', 'Synthetic');
+            $this->assertSame($expected, Budget::monthly()['threshold']);
+        }
+        $engine->assess('az', 'comment', 'Synthetic');
+        $engine->generate('en', 'confession', 'family');
+        Http::assertSentCount(10);
+        $this->assertSame(10, Budget::monthly()['reserved']);
+        $this->travel(3)->seconds();
+        $this->assertSame(['month' => '2027-02', 'cap' => 10, 'reserved' => 0, 'threshold' => 0], Budget::monthly());
+        $engine->generate('en', 'confession', 'family');
+        Http::assertSentCount(11);
+        $this->assertSame(1, Budget::monthly()['reserved']);
+    }
+
+    public function test_current_configuration_applies_to_unstarted_requests_only_and_a_second_tick_sees_the_first_reservation(): void
+    {
+        $engine = app(Engine::class);
+        config(['automation.max_monthly_cents' => 0]);
+        DB::table('automation_controls')->update(['monthly_budget' => 1]);
+        $this->assertSame(0, Budget::monthly()['cap']);
+        $this->assertFalse(Engine::ready());
+        $this->assertNull($engine->assess('az', 'comment', 'Synthetic'));
+        $this->assertDatabaseCount('automation_usage', 0);
+        config(['automation.max_monthly_cents' => 10]);
+        $this->assertSame(1, Budget::monthly()['cap']);
+        Http::fake(function () use ($engine) {
+            if (Budget::monthly()['reserved'] === 1) {
+                $engine->generate('en', 'confession', 'family');
+            }
+
+            return Http::response(['status' => 'incomplete', 'usage' => ['input_tokens' => 40, 'output_tokens' => 20]]);
+        });
+        $engine->assess('az', 'comment', 'Synthetic');
+        Http::assertSentCount(1);
+        $this->assertDatabaseHas('automation_usage', ['status' => 'failed', 'estimated_microcents' => 160]);
+        config(['automation.output_cents_per_million' => 800]);
+        $this->assertSame(160, (int) DB::table('automation_usage')->value('estimated_microcents'));
+        DB::table('automation_controls')->update(['monthly_budget' => 0]);
+        $this->assertSame(0, Budget::monthly()['cap']);
+        $this->assertSame(0, Budget::monthly()['threshold']);
+        $this->assertSame(1, Budget::monthly()['reserved']);
+    }
+
+    public function test_locale_costs_keep_rejected_work_and_quality_checks_without_double_counting_publications(): void
+    {
+        $base = ['day' => Engine::today(), 'locale' => 'az', 'kind' => 'confession', 'category' => 'family', 'batch_id' => (string) Str::uuid()];
+        $published = DB::table('ai_production_tasks')->insertGetId($base + ['slot' => 1, 'status' => 'published']);
+        $discarded = DB::table('ai_production_tasks')->insertGetId($base + ['slot' => 2, 'status' => 'skipped', 'editor_assessment' => 'language']);
+        $usage = ['locale' => 'az', 'day' => Engine::today(), 'kind' => 'confession', 'model' => 'stub',
+            'created_at' => now(), 'status' => 'completed', 'reserved_cents' => 1, 'estimated_microcents' => 120];
+        foreach ([['generate', $published], ['quality', $published], ['generate', $discarded], ['review', null]] as [$purpose, $id]) {
+            DB::table('automation_usage')->insert($usage + ['purpose' => $purpose, 'production_task_id' => $id]);
+        }
+        DB::table('automation_usage')->insert(['locale' => 'de', 'purpose' => 'generate', 'estimated_microcents' => null] + $usage);
+        $report = Budget::report('2027-01');
+        $this->assertSame(1, $report['az']['published']);
+        $this->assertSame(4, $report['az']['reserved']);
+        $this->assertSame(480, $report['az']['estimate']);
+        $this->assertEquals(360, $report['az']['unit']);
+        $this->assertEquals(120, $report['az']['rows']->firstWhere('editor_assessment', 'language')->estimate);
+        $this->assertNull($report['de']['estimate']);
+        $this->assertNull($report['de']['unit']);
+    }
+}

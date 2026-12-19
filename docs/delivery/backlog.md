@@ -692,3 +692,15 @@ Oxucu tərəfdə xatirə dəftəri saxlanır. Heyət üçün ayrıca iş üslubu
 **Issue:** [#246](https://github.com/fuadoglu/LavbeEtiraf/issues/246). **Asılılıq:** LAV-112. **Qəbul:** BAS-01, BAS-02.
 
 `Application` və `Dependency audit` işlərində Node.js 24 ilə işləyən [setup-php 2.41.0](https://github.com/shivammathur/setup-php/releases/tag/2.41.0) eyni commit SHA-sı ilə sabitlənir. Əvvəlki davranışı saxlamaq üçün `update: 'false'` yalnız PHP quraşdırma addımına tətbiq olunur. Yoxlamada hər iki işin jurnalı və GitHub bildirişləri Node.js 20 xəbərdarlığına görə nəzərdən keçirilir.
+
+## LAV-119 · Vahid heyət paneli
+
+**Issue:** [#248](https://github.com/fuadoglu/LavbeEtiraf/issues/248). **Asılılıq:** LAV-117. **Qəbul:** UI-42.
+
+Heyət panelinin naviqasiyası, başlıqları, formaları və bütün cihaz enlərində iş axını [#249](https://github.com/fuadoglu/LavbeEtiraf/pull/249) ilə birləşdirilib.
+
+## LAV-120 · Buraxılış öncəsi əməliyyat, kəşf və gəlir auditi
+
+**Issue:** [#250](https://github.com/fuadoglu/LavbeEtiraf/issues/250). **Asılılıq:** LAV-115, LAV-116, LAV-117, LAV-118. **Qəbul:** OPS-09, SEO-15, ADV-07, ADV-08, AI-07, MOD-16, DISC-01, DISC-02, DISC-03.
+
+Əvvəl boş dillərin axtarışa çıxmasını, xarici mühitə çıxışı, razılığın geri alınmasını, yayım məlumatlarını və bərpanı yoxla. Sonra idarəetmə, büdcə, ölçmə və reklamı, ardınca planlı nəşr, axtarış, tövsiyə və hesabatı inkişaf etdir. Canlı xidmətlər və hostinq ayrıca qərar tələb edir.

@@ -45,7 +45,7 @@ class SitemapScaleTest extends TestCase
 
         $counts = $queries->filter(fn ($sql) => str_contains(strtolower($sql), 'count(*)'));
         $this->assertCount(1, $counts);
-        $this->assertSame(17, substr_count($xml, '<sitemap>'));
+        $this->assertSame(2, substr_count($xml, '<sitemap>'));
     }
 
     public function test_sitemap_parts_do_not_repeat_or_exceed_their_story_range(): void

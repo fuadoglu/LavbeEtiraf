@@ -13,6 +13,17 @@
                 <input type="hidden" name="id" value="{{ $item->id }}">
                 <input type="hidden" name="batch" value="{{ $item->batch_id }}">
                 <input type="hidden" name="language" value="{{ $language }}">
+                @if($item->status === 'draft' && $item->body)
+                    <label class="studio-assessment">
+                        {{ __('ai_budget.editor') }}
+                        <select name="assessment">
+                            <option value="">{{ __('ai_budget.unrated') }}</option>
+                            @foreach(\App\Support\Automation\Production\Studio::ASSESSMENTS as $assessment)
+                                <option value="{{ $assessment }}">{{ __('ai_budget.'.$assessment) }} · {{ $assessment === 'natural' ? __('moderation.approve') : __('automation.skip') }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                @endif
                 <label><input type="checkbox" name="confirm" value="1">{{ __('automation.confirm') }}</label>
                 <div class="moderation-actions">
                     @foreach($item->status==='draft'?['publish','skip']:['withdraw','batch'] as $action)

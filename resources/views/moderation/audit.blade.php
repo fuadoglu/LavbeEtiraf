@@ -19,10 +19,12 @@
         'restore_appeal' => 'restore_appealed_content', 'uphold_appeal' => 'uphold_appeal',
     ];
     $typeName = static fn ($type) => match ($type) {
+        'calendar' => __('calendar.title'),
         'production_rule' => __('automation.rules'), 'production_task' => __('automation.drafts'),
         default => isset($typeLabels[$type]) ? __('moderation.'.$typeLabels[$type]) : $type,
     };
     $statusName = static fn ($state) => match($state) {
+        'scheduled', 'published', 'cancelled', 'blocked' => __('calendar.'.$state),
         'approved','public' => __('moderation.state_public'),
         'unpublished','pending' => __('automation.pending'),
         'hidden' => __('moderation.state_hidden'),
@@ -32,6 +34,7 @@
         default => $state && Lang::has('automation.'.$state) ? __('automation.'.$state) : ($state ?: '—'),
     };
     $decisionName = static fn ($action) => match (true) {
+        in_array($action, ['scheduled', 'published', 'cancelled', 'blocked'], true) => __('calendar.'.$action),
         $action === 'sample_ok' => __('automation.sample_ok'),
         $action === 'automation_stop' => __('automation.stop'),
         $action === 'automation_change' => __('automation.controls_saved'),

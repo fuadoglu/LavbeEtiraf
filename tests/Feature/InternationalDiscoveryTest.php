@@ -7,6 +7,7 @@ use App\Support\Lavbe\LocaleRegistry;
 use DOMDocument;
 use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class InternationalDiscoveryTest extends TestCase
@@ -19,6 +20,7 @@ class InternationalDiscoveryTest extends TestCase
         $locales = app(LocaleRegistry::class)->all();
         $links = [];
         foreach ($locales as $locale) {
+            Confession::factory()->create(['locale' => $locale['code']]);
             $links[$locale['code']] = 'https://synthetic.example/'.$locale['segment'];
         }
         $links['x-default'] = $links['en'];
@@ -35,6 +37,56 @@ class InternationalDiscoveryTest extends TestCase
         $this->get('/sitemap-en-2.xml')->assertNotFound();
         $this->get('/sitemap-pt-br-999999999999999999999999.xml')->assertNotFound();
         $this->assertSame($this->get('/sitemap-az-1.xml')->streamedContent(), $this->get('/az/sitemap-1.xml')->streamedContent());
+    }
+
+    public function test_empty_and_fiction_only_languages_never_advertise_an_empty_reader_feed(): void
+    {
+        $az = Confession::factory()->create(['locale' => 'az']);
+        $fiction = Confession::factory()->create(['locale' => 'pt-BR', 'origin' => 'ai']);
+        Confession::factory()->create(['locale' => 'en', 'status' => 'hidden']);
+        Confession::factory()->create(['locale' => 'de'])->publicRevision->update(['status' => 'pending']);
+        $links = ['az' => 'http://localhost/az'];
+        $this->assertAlternates('/az', $links);
+        $this->assertSitemapAlternates('/sitemap-az-1.xml', $links['az'], $links);
+        foreach (['en', 'pt-br', 'de'] as $segment) {
+            $this->get('/'.$segment)->assertOk()->assertSee('noindex,follow')->assertDontSee('hreflang=', false);
+        }
+        $this->get('/sitemap-en-1.xml')->assertNotFound();
+        $xml = $this->get('/sitemap-pt-br-1.xml')->assertOk()->streamedContent();
+        $this->assertStringNotContainsString('hreflang=', $xml);
+        $this->assertStringContainsString('/pt-br/confession/'.$fiction->public_id, $xml);
+        $this->assertStringNotContainsString('<loc>http://localhost/pt-br</loc>', $xml);
+
+        $en = Confession::factory()->create(['locale' => 'en']);
+        $links['en'] = $links['x-default'] = 'http://localhost/en';
+        $this->assertAlternates('/az', $links);
+        $this->assertSitemapAlternates('/sitemap-en-1.xml', $links['en'], $links);
+        $en->update(['status' => 'withdrawn']);
+        $az->update(['status' => 'withdrawn']);
+        $index = $this->get('/sitemap.xml')->assertOk()->streamedContent();
+        $this->assertSame(1, substr_count($index, '<sitemap>'));
+        $this->assertStringContainsString('/sitemap-pt-br-1.xml', $index);
+    }
+
+    public function test_audit_skips_unlisted_empty_maps_but_checks_fiction_only_stories_and_rejects_unreadable_index(): void
+    {
+        config(['growth.seo_delay_ms' => 0]);
+        Http::preventStrayRequests();
+        $story = Confession::factory()->create(['locale' => 'az', 'origin' => 'ai']);
+        $index = $this->get('/sitemap.xml')->assertOk()->streamedContent();
+        $fake = [
+            'http://localhost/sitemap.xml' => Http::sequence()->push($index)->push($index)->push('', 503),
+            'http://localhost/sitemap-az-1.xml' => Http::response($this->get('/sitemap-az-1.xml')->streamedContent()),
+        ];
+        foreach (['/en', '/az', '/az/fiction', '/az/confession/'.$story->public_id] as $path) {
+            $fake['http://localhost'.$path] = Http::response($this->get($path)->assertOk()->getContent());
+        }
+        Http::fake($fake);
+        $this->artisan('lavbe:seo-audit --locale=az')->assertSuccessful();
+        $this->artisan('lavbe:seo-audit --locale=en')->assertSuccessful();
+        $this->assertDatabaseHas('seo_check_results', ['locale' => 'en', 'checked' => 0, 'sitemap_errors' => 0]);
+        $this->assertDatabaseHas('seo_check_results', ['locale' => 'az', 'checked' => 1, 'sitemap_errors' => 0]);
+        $this->artisan('lavbe:seo-audit --locale=en')->assertFailed();
     }
 
     public function test_only_equivalent_indexable_topics_have_reciprocal_alternates_in_html_and_xml(): void

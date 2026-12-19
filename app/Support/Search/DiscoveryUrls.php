@@ -23,21 +23,24 @@ final readonly class DiscoveryUrls
      */
     public function alternates(?string $category = null, ?array $knownCounts = null): array
     {
-        $minimum = max(1, (int) config('seo.category_min_public_items'));
-        if ($category !== null && $knownCounts === null) {
-            $knownCounts = [];
-            $counts = Confession::query()->public()->where('origin', '!=', 'ai')->where('category_key', $category)
-                ->selectRaw('locale, COUNT(*) AS total')->groupBy('locale')->get();
-            foreach ($counts as $count) {
-                $knownCounts[$count->locale][$category] = (int) $count->total;
-            }
+        $minimum = $category === null ? 1 : max(1, (int) config('seo.category_min_public_items'));
+        if ($knownCounts === null) {
+            $stories = Confession::query()->public()->where('origin', '!=', 'ai');
+            $eligible = $category === null
+                ? $stories->distinct()->pluck('locale')->flip()->all()
+                : $stories->where('category_key', $category)->groupBy('locale')
+                    ->havingRaw('COUNT(*) >= ?', [$minimum])->pluck('locale')->flip()->all();
+        } else {
+            $eligible = array_filter($knownCounts, static fn (array $counts): bool => $category === null
+                ? array_sum($counts) > 0
+                : ($counts[$category] ?? 0) >= $minimum);
         }
 
         $base = rtrim((string) config('app.url'), '/');
         $links = [];
         foreach ($this->locales->all() as $language) {
             $code = $language['code'];
-            if ($category !== null && ($knownCounts[$code][$category] ?? 0) < $minimum) {
+            if (! isset($eligible[$code])) {
                 continue;
             }
 

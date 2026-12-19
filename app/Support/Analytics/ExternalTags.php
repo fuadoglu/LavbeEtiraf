@@ -7,6 +7,7 @@ use App\Models\SiteIntegrationSetting;
 use App\Support\Lavbe\LocaleRegistry;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class ExternalTags
 {
@@ -20,9 +21,21 @@ class ExternalTags
 
     public const SLOT_ID = '/^[0-9]{6,20}$/D';
 
+    public static function permittedEnvironment(): bool
+    {
+        return (app()->isProduction() && ! config('app.debug'))
+            || (app()->runningInConsole() && app()->runningUnitTests());
+    }
+
+    public function enabled(): bool
+    {
+        return self::permittedEnvironment() && config('external_tags.ready') === true
+            && Str::isUuid(config('external_tags.cookiebot_domain_group'));
+    }
+
     public function publisherRecord(SiteIntegrationSetting $settings): ?string
     {
-        if (! $settings->ads_txt_enabled || ! preg_match(self::CLIENT_ID, (string) $settings->adsense_client_id)) {
+        if (! self::permittedEnvironment() || ! $settings->ads_txt_enabled || ! preg_match(self::CLIENT_ID, (string) $settings->adsense_client_id)) {
             return null;
         }
 
@@ -32,16 +45,16 @@ class ExternalTags
     public function analyticsBlock(SiteIntegrationSetting $settings): ?string
     {
         return match (true) {
-            ! config('external_tags.ready') => 'growth.environment',
+            ! $this->enabled() => 'growth.environment',
             ! $settings->ga4_enabled => 'moderation.workspace_disabled',
             ! preg_match(self::GA_ID, (string) $settings->ga4_measurement_id) => 'growth.invalid',
             default => null,
         };
     }
 
-    private function eligibleRequest(Request $request): bool
+    public function eligibleRequest(Request $request): bool
     {
-        return config('external_tags.ready') && $request->isMethod('GET')
+        return $this->enabled() && $request->isMethod('GET')
             && ! UniqueReadCounter::isPrefetch($request);
     }
 
@@ -62,8 +75,15 @@ class ExternalTags
 
     public function awaitingAdReview(Builder $query): Builder
     {
+        $settings = SiteIntegrationSetting::current();
+
         return $query->whereIn('confessions.locale', $this->adLocales())
-            ->where('confessions.reviews_open', false)
+            ->where(function ($q) use ($settings): void {
+                $q->where('confessions.reviews_open', false);
+                if ($settings->home_slot_enabled || $settings->topic_slot_enabled) {
+                    $q->orWhere('confessions.origin', '!=', 'ai');
+                }
+            })
             ->where(fn ($q) => $q->whereNull('confessions.ad_review_visibility_version')
                 ->orWhereColumn('confessions.ad_review_visibility_version', '!=', 'confessions.visibility_version'))
             ->where(fn ($q) => $q->whereNull('confessions.ad_rejection_visibility_version')
@@ -90,17 +110,41 @@ class ExternalTags
         return $confession->reviews_open ? 'form' : null;
     }
 
-    public function settingsBlock(SiteIntegrationSetting $settings): ?string
+    public function feedReviewAllowed(Confession $story, SiteIntegrationSetting $settings): bool
     {
+        return ($settings->home_slot_enabled || $settings->topic_slot_enabled)
+            && $story->origin !== 'ai' && in_array($story->locale, $this->adLocales(), true);
+    }
+
+    public function settingsBlock(SiteIntegrationSetting $settings, string $surface = 'story'): ?string
+    {
+        $mobile = $settings->{'mobile_'.$surface.'_slot_id'};
+
         return match (true) {
-            ! config('external_tags.ready') => 'environment',
+            ! $this->enabled() => 'environment',
             ! $settings->ads_enabled => 'ads',
-            ! $settings->story_slot_enabled => 'slot',
-            ! preg_match(self::CLIENT_ID, (string) $settings->adsense_client_id),
-            ! preg_match(self::SLOT_ID, (string) $settings->story_slot_id),
-            $settings->mobile_story_slot_id !== null && ! preg_match(self::SLOT_ID, $settings->mobile_story_slot_id) => 'invalid',
+            ! $settings->{$surface.'_slot_enabled'} => 'slot',
+            ! $this->publisherRecord($settings),
+            ! preg_match(self::SLOT_ID, (string) $settings->{$surface.'_slot_id'}),
+            $mobile !== null && ! preg_match(self::SLOT_ID, $mobile) => 'invalid',
             default => null,
         };
+    }
+
+    public function anySettingsBlock(SiteIntegrationSetting $settings): ?string
+    {
+        $reason = 'slot';
+        foreach (PublicTraffic::SURFACES as $surface) {
+            $block = $this->settingsBlock($settings, $surface);
+            if (! $block) {
+                return null;
+            }
+            if ($block !== 'slot') {
+                $reason = $block;
+            }
+        }
+
+        return $reason;
     }
 
     /** Aggregate eligible HTML responses only. Provider impressions are a separate metric. */
@@ -133,6 +177,7 @@ class ExternalTags
             'slot' => $settings->story_slot_id,
             'mobile' => $settings->mobile_story_slot_id,
             'version' => $settings->lock_version.'-'.$confession->visibility_version,
+            'check' => route('confessions.ad-check', ['locale' => $request->route('locale'), 'publicId' => $confession->public_id], false),
         ];
     }
 }

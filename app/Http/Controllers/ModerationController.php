@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\RequireModeratorAccount;
 use App\Models\CommentResponse;
 use App\Models\Confession;
 use App\Models\ConfessionComment;
@@ -19,6 +20,7 @@ use App\Support\Http\ResponseHeaders;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Moderation\AppealService;
 use App\Support\Moderation\DecisionReasons;
+use App\Support\Moderation\EditorialCalendar;
 use App\Support\Moderation\ModerationService;
 use App\Support\Moderation\ReportService;
 use App\Support\Moderation\StaffDestination;
@@ -38,6 +40,13 @@ use Symfony\Component\HttpFoundation\Response;
 
 class ModerationController extends Controller
 {
+    public function cancelScheduled(Request $request, string $locale, int $entry, EditorialCalendar $calendar): Response
+    {
+        $calendar->cancel($entry, $request->user());
+
+        return redirect()->route('moderation.calendar', ['locale' => $locale])->with('calendar_status', 'cancelled');
+    }
+
     public function createConfession(Request $request, string $locale, LocaleRegistry $locales): Response|View
     {
         abort_unless($locales->bySegment($locale), 404);
@@ -48,7 +57,28 @@ class ModerationController extends Controller
             ? $interfaceLanguage
             : $contentLanguages[0]['code'];
 
+        $schedule = $request->routeIs('moderation.calendar');
+        $calendar = $schedule ? DB::table('editorial_calendar')->where('status', 'scheduled')->orderBy('publish_at')
+            ->orderBy('id')->paginate(config('lavbe.pagination.moderation')) : null;
+        if ($schedule) {
+            $page = $request->query('page', '1');
+            abort_unless(is_string($page) && preg_match('/^[1-9][0-9]{0,5}$/D', $page) && (int) $page <= $calendar->lastPage(), 404);
+            $calendar->through(function ($item) {
+                try {
+                    $item->title = json_decode(Crypt::decryptString($item->ciphertext), true, flags: JSON_THROW_ON_ERROR)['title'];
+                } catch (\Throwable) {
+                    $item->title = __('calendar.blocked');
+                }
+                unset($item->ciphertext);
+
+                return $item;
+            });
+        }
+
         return $this->privateView('moderation.create-confession', [
+            'canSchedule' => $request->attributes->get(RequireModeratorAccount::GRANTS_ATTRIBUTE)->contains('role', 'admin'),
+            'schedule' => $schedule,
+            'calendar' => $calendar,
             'categories' => collect($locales->catalog()['categories'])->map(fn (array $item): array => [
                 'key' => $item['key'],
                 'label' => $item['labels'][app()->getLocale()] ?? $item['labels']['en'],

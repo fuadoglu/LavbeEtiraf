@@ -1,4 +1,4 @@
-@props(['confessions', 'searchQuery' => null, 'showReaderConsent' => false, 'sort' => null, 'activeCategory' => null])
+@props(['confessions', 'searchQuery' => null, 'showReaderConsent' => false, 'sort' => null, 'activeCategory' => null, 'adSlot' => null])
 
 @foreach($confessions as $confession)
     <article class="story-card" lang="{{ $confession->locale }}" data-confession-id="{{ $confession->id }}">
@@ -42,6 +42,9 @@
             @endif
         </div>
     </article>
+    @if($adSlot && $loop->iteration === (int) config('external_tags.feed_after'))
+        @include('components.story-ad')
+    @endif
     @if($showReaderConsent && ($loop->iteration === 2 || ($loop->first && $loop->last)))
         @include('components.reader-consent-banner')
     @endif

@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Support\Moderation\ModerationRetention;
+use App\Support\Operations\ReleaseChecks;
 use Illuminate\Console\Command;
 
 final class PruneModerationData extends Command
@@ -14,6 +15,12 @@ final class PruneModerationData extends Command
     public function handle(ModerationRetention $retention): int
     {
         $apply = (bool) $this->option('apply');
+        if ($apply && ! app()->environment('testing', 'local')
+            && (! app()->environment('production') || ! ReleaseChecks::retention())) {
+            $this->error('Retention policy must be verified before processing.');
+
+            return self::FAILURE;
+        }
         $results = $retention->run($apply);
         if ($results === []) {
             $this->info('No moderation retention periods are configured.');

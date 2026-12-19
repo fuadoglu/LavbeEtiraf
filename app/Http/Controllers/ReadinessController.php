@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\Http\ResponseHeaders;
+use App\Support\Operations\ReleaseChecks;
 use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +19,10 @@ final class ReadinessController
             $repository = $migrator->getRepository();
             $required = array_keys($migrator->getMigrationFiles(database_path('migrations')));
             $ready = $repository->repositoryExists() && array_diff($required, $repository->getRan()) === [];
+
+            if ($ready && app()->environment('production')) {
+                $ready = ! ReleaseChecks::hasDemo();
+            }
 
             if ($ready) {
                 $database->table('confessions')->select('public_revision_id', 'published_at')->limit(0)->get();

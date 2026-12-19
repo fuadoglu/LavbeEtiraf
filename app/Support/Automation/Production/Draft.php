@@ -96,11 +96,33 @@ final class Draft
         $recent = DB::table('ai_production_tasks')->where('kind', 'confession')
             ->whereNotNull('premise_signatures')->orderByDesc('id')
             ->limit(config('production.recent_comparisons'))->pluck('premise_signatures');
+
+        // Map both new and old fingerprints in memory. No premise words or embeddings leave the application.
+        $aliases = [];
+        foreach (config('premise.concepts') as $group) {
+            $concept = self::signature('premise-concept', $group[0]);
+            foreach ($group as $term) {
+                $aliases[self::signature('premise-term', $term)] = $concept;
+            }
+        }
+        $concepts = static fn (array $signatures) => array_unique(array_map(
+            static fn (string $signature) => $aliases[$signature] ?? $signature, $signatures
+        ));
+        $candidate = $concepts($this->signatures);
+        $minimum = (int) config('premise.minimum_shared');
+        $threshold = (int) config('premise.dice_percent');
         foreach ($recent as $encoded) {
             $previous = json_decode($encoded, true, flags: JSON_THROW_ON_ERROR);
             // At most one inserted, removed or replaced keyword.
             $common = count(array_intersect($this->signatures, $previous));
             if ($common >= max(count($previous), count($this->signatures)) - 1) {
+                return true;
+            }
+
+            // Sørensen–Dice similarity over distinct concepts. A repeated alias adds no weight.
+            $prior = $concepts($previous);
+            $shared = count(array_intersect($candidate, $prior));
+            if ($shared >= $minimum && 200 * $shared >= $threshold * (count($candidate) + count($prior))) {
                 return true;
             }
         }

@@ -3,15 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Support\Http\ResponseHeaders;
+use App\Support\Search\IndexNowDispatcher;
 use Illuminate\Http\Response;
 
 class IndexNowKeyController extends Controller
 {
-    public function __invoke(string $key): Response
+    public function __invoke(string $key, IndexNowDispatcher $dispatcher): Response
     {
         $configuredKey = (string) config('services.indexnow.key');
 
-        abort_unless($configuredKey !== '' && hash_equals($configuredKey, $key), 404);
+        abort_unless($dispatcher->configurationIsValid() && hash_equals($configuredKey, $key), 404);
 
         return response($configuredKey, 200, [
             'Content-Type' => ResponseHeaders::CONTENT_TYPE_TEXT,

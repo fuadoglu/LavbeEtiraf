@@ -127,6 +127,7 @@ trait Publication
             'grant_snapshot' => [
                 'role' => $admin ? 'admin' : 'system', 'locale' => $task->locale, 'kind' => $task->kind,
                 'model' => config('automation.model'), 'policy' => config('automation.policy'),
+                'editor_assessment' => $attributes['editor_assessment'] ?? null,
                 'category' => $task->category, 'published_id' => $attributes['published_id'] ?? $task->published_id,
             ],
             'decision' => 'production_'.$status, 'previous_state' => $task->status, 'new_state' => $status,

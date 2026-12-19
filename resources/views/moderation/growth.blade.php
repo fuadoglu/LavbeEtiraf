@@ -44,7 +44,15 @@
                 <dl class="growth-stats">
                     @foreach($jobs as $key => $info)
                         <div>
-                            <dt>{{ $key === 'indexnow' ? 'IndexNow' : __('growth.'.$key) }}</dt>
+                            <dt>{{ match ($key) {
+                                'indexnow' => 'IndexNow',
+                                'heartbeat' => 'Cron',
+                                'ai_generation' => __('automation.generate'),
+                                'ai_review' => __('automation.review'),
+                                'adsense' => 'AdSense API',
+                                'costs' => 'OpenAI Costs API',
+                                default => __('growth.'.$key),
+                            } }}</dt>
                             <dd @class(['growth-alert' => in_array($info['state'], ['late', 'failed'], true)])>
                                 {{ match ($info['state']) {
                                     'ok' => __('moderation.workspace_enabled'),
@@ -123,6 +131,26 @@
                 </form>
             </details>
         </section>
+        @if(config('operations.costs_enabled'))
+            <section class="moderation-panel growth-panel">
+                <header class="moderation-panel-heading"><h2>OpenAI · {{ $month }} UTC</h2></header>
+                @if($providerCost)
+                    @php($usd = static fn ($value) => number_format($value / (100 * \App\Support\Automation\Budget::MICROCENTS), 4).' USD')
+                    <dl class="growth-stats">
+                        <div><dt>OpenAI Costs API</dt><dd>{{ $usd($providerCost->reported_microcents) }}</dd></div>
+                        <div><dt>{{ __('ai_budget.estimate') }}</dt><dd>{{ $providerCost->estimated_microcents === null ? $unknown : $usd($providerCost->estimated_microcents) }}</dd></div>
+                        <div><dt>Δ</dt><dd>{{ $providerCost->estimated_microcents === null ? $unknown : $usd($providerCost->reported_microcents - $providerCost->estimated_microcents) }}</dd></div>
+                        <div><dt>{{ __('growth.updated') }}</dt><dd>{{ $providerCost->checked_at }}</dd></div>
+                    </dl>
+                @else
+                    <p>{{ $unknown }}</p>
+                @endif
+            </section>
+        @endif
+        @include('moderation.search-insights')
+        @include('moderation._public-traffic', ['trafficMonth' => $month, 'trafficLocale' => $countryReport['language'] ?? null])
+        @include('moderation.adsense-report')
+        @include('moderation.staff-outcomes')
         <section class="moderation-panel growth-panel">
             <header class="moderation-panel-heading"><h2>SEO · {{ __('moderation.all_languages') }}</h2></header>
             <p class="field-description">{{ __('growth.topics', ['count' => $minimum]) }}</p>

@@ -1,3 +1,4 @@
+@include('components.external-consent-guard')
 <aside class="confession-ad-slot" aria-label="{{ __('monetization.ad') }}" data-nosnippet>
     <span aria-hidden="true">{{ __('monetization.ad') }}</span>
     <ins class="adsbygoogle" data-ad-client="{{ $adSlot['client'] }}" data-ad-slot="{{ $adSlot['slot'] }}"></ins>
@@ -10,6 +11,7 @@
         let observer;
         let nearby = !('IntersectionObserver' in window);
         let requested = false;
+        let script;
 
         // Collapsing a visible slot could slide a control under a reader’s finger.
         function hideIfBelowFold() {
@@ -17,17 +19,17 @@
         }
 
         async function load() {
-            if (requested || !nearby || document.visibilityState !== 'visible' || container.clientWidth < 250) return;
+            if (requested || !nearby || !window.lavbeConsent?.active('ads') || container.clientWidth < 250) return;
             requested = true;
             observer?.disconnect();
             document.removeEventListener('visibilitychange', load);
             window.removeEventListener('resize', load);
             try {
-                const permission = await fetch({{ \Illuminate\Support\Js::from(route('confessions.ad-check', ['locale' => $localeRecord['segment'], 'publicId' => $confession->public_id], false)) }}, {
+                const permission = await fetch({{ \Illuminate\Support\Js::from($adSlot['check']) }}, {
                     mode: 'same-origin', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer',
                     headers: { 'X-Ad-Version': {{ \Illuminate\Support\Js::from($adSlot['version']) }} }
                 });
-                if (permission.status !== 204 || document.visibilityState !== 'visible' || container.clientWidth < 250) {
+                if (permission.status !== 204 || !window.lavbeConsent.active('ads') || container.clientWidth < 250) {
                     hideIfBelowFold();
                     return;
                 }
@@ -39,7 +41,7 @@
                 unit.dataset.adSlot = mobile;
             }
 
-            const script = document.createElement('script');
+            script = document.createElement('script');
             script.async = true;
             script.crossOrigin = 'anonymous';
             script.referrerPolicy = 'no-referrer';
@@ -66,6 +68,15 @@
         }
         document.addEventListener('visibilitychange', load);
         window.addEventListener('resize', load);
-        load();
+        window.lavbeConsent?.watch('ads', (enabled, revoked) => {
+            if (revoked) {
+                observer?.disconnect();
+                script?.remove();
+                unit.remove();
+                hideIfBelowFold();
+            } else if (enabled) {
+                load();
+            }
+        });
     })();
 </script>

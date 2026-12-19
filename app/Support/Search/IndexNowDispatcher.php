@@ -6,6 +6,7 @@ use App\Models\Confession;
 use App\Models\IndexNowDelivery;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Lavbe\RoutePatterns;
+use App\Support\Operations\ReleaseChecks;
 use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Database\Eloquent\Builder;
@@ -181,11 +182,13 @@ class IndexNowDispatcher
         $key = (string) config('services.indexnow.key');
         $url = (string) config('app.url');
 
-        return preg_match('/^'.RoutePatterns::INDEXNOW_KEY.'$/D', $key) === 1
+        return app()->environment('production') && ! config('app.debug')
+            && preg_match('/^'.RoutePatterns::INDEXNOW_KEY.'$/D', $key) === 1
             && in_array(config('services.indexnow.endpoint'), config('delivery.indexnow.endpoints'), true)
             && preg_match('~\Ahttps://([a-z0-9.-]+\.[a-z][a-z0-9-]*)/?\z~i', $url, $parts) === 1
             && filter_var($parts[1], FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME)
-            && ! str_ends_with(strtolower($parts[1]), '.localhost');
+            && ! str_ends_with(strtolower($parts[1]), '.localhost')
+            && ! ReleaseChecks::hasDemo();
     }
 
     private function host(): string

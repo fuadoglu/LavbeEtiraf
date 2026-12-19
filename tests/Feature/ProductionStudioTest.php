@@ -114,6 +114,22 @@ final class ProductionStudioTest extends TestCase
         $this->assertDatabaseCount('confession_search_documents', 0);
     }
 
+    public function test_discarded_draft_records_structured_editor_feedback_without_text_or_false_approval(): void
+    {
+        $this->plan();
+        $this->engine()->shouldReceive('generate')->once()->andReturn(self::STORY);
+        $studio = app(Studio::class);
+        $studio->run();
+        $draft = $studio->drafts('az', 'draft')->first();
+        $this->assertTrue($studio->decide($this->admin, $draft->id, 'skip', 'repeat'));
+        $this->assertFalse($studio->decide($this->admin, $draft->id, 'skip', 'language'));
+        $this->assertDatabaseHas('ai_production_tasks', ['status' => 'skipped', 'editor_assessment' => 'repeat', 'ciphertext' => null]);
+        $audit = DB::table('moderation_audits')->where('decision', 'production_skipped')->sole();
+        $this->assertSame('repeat', json_decode($audit->grant_snapshot, true)['editor_assessment']);
+        $this->assertStringNotContainsString(self::STORY['body'], $audit->grant_snapshot);
+        $this->assertDatabaseCount('confessions', 0);
+    }
+
     public function test_sqlite_planner_reserves_the_writer_before_reading_and_releases_it_after_commit(): void
     {
         if (! extension_loaded('pdo_sqlite')) {
@@ -170,7 +186,7 @@ final class ProductionStudioTest extends TestCase
         $this->plan(3, 'comment');
         Confession::factory()->create(['origin' => 'guest']);
         $mock = $this->engine(true);
-        $mock->shouldReceive('generate')->once()->with('az', 'comment', 'family', self::STORY['body'], \Mockery::type('array'))
+        $mock->shouldReceive('generate')->once()->with('az', 'comment', 'family', self::STORY['body'], \Mockery::type('array'), \Mockery::type('int'))
             ->andReturn(['title' => '', 'body' => 'Sən bu məktubda nə yazardın?']);
         $mock->shouldReceive('checkDraft')->once()->andReturnTrue();
         $studio = app(Studio::class);
@@ -264,7 +280,7 @@ final class ProductionStudioTest extends TestCase
         config(['automation.production.daily_limit' => 1]);
         $mock = $this->engine(true);
         $mock->shouldReceive('generate')->once()->andReturn(self::STORY);
-        $mock->shouldReceive('checkDraft')->once()->with('az', 'confession', self::STORY['body'], self::STORY['title'], \Mockery::type('array'))->andReturnTrue();
+        $mock->shouldReceive('checkDraft')->once()->with('az', 'confession', self::STORY['body'], self::STORY['title'], \Mockery::type('array'), \Mockery::type('int'))->andReturnTrue();
         $studio = app(Studio::class);
         $this->assertSame(0, $studio->run()['errors']);
         $this->assertSame(0, $studio->run()['attempted']);

@@ -63,10 +63,14 @@ Qonağın hər yeni etirafı və əsas rəyi əvvəlcə baxışa düşür. Avtom
 
 [İdarəetmə və dayandırma qaydaları](delivery/staff-automation.md) qüvvədədir. Xarici xidmətlər ilkin olaraq bağlıdır. Planı yoxlamaq və öz CSV-ni idxal etmək üçün AI bağlantısı tələb olunmur.
 
+Aktiv administrator üçün ayrıca yayım təqvimi var. Planlaşdırılmış yazı növbədə şifrələnir. Vaxtı çatana qədər oxucuya, axtarışa və reklam xidmətinə açılmır. Admin ləğv edə bilər. Səlahiyyətin geri alınması əvvəlki planı birdəfəlik dayandırır. Avtomatik icra zamanı müəllifin hesabı və hüquqları yenidən yoxlanır. Təsdiqlənmiş heyət yayımı eyni audit, indeks və görünmə qaydalarından keçir.
+
+Admin hesabatı heyətin qərar və gözləmə göstəricilərini, açıq şikayətləri, aylıq xərc həddini və redaktor rəylərini ayırır. Xərclər əvvəlcədən ayrılmış məbləğ, token hesablaması və ayrıca alınan provayder hesabatı kimi göstərilir.
+
 ## Axtarışdan gələn oxucular
 
-Təsdiqlənmiş etirafın bir orijinal dil ünvanı var. Ölkə hesabatı həmin dilin müxtəlif bazarlarda necə tapıldığını göstərir. Hər ölkə üçün süni nüsxə yaradılmır. Təsdiq, reklam uyğunluğu, xarici axtarış motorunun səhifəni tapması, indeksə salması və istifadəçinin klik etməsi ayrı hadisələrdir. Şəxsi səhifələr kəşf mexanizmlərinə daxil edilmir. [İnteqrasiya və ölçmə qaydaları](delivery/search-automation.md) buraxılışdan əvvəl operator tərəfindən yoxlanır.
+Oxucu lenti boş olan dilin ana səhifəsi əlçatan qalır və indeksə təklif edilmir. Məzmun görünən kimi kəşf keçidləri avtomatik yenilənir. Təsdiqlənmiş etirafın bir orijinal dil ünvanı var. Ölkə hesabatı həmin dilin müxtəlif bazarlarda necə tapıldığını göstərir. Hər ölkə üçün süni nüsxə yaradılmır. Təsdiq, reklam uyğunluğu, xarici axtarış motorunun səhifəni tapması, indeksə salması və istifadəçinin klik etməsi ayrı hadisələrdir. Şəxsi səhifələr kəşf mexanizmlərinə daxil edilmir. [İnteqrasiya və ölçmə qaydaları](delivery/search-automation.md) buraxılışdan əvvəl operator tərəfindən yoxlanır.
 
 ## Ölçmə və reklam
 
-Saytın reklam modeli AdSense-dir. Yalnız uyğunluğu ayrıca təsdiqlənmiş, rəy forması bağlı oxu səhifəsində etirafdan sonra bir reklam yeri var. Mobil ID eyni yerdə əsas ID-ni əvəz edə bilər. Yer əvvəlcədən ayrılır. Reklam görünüşə yaxınlaşanda server razılığı və uyğunluğu yenidən yoxlayır. Admin mülkiyyəti təsdiqlədikdən sonra birbaşa satıcı qeydini ayrıca aça bilər. GA4 analitika razılığı ilə işləyir. Gəlir və görünmə hesabatı üçün [ölçmə qaydaları](seo-ads-analytics.md) tətbiq olunur.
+Saytın reklam modeli AdSense-dir. Etiraf səhifəsində uyğunluq ayrıca təsdiqlənəndə və rəy forması bağlı olanda bir reklam yeri ayrıla bilər. Ana və mövzu lentləri üçün ayrıca seçimlər var. Ən az altı kart olduqda və hamısı uyğunluq yoxlamasından keçdikdə beşinci kartdan sonra bir yer ayrıla bilər. Saytın razılıq seçimi ilə yanaşı xarici xidmətlər üçün CMP təsdiqi də tələb olunur. Mobil ID eyni yerdə əsas ID-ni əvəz edə bilər. Yer əvvəlcədən ayrılır. Reklam görünüşə yaxınlaşanda server razılığı və uyğunluğu yenidən yoxlayır. Admin mülkiyyəti təsdiqlədikdən sonra birbaşa satıcı qeydini ayrıca aça bilər. GA4 analitika razılığı ilə işləyir. Gəlir və görünmə hesabatı üçün [ölçmə qaydaları](seo-ads-analytics.md) tətbiq olunur.

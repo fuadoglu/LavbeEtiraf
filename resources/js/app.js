@@ -147,7 +147,8 @@
             const saved = JSON.parse(localStorage.getItem(draftKey));
             if (pending && saved?.submission === pending) localStorage.removeItem(draftKey);
             sessionStorage.removeItem(pendingDraftKey);
-        } else if (draftScope && draftForm) {
+        }
+        if (draftScope && draftForm) {
             const title = draftForm.elements.namedItem('title');
             const contentLanguage = draftForm.elements.namedItem('content_locale');
             const topic = draftForm.elements.namedItem('category_key');
@@ -250,6 +251,8 @@
                 if (byline) byline.value = '';
                 const age = draftForm.elements.namedItem('age_confirmed');
                 if (age) age.checked = false;
+                const publishAt = draftForm.elements.namedItem('publish_at');
+                if (publishAt) publishAt.value = '';
                 sessionStorage.removeItem(pendingDraftKey);
                 characterInput.value = '';
                 title.value = '';

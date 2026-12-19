@@ -175,10 +175,10 @@ final class GrowthTest extends TestCase
 
     public function test_counts_only_consenting_story_html_and_keeps_provider_metrics_distinct(): void
     {
-        config(['external_tags.ready' => true]);
+        config(['external_tags.ready' => true, 'external_tags.cookiebot_domain_group' => '40000000-0000-4000-8000-000000000001']);
         SiteIntegrationSetting::current()->forceFill([
             'ga4_enabled' => true, 'ga4_measurement_id' => 'G-ANALYTICS1',
-            'ads_enabled' => true, 'adsense_client_id' => 'ca-pub-1234567890123456',
+            'ads_enabled' => true, 'ads_txt_enabled' => true, 'adsense_client_id' => 'ca-pub-1234567890123456',
             'story_slot_enabled' => true, 'story_slot_id' => '1234567890',
         ])->save();
         $story = Confession::factory()->create(['locale' => 'en', 'reviews_open' => false])->refresh();
@@ -278,11 +278,11 @@ final class GrowthTest extends TestCase
 
     public function test_story_tags_are_separate_from_report_fields_and_lazy_ads_recheck_permission(): void
     {
-        config(['external_tags.ready' => true]);
+        config(['external_tags.ready' => true, 'external_tags.cookiebot_domain_group' => '40000000-0000-4000-8000-000000000001']);
         $settings = SiteIntegrationSetting::current();
         $settings->update([
             'ga4_enabled' => true, 'ga4_measurement_id' => 'G-ANALYTICS1',
-            'ads_enabled' => true, 'adsense_client_id' => 'ca-pub-1234567890123456',
+            'ads_enabled' => true, 'ads_txt_enabled' => true, 'adsense_client_id' => 'ca-pub-1234567890123456',
             'story_slot_enabled' => true, 'story_slot_id' => '1234567890', 'mobile_story_slot_id' => '9876543210',
         ]);
         $story = Confession::factory()->create(['locale' => 'en', 'reviews_open' => false])->refresh();

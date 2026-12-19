@@ -12,7 +12,7 @@ function inlineScript(file, values) {
 
 function setupAd({ mobile = true, slot = 'mobile', status = 204 } = {}) {
     const events = {};
-    const unit = { dataset: { adSlot: 'standard' } };
+    const unit = { dataset: { adSlot: 'standard' }, remove() { this.removed = true; } };
     const container = { querySelector: () => unit, clientWidth: 320, getBoundingClientRect: () => ({ top: 820 }) };
     const scripts = [];
     const checks = [];
@@ -34,9 +34,10 @@ function setupAd({ mobile = true, slot = 'mobile', status = 204 } = {}) {
     };
     const document = {
         currentScript: { previousElementSibling: container }, visibilityState: 'visible',
-        createElement() { return {}; }, head: { appendChild(script) { scripts.push(script); } },
+        createElement() { return { remove() { this.removed = true; } }; }, head: { appendChild(script) { scripts.push(script); } },
         addEventListener: window.addEventListener, removeEventListener: window.removeEventListener,
     };
+    window.lavbeConsent = consentMock(document);
     async function fetch(url, options) {
         checks.push({url, options});
         if (status === 'offline') throw new Error('offline');
@@ -93,12 +94,23 @@ test('empty units collapse only if there are no visible controls below them', as
     }
 });
 
-test('the GA4 end-of-story signal requires continuous visibility and fires once', () => {
+function consentMock(document) {
+    let allowed = true;
+    let listener;
+    return {
+        active() { return allowed && document.visibilityState === 'visible'; },
+        watch(purpose, handler) { listener = handler; handler(this.active(), false); },
+        revoke() { allowed = false; listener(false, true); },
+    };
+}
+
+function setupAnalytics() {
     const source = inlineScript('public-analytics', ['"en"', '"confession"', '"https://example.test/en/confession"', '"Example"', '["en"]', '"G-SYNTHETIC"']);
     const events = {};
     const context = {
         document: {
             visibilityState: 'visible',
+            createElement() { return { remove() {} }; }, head: { appendChild() {} },
             addEventListener(name, callback) { events[name] = callback; },
             removeEventListener(name) { delete events[name]; },
             querySelector() { return {}; },
@@ -111,9 +123,15 @@ test('the GA4 end-of-story signal requires continuous visibility and fires once'
         setTimeout(callback, ms) { assert.equal(ms, 2000); events.timer = callback; return 1; },
         clearTimeout() { delete events.timer; },
     };
+    context.lavbeConsent = consentMock(context.document);
     context.window = context;
     runInNewContext(source, context);
     events.DOMContentLoaded();
+    return { events, context };
+}
+
+test('the GA4 end-of-story signal requires continuous visibility and fires once', () => {
+    const { events, context } = setupAnalytics();
     events.observe(0.45);
     assert.equal(events.timer, undefined);
     events.observe(1);
@@ -126,4 +144,133 @@ test('the GA4 end-of-story signal requires continuous visibility and fires once'
     assert.equal(events.observe, undefined);
     assert.equal(events.visibilitychange, undefined);
     assert.deepEqual(Array.from(context.dataLayer).filter(item => item[0] === 'event').map(item => item[1]), ['page_view', 'story_end_visible']);
+});
+
+test('analytics revocation disables GA4 and suppresses queued timer, click and locale change', () => {
+    const { events, context } = setupAnalytics();
+    events.observe(1);
+    const timer = events.timer;
+    context.lavbeConsent.revoke();
+    timer();
+    events.click({ isTrusted: true, target: { closest: () => true } });
+    events.submit({ isTrusted: true, submitter: { lang: 'en' }, target: { matches: () => true } });
+    assert.equal(context['ga-disable-G-SYNTHETIC'], true);
+    assert.equal(context.dataLayer.length, 0);
+});
+
+test('ad withdrawal removes a loaded unit and defeats an in-flight permission check', async () => {
+    for (const loaded of [true, false]) {
+        const { events, scripts, window, unit } = setupAd();
+        events.observe(true);
+        if (loaded) await new Promise(resolve => setImmediate(resolve));
+        window.lavbeConsent.revoke();
+        await new Promise(resolve => setImmediate(resolve));
+        assert.equal(scripts.length, loaded ? 1 : 0);
+        if (loaded) assert.equal(scripts[0].removed, true);
+        assert.equal(unit.removed, true);
+    }
+});
+
+function setupConsent() {
+    const events = {};
+    const add = (name, cb) => { events[name] = cb; };
+    const scripts = [];
+    const document = {
+        visibilityState: 'visible', addEventListener: add,
+        createElement() { return { dataset: {} }; }, querySelector() { return null; },
+        head: { appendChild(script) { scripts.push(script); } },
+    };
+    const window = { addEventListener: add };
+    const navigator = { onLine: true };
+    let channel;
+    let reply;
+    class BroadcastChannel {
+        constructor() { channel = this; }
+        postMessage() {}
+        close() {}
+    }
+    const fetch = (url, options) => {
+        assert.equal(options.cache, 'no-store');
+        return new Promise(resolve => { reply = body => resolve({ ok: true, json: async () => body }); });
+    };
+    const settle = () => new Promise(resolve => setImmediate(resolve));
+    runInNewContext(inlineScript('external-consent-guard', ['"synthetic"', '"/check"']), { window, document, navigator, fetch, BroadcastChannel });
+    const { active } = window.lavbeConsent;
+    const both = { analytics: true, ads: true };
+    const bind = () => {
+        window.Cookiebot = { consent: { statistics: true, marketing: true, method: 'explicit' } };
+        window.__tcfapi = (operation, version, callback) => {
+            assert.equal(operation, 'addEventListener');
+            assert.equal(version, 2);
+            events.tcf = callback;
+        };
+        scripts[0].onload();
+    };
+    return { window, events, active, settle, both, bind, scripts, channel, get reply() { return reply; } };
+}
+
+test('stale permissions cannot override revocation on broadcast, storage, reconnect or history restoration', async () => {
+    const api = setupConsent();
+    const { events, active, settle, both, channel } = api;
+    assert.equal(active('ads'), false);
+    api.reply(both);
+    await settle();
+    api.bind();
+    events.tcf({ cmpId: 134, cmpStatus: 'loaded', gdprApplies: false, eventStatus: 'tcloaded' }, true);
+    assert.equal(active('analytics'), true);
+    events.pagehide();
+    events.pageshow({ persisted: true });
+    assert.equal(active('analytics'), false);
+    channel.onmessage({ data: 'analytics' });
+    api.reply(both);
+    await settle();
+    assert.equal(active('analytics'), false);
+    assert.equal(active('ads'), true);
+    events.offline();
+    assert.equal(active('ads'), false);
+    events.online();
+    const stale = api.reply;
+    events.visibilitychange();
+    stale(both);
+    await settle();
+    assert.equal(active('ads'), false);
+    api.reply(both);
+    await settle();
+    assert.equal(active('ads'), true);
+    events.storage({ key: 'lavbe-consent-revoked', newValue: 'ads' });
+    assert.equal(active('ads'), false);
+});
+
+test('pending, incomplete or untrusted CMP signals never authorise a Google ad, and withdrawal is sticky', async () => {
+    const api = setupConsent();
+    const { events, active, both, window, settle, scripts } = api;
+    assert.equal(scripts.length, 0);
+    api.reply(both);
+    await settle();
+    assert.equal(active('analytics'), false);
+    assert.equal(active('ads'), false);
+    assert.equal(scripts[0].dataset.framework, 'TCF');
+    assert.equal(scripts[0].referrerPolicy, 'no-referrer');
+    api.bind();
+    assert.equal(active('analytics'), true);
+    const data = {
+        cmpId: 134, cmpStatus: 'loaded', eventStatus: 'useractioncomplete', tcString: 'synthetic', gdprApplies: true,
+        vendor: { disclosedVendors: {755: true}, consents: {755: true}, legitimateInterests: {755: true} },
+        purpose: { consents: {1: true, 3: true, 4: true}, legitimateInterests: {2: true, 7: true, 9: true, 10: true} },
+    };
+    for (const overrides of [{cmpId: 17}, {gdprApplies: undefined}, {cmpStatus: 'stub'}, {eventStatus: 'cmpuishown'},
+        {purpose: {}}, {vendor: {...data.vendor, disclosedVendors: {}}}, {tcString: ''}]) {
+        events.tcf({...data, ...overrides}, true);
+        assert.equal(active('ads'), false);
+    }
+    events.tcf(data, false);
+    assert.equal(active('ads'), false);
+    events.tcf(data, true);
+    assert.equal(active('ads'), true);
+    window.Cookiebot.consent = { marketing: false, method: 'implied', statistics: true };
+    events.CookiebotOnDecline();
+    assert.equal(active('analytics'), false);
+    assert.equal(active('ads'), false);
+    events.tcf(data, true);
+    assert.equal(active('ads'), false);
 });

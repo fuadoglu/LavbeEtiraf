@@ -14,7 +14,7 @@
             ['route' => 'moderation.appeals', 'active' => ['moderation.appeals', 'moderation.appeals.show'], 'label' => __('moderation.appeals_queue'), 'icon' => 'route'],
         ]],
         ['label' => __('moderation.workspace_publish'), 'items' => [
-            ['route' => 'moderation.confessions.create', 'active' => ['moderation.confessions.create', 'moderation.confessions.store'], 'label' => __('guest.write_title'), 'icon' => 'pen-line'],
+            ['route' => 'moderation.confessions.create', 'active' => ['moderation.confessions.create', 'moderation.confessions.store', 'moderation.calendar', 'moderation.calendar.store', 'moderation.calendar.cancel'], 'label' => __('guest.write_title'), 'icon' => 'pen-line'],
             ['route' => 'moderation.bulk.create', 'active' => ['moderation.bulk.create', 'moderation.bulk.preview', 'moderation.bulk.publish'], 'label' => __('moderation.bulk_title'), 'icon' => 'layers'],
         ]],
     ];

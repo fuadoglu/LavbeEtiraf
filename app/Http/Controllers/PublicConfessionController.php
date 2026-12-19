@@ -6,6 +6,7 @@ use App\Models\Confession;
 use App\Models\ConfessionComment;
 use App\Models\ConfessionContinuation;
 use App\Support\Analytics\ExternalTags;
+use App\Support\Analytics\PublicTraffic;
 use App\Support\Analytics\UniqueReadCounter;
 use App\Support\Http\ResponseHeaders;
 use App\Support\Lavbe\ConfessionRecommendations;
@@ -23,7 +24,7 @@ class PublicConfessionController extends Controller
     // A page may remain open long after the reader or operator changed their preferences.
     public function adCheck(Request $request, string $locale, string $publicId, LocaleRegistry $locales, ExternalTags $tags): Response
     {
-        if (! config('external_tags.ready') || $request->cookie(ExternalTags::ADS_COOKIE) !== 'accepted') {
+        if (! $tags->enabled() || $request->cookie(ExternalTags::ADS_COOKIE) !== 'accepted') {
             return response('', 404);
         }
         $story = Confession::query()->public()->where('public_id', $publicId)
@@ -153,6 +154,9 @@ class PublicConfessionController extends Controller
             ->header('X-Content-Type-Options', ResponseHeaders::CONTENT_TYPE_OPTIONS_NOSNIFF);
 
         $tags->countResponse($request, $confession, $ownerCanParticipate, $adSlot !== null);
+        if (! $ownerCanParticipate) {
+            PublicTraffic::record($request, 'story', $adSlot !== null);
+        }
 
         return $readerCookie ? $response->withCookie($readerCookie) : $response;
     }

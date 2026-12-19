@@ -2,6 +2,7 @@
 
 namespace App\Support\Search;
 
+use App\Support\Operations\ReleaseChecks;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
@@ -26,10 +27,12 @@ final class SearchConsoleClient
     public function configured(): bool
     {
         $host = parse_url($this->origin(), PHP_URL_HOST);
-        if (! is_string($host) || ! str_contains($host, '.') || filter_var($host, FILTER_VALIDATE_IP)
+        if (! app()->environment('production') || config('app.debug')
+            || ! is_string($host) || ! str_contains($host, '.') || filter_var($host, FILTER_VALIDATE_IP)
             || ! filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME)
             || $this->origin() !== 'https://'.$host
-            || ! in_array($this->property(), [$this->origin().'/', 'sc-domain:'.$host], true)) {
+            || ! in_array($this->property(), [$this->origin().'/', 'sc-domain:'.$host], true)
+            || ReleaseChecks::hasDemo()) {
             return false;
         }
 
@@ -97,22 +100,57 @@ final class SearchConsoleClient
         return $response->json();
     }
 
-    public function inspect(string $url, #[\SensitiveParameter] string $token): string
+    /** @return array{impressions: int, clicks: int} */
+    public static function counts(array $row): array
+    {
+        foreach (['impressions', 'clicks'] as $key) {
+            $value = $row[$key] ?? null;
+            if (! is_int($value) && ! (is_float($value) && $value < PHP_INT_MAX && floor($value) === $value)
+                || $value < 0) {
+                throw new RuntimeException;
+            }
+        }
+        if ($row['clicks'] > $row['impressions']) {
+            throw new RuntimeException;
+        }
+
+        return ['impressions' => (int) $row['impressions'], 'clicks' => (int) $row['clicks']];
+    }
+
+    /** @return array{indexed: bool, reason: ?string} */
+    public function inspect(string $url, #[\SensitiveParameter] string $token): array
     {
         $response = $this->request()->withToken($token)->post(config('services.search_console.inspection_url'), [
             'inspectionUrl' => $url,
             'siteUrl' => $this->property(),
         ]);
-        $verdict = $response->json('inspectionResult.indexStatusResult.verdict');
+        $result = $response->json('inspectionResult.indexStatusResult');
+        $verdict = $result['verdict'] ?? null;
         if (! $response->ok() || ! in_array($verdict, ['PASS', 'NEUTRAL', 'FAIL'], true)) {
             throw new RuntimeException('Search Console inspection unavailable.');
         }
 
-        return $verdict;
+        // Never persist free-form coverageState, referring URLs or a provider-selected URL.
+        $fetch = $result['pageFetchState'] ?? null;
+        $reason = match (true) {
+            $verdict === 'PASS' => null,
+            ($result['robotsTxtState'] ?? null) === 'DISALLOWED', $fetch === 'BLOCKED_ROBOTS_TXT' => 'robots',
+            in_array($result['indexingState'] ?? null, ['BLOCKED_BY_META_TAG', 'BLOCKED_BY_HTTP_HEADER'], true) => 'noindex',
+            in_array($fetch, ['NOT_FOUND', 'SOFT_404'], true) => 'missing',
+            in_array($fetch, ['SERVER_ERROR', 'REDIRECT_ERROR', 'ACCESS_DENIED', 'ACCESS_FORBIDDEN', 'BLOCKED_4XX', 'INTERNAL_CRAWL_ERROR', 'INVALID_URL'], true) => 'fetch',
+            $verdict === 'NEUTRAL' => 'excluded',
+            default => 'error',
+        };
+
+        return ['indexed' => $verdict === 'PASS', 'reason' => $reason];
     }
 
     private function request(): PendingRequest
     {
+        if (! $this->configured()) {
+            throw new RuntimeException('Search Console is unavailable.');
+        }
+
         return Http::acceptJson()->withoutRedirecting()->connectTimeout(4)->timeout(10);
     }
 }

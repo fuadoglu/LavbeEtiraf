@@ -2,6 +2,7 @@
 
 use App\Support\Analytics\JobStatus;
 use App\Support\Automation\Engine;
+use App\Support\Search\IndexNowDispatcher;
 use App\Support\Search\SearchConsoleClient;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -12,7 +13,9 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-JobStatus::track('indexnow', Schedule::command('lavbe:indexnow')->everyMinute()->withoutOverlapping());
+Schedule::call(fn () => JobStatus::record('heartbeat', true))->name('lavbe:heartbeat')->everyMinute();
+JobStatus::track('indexnow', Schedule::command('lavbe:indexnow')->everyMinute()
+    ->when(fn (): bool => app(IndexNowDispatcher::class)->configurationIsValid())->withoutOverlapping());
 Schedule::command('lavbe:search-automation sitemap')->hourlyAt(2)
     ->when(fn (): bool => SearchConsoleClient::enabled('search_sitemap'))->withoutOverlapping(10);
 Schedule::command('lavbe:search-automation reports')->everyFiveMinutes()
@@ -55,15 +58,24 @@ Artisan::command('lavbe:prune-confession-readers {--batches=}', function (): int
     return self::SUCCESS;
 })->purpose('Remove expired per-confession unique-reader hashes in bounded batches');
 
-Schedule::command('lavbe:review')->everyMinute()
-    ->when(fn (): bool => Engine::ready() && Engine::reviewDisclosed() && Engine::controls()->review)
+Schedule::command('lavbe:monitor --notify')->everyFiveMinutes()
+    ->when(fn (): bool => app()->isProduction() && ! config('app.debug') && filled(config('operations.alert_to')))
     ->withoutOverlapping(5);
-Schedule::command('lavbe:produce')->everyFifteenMinutes()
+
+JobStatus::track('ai_review', Schedule::command('lavbe:review')->everyMinute()
+    ->when(fn (): bool => Engine::ready() && Engine::reviewDisclosed() && Engine::controls()->review)
+    ->withoutOverlapping(5));
+JobStatus::track('ai_generation', Schedule::command('lavbe:produce')->everyFifteenMinutes()
     ->when(fn (): bool => Engine::ready() && Engine::controls()->generate)
-    ->withoutOverlapping(10);
+    ->withoutOverlapping(10));
 
 // Expire encrypted drafts even after all outbound services have been turned off.
 Schedule::command('lavbe:produce --limit=0')->dailyAt('00:05')
     ->timezone(config('automation.production.timezone'))
     ->when(fn (): bool => DB::table('ai_production_tasks')->whereIn('status', ['draft', 'reserved'])->exists())
     ->withoutOverlapping(10);
+
+JobStatus::track('calendar', Schedule::command('lavbe:publish-scheduled')->everyMinute()
+    ->when(fn (): bool => app()->isProduction() && ! config('app.debug')
+        && DB::table('editorial_calendar')->where('status', 'scheduled')->where('publish_at', '<=', now())->exists())
+    ->withoutOverlapping(5));

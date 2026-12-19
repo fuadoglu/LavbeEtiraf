@@ -9,6 +9,7 @@
         </p>
         @if($brief['setting'])<strong dir="auto" lang="{{ $language }}">{{ $brief['setting'] }}</strong>@endif
         <p dir="auto" lang="{{ $language }}">{{ $brief['register'] }}</p>
+        @if(isset($brief['dialogue']))<p dir="auto" lang="{{ $language }}">{{ $brief['dialogue'] }}</p>@endif
         @if($brief['reference'] && str_starts_with($brief['reference'], 'https://'))
             <a href="{{ $brief['reference'] }}" target="_blank" rel="noopener noreferrer">{{ parse_url($brief['reference'], PHP_URL_HOST) }} ↗</a>
         @endif

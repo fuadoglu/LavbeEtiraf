@@ -85,10 +85,15 @@
             </label>
             @endunless
 
-            @if(request()->routeIs('moderation.confessions.create'))
+            @if($schedule ?? false)
+                <x-form-field name="publish_at" :label="__('calendar.time').' (UTC)'" :error="$errors->first('publish_at')" :hint="__('calendar.window', ['days' => config('moderation.calendar.days')])">
+                    <input type="datetime-local" name="publish_at" id="publish_at" required value="{{ old('publish_at') }}"
+                           min="{{ now()->addMinute()->format('Y-m-d\TH:i') }}" max="{{ now()->addDays(config('moderation.calendar.days'))->format('Y-m-d\TH:i') }}">
+                </x-form-field>
+            @elseif(request()->routeIs('moderation.confessions.create'))
                 <p class="write-review-note">{{ __('moderation.staff_publish_notice') }}</p>
             @endif
-            <button class="button button-primary" type="submit">{{ request()->routeIs('moderation.confessions.create') ? __('moderation.staff_publish') : __('guest.write_submit') }}</button>
+            <button class="button button-primary" type="submit">{{ ($schedule ?? false) ? __('calendar.plan') : (request()->routeIs('moderation.confessions.create') ? __('moderation.staff_publish') : __('guest.write_submit')) }}</button>
         </form>
 
         @push('dialogs')

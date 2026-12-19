@@ -10,6 +10,7 @@ use App\Models\ModeratorMfa;
 use App\Models\User;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Search\IndexNowDispatcher;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -19,6 +20,39 @@ use Tests\TestCase;
 class IndexNowDeliveryTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Http::preventStrayRequests();
+        config(['app.debug' => false]);
+        $this->app->detectEnvironment(fn () => 'production');
+    }
+
+    public function test_staging_local_restore_and_debug_production_cannot_publish_keys_or_dispatch_events(): void
+    {
+        config(['app.url' => 'https://lavbe.example', 'services.indexnow.key' => 'test-key-1234']);
+        Http::fake();
+        $this->outbox(Confession::factory()->create());
+
+        $task = collect(app(Schedule::class)->events())->sole(fn ($event) => str_contains($event->command ?? '', 'lavbe:indexnow'));
+        $this->assertTrue($task->filtersPass($this->app));
+        foreach (['local', 'testing', 'staging', 'restore', 'production'] as $env) {
+            $this->app->detectEnvironment(fn () => $env);
+            config(['app.debug' => $env === 'production']);
+            $this->assertFalse($task->filtersPass($this->app));
+            $this->artisan('lavbe:indexnow')->assertExitCode(2);
+            if (in_array($env, ['staging', 'restore'], true)) {
+                $this->get('/test-key-1234.txt')->assertForbidden();
+                $this->get('/robots.txt')->assertOk()->assertSee('Disallow: /')->assertDontSee('Sitemap:');
+            } else {
+                $this->get('/test-key-1234.txt')->assertNotFound();
+            }
+        }
+
+        Http::assertNothingSent();
+        $this->assertDatabaseCount('indexnow_deliveries', 0);
+    }
 
     public function test_current_public_url_is_submitted_once_and_delivery_is_idempotent(): void
     {
@@ -85,14 +119,14 @@ class IndexNowDeliveryTest extends TestCase
         $this->outbox($confession);
 
         config(['app.url' => 'http://lavbe.example', 'services.indexnow.key' => 'short']);
-        $this->artisan('lavbe:indexnow')->assertSuccessful();
+        $this->artisan('lavbe:indexnow')->assertExitCode(2);
         Http::assertNothingSent();
         $this->assertDatabaseCount('indexnow_deliveries', 0);
     }
 
     public function test_key_verification_file_is_only_served_for_the_configured_key(): void
     {
-        config(['services.indexnow.key' => 'test-key-1234']);
+        config(['app.url' => 'https://lavbe.example', 'services.indexnow.key' => 'test-key-1234']);
 
         $this->get('/test-key-1234.txt')->assertOk()->assertContent('test-key-1234')
             ->assertHeader('Content-Type', 'text/plain; charset=UTF-8');
@@ -210,18 +244,18 @@ class IndexNowDeliveryTest extends TestCase
         $this->outbox(Confession::factory()->create());
         foreach (['https://api.indexnow.org/indexnow?query=1', 'https://untrusted.example/indexnow', 'http://api.indexnow.org/indexnow'] as $endpoint) {
             config(['services.indexnow.endpoint' => $endpoint]);
-            $this->artisan('lavbe:indexnow')->assertSuccessful();
+            $this->artisan('lavbe:indexnow')->assertExitCode(2);
         }
         config(['services.indexnow.endpoint' => 'https://api.indexnow.org/indexnow']);
         foreach (['https://localhost', 'https://127.0.0.1', 'https://user@lavbe.example', 'https://lavbe.example:1234', 'https://lavbe.example/app'] as $origin) {
             config(['app.url' => $origin]);
-            $this->artisan('lavbe:indexnow')->assertSuccessful();
+            $this->artisan('lavbe:indexnow')->assertExitCode(2);
         }
         Http::assertNothingSent();
         $this->assertDatabaseCount('indexnow_deliveries', 0);
 
         config(['app.url' => 'https://lavbe.example']);
-        $this->artisan('lavbe:indexnow')->assertSuccessful();
+        $this->artisan('lavbe:indexnow')->assertExitCode(1);
         $this->artisan('lavbe:indexnow')->assertSuccessful();
         Http::assertSentCount(1);
         $this->assertSame('http_307', IndexNowDelivery::sole()->last_error_code);
@@ -233,7 +267,7 @@ class IndexNowDeliveryTest extends TestCase
         config(['app.url' => 'https://lavbe.example', 'services.indexnow.key' => 'test-key-1234', 'services.indexnow.max_attempts' => 1]);
         Http::fake(['*' => Http::failedConnection('Private transport failure')]);
         $this->outbox(Confession::factory()->create());
-        $this->artisan('lavbe:indexnow')->assertSuccessful();
+        $this->artisan('lavbe:indexnow')->assertExitCode(1);
         $this->artisan('lavbe:indexnow')->assertSuccessful();
         $delivery = IndexNowDelivery::sole();
         $this->assertSame('connection', $delivery->last_error_code);
@@ -245,6 +279,7 @@ class IndexNowDeliveryTest extends TestCase
     public function test_all_catalog_languages_reach_one_canonical_batch_only_after_approved_bulk_publish(): void
     {
         Http::fake();
+        $this->app->detectEnvironment(fn () => 'testing');
         $admin = User::factory()->create();
         ModeratorGrant::query()->create(['user_id' => $admin->id, 'role' => 'admin', 'locale' => '*', 'reason' => 'Synthetic']);
         ModeratorMfa::query()->create(['user_id' => $admin->id, 'confirmed_at' => now()]);
@@ -261,6 +296,7 @@ class IndexNowDeliveryTest extends TestCase
         $this->post('/az/moderation/bulk-write/publish', ['preview' => $preview])->assertOk();
         Http::assertNothingSent();
         $this->assertDatabaseCount('moderation_outbox', count($catalog));
+        $this->app->detectEnvironment(fn () => 'production');
         $stories = Confession::public()->pluck('public_id', 'locale');
         $urls = array_map(static fn ($language) => 'https://lavbe.example/'.$language['segment'].'/confession/'.$stories[$language['code']], $catalog);
 
