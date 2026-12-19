@@ -45,4 +45,13 @@ return [
     'consent' => 'Mainokset edellyttävät suostumusta eikä niitä näytetä kirjoittajalle. Hyväksyntä ei takaa näyttökertoja.',
     'measured' => 'Lukusivut, joilla on suostumus',
     'with_ad' => 'Mainoskoodin sisältävät sivut',
+    'search_console' => 'Google Search Console',
+    'search_sitemap' => 'Google · Sitemap',
+    'search_inspect' => 'Google · URL Inspection',
+    'countries' => 'Hakuliikenne maittain',
+    'country' => 'Maa',
+    'all_countries' => 'Kaikki maat',
+    'country_note' => 'Google ei aina näytä kaikkia maita. Summa voi siksi poiketa kielikohtaisesta kokonaismäärästä.',
+    'updated' => 'Päivitetty',
+    'inspection_sample' => 'Google URL Inspection · indeksoitu / tarkistettu (viimeiset 7 päivää)',
 ];

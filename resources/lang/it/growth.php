@@ -45,4 +45,13 @@ return [
     'consent' => 'Gli annunci richiedono il consenso e sono nascosti all’autore. L’approvazione non garantisce impressioni.',
     'measured' => 'Pagine di lettura con consenso',
     'with_ad' => 'Pagine con codice pubblicitario',
+    'search_console' => 'Google Search Console',
+    'search_sitemap' => 'Google · Sitemap',
+    'search_inspect' => 'Google · URL Inspection',
+    'countries' => 'Traffico di ricerca per paese',
+    'country' => 'Paese',
+    'all_countries' => 'Tutti i paesi',
+    'country_note' => 'Google può omettere alcuni paesi. La somma può quindi differire dal totale per lingua.',
+    'updated' => 'Aggiornamento',
+    'inspection_sample' => 'Google URL Inspection · pagine indicizzate / verificate (ultimi 7 giorni)',
 ];

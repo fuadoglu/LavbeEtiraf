@@ -2,6 +2,7 @@
 
 namespace App\Support\Analytics;
 
+use App\Support\Search\SearchConsoleClient;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -32,6 +33,7 @@ final class JobStatus
             $jobs[$name] = [
                 'last' => $lastSuccess,
                 'state' => match (true) {
+                    str_starts_with($name, 'search_') && ! SearchConsoleClient::enabled($name),
                     $name === 'indexnow' && ! $indexNowReady,
                     $name === 'retention' && ! config('retention.scheduled') => 'off',
                     $record?->failed_at !== null => 'failed',

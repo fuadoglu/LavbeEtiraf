@@ -45,4 +45,13 @@ return [
     'consent' => 'Advertenties vereisen toestemming en blijven verborgen voor de auteur. Goedkeuring garandeert geen vertoning.',
     'measured' => 'Leespagina’s met toestemming',
     'with_ad' => 'Pagina’s met advertentiecode',
+    'search_console' => 'Google Search Console',
+    'search_sitemap' => 'Google · Sitemap',
+    'search_inspect' => 'Google · URL Inspection',
+    'countries' => 'Zoekverkeer per land',
+    'country' => 'Land',
+    'all_countries' => 'Alle landen',
+    'country_note' => 'Google toont soms niet alle landen. De som kan daardoor afwijken van het totaal per taal.',
+    'updated' => 'Bijgewerkt',
+    'inspection_sample' => 'Google URL Inspection · geïndexeerd / gecontroleerd (afgelopen 7 dagen)',
 ];

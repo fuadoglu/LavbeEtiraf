@@ -45,4 +45,13 @@ return [
     'consent' => 'Ads require consent and never appear for the author. Approval does not guarantee an impression.',
     'measured' => 'Consented reading pages',
     'with_ad' => 'Pages with ad code',
+    'search_console' => 'Google Search Console',
+    'search_sitemap' => 'Google · Sitemap',
+    'search_inspect' => 'Google · URL Inspection',
+    'countries' => 'Search by country',
+    'country' => 'Country',
+    'all_countries' => 'All countries',
+    'country_note' => 'Google may omit some countries, so these figures may not add up to the language total.',
+    'updated' => 'Updated',
+    'inspection_sample' => 'Google URL Inspection · indexed / checked (last 7 days)',
 ];

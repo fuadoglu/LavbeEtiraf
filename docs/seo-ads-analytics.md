@@ -22,21 +22,9 @@ Sitemap indeksini domen kökündə təqdim et. Dil üzrə sabit hissələr yaln�
 
 ### Xarici axtarış bildirişləri və yoxlama qeydi
 
-Moderasiya qərarı sitemap-in cari committed vəziyyətini dəyişir və `moderation_outbox` event-i eyni DB transaction-da yazır. `lavbe:indexnow` yalnız `publish`, `hide`, `withdraw`, `restore`, `terminal_delete` və `update_continuation` hadisələrini götürür. Şəxsi fəaliyyət hadisələri xarici xidmətə göndərilmir. Bildiriş URL-i `APP_URL`-in HTTPS host-u, event locale-i və opaque public ID-dən qurulur; əvvəllər açıq olmamış resurs göndərilmir. Gizlədilmiş/silinmiş, əvvəllər açıq URL yenə bildirilir ki, provider yenilənmiş statusu görə bilsin. IndexNow 200/202 cavabı yalnız qəbul kimi qeydə alınır, indekslənmə kimi yox.
+[Operator üçün addımlar](delivery/search-automation.md) təqdimat, ölçmə, xəta və geri dönüş davranışını göstərir. İndeks `/sitemap.xml` ünvanındadır. Hər hissə `/sitemap-{locale}-{page}.xml` ünvanı ilə təqdim olunur. Əvvəlki `/{locale}/sitemap-{page}.xml` ünvanları işləyir. Hər faylda ən çox 50 000 ünvan olur. İlk hissəyə dil lenti, kifayət qədər açıq yazısı olan mövzular, sonra isə orijinal etiraflar daxil olur.
 
-`INDEXNOW_KEY` 8–128 ASCII hərf/rəqəm/defis olur. Açıq `/{key}.txt` route yalnız key konfiqurasiyada olduqda həmin mətni verir. Sirlər və provider cavab gövdəsi loglanmır. `INDEXNOW_MAX_ATTEMPTS` default 8-dir; 429, 5xx və bağlantı xətası artan gecikmə ilə təkrar olunur, daimi 4xx və retry limiti audit cədvəlində sabit kodla saxlanır. Hər event üçün unikal delivery sətri və claim müddəti eyni outbox-un paralel cron tərəfindən iki dəfə göndərilməsini azaldır. Cron mövcud Laravel scheduler ilə hər dəqiqə çağırılır; hosting `php /path/to/app/artisan schedule:run` işlətməlidir.
-
-Production operator yoxlaması:
-
-1. HTTPS production `APP_URL` və domenin Search Console/Bing Webmaster Tools property-lərində sahiblik doğrulamasını təsdiqlə.
-2. `INDEXNOW_KEY`-i deployment secret-ə yaz, `/{key}.txt` URL-sinin dəqiq key mətni ilə HTTP 200 qaytardığını səlahiyyətli mühitdən yoxla. Key-i issue, log və ya screenshot-a köçürmə.
-3. Təsdiqlənmiş sitemap URL-sini hər iki webmaster property-yə əlavə et və sitemap statusunu, yoxlama vaxtını və property host-unu operatorun özəl buraxılış qeydində saxla.
-4. Staging-də sintetik dərc/gizlət event-i yaradıb `lavbe:indexnow` cron nəticəsini, provider cavab kodunu və həmin URL-nin sitemap/HTTP statusunu tutuşdur. Canlı IndexNow qəbulu indeksə daxil olma zəmanəti deyil.
-5. Google üçün Search Console sitemap təqdimatı və URL Inspection yalnız təsdiqlənmiş property hesabı ilə aparılır. Etiraf URL-ləri üçün Google Indexing API istifadə edilmir.
-
-Bu repo Search Console və Bing Webmaster hesab sirlərini saxlamır və onların canlı property auditini avtomatik iddia etmir. Rəsmi Google qaydasına görə sitemap göndərişi crawl üçün göstərişdir, zəmanət deyil. IndexNow bulk formatı host, key və URL siyahısını qəbul edir; 202 cavabı açar yoxlanışı davam edərkən qəbul edilmiş bildiriş ola bilər. Bing-in legacy SOAP/POX endpoint-ləri 2026-08-31 tarixində retirement planındadır; yeni inteqrasiya onlara bağlanmır.
-
-Sitemap root index `/sitemap.xml` hər locale üçün 50,000 URL limitini aşmayan bölmələri sadalayır (`/{locale}/sitemap-{page}.xml`). Locale sitemaps home, ən azı beş cari ictimai etirafı olan kateqoriyalar və təsdiqlənmiş canlı revision-a bağlı confession URL-lərini ehtiva edir. `public_updated_at` yalnız təsdiqlənmiş mətn revision-ı dəyişəndə yenilənir; gizlətmə, bərpa və sırf audit yeniləməsi lastmod-u saxtalaşdırmır. Hreflang yalnız home və eyni kateqoriya reyestr səhifələrinə yazılır.
+İlkin HTML və XML-də dil alternativləri eyni qaydadan hesablanır. Nömrəli səhifələrdə və fərdi etiraflarda tərcümə alternativləri yaradılmır. Açıq etirafda `WebPage` və `BreadcrumbList` üçün təhlükəsiz JSON-LD, yayım və məzmunun dəyişmə tarixləri verilir. Tam mətn, istifadəçi məlumatı, şəxsi vəziyyət və təsdiqsiz redaktə bu obyektlərə daxil edilmir. Reklam, analitika və media seçimləri indeks uyğunluğuna təsir etmir.
 
 ## AdSense
 

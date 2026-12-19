@@ -1,4 +1,4 @@
-@props(['paginator', 'method' => 'get', 'action' => null, 'fields' => [], 'fragment' => null])
+@props(['paginator', 'method' => 'get', 'action' => null, 'fields' => [], 'fragment' => null, 'firstUrl' => null])
 
 @if($paginator->hasPages())
     @php
@@ -19,7 +19,7 @@
                     <button class="pagination-control" type="submit">{{ __('lavbe.previous') }}</button>
                 </form>
             @else
-                <a class="pagination-control" href="{{ $paginator->previousPageUrl() }}{{ $fragment ? '#'.$fragment : '' }}">{{ __('lavbe.previous') }}</a>
+                <a class="pagination-control" href="{{ $firstUrl && $current === 2 ? $firstUrl : $paginator->previousPageUrl() }}{{ $fragment ? '#'.$fragment : '' }}">{{ __('lavbe.previous') }}</a>
             @endif
 
             @php($previous = null)
@@ -34,7 +34,7 @@
                         <button class="pagination-number" type="submit" aria-label="{{ __('lavbe.pagination') }} {{ $page }}">{{ $page }}</button>
                     </form>
                 @else
-                    <a class="pagination-number" href="{{ $paginator->url($page) }}{{ $fragment ? '#'.$fragment : '' }}" aria-label="{{ __('lavbe.pagination') }} {{ $page }}">{{ $page }}</a>
+                    <a class="pagination-number" href="{{ $firstUrl && $page === 1 ? $firstUrl : $paginator->url($page) }}{{ $fragment ? '#'.$fragment : '' }}" aria-label="{{ __('lavbe.pagination') }} {{ $page }}">{{ $page }}</a>
                 @endif
                 @php($previous = $page)
             @endforeach

@@ -1,0 +1,41 @@
+# Lavbe üçün axtarış avtomatlaşdırması
+
+[LAV-115](https://github.com/fuadoglu/LavbeEtiraf/issues/240) · [Qəbul matrisi](acceptance.md) · [Yayım və SEO](../seo-ads-analytics.md)
+
+## Hansı məlumat haraya gedir?
+
+- Təsdiqlənmiş yazı öz dilində açıq HTML, daxili keçid, canonical və [sayt xəritəsi](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap) qeydi alır. Yayımdan əvvəl mətn axtarış səthlərinə çıxmır. Redaktə baxışda olarkən təsdiqli versiya qalır.
+- [Dil alternativləri](https://developers.google.com/search/docs/specialty/international/localized-versions) dil lentləri və indeksə açıq uyğun kateqoriyalar üçündür. Hər etiraf orijinal ünvanında qalır. Axtarış motorunun gördüyü [səhifə yolu](https://developers.google.com/search/docs/appearance/structured-data/breadcrumb) insanın gördüyü məzmunu izləyir.
+- [IndexNow](https://www.indexnow.org/documentation) yalnız dəyişən açıq URL-ləri və daha əvvəl açıq olmuş səhifələrin çıxarılmasını bildirir. Moderasiya növbəsi, axtarış sözləri, məxfi kod və yazı mətni ötürülmür. 200 və 202 göndərişin qəbuludur. Bunlar indeks nəticəsi sayılmır.
+- [Google-un indeksləmə API-si](https://developers.google.com/search/apis/indexing-api/v3/using-api) adi etiraflara tətbiq edilmir. Sitemap, daxili keçid və texniki uyğunluq səhifənin tapılmasına kömək edir. [Tarama və indekslənmə qərarı](https://developers.google.com/search/docs/crawling-indexing/ask-google-to-recrawl) axtarış motoruna aiddir.
+
+## Səlahiyyətli operatorun birdəfəlik hazırlığı
+
+1. Buraxılış təsdiqindən sonra ictimai HTTPS domenini, `APP_ENV=production`, `APP_DEBUG=false` və yalnız həmin saytın kökünü göstərən `APP_URL` dəyərini yoxla. Hər iki yeni hesabat miqrasiyasını tətbiq et. Staging mühitini girişlə qoru. Bu işin lokal sınağına canlı xidmət tələb edilmir.
+2. `/robots.txt`, `/sitemap.xml`, `/sitemap-pt-br-1.xml`, dil lentləri və hər dilin bir təsdiqli etirafı anonim HTTP sorğusu ilə oxunmalıdır. `python3 scripts/check_seo_release.py https://<host>` bu müqaviləni 17 dildə yoxlayır. `php artisan lavbe:seo-audit --locale=az` açıq siyahının hamısını həmin dildə yoxlayır. Tam audit böyük saytda trafiki nəzərə alaraq ayrıca başladılır.
+3. Google Search Console və Bing Webmaster Tools-da mülkiyyəti təsdiqlə. `SEARCH_CONSOLE_PROPERTY` üçün dəqiq HTTPS prefiksini son / ilə və ya həmin host üçün `sc-domain:<host>` yaz. Yeni hostda köhnə mülkiyyət təkrar işlədilmir. Canlı konfiqurasiya və sirlər repoya, jurnala və komanda sətrinə yazılmır.
+4. Google Search Console API-ni səlahiyyətli layihədə aç. [OAuth qaydası](https://developers.google.com/identity/protocols/oauth2/web-server#offline) ilə alınmış `SEARCH_CONSOLE_CLIENT_ID`, `SEARCH_CONSOLE_CLIENT_SECRET` və `SEARCH_CONSOLE_REFRESH_TOKEN` dəyərlərini məxfi saxlayıcıdan ötür. Yeniləmə tokeni olduqda qısamüddətli giriş tokeni sorğu işi üçün alınır və tətbiq onu daimi yaddaşa yazmır. Yeniləmə tokeni yoxdursa `SEARCH_CONSOLE_ACCESS_TOKEN` yalnız qüvvədə olduğu müddətdə işləyir.
+5. Oxu üçün `https://www.googleapis.com/auth/webmasters.readonly` kifayətdir. `SEARCH_CONSOLE_AUTOMATION=true` günlük hesabat və müsbət limit olduqda URL yoxlamasını işə salır. Xəritə əl ilə təqdim edilibsə `SEARCH_CONSOLE_SUBMIT_SITEMAP=false` saxla. [Avtomatik təqdimat](https://developers.google.com/webmaster-tools/v1/sitemaps/submit) tələb olunarsa ayrıca `https://www.googleapis.com/auth/webmasters` icazəsi və `SEARCH_CONSOLE_SUBMIT_SITEMAP=true` lazımdır. Uğurlu təqdimatdan sonra oxu icazəsinə qayıtmaq və təqdimatı söndürmək mümkündür.
+6. IndexNow ayrıca qurulur. `INDEXNOW_KEY` üçün 8–128 ASCII hərf, rəqəm və defisdən ibarət dəyər seç. Eyni hostda `/{key}.txt` HTTP 200 ilə yoxlama mətnini qaytarmalıdır. [İştirakçı xidmətlər](https://www.indexnow.org/faq) üçün standart ünvan `https://api.indexnow.org/indexnow` olur. Konfiqurasiyada yalnız `config/delivery.php` daxilindəki təsdiqlənmiş ünvanlara icazə verilir. Yönləndirmələr izlənmir. Bing alətlərində də sitemap-i yoxla.
+7. Konfiqurasiya keşini yenilə. Hostinq cron-u hər dəqiqə `php /path/to/app/artisan schedule:run` çağırır. `php artisan schedule:list` vaxtları göstərir. Daimi worker tələb olunmur.
+
+## Cədvəl və nəzarət
+
+| İş | Vaxt | Davranış |
+|---|---|---|
+| `lavbe:indexnow` | Hər dəqiqə | Dərc, redaktə, davam, gizlətmə, geri çəkmə, bərpa və daimi silinmə hadisələrini növbədən oxuyur. Bir paketdə URL təkrarlanmır. Eyni ünvanın yeni məzmun bildirişi üçün beş dəqiqəlik fasilə var. Çıxarılma buna görə gecikdirilmir. |
+| `lavbe:search-automation sitemap` | Hər saatın 2-ci dəqiqəsi | İcazə olduqda kök indeksi təqdim edir. Uğurlu nəticə domen və mülkiyyət üçün saxlanır. Sonrakı çağırışda həmin qeyd varsa təkrar PUT sorğusu getmir. |
+| `lavbe:search-automation reports` | Beş dəqiqədən bir | Hər çağırış bir dil və ayı işləyir. Cari ayın yekunlaşmış məlumatları hər gün yenilənir. İlk yeddi gündə əvvəlki ay da yenilənir. Xəta alan dil bir saat sonra yenidən sınanır. Digər dillər davam edir. |
+| `lavbe:search-automation inspect` | Beş dəqiqədən bir, 3-cü dəqiqədən başlayaraq | Hazırda açıq yazıların [Google URL Inspection](https://developers.google.com/webmaster-tools/v1/urlInspection.index/inspect) nəticəsini növbə ilə yoxlayır. Yeddi gün ərzində yoxlanmış dəyişməz versiya təkrarlanmır. Uğursuz API cəhdi də limitdən çıxılır. Xəta alan URL-in yoxlaması bir saat təxirə salınır ki, başqa yazıların növbəsi çatmasın. |
+
+`SEARCH_CONSOLE_INSPECTION_LIMIT` avtomatik gündəlik həddir. Standart 100, maksimum 2 000, 0 olduqda yoxlama bağlıdır. Gün sərhədi Sakit okean vaxtıdır. Manual `--inspect` bir icranın tam dəstini ayrıca yoxlayır. Digər alətlər də [Google kvotasından](https://developers.google.com/webmaster-tools/limits) istifadə etdiyinə görə ehtiyat saxla. Saytda limitdən çox ünvan olduqda seçmə bütün saytı əhatə etməyə bilər. İndeksin təkrar yoxlanması səhifəni indeksləmə əmri göndərmir.
+
+`/{locale}/moderation/growth` bölməsində son icra, uğursuzluq, gecikmə, son yeddi günlük yoxlanmış cari versiyaların nəticələri, aylıq ölkə və dil statistikası ayrıdır. Son yeddi günlük nisbətin surəti PASS, məxrəci yoxlanmış açıq versiya sayıdır. Nəticəsi olmayan seçmə naməlum göstərilir. Aylıq tam indeks sayını seçmə ilə əvəz etmə.
+
+[Search Analytics](https://developers.google.com/webmaster-tools/v1/searchanalytics/query) veb axtarışını dilin URL prefiksi ilə süzür. Ölkə ziyarətçinin axtarış bazarını göstərir. Müəllifin yaşadığı ölkə bu məlumatdan müəyyən edilmir. Ölkə sətirləri natamam ola bilər. Dil üzrə yekun müstəqil sorğudan alınır. Ay, dil, üçhərfli ölkə kodu, klik, göstərim və alınma vaxtı saxlanır. CTR kliklərin göstərimlərə faiz nisbətidir. Manual təkrar yoxlama üçün `php artisan lavbe:search-console 2026-11 --locale=pt-BR --countries` əmrində ayı dəyiş.
+
+## Xəta və dayandırma
+
+- IndexNow üçün 408, 429, 5xx və əlaqə xətaları məhdud təkrar cəhdə düşür. 429 və 503 üçün Retry-After nəzərə alınır. `INDEXNOW_MAX_ATTEMPTS` standart 8-dir. Xəta qaldıqda növbənin yaşını, domeni və açarın təqdimatını yoxla.
+- Google icazəsi bitdikdə, düzgün mülkiyyət tapılmadıqda və ya cavab etibarsız olduqda əvvəlki statistika saxlanır. Oxu icazəsini, kvotanı, vaxtı və xidmət vəziyyətini yoxla. Hesabatda axtarış sözlərini, API cavabını və tokenləri paylaşma.
+- Google işlərini dayandırmaq üçün `SEARCH_CONSOLE_AUTOMATION=false` seç, IndexNow-u saxlamaq üçün açarı konfiqurasiyadan çıxar. Konfiqurasiya keşini yenilə. İctimai HTML və XML işləməyə davam edir. İstifadəsi dayandırılmış icazələri xarici hesabdan ayrıca ləğv et.

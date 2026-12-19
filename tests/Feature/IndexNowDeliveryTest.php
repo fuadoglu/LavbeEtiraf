@@ -5,7 +5,13 @@ namespace Tests\Feature;
 use App\Models\Confession;
 use App\Models\IndexNowDelivery;
 use App\Models\ModerationOutbox;
+use App\Models\ModeratorGrant;
+use App\Models\ModeratorMfa;
+use App\Models\User;
+use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Search\IndexNowDispatcher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -119,12 +125,207 @@ class IndexNowDeliveryTest extends TestCase
         Http::assertSentCount(2);
     }
 
-    private function outbox(Confession $confession): ModerationOutbox
+    public function test_private_activity_is_neither_a_delivery_nor_an_operation_error_but_previous_urls_are_notified(): void
+    {
+        config(['app.url' => 'https://lavbe.example/', 'services.indexnow.key' => 'test-key-1234']);
+        Http::fake(['https://api.indexnow.org/indexnow' => Http::response('', 202)]);
+
+        $pending = Confession::factory()->create(['status' => 'withdrawn', 'published_at' => null]);
+        $this->outbox($pending, 'withdraw');
+        $this->outbox(Confession::factory()->create(['status' => 'deleted']), 'terminal_delete');
+        $unapproved = Confession::factory()->create();
+        $unapproved->publicRevision->update(['status' => 'pending']);
+        $this->outbox($unapproved);
+        $this->outbox(Confession::factory()->create(), 'comment_activity');
+
+        $expected = [];
+        foreach (['hidden' => 'hide', 'withdrawn' => 'withdraw', 'deleted' => 'terminal_delete'] as $status => $action) {
+            $story = Confession::factory()->create(['status' => $status, 'ever_public' => true, 'published_at' => null, 'locale' => 'pt-BR']);
+            $this->outbox($story, $action);
+            $expected[] = 'https://lavbe.example/pt-br/confession/'.$story->public_id;
+        }
+
+        $this->artisan('lavbe:indexnow')->assertSuccessful();
+        Http::assertSentCount(1);
+        Http::assertSent(fn ($request): bool => $request['urlList'] === $expected);
+        $this->assertDatabaseCount('indexnow_deliveries', 3);
+        $this->assertSame(3, app(IndexNowDispatcher::class)->events()->count());
+    }
+
+    public function test_changes_are_batched_once_per_url_and_recent_updates_do_not_starve_new_stories_or_removals(): void
+    {
+        $this->freezeSecond();
+        config(['app.url' => 'https://lavbe.example', 'services.indexnow.key' => 'test-key-1234']);
+        Http::fake();
+        $story = Confession::factory()->create();
+        $this->outbox($story);
+        $this->outbox($story, 'update_continuation');
+        $this->outbox($story, 'restore');
+        $this->artisan('lavbe:indexnow')->assertSuccessful();
+        $this->assertSame(3, IndexNowDelivery::whereNotNull('delivered_at')->count());
+        Http::assertSent(fn ($request): bool => $request['urlList'] === ['https://lavbe.example/az/confession/'.$story->public_id]);
+
+        $this->outbox($story, 'update_continuation');
+        $new = Confession::factory()->create();
+        $this->outbox($new);
+        $this->artisan('lavbe:indexnow --limit=1')->assertSuccessful();
+        Http::assertSent(fn ($request): bool => $request['urlList'] === ['https://lavbe.example/az/confession/'.$new->public_id]);
+        $this->artisan('lavbe:indexnow')->assertSuccessful();
+        Http::assertSentCount(2);
+        $this->travel(5)->minutes();
+        $this->artisan('lavbe:indexnow')->assertSuccessful();
+        Http::assertSentCount(3);
+        $story->update(['status' => 'withdrawn']);
+        $this->outbox($story, 'withdraw');
+        $this->artisan('lavbe:indexnow')->assertSuccessful();
+        Http::assertSentCount(4);
+    }
+
+    public function test_provider_retry_after_is_bounded_and_applies_to_other_batches(): void
+    {
+        $this->freezeSecond();
+        config(['app.url' => 'https://lavbe.example', 'services.indexnow.key' => 'test-key-1234', 'delivery.indexnow.retry_max_seconds' => 600]);
+        Http::fakeSequence()->push('', 429, ['Retry-After' => '300'])
+            ->push('', 503, ['Retry-After' => now()->addHour()->toRfc7231String()])
+            ->push('', 200);
+        $this->outbox(Confession::factory()->create());
+        $this->outbox(Confession::factory()->create());
+        $this->artisan('lavbe:indexnow --limit=1')->assertSuccessful();
+        $this->assertTrue(IndexNowDelivery::sole()->next_attempt_at->equalTo(now()->addSeconds(300)));
+        $this->travel(299)->seconds();
+        $this->artisan('lavbe:indexnow')->assertSuccessful();
+        Http::assertSentCount(1);
+        $this->travel(1)->second();
+        $this->artisan('lavbe:indexnow')->assertSuccessful();
+        $this->assertSame(2, IndexNowDelivery::where('next_attempt_at', now()->addSeconds(600))->count());
+        $this->travel(600)->seconds();
+        $this->artisan('lavbe:indexnow')->assertSuccessful();
+        $this->assertSame(2, IndexNowDelivery::whereNotNull('delivered_at')->count());
+    }
+
+    public function test_only_known_https_receivers_and_canonical_origins_are_allowed_and_redirects_are_terminal(): void
+    {
+        config(['app.url' => 'https://lavbe.example', 'services.indexnow.key' => 'test-key-1234']);
+        Http::fake(['*' => Http::response('', 307, ['Location' => 'https://untrusted.example/receiver'])]);
+        $this->outbox(Confession::factory()->create());
+        foreach (['https://api.indexnow.org/indexnow?query=1', 'https://untrusted.example/indexnow', 'http://api.indexnow.org/indexnow'] as $endpoint) {
+            config(['services.indexnow.endpoint' => $endpoint]);
+            $this->artisan('lavbe:indexnow')->assertSuccessful();
+        }
+        config(['services.indexnow.endpoint' => 'https://api.indexnow.org/indexnow']);
+        foreach (['https://localhost', 'https://127.0.0.1', 'https://user@lavbe.example', 'https://lavbe.example:1234', 'https://lavbe.example/app'] as $origin) {
+            config(['app.url' => $origin]);
+            $this->artisan('lavbe:indexnow')->assertSuccessful();
+        }
+        Http::assertNothingSent();
+        $this->assertDatabaseCount('indexnow_deliveries', 0);
+
+        config(['app.url' => 'https://lavbe.example']);
+        $this->artisan('lavbe:indexnow')->assertSuccessful();
+        $this->artisan('lavbe:indexnow')->assertSuccessful();
+        Http::assertSentCount(1);
+        $this->assertSame('http_307', IndexNowDelivery::sole()->last_error_code);
+        $this->assertNotNull(IndexNowDelivery::sole()->failed_at);
+    }
+
+    public function test_transport_failure_does_not_store_exception_or_retry_after_attempt_limit(): void
+    {
+        config(['app.url' => 'https://lavbe.example', 'services.indexnow.key' => 'test-key-1234', 'services.indexnow.max_attempts' => 1]);
+        Http::fake(['*' => Http::failedConnection('Private transport failure')]);
+        $this->outbox(Confession::factory()->create());
+        $this->artisan('lavbe:indexnow')->assertSuccessful();
+        $this->artisan('lavbe:indexnow')->assertSuccessful();
+        $delivery = IndexNowDelivery::sole();
+        $this->assertSame('connection', $delivery->last_error_code);
+        $this->assertNotNull($delivery->failed_at);
+        $this->assertNull($delivery->next_attempt_at);
+        $this->assertSame(1, $delivery->attempts);
+    }
+
+    public function test_all_catalog_languages_reach_one_canonical_batch_only_after_approved_bulk_publish(): void
+    {
+        Http::fake();
+        $admin = User::factory()->create();
+        ModeratorGrant::query()->create(['user_id' => $admin->id, 'role' => 'admin', 'locale' => '*', 'reason' => 'Synthetic']);
+        ModeratorMfa::query()->create(['user_id' => $admin->id, 'confirmed_at' => now()]);
+        $this->actingAs($admin)->withSession(['moderator.mfa_user_id' => $admin->id, 'moderator.mfa_verified_at' => time()]);
+        $catalog = app(LocaleRegistry::class)->all();
+        $csv = "locale,category,title,body\n";
+        foreach ($catalog as $language) {
+            $csv .= $language['segment'].",family,Synthetic headline,Synthetic publication\n";
+        }
+        $preview = $this->post('/az/moderation/bulk-write/preview', ['csv' => $csv, 'age_confirmed' => 1])
+            ->assertOk()->viewData('token');
+        $this->assertDatabaseCount('moderation_outbox', 0);
+        $this->post('/az/moderation/bulk-write/publish', ['preview' => $preview])->assertCreated();
+        $this->post('/az/moderation/bulk-write/publish', ['preview' => $preview])->assertOk();
+        Http::assertNothingSent();
+        $this->assertDatabaseCount('moderation_outbox', count($catalog));
+        $stories = Confession::public()->pluck('public_id', 'locale');
+        $urls = array_map(static fn ($language) => 'https://lavbe.example/'.$language['segment'].'/confession/'.$stories[$language['code']], $catalog);
+
+        config(['app.url' => 'https://lavbe.example', 'services.indexnow.key' => 'test-key-1234']);
+        $this->artisan('lavbe:indexnow')->assertSuccessful();
+        $this->artisan('lavbe:indexnow')->assertSuccessful();
+        Http::assertSentCount(1);
+        Http::assertSent(fn ($request): bool => $request->data() === [
+            'host' => 'lavbe.example', 'key' => 'test-key-1234', 'urlList' => $urls,
+        ]);
+    }
+
+    public function test_delivery_batches_use_a_bounded_number_of_queries_and_each_target_keeps_its_own_outcome(): void
+    {
+        config(['app.url' => 'https://lavbe.example', 'services.indexnow.key' => 'test-key-1234']);
+        Http::fake();
+        $dispatcher = app(IndexNowDispatcher::class);
+        $queries = [];
+        foreach ([1, 24] as $size) {
+            for ($i = 0; $i < $size; $i++) {
+                $this->outbox(Confession::factory()->create());
+            }
+            DB::enableQueryLog();
+            $result = $dispatcher->dispatch();
+            $queries[] = count(DB::getQueryLog());
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+            $this->assertSame($size, $result['delivered']);
+        }
+        $this->assertLessThanOrEqual($queries[0], $queries[1]);
+        Http::assertSentCount(2);
+        $this->assertSame(25, IndexNowDelivery::whereNotNull('delivered_at')->count());
+    }
+
+    public function test_an_active_claim_cannot_be_resent_and_a_late_acknowledgement_does_not_overwrite_the_next_attempt(): void
+    {
+        config(['app.url' => 'https://lavbe.example', 'services.indexnow.key' => 'test-key-1234']);
+        $event = $this->outbox(Confession::factory()->create());
+        $lease = IndexNowDelivery::create([
+            'moderation_outbox_id' => $event->id, 'event_key' => $event->event_key,
+            'attempts' => 1, 'claimed_until' => now()->addMinute(),
+        ]);
+        Http::fake(function () use ($lease) {
+            // A worker has reclaimed the expired lease while the previous request was outstanding.
+            $lease->refresh()->increment('attempts');
+
+            return Http::response('', 200);
+        });
+
+        $this->artisan('lavbe:indexnow')->assertSuccessful();
+        Http::assertNothingSent();
+        $this->travel(2)->minutes();
+        $this->artisan('lavbe:indexnow')->assertSuccessful();
+        Http::assertSentCount(1);
+        $this->assertSame(3, $lease->fresh()->attempts);
+        $this->assertNull($lease->fresh()->delivered_at);
+        $this->assertNotNull($lease->fresh()->claimed_until);
+    }
+
+    private function outbox(Confession $confession, string $action = 'publish'): ModerationOutbox
     {
         return ModerationOutbox::query()->create([
             'event_key' => hash('sha256', (string) Str::uuid()),
             'target_public_id' => $confession->public_id,
-            'event_type' => 'publish',
+            'event_type' => $action,
             'visibility_version' => $confession->visibility_version ?: 1,
             'revision_id' => $confession->public_revision_id,
             'revision_hash' => hash('sha256', 'synthetic-test-revision'),

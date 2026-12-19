@@ -1,6 +1,7 @@
 <?php
 
 use App\Support\Analytics\JobStatus;
+use App\Support\Search\SearchConsoleClient;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -11,6 +12,13 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 JobStatus::track('indexnow', Schedule::command('lavbe:indexnow')->everyMinute()->withoutOverlapping());
+Schedule::command('lavbe:search-automation sitemap')->hourlyAt(2)
+    ->when(fn (): bool => SearchConsoleClient::enabled('search_sitemap'))->withoutOverlapping(10);
+Schedule::command('lavbe:search-automation reports')->everyFiveMinutes()
+    ->when(fn (): bool => SearchConsoleClient::enabled('search_console'))->withoutOverlapping(10);
+Schedule::command('lavbe:search-automation inspect')->cron('3-59/5 * * * *')
+    ->when(fn (): bool => SearchConsoleClient::enabled('search_inspect'))->withoutOverlapping(10);
+
 JobStatus::track('cache', Schedule::command('lavbe:prune-expired-cache')->daily()->withoutOverlapping());
 JobStatus::track('readers', Schedule::command('lavbe:prune-confession-readers')->dailyAt(config('analytics.unique_read_cleanup_schedule'))->withoutOverlapping());
 JobStatus::track('retention', Schedule::command('lavbe:prune-moderation-data --apply')->daily()

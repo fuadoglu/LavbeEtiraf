@@ -45,4 +45,13 @@ return [
     'consent' => 'Werbung erfordert Zustimmung und bleibt für Verfassende unsichtbar. Die Freigabe garantiert keine Auslieferung.',
     'measured' => 'Leseseiten mit Einwilligung',
     'with_ad' => 'Seiten mit Anzeigencode',
+    'search_console' => 'Google Search Console',
+    'search_sitemap' => 'Google · Sitemap',
+    'search_inspect' => 'Google · URL Inspection',
+    'countries' => 'Suche nach Land',
+    'country' => 'Land',
+    'all_countries' => 'Alle Länder',
+    'country_note' => 'Google weist nicht alle Länder einzeln aus. Die Summe kann daher vom Gesamtwert der Sprache abweichen.',
+    'updated' => 'Aktualisiert',
+    'inspection_sample' => 'Google URL Inspection · indexiert / geprüft (letzte 7 Tage)',
 ];

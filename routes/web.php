@@ -42,6 +42,8 @@ Route::pattern('targetPublicId', RoutePatterns::UUID_V4);
 Route::pattern('commentPublicId', RoutePatterns::UUID_V4);
 Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('robots');
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap.index');
+Route::get('/sitemap-{locale}-{page}.xml', [SitemapController::class, 'locale'])
+    ->where('locale', RoutePatterns::LOCALE_SEGMENT)->where('page', '[1-9][0-9]*')->name('sitemap.part');
 Route::get('/{key}.txt', IndexNowKeyController::class)->where('key', RoutePatterns::INDEXNOW_KEY)->name('indexnow.key');
 
 Route::get('/', function (Request $request, LocaleRegistry $locales) {
@@ -74,7 +76,8 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
             ->all();
 
         $pageSize = (int) config('feed.page_size');
-        $confessions = $feed->build(app()->getLocale(), $category, $sort)->paginate($pageSize)->withQueryString();
+        $confessions = $feed->build(app()->getLocale(), $category, $sort)->paginate($pageSize)
+            ->appends($sort === 'new' ? [] : ['sort' => $sort]);
         abort_if($confessions->currentPage() > $confessions->lastPage(), 404);
 
         $canonical = route('home', ['locale' => $locale], false).($confessions->currentPage() > 1 ? '?page='.$confessions->currentPage() : '');
@@ -86,7 +89,7 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
             'categories' => $categories,
             'confessions' => $confessions,
             'canonical' => $canonical,
-            'categoryIndexable' => $category === null || $confessions->total() >= (int) config('seo.category_min_public_items'),
+            'categoryIndexable' => $category === null || $confessions->total() >= max(1, (int) config('seo.category_min_public_items')),
         ]);
 
         return app(ExternalTags::class)->analytics($request)
@@ -166,7 +169,8 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
         abort_unless(in_array($sort, array_keys(config('lavbe.feed_orders')), true), 404);
 
         $pageSize = (int) config('feed.page_size');
-        $confessions = $feed->build(app()->getLocale(), $category, $sort)->paginate($pageSize)->withQueryString();
+        $confessions = $feed->build(app()->getLocale(), $category, $sort)->paginate($pageSize)
+            ->appends($sort === 'new' ? [] : ['sort' => $sort]);
         abort_if($confessions->currentPage() > $confessions->lastPage(), 404);
 
         $canonical = route('topic.show', ['locale' => $locale, 'category' => $category], false).($confessions->currentPage() > 1 ? '?page='.$confessions->currentPage() : '');
@@ -180,7 +184,7 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
                 ->all(),
             'confessions' => $confessions,
             'canonical' => $canonical,
-            'categoryIndexable' => $confessions->total() >= (int) config('seo.category_min_public_items'),
+            'categoryIndexable' => $confessions->total() >= max(1, (int) config('seo.category_min_public_items')),
         ]);
 
         return app(ExternalTags::class)->analytics($request)

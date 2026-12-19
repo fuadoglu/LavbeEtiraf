@@ -55,7 +55,7 @@ class PublicSeoTest extends TestCase
 
         config(['seo.category_min_public_items' => 1]);
         $index = $this->get('/sitemap.xml')->assertOk()->streamedContent();
-        $this->assertStringContainsString('/az/sitemap-1.xml', $index);
+        $this->assertStringContainsString('/sitemap-az-1.xml', $index);
         $xml = $this->get('/az/sitemap-1.xml')->assertOk()->streamedContent();
         $this->assertStringContainsString('/az/confession/'.$published->public_id, $xml);
         $this->assertStringNotContainsString($pending->public_id, $xml);
@@ -96,7 +96,8 @@ class PublicSeoTest extends TestCase
 
         $response = $this->get('/en/?page=2')->assertOk();
         $response->assertSee('<link rel="canonical" href="http://localhost/en?page=2">', false);
-        $response->assertSee('page=1');
+        $response->assertSee('class="pagination-number" href="http://localhost/en"', false);
+        $response->assertDontSee('href="http://localhost/en?page=1"', false);
         $response->assertDontSee('name="robots" content="noindex,follow"', false);
         $response->assertSee('Page 2 ·', false);
         $this->get('/en?sort=weekly')->assertOk()->assertSee('name="robots" content="noindex,follow"', false);

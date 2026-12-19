@@ -45,4 +45,13 @@ return [
     'consent' => 'Реклама требует согласия и скрыта от автора. Одобрение не гарантирует показ.',
     'measured' => 'Страницы с согласием на измерение',
     'with_ad' => 'Страницы с кодом рекламы',
+    'search_console' => 'Google Search Console',
+    'search_sitemap' => 'Google · Sitemap',
+    'search_inspect' => 'Google · URL Inspection',
+    'countries' => 'Поисковый трафик по странам',
+    'country' => 'Страна',
+    'all_countries' => 'Все страны',
+    'country_note' => 'Google может не показывать данные по некоторым странам. Поэтому сумма может отличаться от общего показателя по языку.',
+    'updated' => 'Обновлено',
+    'inspection_sample' => 'Google URL Inspection · проиндексировано / проверено (за последние 7 дней)',
 ];

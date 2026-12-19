@@ -6,6 +6,8 @@
 
 ## Cari vəziyyət
 
+[Çoxdilli axtarışın avtomatlaşdırılması](docs/delivery/search-automation.md) səhifə kəşfini, IndexNow göndərişlərini, Google Search Console yoxlamasını və ölkə hesabatlarını izah edir. Xarici Google cədvəli standart olaraq bağlıdır.
+
 Oxucu qeydiyyatı, istifadəçi girişi və izləmə bildirişləri ləğv edilib. Hesablar yalnız heyətə aiddir. Adminin hesabat səhifəsi `/{locale}/moderation/growth` ünvanındadır. [Yoxlama və ölçmə qaydaları](docs/delivery/guest-first.md) lokal hesabat, Search Console və reklam idxalını izah edir.
 
 `main` tətbiqin cari mənbəyidir. İşlərin mərhələlərini və tarixi sınaq qeydlərini [backlog](docs/delivery/backlog.md), qəbul şərtlərini isə [qəbul matrisi](docs/delivery/acceptance.md) göstərir.

@@ -1,0 +1,153 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Confession;
+use App\Support\Lavbe\LocaleRegistry;
+use DOMDocument;
+use DOMXPath;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class InternationalDiscoveryTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_all_landing_links_match_the_root_level_sitemaps_and_are_reciprocal(): void
+    {
+        config(['app.url' => 'https://synthetic.example']);
+        $locales = app(LocaleRegistry::class)->all();
+        $links = [];
+        foreach ($locales as $locale) {
+            $links[$locale['code']] = 'https://synthetic.example/'.$locale['segment'];
+        }
+        $links['x-default'] = $links['en'];
+
+        $index = $this->get('/sitemap.xml')->assertOk()->streamedContent();
+        foreach ($locales as $locale) {
+            $path = '/sitemap-'.$locale['segment'].'-1.xml';
+            $this->assertStringContainsString('<loc>https://synthetic.example'.$path.'</loc>', $index);
+            $this->assertAlternates('/'.$locale['segment'], $links);
+            $this->assertSitemapAlternates($path, $links[$locale['code']], $links);
+        }
+        $this->get('/sitemap-xx-1.xml')->assertNotFound();
+        $this->get('/sitemap-en-0.xml')->assertNotFound();
+        $this->get('/sitemap-en-2.xml')->assertNotFound();
+        $this->get('/sitemap-pt-br-999999999999999999999999.xml')->assertNotFound();
+        $this->assertSame($this->get('/sitemap-az-1.xml')->streamedContent(), $this->get('/az/sitemap-1.xml')->streamedContent());
+    }
+
+    public function test_only_equivalent_indexable_topics_have_reciprocal_alternates_in_html_and_xml(): void
+    {
+        config(['seo.category_min_public_items' => 2, 'feed.page_size' => 1]);
+        Confession::factory()->count(2)->create(['locale' => 'pt-BR']);
+        Confession::factory()->count(2)->create(['locale' => 'tr']);
+        Confession::factory()->create(['locale' => 'en']);
+        Confession::factory()->create(['locale' => 'en', 'status' => 'hidden']);
+        Confession::factory()->create(['locale' => 'en', 'category_key' => 'work']);
+        $links = ['pt-BR' => 'http://localhost/pt-br/topics/family', 'tr' => 'http://localhost/tr/topics/family'];
+        foreach (['pt-br', 'tr'] as $segment) {
+            $this->assertAlternates('/'.$segment.'/topics/family', $links);
+            $this->assertSitemapAlternates('/sitemap-'.$segment.'-1.xml', 'http://localhost/'.$segment.'/topics/family', $links);
+        }
+        $this->get('/en/topics/family')->assertOk()->assertSee('noindex,follow', false)->assertDontSee('hreflang=', false);
+        foreach (['/tr?sort=popular', '/tr?page=2', '/tr/topics/family?page=2', '/tr/topics/family?sort=weekly'] as $path) {
+            $this->get($path)->assertOk()->assertDontSee('hreflang=', false);
+        }
+
+        $story = Confession::factory()->create(['locale' => 'en']);
+        $links['x-default'] = $links['en'] = 'http://localhost/en/topics/family';
+        $this->assertAlternates('/tr/topics/family', $links);
+        $this->assertSitemapAlternates('/sitemap-en-1.xml', $links['en'], $links);
+        $story->update(['status' => 'withdrawn']);
+        unset($links['en'], $links['x-default']);
+        $this->assertAlternates('/tr/topics/family', $links);
+    }
+
+    public function test_structured_data_uses_only_visible_approved_story_metadata_and_configured_origin(): void
+    {
+        config(['app.url' => 'https://synthetic.example']);
+        $title = 'Synthetic "</script><script>wrong()</script>" & test';
+        $story = Confession::factory()->create(['locale' => 'pt-BR', 'title' => $title, 'body' => 'Visible test paragraph']);
+        $story->forceFill(['title' => 'Outdated cached title', 'public_updated_at' => now()->addDay()->startOfSecond()])->save();
+        $story->revisions()->create(['revision' => 2, 'title' => 'Unapproved title', 'body' => 'Unapproved story', 'status' => 'pending']);
+        $path = '/pt-br/confession/'.$story->public_id;
+        $url = 'https://synthetic.example'.$path;
+        $response = $this->get($path.'?utm_source=example')->assertOk()
+            ->assertDontSee('hreflang=', false)->assertDontSee('<script>wrong()', false)->assertDontSee('Unapproved title');
+        $xpath = $this->html($response->getContent());
+        $scripts = $xpath->query('//head/script[@type="application/ld+json"]');
+        $this->assertCount(1, $scripts);
+        $json = $scripts->item(0)->textContent;
+        $data = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame('WebPage', $data['@type']);
+        $this->assertSame($url, $data['url']);
+        $this->assertSame('pt-BR', $data['inLanguage']);
+        $this->assertSame($title, $data['name']);
+        $this->assertSame($story->published_at->toAtomString(), $data['datePublished']);
+        $this->assertSame($story->public_updated_at->toAtomString(), $data['dateModified']);
+        $this->assertSame('BreadcrumbList', $data['breadcrumb']['@type']);
+        $items = $data['breadcrumb']['itemListElement'];
+        $this->assertSame([1, 2, 3], array_column($items, 'position'));
+        $this->assertSame(['https://synthetic.example/pt-br', 'https://synthetic.example/pt-br/topics/family', $url], array_column($items, 'item'));
+        $this->assertSame($title, $items[2]['name']);
+        foreach (['utm_source', 'Unapproved', 'Outdated', 'Visible test paragraph', $story->author_alias] as $private) {
+            $this->assertStringNotContainsString($private, $json);
+        }
+        $story->update(['status' => 'withdrawn']);
+        $this->get($path)->assertNotFound()->assertDontSee('application/ld+json', false);
+    }
+
+    public function test_archive_navigation_keeps_sort_and_discards_arbitrary_request_parameters(): void
+    {
+        config(['feed.page_size' => 1]);
+        Confession::factory()->count(3)->create();
+        foreach (['/az', '/az/topics/family'] as $path) {
+            $html = $this->get($path.'?sort=new&page=2&utm_source=example')->assertOk()->getContent();
+            $xpath = $this->html($html);
+            $this->assertSame('http://localhost'.$path.'?page=3', $xpath->evaluate('string(//link[@rel="next"]/@href)'));
+            $this->assertSame('http://localhost'.$path, $xpath->evaluate('string(//nav[@class="pagination"]//a[1]/@href)'));
+            $popular = $this->html($this->get($path.'?sort=popular&utm_source=example')->assertOk()->getContent());
+            $this->assertSame('http://localhost'.$path.'?sort=popular&page=2', $popular->evaluate('string(//link[@rel="next"]/@href)'));
+        }
+    }
+
+    private function assertAlternates(string $path, array $expected): void
+    {
+        $xpath = $this->html($this->get($path)->assertOk()->getContent());
+        $nodes = $xpath->query('//head/link[@rel="alternate" and @hreflang]');
+        $this->assertCount(count($expected), $nodes);
+        $this->assertLinks($nodes, $expected);
+    }
+
+    private function assertSitemapAlternates(string $path, string $url, array $expected): void
+    {
+        $doc = new DOMDocument;
+        $doc->loadXML($this->get($path)->assertOk()->streamedContent(), LIBXML_NONET);
+        $xpath = new DOMXPath($doc);
+        $xpath->registerNamespace('s', 'http://www.sitemaps.org/schemas/sitemap/0.9');
+        $xpath->registerNamespace('x', 'http://www.w3.org/1999/xhtml');
+        $nodes = $xpath->query('//s:url[s:loc="'.$url.'"]/x:link[@rel="alternate"]');
+        $this->assertCount(count($expected), $nodes);
+        $this->assertLinks($nodes, $expected);
+    }
+
+    private function assertLinks(iterable $nodes, array $expected): void
+    {
+        $found = [];
+        foreach ($nodes as $node) {
+            $found[$node->getAttribute('hreflang')] = $node->getAttribute('href');
+        }
+        ksort($expected);
+        ksort($found);
+        $this->assertSame($expected, $found);
+    }
+
+    private function html(string $body): DOMXPath
+    {
+        $doc = new DOMDocument;
+        $doc->loadHTML($body, LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_NONET);
+
+        return new DOMXPath($doc);
+    }
+}

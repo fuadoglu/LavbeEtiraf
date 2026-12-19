@@ -3,6 +3,11 @@
 return [
 
     'search_console' => [
+        'automation' => (bool) env('SEARCH_CONSOLE_AUTOMATION', false),
+        'submit_sitemap' => (bool) env('SEARCH_CONSOLE_SUBMIT_SITEMAP', false),
+        'client_id' => env('SEARCH_CONSOLE_CLIENT_ID'),
+        'client_secret' => env('SEARCH_CONSOLE_CLIENT_SECRET'),
+        'refresh_token' => env('SEARCH_CONSOLE_REFRESH_TOKEN'),
         'property' => env('SEARCH_CONSOLE_PROPERTY'),
         'token' => env('SEARCH_CONSOLE_ACCESS_TOKEN'),
         'analytics_url' => 'https://www.googleapis.com/webmasters/v3/sites/',

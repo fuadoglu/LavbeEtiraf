@@ -136,3 +136,7 @@ Test nəticəsini PR-a əlavə et: mühit, əmr və nəticə. Avtomatik test, br
 | ADV-05 | Reklam qərarı və gəlir | İmtina qərarı təkrar gözləmə kimi göstərilmir. Razılıq, faktiki yerləşdirmə və aylıq gəlir ayrıca ölçülür. Səhv CSV bütövlükdə rədd olunur. |
 | SEO-10 | Dillər üzrə monitorinq | Təsdiqlənmiş davam açıq səhifəni və IndexNow növbəsini yeniləyir. Sitemap, canonical, Search Console və ölçülməmiş göstəricilər ayrıca yoxlanır. |
 | OPS-08 | Adminin əməliyyat görünüşü | Son uğurlu iş, gecikmə, növbə və bərpa sınağı göstərilir. Naməlum vəziyyət uğur sayılmır. |
+| SEO-11 | Beynəlxalq kəşf | 17 dil lenti və yalnız uyğun kateqoriyalar HTML və XML-də qarşılıqlı hreflang alır. Kök xəritələr və köhnə ünvanlar işləyir. Etirafın tərcüməsi uydurulmur. Strukturlaşdırılmış məlumatda təsdiqlənməmiş və şəxsi məlumat yoxdur. |
+| SEO-12 | IndexNow növbəsi | Eyni paketdə URL təkrarlanmır. Heç vaxt açıq olmayan yazı ötürülmür. Əvvəllər açıq olmuş URL-in çıxarılması bildirilir. Yönləndirmə izlənmir, sorğu məhdudiyyəti nəzərə alınır. |
+| SEO-13 | Google cədvəli | İstehsal icazəsi olmadan avtomatik sorğu yoxdur. Səlahiyyətli domenin xəritəsi uğurlu cavabdan sonra təkrar göndərilmir. Token yenilənir, günlük limit uğursuz cəhdlərə də tətbiq edilir. Son yeddi günlük seçmə aylıq tam ölçmə ilə qarışmır. |
+| SEO-14 | Dil və ölkə üzrə hesabat | Günlük növbə dillər üzrə irəliləyir. Ay keçidi, boş cavab, təkrar ölkə və API xətası yoxlanır. Admin dili və ölkəni ayrıca süzür. Şəxsi mətn və axtarış sözləri yazılmır. |

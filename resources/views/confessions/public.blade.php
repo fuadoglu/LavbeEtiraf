@@ -11,6 +11,7 @@
         @include('components.public-analytics', ['pageType' => 'confession'])
     @endif
     <x-public-search-meta :canonical="$canonical" :title="$storyTitle" :description="$description" type="article" />
+    <x-story-search-meta :canonical="$canonical" :title="$storyTitle" :category="$category" :story="$confession" />
 @endpush
 
 @section('content')
@@ -62,7 +63,7 @@
             <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
         @endif
 
-        <div class="confession-controls" data-share-control>
+        <div class="confession-controls" data-share-control data-nosnippet>
             <div class="confession-actions">
                 <form method="post" action="{{ route('confessions.support', ['locale' => $localeRecord['segment'], 'publicId' => $confession->public_id]) }}" class="participation-action support-action">
                     @csrf
@@ -97,7 +98,7 @@
         </div>
 
         @if($recommended->isNotEmpty())
-            <section class="participation-section recommended-stories" aria-labelledby="recommended-heading">
+            <section class="participation-section recommended-stories" aria-labelledby="recommended-heading" data-nosnippet>
                 <h2 id="recommended-heading">{{ __('participation.recommended_heading') }}</h2>
                 <ul class="recommended-story-list">
                     @foreach($recommended as $recommendation)
@@ -112,7 +113,7 @@
             </section>
         @endif
 
-        <section class="participation-section confession-comments" aria-labelledby="comments-heading" id="comments">
+        <section class="participation-section confession-comments" aria-labelledby="comments-heading" id="comments" data-nosnippet>
             <div class="confession-comments-heading">
                 <h2 id="comments-heading">{{ __('participation.comments_heading') }}</h2>
                 @if($confession->reviews_open)
@@ -135,7 +136,7 @@
                         @include('participation.comment-card', ['comment' => $reply, 'allowReply' => false, 'nested' => true, 'confession' => $confession, 'localeRecord' => $localeRecord, 'ownerCanParticipate' => $ownerCanParticipate, 'commentsOpen' => $confession->reviews_open, 'ownedCommentIds' => $ownedCommentIds, 'reactedCommentIds' => $reactedCommentIds])
                     @endforeach
                     @if($comment->public_replies_count > $comment->replies->count())
-                        <a class="comment-more-replies" href="{{ request()->fullUrlWithQuery(['thread' => $comment->public_id, 'reply_page' => 1]) }}#comment-{{ $comment->public_id }}">{{ __('participation.comment_replies_count', ['count' => $comment->public_replies_count]) }}</a>
+                        <a class="comment-more-replies" href="{{ $canonical.'?'.http_build_query($pages + ['thread' => $comment->public_id]) }}#comment-{{ $comment->public_id }}">{{ __('participation.comment_replies_count', ['count' => $comment->public_replies_count]) }}</a>
                     @endif
                 @endif
             @empty

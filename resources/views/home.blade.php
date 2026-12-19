@@ -21,7 +21,13 @@
 @push('head')
     @include('components.public-analytics', ['pageType' => $topic ? 'topic' : 'home'])
     <x-public-search-meta :canonical="rtrim((string) config('app.url'), '/').$canonical" :title="$title" :description="$description" />
-    @if($sort !== 'new' || ! $categoryIndexable)<meta name="robots" content="noindex,follow">@endif
+    @if($sort !== 'new' || ! $categoryIndexable)
+        <meta name="robots" content="noindex,follow">
+    @elseif($confessions->onFirstPage())
+        @foreach(app(\App\Support\Search\DiscoveryUrls::class)->alternates($category) as $code => $href)
+            <link rel="alternate" hreflang="{{ $code }}" href="{{ $href }}">
+        @endforeach
+    @endif
     @if($confessions->nextPageUrl())<link rel="next" href="{{ $confessions->nextPageUrl() }}">@endif
 @endpush
 
@@ -74,7 +80,7 @@
                         <x-feed-items :confessions="$confessions" :sort="$sort" :active-category="$category" show-reader-consent />
                     </div>
                     @if($confessions->hasPages())
-                        <x-pagination :paginator="$confessions" />
+                        <x-pagination :paginator="$confessions" :first-url="$confessions->path().($sort === 'new' ? '' : '?sort='.$sort)" />
                     @endif
                 @endif
             </div>

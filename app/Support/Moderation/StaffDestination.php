@@ -81,8 +81,11 @@ final class StaffDestination
             && is_string($query['assignment'] ?? null) && preg_match('/^(?:all|mine|unassigned|staff-[1-9][0-9]{0,18})$/D', $query['assignment'])) {
             $safe['assignment'] = $query['assignment'];
         }
-        if (in_array($name, ['moderation.queue', 'moderation.reports', 'moderation.appeals', 'moderation.participation'], true) && in_array($query['language'] ?? null, array_column(app(LocaleRegistry::class)->all(), 'code'), true)) {
+        if (in_array($name, ['moderation.queue', 'moderation.reports', 'moderation.appeals', 'moderation.participation', 'moderation.growth'], true) && in_array($query['language'] ?? null, array_column(app(LocaleRegistry::class)->all(), 'code'), true)) {
             $safe['language'] = $query['language'];
+        }
+        if ($name === 'moderation.growth' && is_string($query['country'] ?? null) && preg_match('/^[A-Z]{3}$/D', $query['country'])) {
+            $safe['country'] = $query['country'];
         }
         if ($name === 'moderation.queue' && is_string($query['topic'] ?? null) && app(LocaleRegistry::class)->category($query['topic'])) {
             $safe['topic'] = $query['topic'];
@@ -112,6 +115,7 @@ final class StaffDestination
             'moderation.appeals' => ['appeals_page'],
             'moderation.audit' => ['page', 'actor'],
             'moderation.grants' => ['grants_page', 'users_page'],
+            'moderation.growth' => ['countries_page'],
             'moderation.participation' => [
                 'pending_comments_page', 'visible_comments_page', 'pending_continuations_page',
                 'visible_continuations_page', 'pending_responses_page', 'visible_responses_page',
