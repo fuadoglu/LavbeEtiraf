@@ -7,6 +7,7 @@ return [
     'mfa_key' => env('MODERATOR_MFA_KEY', ''),
     'allow_bootstrap' => (bool) env('LAVBE_ALLOW_ADMIN_BOOTSTRAP', false),
     'local_skip_mfa' => (bool) env('MODERATOR_LOCAL_SKIP_MFA', false),
+    'mfa_session_hours' => 8,
     'mfa_fresh_seconds' => 300,
     'calendar' => ['days' => 90, 'batch' => 20, 'attempts' => 3, 'grace_minutes' => 60],
     'bulk' => [

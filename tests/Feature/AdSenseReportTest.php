@@ -128,7 +128,7 @@ final class AdSenseReportTest extends TestCase
         $user = User::factory()->create();
         ModeratorGrant::query()->create(['user_id' => $user->id, 'role' => 'admin', 'locale' => '*', 'reason' => 'Synthetic reporting test']);
         ModeratorMfa::query()->create(['user_id' => $user->id, 'confirmed_at' => now()]);
-        $this->actingAs($user)->withSession(['moderator.mfa_user_id' => $user->id, 'moderator.mfa_verified_at' => time()]);
+        $this->actingAs($user)->withSession($this->verifiedStaffSession($user));
         $url = '/en/moderation/growth?month=2028-02';
         $this->get($url)->assertOk()->assertSee('AdSense API')->assertSee('10.921001')
             ->assertSee('value="BRA"', false)->assertDontSee('channel:7')->assertDontSee('synthetic-credential');

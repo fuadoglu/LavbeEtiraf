@@ -101,7 +101,7 @@ return [
     'recovery_title' => 'Zachowaj kody odzyskiwania',
     'recovery_body' => 'Każdy kod działa raz. Przechowuj je bezpiecznie. Nie pojawią się ponownie.',
     'challenge_title' => 'Potwierdź sesję',
-    'challenge_body' => 'Podaj aktualny kod z aplikacji lub niewykorzystany kod odzyskiwania. Weryfikacja jest ważna pięć minut.',
+    'challenge_body' => 'Wpisz aktualny kod z aplikacji uwierzytelniającej lub niewykorzystany kod odzyskiwania. Dopóki sesja jest aktywna, przy zwykłych czynnościach weryfikacja zachowuje ważność do :hours godzin. Przy zmianie ważnych ustawień możemy poprosić o kod wcześniej.',
     'mfa_retry_action' => 'Operacja nie została przesłana. Po weryfikacji rozpocznij ją ponownie na odpowiednim ekranie.',
     'verify' => 'Potwierdź',
     'logout' => 'Wyloguj się',
