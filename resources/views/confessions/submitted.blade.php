@@ -6,7 +6,7 @@
 @section('content')
     <section class="write-page submission-result" data-clear-confession-draft="{{ \App\Support\Security\DraftScope::key(request()) }}">
         <h1>{{ __('guest.write_pending_title') }}</h1>
-        <p>{{ __('guest.write_pending_body') }}</p>
+        <p>{{ __(\App\Support\Automation\Engine::reviewDisclosed() ? 'automation.notice' : 'guest.write_pending_body') }}</p>
         <p class="submission-alias">{{ $confession->author_alias }}</p>
         @php($contentLanguage = app(\App\Support\Lavbe\LocaleRegistry::class)->resolveTag($confession->locale))
         <p>{{ __('guest.content_language') }} · <span lang="{{ $contentLanguage['code'] }}">{{ $contentLanguage['native'] }}</span></p>

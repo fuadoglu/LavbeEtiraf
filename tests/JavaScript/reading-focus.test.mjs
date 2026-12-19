@@ -69,3 +69,27 @@ test('a pointer-induced focus on the main landmark does not scroll to its start'
     focus(-1120, 1720, { landmark: true });
     assert.deepEqual(scrolls, []);
 });
+
+test('a staff return centers the selected queue case without stealing a later focus', () => {
+    const events = [];
+    const row = {
+        focus: ({ preventScroll }) => events.push(['focus', preventScroll]),
+        closest: (selector) => selector === '.workspace-queue-row' ? {
+            scrollIntoView: ({ block }) => events.push(['scroll', block]),
+        } : null,
+    };
+    const body = {};
+    const document = {
+        body, activeElement: body, documentElement: {},
+        querySelector: (selector) => ({ '[data-moderation-menu]': {}, '[data-queue-focus]': row })[selector] ?? null,
+        querySelectorAll: () => [], addEventListener() {},
+    };
+    let restore;
+    const window = { requestAnimationFrame: (callback) => { restore = callback; }, addEventListener() {} };
+    vm.runInNewContext(app, { document, navigator: {}, window });
+    restore();
+    assert.deepEqual(events, [['focus', true], ['scroll', 'center']]);
+    document.activeElement = {};
+    restore();
+    assert.equal(events.length, 2);
+});

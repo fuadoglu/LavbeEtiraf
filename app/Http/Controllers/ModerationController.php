@@ -13,16 +13,22 @@ use App\Models\ModeratorGrant;
 use App\Models\ReportGroup;
 use App\Models\ReportSubmission;
 use App\Support\Analytics\ExternalTags;
+use App\Support\Automation\Engine;
+use App\Support\Automation\Review\ReviewMonitor;
 use App\Support\Http\ResponseHeaders;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Moderation\AppealService;
+use App\Support\Moderation\DecisionReasons;
 use App\Support\Moderation\ModerationService;
 use App\Support\Moderation\ReportService;
+use App\Support\Moderation\StaffDestination;
 use App\Support\Moderation\WorkspaceAssignment;
 use Illuminate\Database\Eloquent\Builder as ModelQuery;
 use Illuminate\Database\Query\Builder as Query;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -70,6 +76,80 @@ class ModerationController extends Controller
         $search = $request->input('q') ?? '';
         abort_unless(is_string($search) && mb_strlen($search) <= (int) config('lavbe.limits.confession_title'), 422);
         $search = trim($search);
+        $context = StaffDestination::safeQuery('moderation.queue', $request->all());
+        // The URL carries only a short-lived, opaque reference bound to this staff session.
+        $scope = $this->lookupScope($request);
+        if ($request->isMethod('POST')) {
+            unset($context['lookup']);
+            if ($search !== '') {
+                $context['lookup'] = bin2hex(random_bytes(16));
+                Cache::put($scope.$context['lookup'], Crypt::encryptString($search), now()->addMinutes((int) config('moderation.lookup_minutes')));
+            }
+        } elseif (isset($context['lookup'])) {
+            $entry = Cache::get($scope.$context['lookup']);
+            abort_unless(is_string($entry), 410);
+            $search = Crypt::decryptString($entry);
+        }
+        $filter = WorkspaceAssignment::for($request->user(), $isAdmin, $request->input('assignment'));
+        $items = $this->queueRows($languages, $selectedState, $topic, $filter, $search)
+            ->paginate((int) config('lavbe.pagination.moderation'), ['*'], 'queue_page', $this->queuePage($request))
+            ->withQueryString();
+        if ($items->currentPage() > $items->lastPage()) {
+            abort_unless($request->session()->has('status'), 404);
+            $request->session()->keep(['status', 'panel_next']);
+
+            return redirect()->route('moderation.queue', ['locale' => $locale, 'queue_page' => $items->lastPage()] + $context);
+        }
+        if ($request->session()->get('panel_next') && $selectedState === 'review' && $items->isNotEmpty()) {
+            $index = min((int) ($context['position'] ?? 1), $items->count()) - 1;
+            $next = $items[$index];
+            $request->session()->keep('status');
+
+            return redirect()->route('moderation.show', ['locale' => $locale, 'confessionId' => $next->id,
+                'revision_id' => $next->revision_id, 'back' => ['position' => $index + 1] + $context]);
+        }
+
+        $focusRow = min($items->count(), (int) ($context['position'] ?? 0));
+        $aiCases = $this->reviewCases($languages);
+        $stalled = $isAdmin ? DB::table('automation_usage')->where('day', Engine::today())
+            ->where('status', 'reserved')->where('created_at', '<', now()->subSeconds(config('review.lease_seconds')))->count() : 0;
+        $metrics = $this->metrics($filter, $languages, $isAdmin);
+        $urgentId = null;
+        if ($metrics['urgent']->total) {
+            $urgent = ReportGroup::query()->where('status', 'pending')->where('priority', 'urgent')
+                ->whereHas('confession', fn ($parent) => $parent->whereIn('locale', $languages));
+            $filter->apply($urgent);
+            $urgentId = $urgent->orderByRaw('COALESCE(review_started_at, first_reported_at)')->orderBy('id')->value('id');
+        }
+        $counts = array_map(fn ($metric) => (int) $metric->total, $metrics);
+
+        return $this->privateView('moderation.queue', compact(
+            'items', 'allowed', 'selected', 'selectedState', 'isAdmin', 'search', 'counts', 'urgentId', 'context', 'metrics', 'aiCases', 'stalled', 'focusRow', 'filter', 'languageNames', 'topics', 'topic',
+        ));
+    }
+
+    private function lookupScope(Request $request): string
+    {
+        return 'moderation:lookup:'.$request->user()->id.':'.hash('sha256', $request->session()->getId()).':';
+    }
+
+    /** Use the same permission and revision rules as the actual AI review screen. */
+    private function reviewCases(Collection $languages): Collection
+    {
+        $cases = collect();
+        foreach (['urgent', 'sample'] as $bucket) {
+            $groups = ReviewMonitor::cases($languages->all(), $bucket)->reorder()->select('review.locale', 'review.kind')
+                ->selectRaw('COUNT(*) AS total')->groupBy('review.locale', 'review.kind')->orderBy('review.locale')->orderBy('review.kind')->get();
+            foreach ($groups as $group) {
+                $cases->push(['state' => $bucket, 'language' => $group->locale, 'kind' => $group->kind, 'count' => $group->total]);
+            }
+        }
+
+        return $cases;
+    }
+
+    private function queueRows(Collection $languages, string $selectedState, string $topic, WorkspaceAssignment $filter, string $search): Query
+    {
         $query = DB::table('confessions')->whereIn('confessions.locale', $languages);
         if (in_array($selectedState, ['review', 'withdrawn', 'closed'], true)) {
             $this->joinLatestRevision($query);
@@ -89,7 +169,6 @@ class ModerationController extends Controller
         if ($topic !== '') {
             $query->where('confession_revisions.category_key', $topic);
         }
-        $filter = WorkspaceAssignment::for($request->user(), $isAdmin, $request->input('assignment'));
         $filter->apply($query, 'confessions.staff_assignee_id');
         $query->leftJoin('users as staff_assignee', 'staff_assignee.id', '=', 'confessions.staff_assignee_id');
         if ($search !== '') {
@@ -99,22 +178,41 @@ class ModerationController extends Controller
                 ->when(ctype_digit($search) && strlen($search) < 19, fn ($ids) => $ids->orWhere('confessions.id', (int) $search)));
         }
 
-        $items = $query->select([
+        return $query->select([
             'confessions.id', 'confessions.public_id', 'confessions.locale', 'confessions.status', 'confessions.lock_version',
             'confession_revisions.id as revision_id', 'confession_revisions.title',
             'confession_revisions.category_key', 'confession_revisions.created_at',
             'confessions.staff_assignee_id', 'staff_assignee.name as staff_assignee_name',
-        ])->orderBy('confession_revisions.created_at')->orderBy('confessions.id')->orderBy('confession_revisions.id')
-            ->paginate((int) config('lavbe.pagination.moderation'), ['*'], 'queue_page', $this->queuePage($request))
-            ->withQueryString();
-        abort_if($items->currentPage() > $items->lastPage(), 404);
+        ])->orderBy('confession_revisions.created_at')->orderBy('confessions.id')->orderBy('confession_revisions.id');
+    }
 
-        $metrics = $this->metrics($filter, $languages, $isAdmin);
-        $counts = array_map(fn ($metric) => (int) $metric->total, $metrics);
+    /** The review rail must never silently broaden an expired or unauthorized search. */
+    private function relatedCases(Request $request, array $back): Collection
+    {
+        if (! isset($back['position'])) {
+            return collect();
+        }
+        $languages = $this->allowedLocales($request);
+        if (isset($back['language'])) {
+            abort_unless($languages->containsStrict($back['language']), 404);
+            $languages = collect([$back['language']]);
+        }
+        $admin = ModeratorGrant::activeForLocale($request->user(), '*')->where('role', 'admin')->exists();
+        $state = $back['state'] ?? 'review';
+        abort_if($state === 'ads' && ! $admin, 404);
+        $search = '';
+        if (isset($back['lookup'])) {
+            $entry = Cache::get($this->lookupScope($request).$back['lookup']);
+            abort_unless(is_string($entry), 410);
+            $search = Crypt::decryptString($entry);
+        }
+        $page = (int) ($back['queue_page'] ?? 1);
+        $limit = (int) config('lavbe.pagination.moderation');
+        abort_if($page > intdiv(PHP_INT_MAX, $limit), 404);
+        $filter = WorkspaceAssignment::for($request->user(), $admin, $back['assignment'] ?? null);
 
-        return $this->privateView('moderation.queue', compact(
-            'items', 'allowed', 'selected', 'selectedState', 'isAdmin', 'search', 'counts', 'metrics', 'filter', 'languageNames', 'topics', 'topic',
-        ));
+        return $this->queueRows($languages, $state, $back['topic'] ?? '', $filter, $search)
+            ->forPage($page, $limit)->get();
     }
 
     private function queueLanguages(Request $request, LocaleRegistry $locales): array
@@ -139,8 +237,8 @@ class ModerationController extends Controller
         $filter->apply($appeals);
         $metrics = [
             'review' => $pending->selectRaw('COUNT(*) AS total, MIN(confession_revisions.created_at) AS oldest')->first(),
-            'reports' => (clone $reports)->selectRaw('COUNT(*) AS total, MIN(first_reported_at) AS oldest')->toBase()->first(),
-            'urgent' => $reports->where('priority', 'urgent')->selectRaw('COUNT(*) AS total, MIN(first_reported_at) AS oldest')->toBase()->first(),
+            'reports' => (clone $reports)->selectRaw('COUNT(*) AS total, MIN(COALESCE(review_started_at, first_reported_at)) AS oldest')->toBase()->first(),
+            'urgent' => $reports->where('priority', 'urgent')->selectRaw('COUNT(*) AS total, MIN(COALESCE(review_started_at, first_reported_at)) AS oldest')->toBase()->first(),
             'appeals' => $appeals->selectRaw('COUNT(*) AS total, MIN(created_at) AS oldest')->toBase()->first(),
         ];
         foreach (['comments', 'author_responses', 'continuations'] as $kind) {
@@ -218,7 +316,16 @@ class ModerationController extends Controller
 
         $contentLanguages = $this->contentLanguages($request, $locales);
 
-        return $this->privateView('moderation.show', compact('confession', 'revision', 'publicRevision', 'categories', 'contentLanguages'));
+        $back = StaffDestination::safeQuery('moderation.queue', (array) $request->query('back', []));
+        $relatedCases = $this->relatedCases($request, $back);
+        $position = $relatedCases->search(fn ($item) => $item->id === $confession->id);
+        if ($position !== false) {
+            $back['position'] = $position + 1;
+        }
+        // Preserve the original page offsets when linking to a nearby case.
+        $relatedCases = $relatedCases->slice(max(0, min($relatedCases->count() - 5, ($back['position'] ?? 1) - 3)), 5);
+
+        return $this->privateView('moderation.show', compact('back', 'relatedCases', 'confession', 'revision', 'publicRevision', 'categories', 'contentLanguages'));
     }
 
     public function decide(Request $request, string $locale, int $confessionId, ModerationService $moderation, LocaleRegistry $locales): Response
@@ -240,6 +347,7 @@ class ModerationController extends Controller
             'category_key' => ['exclude_unless:decision,approve', 'nullable', 'string', Rule::in(array_column($locales->catalog()['categories'], 'key'))],
             'content_locale' => ['exclude_unless:decision,approve', 'nullable', 'string', Rule::in(array_column($locales->all(), 'code'))],
         ], ['content_locale.*' => __('guest.content_language_invalid'), 'category_key.*' => __('staffflow.category')])->validate();
+        abort_unless(DecisionReasons::allows($data['decision'], $data['reason_code']), 422);
         if (in_array($data['decision'], ['request_changes', 'reject'], true) && trim((string) ($data['author_message'] ?? '')) === '') {
             return back()->withErrors(['author_message' => __('moderation.author_message_required')]);
         }
@@ -261,44 +369,64 @@ class ModerationController extends Controller
             $request->boolean('confirm_terminal_delete'),
         );
 
-        return redirect()->route('moderation.queue', ['locale' => $locale])->with('status', __('moderation.decision_saved'));
+        if ($request->boolean('next') && $data['decision'] === 'approve') {
+            $request->session()->flash('panel_next', true);
+        }
+
+        return $this->afterDecision($request, 'moderation.queue');
+    }
+
+    private function afterDecision(Request $request, string $route, array $defaults = []): Response
+    {
+        $filters = StaffDestination::safeQuery($route, (array) $request->query('back', []));
+
+        return redirect()->route($route, ['locale' => $request->route('locale')] + $filters + $defaults)
+            ->with('status', __('moderation.decision_saved'));
     }
 
     public function participation(Request $request, LocaleRegistry $locales): Response|View
     {
         [$allowed, $selected, $languages, $languageNames] = $this->queueLanguages($request, $locales);
-        $state = $request->query('state', 'public');
-        abort_unless(in_array($state, ['public', 'hidden'], true), 404);
-        $comments = $this->pendingParticipation('comments', $languages)->with([
-            'confession', 'parent.publicRevision',
-            'revisions' => fn ($query) => $query->where('status', 'pending')->orderByDesc('revision')->limit(1),
-        ])->orderBy('created_at')->orderBy('id')->paginate((int) config('lavbe.pagination.moderation_history'), ['*'], 'pending_comments_page')->withQueryString();
-        $visibleComments = ConfessionComment::query()->with(['confession', 'publicRevision', 'parent.publicRevision'])
-            ->where('status', $state)->whereNotNull('public_revision_id')
-            ->whereHas('confession', fn ($query) => $query->public()->whereIn('locale', $languages))
-            ->orderByDesc('published_at')->orderByDesc('id')->paginate((int) config('lavbe.pagination.moderation_history'), ['*'], 'visible_comments_page')->withQueryString();
-        $continuations = $this->pendingParticipation('continuations', $languages)->with([
-            'confession',
-            'revisions' => fn ($query) => $query->where('status', 'pending')->orderByDesc('revision')->limit(1),
-        ])->orderBy('created_at')->orderBy('id')->paginate((int) config('lavbe.pagination.moderation_history'), ['*'], 'pending_continuations_page')->withQueryString();
-        $visibleContinuations = ConfessionContinuation::query()->with(['confession', 'publicRevision'])
-            ->where('status', $state)->whereNotNull('public_revision_id')
-            ->whereHas('confession', fn ($query) => $query->public()->whereIn('locale', $languages))
-            ->orderByDesc('published_at')->orderByDesc('id')->paginate((int) config('lavbe.pagination.moderation_history'), ['*'], 'visible_continuations_page')->withQueryString();
-        $responses = $this->pendingParticipation('author_responses', $languages)->with([
-            'comment.confession',
-            'comment.publicRevision',
-            'revisions' => fn ($query) => $query->where('status', 'pending')->orderByDesc('revision')->limit(1),
-        ])->orderBy('created_at')->orderBy('id')->paginate((int) config('lavbe.pagination.moderation_history'), ['*'], 'pending_responses_page')->withQueryString();
-        $visibleResponses = CommentResponse::query()->with(['comment.confession', 'publicRevision'])
-            ->where('status', $state)->whereNotNull('public_revision_id')
-            ->whereHas('comment', fn ($query) => $query->where('status', 'public')->whereHas('confession', fn ($parent) => $parent->public()->whereIn('locale', $languages)))
-            ->orderByDesc('published_at')->orderByDesc('id')->paginate((int) config('lavbe.pagination.moderation_history'), ['*'], 'visible_responses_page')->withQueryString();
-        foreach ([$comments, $visibleComments, $continuations, $visibleContinuations, $responses, $visibleResponses] as $list) {
-            abort_if($list->currentPage() > $list->lastPage(), 404);
+        $state = $request->query('state', 'pending');
+        $type = $request->query('type', 'comment');
+        $target = $request->query('target');
+        abort_unless(in_array($state, ['pending', 'public', 'hidden'], true), 404);
+        abort_unless(in_array($type, ['comment', 'response', 'continuation'], true), 404);
+        abort_if($target !== null && (! is_string($target) || ! preg_match('/^[1-9][0-9]{0,17}$/D', $target)), 404);
+        $section = match ($type) {
+            'comment' => 'comments', 'response' => 'author_responses', 'continuation' => 'continuations',
+        };
+        $relations = match ($type) {
+            'comment' => ['confession', 'parent.publicRevision'],
+            'response' => ['comment.confession', 'comment.publicRevision'],
+            'continuation' => ['confession'],
+        };
+        if ($state === 'pending') {
+            $query = $this->pendingParticipation($section, $languages)
+                ->with(['revisions' => fn ($q) => $q->where('status', 'pending')->latest('revision')->limit(1)])
+                ->oldest()->orderBy('id');
+        } else {
+            $parent = fn ($q) => $q->public()->whereIn('locale', $languages);
+            $query = match ($type) {
+                'comment' => ConfessionComment::query()->whereHas('confession', $parent),
+                'continuation' => ConfessionContinuation::query()->whereHas('confession', $parent),
+                'response' => CommentResponse::query()->whereHas('comment', fn ($q) => $q->where('status', 'public')->whereHas('confession', $parent)),
+            };
+            $query->with('publicRevision')->where('status', $state)->whereNotNull('public_revision_id')
+                ->latest('published_at')->orderByDesc('id');
+        }
+        $items = $query->with($relations)->when($target, fn ($q) => $q->whereKey($target))
+            ->paginate((int) config('lavbe.pagination.moderation_history'))->withQueryString();
+        $context = StaffDestination::safeQuery('moderation.participation', $request->query());
+        unset($context['target']);
+        if ($items->currentPage() > $items->lastPage()) {
+            abort_unless($request->session()->has('status'), 404);
+            $request->session()->keep('status');
+
+            return redirect()->route('moderation.participation', ['locale' => $request->route('locale'), 'page' => $items->lastPage()] + $context);
         }
 
-        return $this->privateView('moderation.participation', compact('allowed', 'selected', 'languageNames', 'comments', 'visibleComments', 'continuations', 'visibleContinuations', 'responses', 'visibleResponses', 'state'));
+        return $this->privateView('moderation.participation', compact('allowed', 'selected', 'languageNames', 'type', 'state', 'section', 'items', 'context', 'target'));
     }
 
     public function reports(Request $request, LocaleRegistry $locales): Response|View
@@ -315,8 +443,13 @@ class ModerationController extends Controller
         $filter = WorkspaceAssignment::for($request->user(), $isAdmin, $request->input('assignment'));
         $filter->apply($query);
         $items = $query->orderByRaw("CASE priority WHEN 'urgent' THEN 0 WHEN 'legal' THEN 1 ELSE 2 END")
-            ->orderBy('first_reported_at')->orderBy('id')->paginate((int) config('lavbe.pagination.moderation'), ['*'], 'reports_page')->withQueryString();
-        abort_if($items->currentPage() > $items->lastPage(), 404);
+            ->orderByRaw('COALESCE(review_started_at, first_reported_at)')->orderBy('id')->paginate((int) config('lavbe.pagination.moderation'), ['*'], 'reports_page')->withQueryString();
+        if ($items->currentPage() > $items->lastPage()) {
+            abort_unless($request->session()->has('status'), 404);
+            $request->session()->keep('status');
+
+            return redirect()->route('moderation.reports', ['locale' => $request->route('locale'), 'reports_page' => $items->lastPage()] + StaffDestination::safeQuery('moderation.reports', $request->query()));
+        }
 
         return $this->privateView('moderation.reports', compact('allowed', 'selected', 'languageNames', 'items', 'state', 'priority', 'filter'));
     }
@@ -358,7 +491,7 @@ class ModerationController extends Controller
             (int) $data['expected_target_lock_version'], (int) $data['revision_id'], $data['decision'], $data['reason_code'], $data['idempotency_key'],
             (string) ($request->header('X-Request-Id') ?: Str::uuid()));
 
-        return redirect()->route('moderation.reports', ['locale' => $request->route('locale')])->with('status', __('moderation.decision_saved'));
+        return $this->afterDecision($request, 'moderation.reports');
     }
 
     public function appeals(Request $request, LocaleRegistry $locales): Response|View
@@ -373,7 +506,12 @@ class ModerationController extends Controller
         $filter->apply($query);
         $items = $query->orderBy('created_at')->orderBy('id')
             ->paginate((int) config('lavbe.pagination.moderation'), ['*'], 'appeals_page')->withQueryString();
-        abort_if($items->currentPage() > $items->lastPage(), 404);
+        if ($items->currentPage() > $items->lastPage()) {
+            abort_unless($request->session()->has('status'), 404);
+            $request->session()->keep('status');
+
+            return redirect()->route('moderation.appeals', ['locale' => $request->route('locale'), 'appeals_page' => $items->lastPage()] + StaffDestination::safeQuery('moderation.appeals', $request->query()));
+        }
 
         return $this->privateView('moderation.appeals', compact('allowed', 'selected', 'languageNames', 'items', 'state', 'filter'));
     }
@@ -415,7 +553,7 @@ class ModerationController extends Controller
             (int) $data['expected_target_lock_version'], (int) $data['revision_id'], $data['decision'], $data['reason_code'], $data['idempotency_key'],
             (string) ($request->header('X-Request-Id') ?: Str::uuid()));
 
-        return redirect()->route('moderation.appeals', ['locale' => $request->route('locale')])->with('status', __('moderation.decision_saved'));
+        return $this->afterDecision($request, 'moderation.appeals');
     }
 
     public function decideParticipation(Request $request, string $locale, string $type, int $targetId, ModerationService $moderation): Response
@@ -428,13 +566,14 @@ class ModerationController extends Controller
             'reason_code' => ['required', 'in:acceptable,privacy,harassment,threat,spam,explicit,legal,other'],
             'idempotency_key' => ['required', 'regex:/^[a-f0-9]{'.config('lavbe.limits.idempotency_key').'}$/'],
         ])->validate();
+        abort_unless(DecisionReasons::allows($data['decision'], $data['reason_code']), 422);
         $moderation->decideParticipation(
             $request->user(), $type, $targetId, (int) $data['revision_id'], (int) $data['expected_lock_version'],
             (int) $data['expected_parent_lock_version'], $data['decision'], $data['reason_code'],
             $data['idempotency_key'], (string) ($request->header('X-Request-Id') ?: Str::uuid()),
         );
 
-        return redirect()->route('moderation.participation', ['locale' => $locale, 'state' => $data['decision'] === 'restore' ? 'hidden' : null])->with('status', __('moderation.decision_saved'));
+        return $this->afterDecision($request, 'moderation.participation', ['state' => $data['decision'] === 'restore' ? 'hidden' : null]);
     }
 
     private function allowedLocales(Request $request): Collection

@@ -21,7 +21,7 @@
                 <div><dt>{{ __('moderation.settings_ga4') }}</dt><dd>{{ __(config('external_tags.ready') && $settings->ga4_enabled && $settings->ga4_measurement_id ? 'moderation.workspace_enabled' : 'moderation.workspace_disabled') }}</dd></div>
             </dl>
             <p class="field-description">{{ __('growth.consent') }}</p>
-            <details>
+            <details @if($delivery->failed || collect($jobs)->contains(fn($job) => in_array($job['state'], ['late', 'failed'], true))) open @endif>
                 <summary>IndexNow · {{ __('growth.jobs') }}</summary>
                 <dl class="growth-stats">
                     @foreach(['last_delivery', 'pending', 'retrying', 'failed', 'oldest'] as $key)

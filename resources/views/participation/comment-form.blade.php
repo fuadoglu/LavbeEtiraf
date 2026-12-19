@@ -12,6 +12,9 @@
     <h1 id="comment-form-title">{{ __('participation.comment_label') }}</h1>
     <p><a href="{{ route('confessions.public', ['locale' => $lavbeLocale['segment'], 'publicId' => $story->public_id]) }}">{{ $story->title ?: __('lavbe.untitled_confession') }}</a></p>
     @if($story->reviews_open)
+        @if(\App\Support\Automation\Engine::reviewDisclosed())
+            <p class="field-description">{{ __('automation.notice') }}</p>
+        @endif
         <form method="post" action="{{ route('confessions.comments.store', ['locale' => $lavbeLocale['segment'], 'publicId' => $story->public_id]) }}" class="participation-form">
             @csrf
             <input type="hidden" name="idempotency_key" value="{{ \App\Support\Security\IdempotencyKey::generate() }}">

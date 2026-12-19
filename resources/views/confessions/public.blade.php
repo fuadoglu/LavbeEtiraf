@@ -21,7 +21,7 @@
             <a href="{{ route('home', ['locale' => $localeRecord['segment']]) }}">{{ __('lavbe.feed_title') }}</a>
             @if($category)
                 <span aria-hidden="true">›</span>
-                <a href="{{ route('topic.show', ['locale' => $localeRecord['segment'], 'category' => $revision->category_key]) }}">
+                <a href="{{ route($confession->origin === 'ai' ? 'fiction' : 'topic.show', ['locale' => $localeRecord['segment'], 'category' => $revision->category_key]) }}">
                     <x-icon :name="$category['icon']" class="icon-small" />
                     {{ $category['labels'][$localeRecord['code']] ?? $category['labels']['en'] }}
                 </a>
@@ -32,14 +32,14 @@
             <div class="confession-author-meta">
                 <x-valley-mark :identity="$confession->public_id" />
                 <div>
-                    <bdi>{{ $revision->author_display_name ?: $confession->author_alias }}</bdi>
+                    <bdi>{{ $confession->origin === 'ai' ? __('automation.story_label') : ($revision->author_display_name ?: $confession->author_alias) }}</bdi>
                     <time datetime="{{ $confession->published_at->toAtomString() }}" lang="{{ $localeRecord['code'] }}">{{ $confession->published_at->locale($localeRecord['code'])->translatedFormat('j F Y') }}</time>
                 </div>
             </div>
         </header>
         <div class="confession-text">
             <x-story-prose :body="$revision->body" />
-            <x-story-stats class="confession-stats" :reads="$confession->unique_read_count" :comments="$comments->total()" :supports="$confession->support_count" :show-zero="true" comments-href="#comments" />
+            <x-story-stats class="confession-stats" :reads="$confession->unique_read_count" :comments="$confession->public_comment_count" :supports="$confession->support_count" :show-zero="true" comments-href="#comments" />
         </div>
 
         @if($continuations->isNotEmpty())
@@ -150,6 +150,9 @@
                 @if(in_array($revision->response_expectation, ['share', 'similar', 'advice'], true))
                     <p class="author-response"><strong>{{ __('guest.write_expectation') }}</strong> · {{ __('guest.write_'.$revision->response_expectation) }}</p>
                 @endif
+        @if(\App\Support\Automation\Engine::reviewDisclosed())
+            <p class="field-description">{{ __('automation.notice') }}</p>
+        @endif
                 <form id="comment-composer" method="post" action="{{ route('confessions.comments.store', ['locale' => $localeRecord['segment'], 'publicId' => $confession->public_id]) }}" class="participation-form comment-composer">
                     @csrf
                     <input type="hidden" name="comment_scope" value="inline">

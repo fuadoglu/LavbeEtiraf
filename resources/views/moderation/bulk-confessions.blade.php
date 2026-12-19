@@ -26,7 +26,11 @@
         @elseif(isset($rows))
             <div class="workspace-results">
                 <h2>{{ __('moderation.bulk_preview') }}</h2>
-                <span>{{ __('moderation.workspace_results', ['count' => count($rows)]) }}</span>
+                @if($exampleBatch)
+                    <span>{{ __('panel.example', ['count' => count($rows)]) }}</span>
+                @else
+                    <span>{{ __('moderation.bulk_publish', ['count' => count($rows) - count($duplicates)]) }}</span>
+                @endif
             </div>
             @if(! empty($pairs))
                 <section class="workspace-csv-guide">
@@ -52,7 +56,7 @@
             <form class="moderation-decision-form" method="post" action="{{ route('moderation.bulk.publish', ['locale' => request()->route('locale')]) }}">
                 @csrf
                 <input type="hidden" name="preview" value="{{ $token }}">
-                @if($duplicates)
+                @if($duplicates && !$exampleBatch)
                     <p>{{ __('staffflow.skipped', ['count' => count($duplicates)]) }}</p>
                     @if($allowReprint)
                         <details class="workspace-inline-details">
@@ -69,11 +73,39 @@
                     @endif
                 @endif
                 <div class="moderation-actions moderation-decision-actions">
-                    <button class="button button-primary" type="submit">{{ $duplicates ? __('staffflow.apply') : __('moderation.bulk_publish', ['count' => count($rows)]) }}</button>
-                    <button class="button button-secondary" type="submit" name="intent" value="edit">{{ __('moderation.bulk_paste') }}</button>
+                    @unless($exampleBatch)<button class="button button-primary" type="submit">{{ $duplicates ? __('staffflow.apply') : __('moderation.bulk_publish', ['count' => count($rows)]) }}</button>@endunless
+                    <button class="button button-secondary" type="submit" name="intent" value="edit">{{ __('panel.edit') }}</button>
                 </div>
             </form>
         @else
+            @if($records)
+                <details class="moderation-panel" open>
+                    <summary>{{ __('panel.edit') }} · {{ count($records) }}</summary>
+                    <form method="post" class="moderation-decision-form" action="{{ route('moderation.bulk.preview', ['locale' => request()->route('locale')]) }}">
+                        @csrf
+                        <input type="hidden" name="header" value="{{ $header }}">
+                        <input type="hidden" name="import_mode" value="{{ $importMode }}">
+                        @if($selection)
+                            @foreach(['languages', 'topics'] as $key)
+                                @foreach($selection[$key] as $entry)
+                                    <input type="hidden" name="{{ $key }}[]" value="{{ $entry }}">
+                                @endforeach
+                            @endforeach
+                            <input type="hidden" name="total" value="{{ $selection['total'] }}">
+                            <p class="field-description">{{ __('panel.review') }}</p>
+                        @endif
+                        <code>{{ $header }}</code>
+                        @foreach($records as $index => $record)
+                            <x-form-field :label="__('moderation.bulk_paste').' #'.($index + 1)" :name="'records['.$index.']'" :id="'record-'.$index">
+                                <textarea name="records[{{ $index }}]" rows="3" id="record-{{ $index }}">{{ $record }}</textarea>
+                                <label class="age-confirmation"><input type="checkbox" name="skip[]" value="{{ $index }}"> {{ __('panel.skip') }}</label>
+                            </x-form-field>
+                        @endforeach
+                        <label class="age-confirmation"><input type="checkbox" name="age_confirmed" value="1" required><span>{{ __('moderation.bulk_attest') }}</span></label>
+                        <button class="button button-primary" type="submit">{{ __('moderation.bulk_preview') }}</button>
+                    </form>
+                </details>
+            @endif
             <section class="moderation-panel workspace-bulk-entry">
                 <p>{{ __('moderation.bulk_intro', ['limit' => config('moderation.bulk.max_rows')]) }}</p>
                 <form class="moderation-decision-form" method="post" enctype="multipart/form-data" action="{{ route('moderation.bulk.preview', ['locale' => request()->route('locale')]) }}">

@@ -10,14 +10,28 @@
         $isPublicRevision = $publicRevision && $publicRevision->id === $revision->id;
         $canHide = $isPublicRevision && in_array($confession->status, ['public', 'withdrawn'], true);
         $canRestore = $isPublicRevision && $confession->status === 'hidden';
+        $action = $canReview ? 'approve' : ($canHide ? 'hide' : 'restore');
         $canDelete = $isAdmin && in_array($confession->status, ['unpublished', 'public', 'withdrawn', 'hidden'], true);
     @endphp
     <x-moderation-shell :title="__('moderation.revision_title')">
         <x-slot:back>
-            <a href="{{ route('moderation.queue', ['locale' => request()->route('locale')]) }}"><x-icon name="arrow-left" class="icon-small" />{{ __('moderation.back_to_queue') }}</a>
+            <a href="{{ route('moderation.queue', ['locale' => request()->route('locale')] + $back).(isset($back['position']) ? '#row-'.$back['position'] : '') }}"><x-icon name="arrow-left" class="icon-small" />{{ __('moderation.back_to_queue') }}</a>
         </x-slot:back>
         @if($canReview)
             <x-moderation-assignment :case="$confession" kind="confession" />
+        @endif
+        @if($relatedCases->count() > 1)
+            <div class="review-context">
+                <nav class="review-neighbours" aria-label="{{ __('moderation.queue_title') }}">
+                    <strong>{{ __('moderation.queue_title') }}</strong>
+                    @foreach($relatedCases as $index => $neighbour)
+                        <a href="{{ route('moderation.show', ['locale' => request()->route('locale'), 'confessionId' => $neighbour->id, 'revision_id' => $neighbour->revision_id, 'back' => ['position' => $index + 1] + $back]) }}"
+                           @if($neighbour->id === $confession->id) aria-current="page" @endif>
+                            <small>{{ $index + 1 }} · {{ strtoupper($neighbour->locale) }}</small>
+                            <bdi>{{ $neighbour->title ?: __('moderation.untitled') }}</bdi>
+                        </a>
+                    @endforeach
+                </nav>
         @endif
         <div class="moderation-detail-grid">
             <div class="moderation-content-column">
@@ -38,38 +52,23 @@
                         <h2>{{ $publicRevision->title ?: __('moderation.untitled') }}</h2>
                         <p class="moderation-card-meta">{{ __('staffflow.byline') }} · <bdi>{{ $publicRevision->author_display_name ?: $confession->author_alias }}</bdi></p>
                     <div class="confession-body">{!! nl2br(e($publicRevision->body)) !!}</div>
-                        <a href="{{ route('moderation.show', ['locale' => request()->route('locale'), 'confessionId' => $confession->id, 'revision_id' => $publicRevision->id]) }}">{{ __('moderation.review_public_revision') }}</a>
+                        <a href="{{ route('moderation.show', ['locale' => request()->route('locale'), 'confessionId' => $confession->id, 'revision_id' => $publicRevision->id, 'back' => $back]) }}">{{ __('moderation.review_public_revision') }}</a>
                     </article>
                 @endif
             </div>
             @if($canReview || $canHide || $canRestore)
             <section class="moderation-decision-panel" aria-labelledby="decision-heading">
                 <h2 id="decision-heading">{{ __('moderation.decision') }}</h2>
-                <form method="post" action="{{ route('moderation.decide', ['locale' => request()->route('locale'), 'confessionId' => $confession->id]) }}" class="moderation-decision-form">
+                <form method="post" action="{{ route('moderation.decide', ['locale' => request()->route('locale'), 'confessionId' => $confession->id, 'back' => $back]) }}" class="moderation-decision-form">
                     @csrf
                     <input type="hidden" name="revision_id" value="{{ $revision->id }}">
                     <input type="hidden" name="expected_lock_version" value="{{ $confession->lock_version }}">
                     <input type="hidden" name="idempotency_key" value="{{ \App\Support\Security\IdempotencyKey::generate() }}">
-                    <x-form-field :label="__('moderation.decision')" name="decision">
-                        <select id="decision" name="decision" @if($errors->has('decision')) aria-describedby="decision-description" @endif aria-invalid="{{ $errors->has('decision') ? 'true' : 'false' }}" required>
-                            @if($canReview)
-                                <option value="approve" @selected(old('decision') === 'approve')>{{ __('moderation.approve') }}</option>
-                                <option value="request_changes" @selected(old('decision') === 'request_changes')>{{ __('moderation.request_changes') }}</option>
-                                <option value="reject" @selected(old('decision') === 'reject')>{{ __('moderation.reject') }}</option>
-                            @endif
-                            @if($canHide)<option value="hide" @selected(old('decision') === 'hide')>{{ __('moderation.hide') }}</option>@endif
-                            @if($canRestore)<option value="restore" @selected(old('decision') === 'restore')>{{ __('moderation.restore') }}</option>@endif
-                        </select>
-                    </x-form-field>
-                    <x-form-field :label="__('moderation.reason_code')" name="reason_code">
-                        <select @if($errors->has('reason_code')) aria-describedby="reason_code-description" @endif aria-invalid="{{ $errors->has('reason_code') ? 'true' : 'false' }}" id="reason_code" name="reason_code" required>
-                            @foreach(['acceptable','privacy','harassment','threat','spam','explicit','legal','other'] as $reason)
-                                <option value="{{ $reason }}" @selected(old('reason_code') === $reason)>{{ __('moderation.reason_'.$reason) }}</option>
-                            @endforeach
-                        </select>
-                    </x-form-field>
-                    @if($canReview)
-                        <x-form-field :label="__('moderation.author_message')" name="author_message" :hint="__('moderation.author_message_required')"><textarea aria-describedby="author_message-description" aria-invalid="{{ $errors->has('author_message') ? 'true' : 'false' }}" id="author_message" name="author_message" rows="4" maxlength="{{ config('lavbe.limits.moderation_author_message') }}">{{ old('author_message') }}</textarea></x-form-field>
+                    <input type="hidden" name="decision" value="{{ $action }}">
+                    @if($canHide)
+                        @include('moderation._decision-reason', ['reasonDecision' => 'hide'])
+                    @else
+                        <input type="hidden" name="reason_code" value="acceptable">
                     @endif
                     <details class="workspace-inline-details" @if($errors->has('internal_note')) open @endif>
                         <summary>{{ __('moderation.internal_note') }}</summary>
@@ -93,14 +92,38 @@
                         <x-content-language-select :languages="$contentLanguages" :default="$confession->locale" for-approval />
                     @endif
                     @foreach(['revision_id', 'expected_lock_version', 'idempotency_key'] as $field)@error($field)<p role="alert">{{ $message }}</p>@enderror @endforeach
-                    <button class="button button-primary" type="submit">{{ __('moderation.submit_decision') }}</button>
+                    <button class="button button-primary" type="submit">{{ __('moderation.'.$action) }}</button>
+                    @if($canReview)
+                        <button class="button button-secondary" name="next" value="1" type="submit">{{ __('panel.next') }}</button>
+                    @endif
                 </form>
+                @if($canReview)
+                    <details class="workspace-inline-details panel-reject" @if($errors->hasAny(['author_message', 'reason_code'])) open @endif>
+                        <summary>{{ __('moderation.request_changes') }} / {{ __('moderation.reject') }}</summary>
+                        <form method="post" class="moderation-decision-form" action="{{ route('moderation.decide', ['locale' => request()->route('locale'), 'confessionId' => $confession->id, 'back' => $back]) }}">
+                            @csrf
+                            <input type="hidden" name="revision_id" value="{{ $revision->id }}">
+                            <input type="hidden" name="expected_lock_version" value="{{ $confession->lock_version }}">
+                            <input type="hidden" name="idempotency_key" value="{{ \App\Support\Security\IdempotencyKey::generate() }}">
+                            @include('moderation._decision-reason', ['reasonDecision' => 'reject'])
+                            <x-form-field :label="__('moderation.author_message')" name="author_message" :hint="__('moderation.author_message_required')">
+                                <textarea required aria-describedby="author_message-description" aria-invalid="{{ $errors->has('author_message') ? 'true' : 'false' }}" id="author_message" name="author_message" rows="4" maxlength="{{ config('lavbe.limits.moderation_author_message') }}">{{ old('author_message') }}</textarea>
+                            </x-form-field>
+                            <x-form-field :label="__('moderation.internal_note')" id="decline-note" name="internal_note">
+                                <textarea name="internal_note" id="decline-note" rows="2" maxlength="{{ config('lavbe.limits.moderation_internal_note') }}"></textarea>
+                            </x-form-field>
+                            @foreach(['request_changes', 'reject'] as $option)
+                                <button class="button button-secondary" name="decision" value="{{ $option }}" type="submit">{{ __('moderation.'.$option) }}</button>
+                            @endforeach
+                        </form>
+                    </details>
+                @endif
             </section>
             @endif
             @if($canDelete)
                 <details class="moderation-panel workspace-danger" @if($errors->has('confirm_terminal_delete')) open @endif>
                     <summary><x-icon name="triangle-alert" class="icon-small" />{{ __('moderation.terminal_delete') }}</summary>
-                    <form method="post" action="{{ route('moderation.decide', ['locale' => request()->route('locale'), 'confessionId' => $confession->id]) }}" class="moderation-decision-form">
+                    <form method="post" action="{{ route('moderation.decide', ['locale' => request()->route('locale'), 'confessionId' => $confession->id, 'back' => $back]) }}" class="moderation-decision-form">
                         @csrf
                         <input type="hidden" name="revision_id" value="{{ $revision->id }}">
                         <input type="hidden" name="expected_lock_version" value="{{ $confession->lock_version }}">
@@ -142,5 +165,8 @@
                 </section>
             @endif
         </div>
+        @if($relatedCases->count() > 1)
+            </div>
+        @endif
     </x-moderation-shell>
 @endsection

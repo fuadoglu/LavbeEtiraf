@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AppealController;
+use App\Http\Controllers\AutomationController;
 use App\Http\Controllers\BulkConfessionController;
 use App\Http\Controllers\ExternalConsentController;
 use App\Http\Controllers\GrowthController;
@@ -89,6 +90,7 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
             'categories' => $categories,
             'confessions' => $confessions,
             'canonical' => $canonical,
+            'hasFiction' => $feed->hasFiction(app()->getLocale(), $category),
             'categoryIndexable' => $category === null || $confessions->total() >= max(1, (int) config('seo.category_min_public_items')),
         ]);
 
@@ -96,6 +98,17 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
             ? $response->header('Cache-Control', ResponseHeaders::CACHE_PRIVATE_NO_STORE)
             : $response;
     })->middleware(NormalizeFeedPage::class)->name('home');
+
+    Route::get('/fiction/{category?}', function (string $locale, LocaleRegistry $locales, FeedQuery $feed, ?string $category = null) {
+        $language = $locales->bySegment($locale);
+        $topic = $category !== null ? $locales->category($category) : null;
+        abort_unless($language && ($category === null || $topic), 404);
+        $confessions = $feed->fiction($language['code'], $category)->paginate((int) config('feed.page_size'));
+        abort_if($confessions->currentPage() > $confessions->lastPage(), 404);
+        $canonical = route('fiction', compact('locale', 'category'), false).($confessions->currentPage() > 1 ? '?page='.$confessions->currentPage() : '');
+
+        return view('fiction', compact('confessions', 'category', 'topic', 'canonical'));
+    })->middleware(NormalizeFeedPage::class)->name('fiction');
 
     Route::get('/supported', [ParticipationController::class, 'supported'])->middleware(PrivateResponseHeaders::class)->name('confessions.supported');
     Route::get('/manifest.webmanifest', [PwaManifestController::class, 'show'])->name('pwa.manifest');
@@ -184,6 +197,7 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
                 ->all(),
             'confessions' => $confessions,
             'canonical' => $canonical,
+            'hasFiction' => $feed->hasFiction(app()->getLocale(), $category),
             'categoryIndexable' => $confessions->total() >= max(1, (int) config('seo.category_min_public_items')),
         ]);
 
@@ -292,7 +306,12 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
         Route::get('/confessions/{confessionId}', [ModerationController::class, 'show'])->whereNumber('confessionId')->name('moderation.show');
         Route::post('/confessions/{confessionId}/decision', [ModerationController::class, 'decide'])->whereNumber('confessionId')->name('moderation.decide');
 
+        Route::get('/automation', [AutomationController::class, 'index'])->name('moderation.automation');
+        Route::post('/automation/samples/{id}', [AutomationController::class, 'sample'])->whereNumber('id')->name('moderation.automation.sample');
         Route::middleware(RequireModeratorAdmin::class)->group(function (): void {
+            Route::post('/automation/rule', [AutomationController::class, 'rule'])->name('moderation.automation.rule');
+            Route::post('/automation/settings', [AutomationController::class, 'settings'])->name('moderation.automation.settings');
+            Route::post('/automation/drafts', [AutomationController::class, 'draft'])->name('moderation.automation.draft');
             Route::get('/profile', [ModeratorProfileController::class, 'edit'])->name('moderation.profile');
             Route::prefix('/profile')->name('moderation.profile.')->middleware('throttle:'.config('moderation.profile.attempts_per_minute').',1,staff-profile')->group(function (): void {
                 Route::post('/name', [ModeratorProfileController::class, 'updateName'])->name('name');

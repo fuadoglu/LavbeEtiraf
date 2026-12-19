@@ -11,8 +11,8 @@
             ['reports', 'reports_queue', 'message-circle', 'moderation.reports', []],
             ['appeals', 'appeals_queue', 'route', 'moderation.appeals', []],
             ['comments', 'pending_comments', 'message-circle', 'moderation.participation', []],
-            ['author_responses', 'pending_author_responses', 'pen-line', 'moderation.participation', []],
-            ['continuations', 'pending_continuations', 'feather', 'moderation.participation', []],
+            ['author_responses', 'pending_author_responses', 'pen-line', 'moderation.participation', ['type' => 'response']],
+            ['continuations', 'pending_continuations', 'feather', 'moderation.participation', ['type' => 'continuation']],
         ];
         if ($isAdmin) {
             $measures[] = ['ads', 'ads_review_required', 'layers', 'moderation.queue', ['state' => 'ads']];
@@ -30,58 +30,89 @@
             <a class="button button-primary" href="{{ route('moderation.confessions.create', ['locale' => $locale]) }}"><x-icon name="pen-line" class="icon-small" />{{ __('navigation.write') }}</a>
         </x-slot:actions>
 
-        <div class="workspace-results">
-            <h2>{{ $languageNames[$selected] ?? __('moderation.all_languages') }}</h2>
-            @if($filter->value !== 'all')<span>{{ __('staffflow.assigned', ['assignment' => $filter->options[$filter->value]]) }}</span>@endif
-        </div>
-        <nav class="workspace-metrics" aria-label="{{ __('moderation.workspace_review') }}">
-            @foreach($measures as [$key, $label, $icon, $route, $params])
-                @php
-                    $context = $route === 'moderation.participation' || $key === 'ads' ? ['language' => $selected ?: null] : $filters;
-                    $link = route($route, ['locale' => $locale] + $params + $context).($route === 'moderation.participation' ? '#pending_'.$key : '');
-                @endphp
-                <a href="{{ $link }}" @class(['workspace-metric', 'workspace-metric--urgent' => $key === 'urgent' && $counts[$key] > 0])>
-                    <span class="workspace-metric-icon"><x-icon :name="$icon" /></span>
-                    <strong>{{ $counts[$key] }}</strong>
-                    <span class="workspace-metric-label">{{ __('moderation.'.$label) }}</span>
-                    @if($metrics[$key]->oldest)
-                        @php($oldest = \Illuminate\Support\Carbon::parse($metrics[$key]->oldest))
-                        <time class="workspace-metric-label" datetime="{{ $oldest->toAtomString() }}">{{ __('staffflow.oldest') }} · {{ $oldest->translatedFormat('d M Y H:i') }}</time>
-                    @endif
+        <div class="panel-overview">
+            <details @class(['panel-summary', 'review-has-alerts' => $stalled || $aiCases->contains('state', 'urgent')])>
+                <summary><x-icon name="layers" class="icon-small" />{{ __('panel.all') }} · {{ array_sum($counts) - $counts['urgent'] }} <x-icon name="chevron-down" class="icon-small" /></summary>
+                <div class="workspace-results">
+                    <h2>{{ $languageNames[$selected] ?? __('moderation.all_languages') }}</h2>
+                    @if($filter->value !== 'all')<span>{{ __('staffflow.assigned', ['assignment' => $filter->options[$filter->value]]) }}</span>@endif
+                </div>
+                <nav class="workspace-metrics" aria-label="{{ __('moderation.workspace_review') }}">
+                    @foreach($measures as [$key, $label, $icon, $route, $params])
+                        @php
+                            $metricContext = $route === 'moderation.participation' || $key === 'ads' ? ['language' => $selected ?: null] : $filters;
+                            $link = route($route, ['locale' => $locale] + $params + $metricContext).($route === 'moderation.participation' ? '#pending_'.$key : '');
+                        @endphp
+                        <a href="{{ $link }}" @class(['workspace-metric', 'workspace-metric--urgent' => $key === 'urgent' && $counts[$key] > 0])>
+                            <span class="workspace-metric-icon"><x-icon :name="$icon" /></span>
+                            <strong>{{ $counts[$key] }}</strong>
+                            <span class="workspace-metric-label">{{ __('moderation.'.$label) }}</span>
+                            @if($metrics[$key]->oldest)
+                                @php($oldest = \Illuminate\Support\Carbon::parse($metrics[$key]->oldest))
+                                <time class="workspace-metric-label" datetime="{{ $oldest->toAtomString() }}">{{ __('staffflow.oldest') }} · {{ $oldest->translatedFormat('d M Y H:i') }}</time>
+                            @endif
+                        </a>
+                    @endforeach
+                </nav>
+                @if($aiCases->isNotEmpty() || $stalled)
+                    <div class="review-alerts">
+                        <strong>{{ __('automation.review') }}</strong>
+                        @foreach($aiCases as $case)
+                            <a @class(['review-priority' => $case['state'] === 'urgent'])
+                               href="{{ route('moderation.automation', ['locale' => $locale, 'section' => 'review', 'language' => $case['language'], 'kind' => $case['kind'], 'state' => $case['state']]) }}">
+                                {{ __('automation.'.$case['state']) }} · {{ $languageNames[$case['language']] }} · {{ __('automation.'.$case['kind']) }}
+                                <strong>{{ $case['count'] }}</strong>
+                            </a>
+                        @endforeach
+                        @if($stalled)
+                            <a class="review-priority" href="{{ route('moderation.automation', ['locale' => $locale, 'section' => 'settings']) }}">
+                                {{ __('automation.activity') }} · {{ __('panel.stalled') }} <strong>{{ $stalled }}</strong>
+                            </a>
+                        @endif
+                    </div>
+                @endif
+            </details>
+            @if($urgentId)
+                <a class="panel-urgent" href="{{ route('moderation.reports.show', ['locale' => $locale, 'groupId' => $urgentId, 'back' => ['priority' => 'urgent'] + $filters]) }}">
+                    <x-icon name="triangle-alert" class="icon-small" />{{ __('panel.urgent') }} · {{ $counts['urgent'] }}
                 </a>
-            @endforeach
-        </nav>
+            @endif
+            <details class="workspace-queue-filters panel-summary">
+                <summary><x-icon name="list-filter" class="icon-small" />{{ __('moderation.workspace_filters') }} <x-icon name="chevron-down" class="icon-small" /></summary>
+                <form class="workspace-toolbar workspace-toolbar--queue workspace-toolbar--wide" method="post" action="{{ route('moderation.queue.search', ['locale' => $locale]) }}">
+                    @csrf
+                    <x-form-field :label="__('moderation.search_moderation')" name="q">
+                        <input id="q" name="q" type="search" value="{{ $search }}" maxlength="{{ config('lavbe.limits.confession_title') }}">
+                    </x-form-field>
+                    @include('moderation._language')
+                    <x-form-field name="topic" :label="__('moderation.topic')">
+                        <select id="topic" name="topic">
+                            <option value="">—</option>
+                            @foreach($topics as $id => $name)
+                                <option value="{{ $id }}" @selected($topic === $id)>{{ $name }}</option>
+                            @endforeach
+                        </select>
+                    </x-form-field>
+                    <x-form-field name="state" :label="__('moderation.state')">
+                        <select id="state" name="state">
+                            @foreach($states as $state => $label)
+                                <option value="{{ $state }}" @selected($selectedState === $state)>{{ __('moderation.'.$label) }}</option>
+                            @endforeach
+                        </select>
+                    </x-form-field>
+                    <x-moderation-assignment-filter :filter="$filter" />
+                    <button class="button button-secondary" type="submit">{{ __('moderation.workspace_filter') }}</button>
+                </form>
+            </details>
+        </div>
 
-        <details class="workspace-queue-filters" data-workspace-filters @if(request()->routeIs('moderation.queue.search')) data-filters-applied @endif open>
-            <summary><x-icon name="list-filter" class="icon-small" />{{ __('moderation.workspace_filters') }} <x-icon name="chevron-down" class="icon-small" /></summary>
-            <form class="workspace-toolbar workspace-toolbar--queue workspace-toolbar--wide" method="post" action="{{ route('moderation.queue.search', ['locale' => $locale]) }}">
-                @csrf
-                <x-form-field :label="__('moderation.search_moderation')" name="q">
-                    <input id="q" name="q" type="search" value="{{ $search }}" maxlength="{{ config('lavbe.limits.confession_title') }}">
-                </x-form-field>
-                @include('moderation._language')
-                <x-form-field name="topic" :label="__('moderation.topic')">
-                    <select id="topic" name="topic">
-                        <option value="">—</option>
-                        @foreach($topics as $id => $name)
-                            <option value="{{ $id }}" @selected($topic === $id)>{{ $name }}</option>
-                        @endforeach
-                    </select>
-                </x-form-field>
-                <x-form-field name="state" :label="__('moderation.state')">
-                    <select id="state" name="state">
-                        @foreach($states as $state => $label)
-                            <option value="{{ $state }}" @selected($selectedState === $state)>{{ __('moderation.'.$label) }}</option>
-                        @endforeach
-                    </select>
-                </x-form-field>
-                <x-moderation-assignment-filter :filter="$filter" />
-                <button class="button button-secondary" type="submit">{{ __('moderation.workspace_filter') }}</button>
-            </form>
-        </details>
-
-        <div class="workspace-results">
-            <h2>{{ __('moderation.'.$states[$selectedState]) }}</h2>
+        <div class="workspace-results panel-scope">
+            <h2>{{ __('moderation.'.$states[$selectedState]) }}
+                @if($selected) · {{ $languageNames[$selected] }} @endif
+                @if($topic) · {{ $topics[$topic] }} @endif
+                @if($filter->value !== 'all') · {{ $filter->options[$filter->value] }} @endif
+                @if($search !== '') · <bdi>{{ $search }}</bdi> @endif
+            </h2>
             <span>{{ __('moderation.workspace_results', ['count' => $items->total()]) }}</span>
         </div>
         <div class="moderation-list">
@@ -97,7 +128,7 @@
                         @endif
                     </x-slot:meta>
                     <x-slot:action>
-                        <a class="button button-secondary moderation-open" href="{{ route('moderation.show', ['locale' => $locale, 'confessionId' => $item->id, 'revision_id' => $item->revision_id]) }}">
+                        <a class="button button-secondary moderation-open" id="row-{{ $loop->iteration }}" @if($focusRow === $loop->iteration) data-queue-focus autofocus @endif href="{{ route('moderation.show', ['locale' => $locale, 'confessionId' => $item->id, 'revision_id' => $item->revision_id, 'back' => ['position' => $loop->iteration] + $context]) }}">
                             {{ __('moderation.open_review') }} <x-icon name="arrow-left" class="icon-small" />
                         </a>
                     </x-slot:action>

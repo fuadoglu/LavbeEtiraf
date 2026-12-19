@@ -9,6 +9,9 @@
 @section('content')
     <article class="reading-page" aria-labelledby="legal-title">
         <h1 id="legal-title">{{ $copy['title'] }}</h1>
+        @if(\App\Support\Automation\Engine::reviewDisclosed() && in_array(request()->route('page'), ['privacy', 'terms','community'],true))
+            <p class="field-description">{{ __('automation.notice') }}</p>
+        @endif
         @include('legal._copy', ['copy' => $copy])
         @if(request()->route('page') === 'cookies')
             <p>{{ __('consent.preference_cookie_notice', ['consent_days' => config('analytics.reader_consent_days')]) }}</p>

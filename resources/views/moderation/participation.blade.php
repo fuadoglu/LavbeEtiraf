@@ -3,116 +3,93 @@
 @section('title', __('moderation.participation_queue'))
 
 @section('content')
+    @php
+        $locale = request()->route('locale');
+        $url = route('moderation.participation', ['locale' => $locale]);
+        $pending = $state === 'pending';
+        $heading = ($pending ? 'pending' : ($state === 'hidden' ? 'hidden' : 'visible')).'_'.$section;
+    @endphp
     <x-moderation-shell :title="__('moderation.participation_queue')">
-        @if($allowed->count() > 1)
-            <form method="get" class="workspace-toolbar workspace-toolbar--cases" action="{{ route('moderation.participation', ['locale' => request()->route('locale')]) }}">
-                <input type="hidden" name="state" value="{{ $state }}">
-                @include('moderation._language')
-                <button type="submit" class="button button-secondary">{{ __('moderation.workspace_filter') }}</button>
-            </form>
-        @endif
-        <nav class="moderation-filter" aria-label="{{ __('moderation.state') }}">
-            @foreach(['public' => 'state_public', 'hidden' => 'state_hidden'] as $filter => $label)
-                <a href="{{ route('moderation.participation', ['locale' => request()->route('locale'), 'state' => $filter, 'language' => $selected ?: null]) }}" @if($state === $filter) aria-current="page" @endif>{{ __('moderation.'.$label) }}</a>
-            @endforeach
-        </nav>
-        <nav class="moderation-filter" aria-label="{{ __('moderation.participation_queue') }}">
-            @foreach(['pending_comments', 'pending_author_responses', 'pending_continuations', 'visible_comments', 'visible_author_responses', 'visible_continuations'] as $section)
-                <a href="#{{ $section }}">{{ __('moderation.'.($state === 'hidden' && str_starts_with($section, 'visible_') ? str_replace('visible_', 'hidden_', $section) : $section)) }}</a>
-            @endforeach
-        </nav>
-
-        @foreach([
-            'pending_comments' => ['items' => $comments, 'type' => 'comment', 'public' => false],
-            'pending_author_responses' => ['items' => $responses, 'type' => 'response', 'public' => false],
-            'pending_continuations' => ['items' => $continuations, 'type' => 'continuation', 'public' => false],
-        ] as $heading => $set)
-            <section class="participation-section moderation-participation-section">
-                <h2 id="{{ $heading }}">{{ __('moderation.'.($state === 'hidden' && str_starts_with($heading, 'visible_') ? str_replace('visible_', 'hidden_', $heading) : $heading)) }}</h2>
-                @forelse($set['items'] as $item)
-                    @php
-                        $parent = $item instanceof \App\Models\CommentResponse ? $item->comment->confession : $item->confession;
-                        $revision = $item->revisions->first();
-                        $targetId = $item->id;
-                        $reasonId = 'reason-'.$heading.'-'.$targetId;
-                    @endphp
-                    <article class="participation-card">
-                        <p>{{ __('moderation.public_parent') }}: <a href="{{ route('confessions.public', ['locale' => app(\App\Support\Lavbe\LocaleRegistry::class)->urlSegment($parent->locale), 'publicId' => $parent->public_id]) }}">{{ $parent->title ?: __('moderation.untitled') }}</a></p>
-                        @if($item instanceof \App\Models\ConfessionComment && $item->parent?->publicRevision)
-                            <blockquote class="comment-context"><strong>{{ __('participation.comment_reply') }}</strong><div class="confession-body">{!! nl2br(e($item->parent->publicRevision->body)) !!}</div></blockquote>
-                        @endif
-                        @if($item instanceof \App\Models\ConfessionComment)<p>{{ $item->author_alias }}</p>@endif
-                        <div class="confession-body">{!! nl2br(e($revision?->body ?? '')) !!}</div>
-                        @if($revision)
-                            <form class="moderation-decision-form" method="post" action="{{ route('moderation.participation.decide', ['locale' => request()->route('locale'), 'type' => $set['type'], 'targetId' => $targetId]) }}">
-                                @csrf
-                                <input type="hidden" name="revision_id" value="{{ $revision->id }}">
-                                <input type="hidden" name="expected_lock_version" value="{{ $item->lock_version }}">
-                                <input type="hidden" name="expected_parent_lock_version" value="{{ $parent->lock_version }}">
-                                <x-form-field :label="__('moderation.reason_code')" name="reason_code" :id="$reasonId" error="">
-                                    <select id="{{ $reasonId }}" name="reason_code" required>
-                                        @foreach(['acceptable', 'privacy', 'harassment', 'threat', 'spam', 'explicit', 'legal', 'other'] as $reason)
-                                            <option value="{{ $reason }}">{{ __('moderation.reason_'.$reason) }}</option>
-                                        @endforeach
-                                    </select>
-                                </x-form-field>
-                                <input type="hidden" name="idempotency_key" value="{{ \App\Support\Security\IdempotencyKey::generate() }}">
-                                <div class="moderation-actions moderation-decision-actions">
-                                    <button class="button button-primary" type="submit" name="decision" value="approve">{{ __('moderation.approve') }}</button>
-                                    <button class="button button-secondary" type="submit" name="decision" value="reject">{{ __('moderation.reject') }}</button>
-                                </div>
-                            </form>
-                        @endif
-                    </article>
-                @empty
-                    <x-moderation-empty compact>{{ __('moderation.workspace_empty') }}</x-moderation-empty>
-                @endforelse
-                <x-pagination :paginator="$set['items']" :fragment="$heading" />
-            </section>
-        @endforeach
-
-        @foreach([
-            'visible_comments' => ['items' => $visibleComments, 'type' => 'comment'],
-            'visible_author_responses' => ['items' => $visibleResponses, 'type' => 'response'],
-            'visible_continuations' => ['items' => $visibleContinuations, 'type' => 'continuation'],
-        ] as $heading => $set)
-            <section class="participation-section moderation-participation-section">
-                <h2 id="{{ $heading }}">{{ __('moderation.'.($state === 'hidden' && str_starts_with($heading, 'visible_') ? str_replace('visible_', 'hidden_', $heading) : $heading)) }}</h2>
-                @forelse($set['items'] as $item)
-                    @php
-                        $parent = $item instanceof \App\Models\CommentResponse ? $item->comment->confession : $item->confession;
-                        $targetId = $item->id;
-                        $reasonId = 'reason-'.$heading.'-'.$targetId;
-                    @endphp
-                    <article class="participation-card">
-                        <p>{{ __('moderation.public_parent') }}: <a href="{{ route('confessions.public', ['locale' => app(\App\Support\Lavbe\LocaleRegistry::class)->urlSegment($parent->locale), 'publicId' => $parent->public_id]) }}">{{ $parent->title ?: __('moderation.untitled') }}</a></p>
-                        @if($item instanceof \App\Models\ConfessionComment && $item->parent?->publicRevision)
-                            <blockquote class="comment-context"><strong>{{ __('participation.comment_reply') }}</strong><div class="confession-body">{!! nl2br(e($item->parent->publicRevision->body)) !!}</div></blockquote>
-                        @endif
-                        <div class="confession-body">{!! nl2br(e($item->publicRevision->body)) !!}</div>
-                        <form class="moderation-decision-form" method="post" action="{{ route('moderation.participation.decide', ['locale' => request()->route('locale'), 'type' => $set['type'], 'targetId' => $targetId]) }}">
-                            @csrf
-                            <input type="hidden" name="revision_id" value="{{ $item->public_revision_id }}">
-                            <input type="hidden" name="expected_lock_version" value="{{ $item->lock_version }}">
-                            <input type="hidden" name="expected_parent_lock_version" value="{{ $parent->lock_version }}">
-                            <x-form-field :label="__('moderation.reason_code')" name="reason_code" :id="$reasonId" error="">
-                                <select id="{{ $reasonId }}" name="reason_code" required>
-                                    @foreach(['privacy', 'acceptable', 'harassment', 'threat', 'spam', 'explicit', 'legal', 'other'] as $reason)
-                                        <option value="{{ $reason }}">{{ __('moderation.reason_'.$reason) }}</option>
-                                    @endforeach
-                                </select>
-                            </x-form-field>
-                            <input type="hidden" name="idempotency_key" value="{{ \App\Support\Security\IdempotencyKey::generate() }}">
-                            <div class="moderation-actions">
-                                <button class="button button-secondary" type="submit" name="decision" value="{{ $state === 'hidden' ? 'restore' : 'hide' }}">{{ __($state === 'hidden' ? 'moderation.restore' : 'moderation.hide_content') }}</button>
-                            </div>
-                        </form>
-                    </article>
-                @empty
-                    <x-moderation-empty compact>{{ __('moderation.workspace_empty') }}</x-moderation-empty>
-                @endforelse
-                <x-pagination :paginator="$set['items']" :fragment="$heading" />
-            </section>
-        @endforeach
+        <form method="get" class="workspace-toolbar workspace-toolbar--cases" action="{{ $url }}">
+            <x-form-field name="type" :label="__('panel.type')">
+                <select id="type" name="type">
+                    @foreach(['comment', 'response', 'continuation'] as $option)
+                        <option value="{{ $option }}" @selected($option === $type)>{{ __('panel.'.$option) }}</option>
+                    @endforeach
+                </select>
+            </x-form-field>
+            <x-form-field name="state" :label="__('moderation.state')">
+                <select id="state" name="state">
+                    @foreach(['pending' => 'review', 'public' => 'public', 'hidden' => 'hidden'] as $key => $label)
+                        <option value="{{ $key }}" @selected($state === $key)>{{ __('moderation.state_'.$label) }}</option>
+                    @endforeach
+                </select>
+            </x-form-field>
+            @include('moderation._language')
+            <button type="submit" class="button button-secondary">{{ __('moderation.workspace_filter') }}</button>
+        </form>
+        <section class="participation-section moderation-participation-section">
+            <div class="workspace-results">
+                <h2 id="{{ $heading }}">{{ __('moderation.'.$heading) }} · {{ $items->total() }}</h2>
+                @if($target)<a href="{{ route('moderation.participation', ['locale' => $locale] + $context) }}">{{ __('moderation.back_to_queue') }}</a>@endif
+            </div>
+            @forelse($items as $item)
+                @php
+                    $parent = $type === 'response' ? $item->comment->confession : $item->confession;
+                    $source = match ($type) { 'response' => $item->comment, 'comment' => $item->parent, default => null };
+                    $revision = $pending ? $item->revisions->first() : $item->publicRevision;
+                    $action = route('moderation.participation.decide', ['locale' => $locale, 'type' => $type, 'targetId' => $item->id, 'back' => $context]);
+                    $reasonId = 'reason-'.$type.'-'.$item->id;
+                @endphp
+                <article class="participation-card" id="case-{{ $item->id }}">
+                    <div class="moderation-card-meta">
+                        <span class="moderation-pill">{{ $languageNames[$parent->locale] ?? $parent->locale }}</span>
+                        <time datetime="{{ $item->created_at->toAtomString() }}">{{ $item->created_at->translatedFormat('d M Y H:i') }}</time>
+                        @if($type === 'comment')<bdi>{{ $item->author_alias }}</bdi>@endif
+                    </div>
+                    <p>{{ __('moderation.public_parent') }} · <a href="{{ route('confessions.public', ['locale' => app(\App\Support\Lavbe\LocaleRegistry::class)->urlSegment($parent->locale), 'publicId' => $parent->public_id]) }}">{{ $parent->title ?: __('moderation.untitled') }}</a></p>
+                    @if($source?->publicRevision)
+                        <blockquote class="comment-context"><strong>{{ __('panel.comment') }}</strong><div class="confession-body">{!! nl2br(e($source->publicRevision->body)) !!}</div></blockquote>
+                    @endif
+                    <div class="confession-body">{!! nl2br(e($revision?->body ?? '')) !!}</div>
+                    @if($state === 'hidden' && $source && $source->status !== 'public')
+                        <p>{{ __('panel.parent_hidden') }}
+                            <a href="{{ route('moderation.participation', ['locale' => $locale, 'type' => 'comment', 'state' => 'hidden', 'target' => $source->id]) }}">{{ __('panel.comment') }}</a>
+                        </p>
+                    @elseif($revision)
+                        <div class="moderation-actions panel-actions">
+                            @foreach($pending ? ['approve','reject'] : [$state === 'hidden' ? 'restore' : 'hide'] as $decision)
+                                @php($positive = in_array($decision, ['approve', 'restore'], true))
+                                @if(!$positive)<details class="workspace-inline-details"><summary>{{ __('moderation.'.$decision) }}</summary>@endif
+                                <form class="moderation-decision-form" method="post" action="{{ $action }}">
+                                    @csrf
+                                    <input type="hidden" name="revision_id" value="{{ $revision->id }}">
+                                    <input type="hidden" name="expected_lock_version" value="{{ $item->lock_version }}">
+                                    <input type="hidden" name="expected_parent_lock_version" value="{{ $parent->lock_version }}">
+                                    <input type="hidden" name="idempotency_key" value="{{ \App\Support\Security\IdempotencyKey::generate() }}">
+                                    @if($positive)
+                                        <input type="hidden" name="reason_code" value="acceptable">
+                                    @else
+                                        <x-form-field :label="__('moderation.reason_code')" name="reason_code" :id="$reasonId" error="">
+                                            <select id="{{ $reasonId }}" name="reason_code" required>
+                                                <option value="">—</option>
+                                                @foreach(\App\Support\Moderation\DecisionReasons::for($decision) as $reason)
+                                                    <option value="{{ $reason }}">{{ __('moderation.reason_'.$reason) }}</option>
+                                                @endforeach
+                                            </select>
+                                        </x-form-field>
+                                    @endif
+                                    <button class="button {{ $positive ? 'button-primary' : 'button-secondary' }}" type="submit" name="decision" value="{{ $decision }}">{{ __('moderation.'.$decision) }}</button>
+                                </form>
+                                @if(!$positive)</details>@endif
+                            @endforeach
+                        </div>
+                    @endif
+                </article>
+            @empty
+                <x-moderation-empty compact>{{ __('moderation.workspace_empty') }}</x-moderation-empty>
+            @endforelse
+            <x-pagination :paginator="$items" :fragment="$heading" />
+        </section>
     </x-moderation-shell>
 @endsection

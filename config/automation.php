@@ -1,0 +1,24 @@
+<?php
+
+return [
+    'enabled' => env('LAVBE_AI_ENABLED', false),
+    'notice_since' => env('LAVBE_AI_NOTICE_SINCE'),
+    'privacy_approved' => env('LAVBE_AI_PRIVACY_APPROVED', false),
+    'auto_publish' => env('LAVBE_AI_ALLOW_PUBLISH', false),
+    'auto_approve' => env('LAVBE_AI_ALLOW_APPROVE', false),
+    'key' => env('LAVBE_AI_API_KEY', ''),
+    'model' => env('LAVBE_AI_MODEL', ''),
+    'policy' => env('LAVBE_AI_POLICY', 'lavbe-v1'),
+    'endpoint' => 'https://api.openai.com/v1/responses',
+    'input_cents_per_million' => (int) env('LAVBE_AI_INPUT_CENTS_PER_MILLION', 0),
+    'output_cents_per_million' => (int) env('LAVBE_AI_OUTPUT_CENTS_PER_MILLION', 0),
+    'max_daily_cents' => (int) env('LAVBE_AI_MAX_DAILY_CENTS', 1000),
+    'max_output_tokens' => ['generate' => 2200, 'review' => 350, 'quality' => 350],
+    'timeout' => 18,
+    'production' => [
+        'timezone' => env('LAVBE_FEED_WEEK_TIMEZONE', 'Asia/Baku'),
+        'daily_limit' => (int) env('LAVBE_AI_DAILY_LIMIT', 25),
+        'batch' => (int) env('LAVBE_AI_BATCH', 3),
+        'max_target' => 25,
+    ],
+];

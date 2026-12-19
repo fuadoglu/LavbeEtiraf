@@ -29,7 +29,7 @@
                         @if($state === 'pending')<span class="workspace-owner"><x-icon name="user-round" class="icon-small" />{{ $appeal->staffAssignee?->name ?? __('moderation.assignment_unassigned') }}</span>@endif
                     </x-slot:meta>
                     <x-slot:action>
-                        <a class="button button-secondary moderation-open" href="{{ route('moderation.appeals.show', ['locale' => request()->route('locale'), 'appealId' => $appeal->id]) }}">{{ __('moderation.open_appeal') }} <x-icon name="arrow-left" class="icon-small" /></a>
+                        <a class="button button-secondary moderation-open" href="{{ route('moderation.appeals.show', ['locale' => request()->route('locale'), 'appealId' => $appeal->id, 'back' => \App\Support\Moderation\StaffDestination::safeQuery('moderation.appeals', request()->query())]) }}">{{ __('moderation.open_appeal') }} <x-icon name="arrow-left" class="icon-small" /></a>
                     </x-slot:action>
                 </x-moderation-case>
             @empty

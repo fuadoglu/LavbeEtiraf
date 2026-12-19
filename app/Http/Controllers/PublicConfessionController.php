@@ -25,7 +25,7 @@ class PublicConfessionController extends Controller
         $localeRecord = $locales->bySegment($locale);
         abort_unless($localeRecord, 404);
 
-        $confession = Confession::query()->with('publicRevision')
+        $confession = Confession::query()->with('publicRevision')->withPublicActivity()
             ->where('public_id', $publicId)
             ->where('locale', app(LocaleRegistry::class)->contentCode($locale))
             ->first();

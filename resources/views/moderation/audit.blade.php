@@ -18,7 +18,27 @@
         'hide_report' => 'hide_reported_content', 'dismiss_report' => 'dismiss_report',
         'restore_appeal' => 'restore_appealed_content', 'uphold_appeal' => 'uphold_appeal',
     ];
+    $typeName = static fn ($type) => match ($type) {
+        'production_rule' => __('automation.rules'), 'production_task' => __('automation.drafts'),
+        default => isset($typeLabels[$type]) ? __('moderation.'.$typeLabels[$type]) : $type,
+    };
+    $statusName = static fn ($state) => match($state) {
+        'approved','public' => __('moderation.state_public'),
+        'unpublished','pending' => __('automation.pending'),
+        'hidden' => __('moderation.state_hidden'),
+        'withdrawn' => __('moderation.state_withdrawn'),
+        'rejected' => __('moderation.reject'),
+        'changes_requested' => __('moderation.request_changes'),
+        default => $state && Lang::has('automation.'.$state) ? __('automation.'.$state) : ($state ?: '—'),
+    };
     $decisionName = static fn ($action) => match (true) {
+        $action === 'sample_ok' => __('automation.sample_ok'),
+        $action === 'automation_stop' => __('automation.stop'),
+        $action === 'automation_change' => __('automation.controls_saved'),
+        $action === 'production_rule' => __('automation.rules'),
+        str_starts_with($action, 'production_') => $statusName(substr($action, 11)),
+        (bool) preg_match('/^(approve|reject|hide|restore)_(comment|response|continuation)$/D', $action) =>
+            __('moderation.'.strstr($action,'_',true)).' · '.__('panel.'.substr(strstr($action,'_'),1)),
         in_array($action, ['close_appeal', 'close_report'], true) => __('staffflow.close'),
         isset($decisionLabels[$action]) => __('moderation.'.$decisionLabels[$action]),
         default => str_replace('_', ' ', $action),
@@ -32,7 +52,7 @@
                 <select id="type" name="type">
                     <option value="">—</option>
                     @foreach($types as $entryType)
-                        <option value="{{ $entryType }}" @selected($type === $entryType)>{{ __('moderation.'.$typeLabels[$entryType]) }}</option>
+                        <option value="{{ $entryType }}" @selected($type === $entryType)>{{ $typeName($entryType) }}</option>
                     @endforeach
                 </select>
             </x-form-field>
@@ -62,10 +82,13 @@
                 <article class="moderation-card moderation-audit-entry">
                     <div class="moderation-card-meta">
                         <time datetime="{{ $entry->created_at->toAtomString() }}">{{ $entry->created_at->translatedFormat('d M Y H:i') }}</time>
-                        <span>{{ isset($typeLabels[$entry->target_type]) ? __('moderation.'.$typeLabels[$entry->target_type]) : $entry->target_type }}</span>
+                        <span>{{ $typeName($entry->target_type) }}</span>
                         <span>#{{ $entry->target_key }}</span>
                     </div>
                     <h2>{{ $decisionName($entry->decision) }}</h2>
+                    @if(in_array($entry->grant_snapshot['role'] ?? null, ['system','automation'],true))
+                        <p class="moderation-card-meta">{{ __('automation.system') }} · {{ $entry->grant_snapshot['model'] ?? '' }} · {{ $entry->grant_snapshot['policy'] ?? '' }}</p>
+                    @endif
                     @if($entry->target_type === 'staff_bulk_import' && isset($entry->grant_snapshot['published']))
                         <p>{{ __('moderation.bulk_published', ['count' => $entry->grant_snapshot['published']]) }}
                             {{ __('staffflow.skipped', ['count' => $entry->grant_snapshot['skipped']]) }}
@@ -73,8 +96,8 @@
                     @endif
                     @if($entry->previous_state || $entry->new_state || $entry->reason_code || $entry->actor_user_id)
                     <dl class="moderation-facts">
-                        @if($entry->previous_state || $entry->new_state)<div><dt>{{ __('moderation.state') }}</dt><dd>{{ $entry->previous_state ?: '—' }} → {{ $entry->new_state ?: '—' }}</dd></div>@endif
-                        @if($entry->reason_code)<div><dt>{{ __('moderation.reason_code') }}</dt><dd>{{ $entry->reason_code }}</dd></div>@endif
+                        @if($entry->previous_state || $entry->new_state)<div><dt>{{ __('moderation.state') }}</dt><dd>{{ $statusName($entry->previous_state) }} → {{ $statusName($entry->new_state) }}</dd></div>@endif
+                        @if($entry->reason_code)<div><dt>{{ __('moderation.reason_code') }}</dt><dd>{{ Lang::has('moderation.reason_'.$entry->reason_code) ? __('moderation.reason_'.$entry->reason_code) : $entry->reason_code }}</dd></div>@endif
                         @if($entry->actor_user_id)<div><dt>{{ __('moderation.audit_actor') }}</dt><dd>#{{ $entry->actor_user_id }}</dd></div>@endif
                     </dl>
                     @endif

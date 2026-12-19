@@ -3,9 +3,10 @@
 @section('title', __('moderation.open_report'))
 
 @section('content')
+    @php($back = \App\Support\Moderation\StaffDestination::safeQuery('moderation.reports', (array) request()->query('back', [])))
     <x-moderation-shell :title="__('moderation.open_report')">
         <x-slot:back>
-            <a href="{{ route('moderation.reports', ['locale' => request()->route('locale')]) }}"><x-icon name="arrow-left" class="icon-small" />{{ __('moderation.reports_queue') }}</a>
+            <a href="{{ route('moderation.reports', ['locale' => request()->route('locale')] + $back) }}"><x-icon name="arrow-left" class="icon-small" />{{ __('moderation.reports_queue') }}</a>
         </x-slot:back>
         @if($group->status === 'pending')
             <x-moderation-assignment :case="$group" kind="report_group" />
@@ -15,6 +16,7 @@
                 <div class="moderation-card-meta">
                     <span class="moderation-pill moderation-pill--{{ $group->priority }}">{{ __('moderation.priority_'.$group->priority) }}</span>
                     <span>{{ __('moderation.report_channel_'.$group->channel) }}</span>
+                    @include('moderation._review-clock')
                     <span>{{ __('moderation.report_count') }}: {{ $group->report_count }}</span>
                 </div>
                 @include('moderation._case-content')
@@ -22,7 +24,8 @@
                     <h2 id="report-submissions">{{ __('moderation.report_submissions') }}</h2>
                     @forelse($submissions as $submission)
                         <article class="moderation-submission">
-                            <strong>{{ __('reports.reason_'.$submission->reason_code) }}</strong>
+                            <strong>{{ __('reports.'.($group->channel === 'legal' ? 'legal_' : 'reason_').$submission->reason_code) }}</strong>
+                            <time datetime="{{ $submission->created_at->toAtomString() }}">{{ $submission->created_at->translatedFormat('d M Y H:i') }}</time>
                             @if($submission->details)<p>{{ $submission->details }}</p>@endif
                         </article>
                     @empty
@@ -34,7 +37,7 @@
             <section class="moderation-decision-panel" aria-labelledby="report-decision-heading">
                 <h2 id="report-decision-heading">{{ __('moderation.decision') }}</h2>
                 @if($group->status === 'pending')
-                <form class="moderation-decision-form" method="post" action="{{ route('moderation.reports.decide', ['locale' => request()->route('locale'), 'groupId' => $group->id]) }}">
+                <form class="moderation-decision-form" method="post" action="{{ route('moderation.reports.decide', ['locale' => request()->route('locale'), 'groupId' => $group->id, 'back' => $back]) }}">
                     @csrf
                     <input type="hidden" name="expected_group_lock_version" value="{{ $group->lock_version }}">
                     <input type="hidden" name="expected_parent_lock_version" value="{{ $group->confession->lock_version }}">

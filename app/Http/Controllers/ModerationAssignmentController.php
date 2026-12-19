@@ -7,6 +7,7 @@ use App\Models\ModerationAppeal;
 use App\Models\ModerationAudit;
 use App\Models\ModeratorGrant;
 use App\Models\ReportGroup;
+use App\Support\Moderation\StaffDestination;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -65,7 +66,7 @@ final class ModerationAssignmentController extends Controller
             return true;
         }, (int) config('database.transaction_retries'));
 
-        $response = redirect()->route($route, ['locale' => $locale, $parameter => $caseId]);
+        $response = redirect()->route($route, ['locale' => $locale, $parameter => $caseId] + StaffDestination::safeQuery($route, $request->query()));
 
         return $result ? $response->with('status', __('moderation.assignment_saved'))
             : $response->withErrors(['assignment' => __('moderation.assignment_conflict')]);

@@ -26,6 +26,7 @@ final class ConfessionSubmission
     ): array {
         $recoveryCode = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
         $confession = Confession::query()->create([
+            'origin' => $staff !== null ? 'staff' : 'guest',
             'locale' => $locale,
             'status' => 'unpublished',
             'title' => '',

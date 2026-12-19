@@ -18,6 +18,7 @@
             ['route' => 'moderation.bulk.create', 'active' => ['moderation.bulk.create', 'moderation.bulk.preview', 'moderation.bulk.publish'], 'label' => __('moderation.bulk_title'), 'icon' => 'layers'],
         ]],
     ];
+    $groups[1]['items'][] = ['route' => 'moderation.automation', 'active' => ['moderation.automation', 'moderation.automation.rule'], 'label' => __($isAdmin ? 'automation.title' : 'automation.review'), 'icon' => 'sparkles'];
     if ($isAdmin) {
         $groups[] = ['label' => __('moderation.workspace_admin'), 'items' => [
             ['route' => 'moderation.audit', 'active' => ['moderation.audit'], 'label' => __('moderation.audit_title'), 'icon' => 'calendar-days'],

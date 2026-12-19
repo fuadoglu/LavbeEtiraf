@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'review_hours' => ['urgent' => 4, 'normal' => 24, 'legal' => 24],
+    'lookup_minutes' => 20,
     'invitation_minutes' => 30,
     'mfa_key' => env('MODERATOR_MFA_KEY', ''),
     'allow_bootstrap' => (bool) env('LAVBE_ALLOW_ADMIN_BOOTSTRAP', false),
