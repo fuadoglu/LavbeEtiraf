@@ -684,3 +684,9 @@ Daxili səhifələr də eyni dəftər üslubunda hazırlanır. Hesab və şəxsi
 **Issue:** [#244](https://github.com/fuadoglu/LavbeEtiraf/issues/244). **Asılılıq:** LAV-116. **Qəbul:** UI-42, AI-05, AI-06, ADV-06.
 
 Oxucu tərəfdə xatirə dəftəri saxlanır. Heyət üçün ayrıca iş üslubu əvvəlki ortaq palitra və 48 px sahə qərarını əvəz edir. [Yazı planı](staff-automation.md) 17 dilin gündəlik danışığını, mənbəli detalları, süjet və ifadə oxşarlığını, dil və mövzular arasında bölgünü nəzərə alır. OpenAI hazırlığı və istifadəsi açarları göstərmədən izlənir. [GA4 və AdSense](../seo-ads-analytics.md) idarəsində mobil reklam, satıcı təsdiqi və faktiki göstəricilər ayrıdır. Canlı hesablar, razılıq infrastrukturu, dil nümunələri və cihaz sınaqları operatorun buraxılış yoxlamasına qalır.
+
+## LAV-118 · GitHub Actions-da PHP quraşdırması
+
+**Issue:** [#246](https://github.com/fuadoglu/LavbeEtiraf/issues/246). **Asılılıq:** LAV-112. **Qəbul:** BAS-01, BAS-02.
+
+`Application` və `Dependency audit` işlərində Node.js 24 ilə işləyən [setup-php 2.41.0](https://github.com/shivammathur/setup-php/releases/tag/2.41.0) eyni commit SHA-sı ilə sabitlənir. Əvvəlki davranışı saxlamaq üçün `update: 'false'` yalnız PHP quraşdırma addımına tətbiq olunur. Yoxlamada hər iki işin jurnalı və GitHub bildirişləri Node.js 20 xəbərdarlığına görə nəzərdən keçirilir.
