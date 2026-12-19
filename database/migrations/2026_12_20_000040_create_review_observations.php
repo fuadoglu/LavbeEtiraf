@@ -35,7 +35,8 @@ return new class extends Migration
             $table->boolean('sample')->default(false);
             $table->timestamp('hidden_at')->nullable();
             $table->timestamp('restored_at')->nullable();
-            $table->timestamp('created_at');
+            // Application-supplied UTC time, independent of legacy TIMESTAMP defaults.
+            $table->dateTime('created_at');
             $table->unique(['kind', 'revision_id']);
             $table->index(['scope', 'state', 'id']);
             $table->index(['state', 'created_at']);

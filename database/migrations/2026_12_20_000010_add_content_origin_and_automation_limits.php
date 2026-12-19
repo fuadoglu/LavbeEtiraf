@@ -42,7 +42,8 @@ return new class extends Migration
             $table->string('model', 120);
             $table->unsignedInteger('reserved_cents');
             $table->string('status', 16);
-            $table->timestamp('created_at');
+            // Application-supplied UTC time, independent of legacy TIMESTAMP defaults.
+            $table->dateTime('created_at');
             $table->index(['day', 'purpose']);
         });
     }
