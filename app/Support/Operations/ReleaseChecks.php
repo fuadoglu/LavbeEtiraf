@@ -3,13 +3,22 @@
 namespace App\Support\Operations;
 
 use App\Models\ModeratorGrant;
+use App\Models\SiteIntegrationSetting;
+use App\Support\Analytics\ExternalTags;
+use App\Support\Analytics\PublicTraffic;
 use App\Support\Automation\Budget;
 use App\Support\Automation\Engine;
+use App\Support\Http\CanonicalOrigin;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Moderation\ModeratorMfaService;
+use App\Support\Search\IndexNowDispatcher;
+use App\Support\Search\SearchConsoleClient;
 use DateTimeImmutable;
 use DateTimeZone;
+use Illuminate\Database\Migrations\Migrator;
+use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 final class ReleaseChecks
 {
@@ -43,8 +52,83 @@ final class ReleaseChecks
 
     public static function retention(): bool
     {
-        return config('operations.retention_approved') === true
-            && min(config('retention.rejected_days'), config('retention.resolved_days'), config('retention.deleted_participation_days')) > 0;
+        foreach (['rejected_days', 'resolved_days', 'deleted_participation_days'] as $key) {
+            $days = config('retention.'.$key);
+            if (! is_int($days) || $days <= 0) {
+                return false;
+            }
+        }
+
+        return config('operations.retention_approved') === true;
+    }
+
+    public static function migrated(Migrator $migrator): bool
+    {
+        $repository = $migrator->getRepository();
+        $required = array_keys($migrator->getMigrationFiles(database_path('migrations')));
+
+        return $required !== [] && $repository->repositoryExists() && ! array_diff($required, $repository->getRan());
+    }
+
+    /** The production package must work without a development server. */
+    public static function assets(string $public): bool
+    {
+        $path = $public.'/build/manifest.json';
+        if (file_exists($public.'/hot') || ! is_readable($path)) {
+            return false;
+        }
+        $manifest = json_decode((string) file_get_contents($path), true);
+        if (! is_array($manifest)) {
+            return false;
+        }
+        $required = ['resources/css/app.css', 'resources/css/lavbe.css', 'resources/css/staff.css', 'resources/js/app.js', 'resources/js/bulk-plan.js'];
+        foreach (app(LocaleRegistry::class)->catalog()['categories'] as $category) {
+            foreach (['left', 'right'] as $side) {
+                $required[] = 'resources/images/category-art/'.$category['key'].'-'.$side.'.webp';
+            }
+        }
+        if (array_diff($required, array_keys($manifest))) {
+            return false;
+        }
+        foreach ($manifest as $entry) {
+            $file = $entry['file'] ?? null;
+            if (! is_string($file) || ! str_starts_with($file, 'assets/') || str_contains($file, '..')
+                || ! is_file($public.'/build/'.$file) || ! is_readable($public.'/build/'.$file) || ! filesize($public.'/build/'.$file)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static function mailbox(string $email): bool
+    {
+        return filter_var($email, FILTER_VALIDATE_EMAIL) !== false
+            && ! preg_match('/@(?:[^@]*\.)?(?:example\.(?:com|org|net)|test|invalid|example|localhost|local)$/iD', $email);
+    }
+
+    private static function integrations(): array
+    {
+        $settings = SiteIntegrationSetting::current();
+        $tags = app(ExternalTags::class);
+        $ads = ! $settings->ads_txt_enabled || $tags->publisherRecord($settings) !== null;
+        if ($settings->ads_enabled) {
+            $ads = $ads && ! $tags->anySettingsBlock($settings);
+            foreach (PublicTraffic::SURFACES as $surface) {
+                if ($settings->{$surface.'_slot_enabled'} && $tags->settingsBlock($settings, $surface)) {
+                    $ads = false;
+                }
+            }
+        }
+
+        return [
+            'consent' => ! config('external_tags.ready') || Str::isUuid(config('external_tags.cookiebot_domain_group')),
+            'ga4' => ! $settings->ga4_enabled || ! $tags->analyticsBlock($settings),
+            'adsense' => $ads,
+            'search_verification' => blank(config('services.search_console.verification')) || SearchConsoleClient::verificationToken() !== null,
+            'search_console' => ! config('services.search_console.automation') || app(SearchConsoleClient::class)->configured(),
+            'indexnow' => blank(config('services.indexnow.key')) || app(IndexNowDispatcher::class)->configurationIsValid(),
+        ];
     }
 
     /** The private file contains public disclosure text only, never credentials or private evidence. */
@@ -83,32 +167,41 @@ final class ReleaseChecks
     {
         $grants = ModeratorGrant::query()->where('is_active', true)->whereNull('revoked_at');
         $mfa = base64_decode((string) config('moderation.mfa_key'), true);
+        $appKey = (string) config('app.key');
+        if (str_starts_with($appKey, 'base64:')) {
+            $appKey = (string) base64_decode(substr($appKey, 7), true);
+        }
         $url = (string) config('app.url');
         $email = (string) config('lavbe.privacy_email');
 
         return [
             'production' => app()->environment('production') && ! config('app.debug'),
-            'https' => filter_var($url, FILTER_VALIDATE_URL) && preg_match('~^https://[a-z0-9.-]+\.[a-z]+/?$~iD', $url),
-            'sessions' => config('session.secure') && config('session.encrypt'),
+            'app_key' => Encrypter::supported($appKey, config('app.cipher')) && trim($appKey, "\0") !== '',
+            'https' => CanonicalOrigin::host($url) !== null,
+            'sessions' => config('session.secure') === true && config('session.encrypt') === true
+                && config('session.http_only') === true && in_array(config('session.same_site'), ['lax', 'strict'], true)
+                && config('session.driver') !== 'array',
+            'assets' => self::assets(public_path()),
             'database' => in_array(DB::getDriverName(), ['mysql', 'mariadb'], true),
+            'migrations' => self::migrated(app(Migrator::class)),
             'demo_free' => ! self::hasDemo(),
             'staff' => (clone $grants)->where('role', 'admin')->where('locale', '*')->whereHas('user', fn ($q) => $q->whereNotNull('email_verified_at'))->exists(),
             'mfa' => ! config('moderation.local_skip_mfa') && ! config('moderation.allow_bootstrap')
-                && strlen((string) $mfa) === 32 && config('app.key') !== 'base64:'.base64_encode($mfa)
+                && strlen((string) $mfa) === 32 && trim($mfa, "\0") !== '' && $appKey !== $mfa
                 && (clone $grants)->exists()
                 && self::readableMfa(),
-            'alerts' => filter_var(config('operations.alert_to'), FILTER_VALIDATE_EMAIL) !== false,
+            'alerts' => self::mailbox((string) config('operations.alert_to')),
             'ai_configuration' => ! config('automation.enabled') || (Engine::ready()
                 && Budget::monthly()['cap'] > 0),
-            'mail' => config('mail.default') === 'smtp' && filled(config('mail.mailers.smtp.host')),
-            'operator' => filled(config('lavbe.operator_name')) && filter_var($email, FILTER_VALIDATE_EMAIL)
-                && ! preg_match('/@(example\.(com|org|net)|.+\.(test|invalid|example))$/iD', $email),
+            'mail' => config('mail.default') === 'smtp' && filled(config('mail.mailers.smtp.host'))
+                && self::mailbox((string) config('mail.from.address')),
+            'operator' => filled(config('lavbe.operator_name')) && self::mailbox($email),
             'legal' => config('operations.legal_approved') === true
                 && ! array_diff(array_column(app(LocaleRegistry::class)->all(), 'code'), array_keys(self::notices())),
             'retention' => config('retention.scheduled') && self::retention(),
             'restore' => self::recent('growth.restore_checked_on', 'Y-m-d', config('operations.restore_max_days') * 86400),
             'backup' => self::recent('operations.last_backup', 'Y-m-d H:i:s', config('operations.backup_max_hours') * 3600),
             'scheduler' => Monitor::heartbeat(),
-        ];
+        ] + self::integrations();
     }
 }
