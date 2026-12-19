@@ -81,7 +81,7 @@ class ModeratorAuthController extends Controller
 
         return $this->privateView('moderation.enroll', [
             'secret' => $secret,
-            'provisioningUri' => $mfa->provisioningUri($secret, (string) $request->user()->email),
+            'qr' => $mfa->provisioningQr($secret, (string) $request->user()->email),
         ]);
     }
 

@@ -837,6 +837,12 @@
 .moderation-auth > p { margin: 0; }
 .moderation-auth ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .5rem; margin: 0; padding: 0; list-style: none; }
 .moderation-auth code { display: block; padding: .7rem; border-radius: .55rem; background: var(--ink-wash); overflow-wrap: anywhere; user-select: all; }
+.moderation-setup { display: grid; justify-items: center; gap: .5rem; margin: 0; min-width: 0; }
+.moderation-setup-qr { display: block; width: min(100%, 16rem); height: auto; aspect-ratio: 1; border-radius: .55rem; forced-color-adjust: none; }
+.moderation-setup figcaption { color: var(--muted); font-size: .85rem; text-align: center; }
+.moderation-setup-manual { min-width: 0; overflow-wrap: anywhere; font-size: .92rem; }
+.moderation-setup-manual summary { cursor: pointer; color: var(--action); padding-block: .65rem; min-height: var(--staff-control-size); }
+.moderation-setup-manual code { margin-block-start: .4rem; }
 @media (max-width: 900px) {
     .moderation-workspace { grid-template-columns: minmax(0, 1fr); gap: var(--staff-stack-gap); }
     .moderation-sidebar {

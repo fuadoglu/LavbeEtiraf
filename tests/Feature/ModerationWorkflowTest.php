@@ -72,7 +72,33 @@ class ModerationWorkflowTest extends TestCase
         $this->post('/az/moderation/login', ['email' => $user->email, 'password' => 'password'])
             ->assertRedirect('/az/moderation/mfa/enroll');
         $this->assertAuthenticatedAs($user);
-        $this->get('/az/moderation/mfa/enroll')->assertOk()->assertSee('Doğrulama tətbiqi üçün quraşdırma ünvanı');
+        $this->get('/az/moderation/mfa/enroll')->assertOk()->assertSee('Google Authenticator');
+    }
+
+    public function test_enrollment_qr_and_manual_key_are_private_and_stable_until_confirmation(): void
+    {
+        $url = '/az/moderation/mfa/enroll';
+        $this->get($url)->assertRedirect('/az/moderation/login');
+        $this->actingAs(User::factory()->create())->get($url)->assertNotFound();
+
+        $user = $this->moderator('az', false);
+        $page = $this->actingAs($user)->get($url)->assertOk()
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')
+            ->assertHeader('Referrer-Policy', 'no-referrer')
+            ->assertSee('<svg class="moderation-setup-qr"', false)
+            ->assertSee('<details class="moderation-setup-manual">', false)
+            ->assertDontSee('otpauth://')->assertDontSee($user->email);
+        $this->assertTrue($page->headers->hasCacheControlDirective('no-store'));
+        $this->assertTrue($page->headers->hasCacheControlDirective('private'));
+
+        $service = app(ModeratorMfaService::class);
+        $secret = $service->decryptSecret($user->moderatorMfa()->sole()->pending_secret_ciphertext);
+        $qr = $service->provisioningQr($secret, $user->email);
+        $this->assertMatchesRegularExpression('/^(?:M\d+ \d+h\d+v1h-\d+z)+$/D', $qr['path']);
+        $page->assertSee($qr['path'], false)->assertSee($secret);
+        $this->get($url)->assertOk()->assertSee($qr['path'], false)->assertSee($secret);
+        $this->actingAs($this->moderator('az'))->get($url)
+            ->assertRedirect('/az/moderation/mfa/challenge')->assertDontSee('moderation-setup-qr');
     }
 
     public function test_local_mfa_bypass_requires_explicit_flag_and_never_applies_outside_local(): void
@@ -122,6 +148,8 @@ class ModerationWorkflowTest extends TestCase
         $counter = intdiv(time(), (int) config('moderation.totp_period_seconds')) + 1;
         $code = app(ModeratorMfaService::class)->codeForCounter($secret, $counter);
         $confirmed = $this->post('/az/moderation/mfa/confirm', ['code' => $code])->assertOk()->assertSee('Hər kodu yalnız bir dəfə');
+        $confirmed->assertDontSee('moderation-setup-qr')->assertDontSee($secret);
+        $this->get('/az/moderation/mfa/enroll')->assertRedirect('/az/moderation/mfa/challenge');
         preg_match_all('/<code dir="ltr">([A-Za-z0-9_-]{27})<\/code>/', $confirmed->getContent(), $matches);
         $codes = $matches[1] ?? [];
         $this->assertCount(10, $codes);

@@ -5,6 +5,8 @@ namespace App\Support\Moderation;
 use App\Models\ModeratorMfa;
 use App\Models\ModeratorRecoveryCode;
 use App\Models\User;
+use BaconQrCode\Common\ErrorCorrectionLevel;
+use BaconQrCode\Encoder\Encoder;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -27,6 +29,32 @@ class ModeratorMfaService
         ], '', '&', PHP_QUERY_RFC3986);
 
         return 'otpauth://totp/'.$label.'?'.$query;
+    }
+
+    /** @return array{size: int, path: string} */
+    public function provisioningQr(#[\SensitiveParameter] string $secret, #[\SensitiveParameter] string $email): array
+    {
+        $matrix = Encoder::encode($this->provisioningUri($secret, $email), ErrorCorrectionLevel::M())->getMatrix();
+        $width = $matrix->getWidth();
+        $margin = 4; // QR quiet zone in modules, independent of theme and screen size.
+        $path = '';
+
+        // Emit only numeric geometry for Blade, one rectangle per horizontal run.
+        for ($y = 0; $y < $width; $y++) {
+            for ($x = 0; $x < $width; $x++) {
+                if ($matrix->get($x, $y) !== 1) {
+                    continue;
+                }
+                $start = $x;
+                while ($x + 1 < $width && $matrix->get($x + 1, $y) === 1) {
+                    $x++;
+                }
+                $length = $x - $start + 1;
+                $path .= sprintf('M%d %dh%dv1h-%dz', $start + $margin, $y + $margin, $length, $length);
+            }
+        }
+
+        return ['size' => $width + 2 * $margin, 'path' => $path];
     }
 
     public function encryptSecret(string $secret): string
