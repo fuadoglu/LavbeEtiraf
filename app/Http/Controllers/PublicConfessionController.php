@@ -15,6 +15,7 @@ use App\Support\Lavbe\RoutePatterns;
 use App\Support\Lavbe\SearchDescription;
 use App\Support\Lavbe\Subtopics;
 use App\Support\Participation\ParticipationService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -43,6 +44,7 @@ class PublicConfessionController extends Controller
         $confession = Confession::query()->with('publicRevision')->withPublicActivity()
             ->where('public_id', $publicId)
             ->where('locale', app(LocaleRegistry::class)->contentCode($locale))
+            ->where(fn (Builder $query) => $query->published()->orWhere('confessions.status', 'deleted'))
             ->first();
 
         if ($confession?->status === 'deleted') {
@@ -52,11 +54,8 @@ class PublicConfessionController extends Controller
 
         abort_unless(
             $confession
-            && $confession->status === 'public'
-            && $confession->published_at
-            && $confession->public_revision_id
             && $confession->publicRevision?->status === 'approved'
-            && (int) $confession->publicRevision?->confession_id === (int) $confession->id,
+            && (int) $confession->publicRevision->confession_id === (int) $confession->id,
             404,
         );
 

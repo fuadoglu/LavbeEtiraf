@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Confession;
 use App\Support\Http\ResponseHeaders;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Search\DiscoveryUrls;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Response as IlluminateResponse;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SitemapController extends Controller
@@ -146,17 +146,8 @@ class SitemapController extends Controller
 
     private function publicQuery(?string $locale = null): Builder
     {
-        return DB::table('confessions')
-            ->when($locale !== null, fn (Builder $query) => $query->where('confessions.locale', app(LocaleRegistry::class)->contentCode($locale)))
-            ->where('confessions.status', 'public')
-            ->whereNotNull('confessions.published_at')
-            ->whereNotNull('confessions.public_revision_id')
-            ->whereExists(function ($query): void {
-                $query->selectRaw('1')->from('confession_revisions')
-                    ->whereColumn('confession_revisions.id', 'confessions.public_revision_id')
-                    ->whereColumn('confession_revisions.confession_id', 'confessions.id')
-                    ->where('confession_revisions.status', 'approved');
-            });
+        return Confession::query()->public()->toBase()
+            ->when($locale !== null, fn (Builder $query) => $query->where('confessions.locale', app(LocaleRegistry::class)->contentCode($locale)));
     }
 
     private function xml(string $value): string

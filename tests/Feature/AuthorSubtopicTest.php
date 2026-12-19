@@ -85,7 +85,8 @@ final class AuthorSubtopicTest extends TestCase
 
     public function test_staff_choice_is_published_in_scope_and_moderator_override_wins_even_when_excluded(): void
     {
-        $this->login($this->staff());
+        $actor = $this->staff();
+        $this->login($actor);
         $payload = $this->payload();
         $this->post('/az/moderation/write', ['content_locale' => 'tr'] + $payload)->assertNotFound();
         $this->post('/az/moderation/write', ['subtopic_key' => 'salary'] + $payload)->assertSessionHasErrors('subtopic_key');
@@ -102,6 +103,10 @@ final class AuthorSubtopicTest extends TestCase
             $this->artisan('lavbe:subtopics --apply')->assertSuccessful();
             $this->assertChoice($story, $selection === 'auto' ? 'author' : 'manual', $expected);
             $this->assertSame('siblings', $story->publicRevision->fresh()->subtopic_key);
+            $this->decide($actor, $story, 'hide');
+            $this->assertDatabaseCount('confession_subtopics', 0);
+            $this->decide($actor, $story, 'restore');
+            $this->assertChoice($story, $selection === 'auto' ? 'author' : 'manual', $expected);
         }
     }
 

@@ -105,7 +105,6 @@ final class Subtopics
     private function visible(): Builder
     {
         return Confession::query()->published()->where('confessions.origin', '!=', 'ai')
-            ->whereNull('confessions.deleted_at')->where('confessions.published_at', '<=', now())
             ->whereHas('publicRevision', static fn (Builder $revision) => $revision
                 ->whereColumn('confession_revisions.confession_id', 'confessions.id')
                 ->whereColumn('confession_revisions.category_key', 'confessions.category_key')

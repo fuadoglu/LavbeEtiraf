@@ -14,6 +14,32 @@ class InternationalDiscoveryTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_future_and_deleted_public_rows_do_not_leak_to_discovery(): void
+    {
+        Http::preventStrayRequests();
+        $this->freezeTime();
+        config(['seo.category_min_public_items' => 1]);
+        $live = Confession::factory()->create(['locale' => 'en']);
+        $future = Confession::factory()->create(['published_at' => now()->addMinute()]);
+        $removed = Confession::factory()->create(['deleted_at' => now()]);
+        foreach ([$future, $removed] as $story) {
+            $this->get('/az/confession/'.$story->public_id)->assertNotFound();
+        }
+        $this->get('/az')->assertOk()->assertSee('noindex,follow');
+        $this->get('/az/topics/family')->assertOk()->assertSee('noindex,follow');
+        $this->get('/en')->assertOk()->assertSee($live->public_id)->assertDontSee('hreflang="az"', false);
+        $this->assertStringNotContainsString('sitemap-az-', $this->get('/sitemap.xml')->streamedContent());
+        $this->get('/sitemap-az-1.xml')->assertNotFound();
+
+        $this->travel(1)->minute();
+        $this->get('/az/confession/'.$future->public_id)->assertOk();
+        $this->get('/az')->assertOk()->assertSee($future->public_id)->assertDontSee($removed->public_id);
+        $xml = $this->get('/sitemap-az-1.xml')->assertOk()->streamedContent();
+        $this->assertStringContainsString($future->public_id, $xml);
+        $this->assertStringNotContainsString($removed->public_id, $xml);
+        Http::assertNothingSent();
+    }
+
     public function test_all_landing_links_match_the_root_level_sitemaps_and_are_reciprocal(): void
     {
         config(['app.url' => 'https://synthetic.example']);

@@ -210,6 +210,29 @@ class AdminSiteWorkflowTest extends TestCase
         $this->assertDatabaseCount('confession_readers', 0);
     }
 
+    public function test_consent_cannot_activate_external_tags_on_an_insecure_or_different_origin(): void
+    {
+        $this->app->instance('env', 'production');
+        config(['app.debug' => false, 'app.url' => 'https://lavbe.example/',
+            'external_tags.ready' => true, 'external_tags.cookiebot_domain_group' => '40000000-0000-4000-8000-000000000001']);
+        SiteIntegrationSetting::current()->update([
+            'ga4_measurement_id' => 'G-EXAMPLE', 'ga4_enabled' => true,
+            'ads_txt_enabled' => true, 'adsense_client_id' => 'ca-pub-1234567890123456',
+        ]);
+        $this->withCookie(ExternalTags::ANALYTICS_COOKIE, 'accepted')->withCookie(ExternalTags::ADS_COOKIE, 'accepted');
+        $denied = ['analytics' => false, 'ads' => false];
+        foreach (['http://lavbe.example', 'https://other.example', 'https://lavbe.example:8443'] as $origin) {
+            $this->get($origin.'/en/external-consent/check')->assertExactJson($denied);
+            $this->get($origin.'/ads.txt')->assertNotFound();
+        }
+        $this->get('https://lavbe.example/en/external-consent/check')->assertExactJson(['analytics' => true, 'ads' => true]);
+        $this->get('https://lavbe.example/ads.txt')->assertOk();
+        foreach (['https://app.localhost', 'https://app.local', 'https://127.0.0.1', 'https://lavbe.example//'] as $origin) {
+            config(['app.url' => $origin]);
+            $this->get(rtrim($origin, '/').'/en/external-consent/check')->assertExactJson($denied);
+        }
+    }
+
     public function test_a_missing_cmp_identifier_fails_closed_even_with_analytics_consent(): void
     {
         SiteIntegrationSetting::current()->update(['ga4_measurement_id' => 'G-EXAMPLE', 'ga4_enabled' => true]);

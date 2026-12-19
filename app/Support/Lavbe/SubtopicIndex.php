@@ -14,9 +14,9 @@ final readonly class SubtopicIndex
         private LocaleRegistry $locales,
     ) {}
 
-    public function refresh(int $confessionId): void
+    public function refresh(int $confessionId, bool $restoring = false): void
     {
-        $this->sync($confessionId, 'local');
+        $this->sync($confessionId, 'local', restoring: $restoring);
     }
 
     /** The caller must authenticate the moderator, verify their scope and record the audit. */
@@ -31,9 +31,9 @@ final readonly class SubtopicIndex
         return $this->sync($confessionId, 'openai', $revisionId, $key);
     }
 
-    private function sync(int $id, string $method, ?int $expectedRevision = null, ?string $key = null): bool
+    private function sync(int $id, string $method, ?int $expectedRevision = null, ?string $key = null, bool $restoring = false): bool
     {
-        return DB::transaction(function () use ($id, $method, $expectedRevision, $key): bool {
+        return DB::transaction(function () use ($id, $method, $expectedRevision, $key, $restoring): bool {
             // Match the moderation lock order and always reload the current publication.
             $story = Confession::query()->lockForUpdate()->find($id, [
                 'id', 'public_revision_id', 'category_key', 'locale', 'origin', 'status', 'published_at', 'deleted_at',
@@ -61,6 +61,18 @@ final readonly class SubtopicIndex
                 && $previous->category_key === $story->category_key && $previous->locale === $story->locale;
             if ($sameEdition && $previous->method === 'manual' && $method !== 'manual') {
                 return false;
+            }
+
+            // Hiding purges the public index. Restore only the latest staff decision
+            // for this exact revision, including an explicit exclusion or reset.
+            if ($restoring) {
+                $choice = DB::table('moderation_audits')->where('target_type', 'confession')
+                    ->where('target_key', (string) $id)->where('revision_id', $revision->id)
+                    ->where('decision', 'set_subtopic')->latest('id')->value('new_state');
+                if ($choice === 'none' || in_array($choice, $this->topics->keys($story->category_key), true)) {
+                    $method = 'manual';
+                    $key = $choice === 'none' ? null : $choice;
+                }
             }
 
             // A public revision's valid author choice survives a full rebuild, a

@@ -197,15 +197,18 @@ class UniqueConfessionReadsTest extends TestCase
         $confession = $this->publishedConfession();
         $reader = $confession->fresh();
         $readerId = bin2hex(random_bytes(32));
-        DB::table('confessions')->where('id', $confession->id)->update(['status' => 'hidden']);
         $request = Request::create('/az/confession/'.$confession->public_id);
         $request->cookies->set(UniqueReadCounter::COOKIE_NAME, $readerId);
         $request->cookies->set((string) config('analytics.reader_consent_cookie_name'), 'accepted');
 
-        app(UniqueReadCounter::class)->record($request, $reader);
-
-        $this->assertSame(0, $confession->fresh()->unique_read_count);
-        $this->assertDatabaseCount('confession_readers', 0);
+        foreach ([['status' => 'hidden'], ['published_at' => now()->addMinute()], ['deleted_at' => now()]] as $change) {
+            DB::table('confessions')->where('id', $confession->id)->update($change + [
+                'status' => 'public', 'published_at' => now(), 'deleted_at' => null,
+            ]);
+            app(UniqueReadCounter::class)->record($request, $reader);
+            $this->assertSame(0, $confession->fresh()->unique_read_count);
+            $this->assertDatabaseCount('confession_readers', 0);
+        }
     }
 
     public function test_reader_hash_cannot_link_the_same_browser_across_confessions(): void
@@ -248,9 +251,11 @@ class UniqueConfessionReadsTest extends TestCase
         $this->assertSame(0, $confession->fresh()->unique_read_count);
 
         $visible = $this->publishedConfession();
+        $this->withCookie((string) config('analytics.reader_consent_cookie_name'), 'accepted')
+            ->head('/az/confession/'.$visible->public_id)->assertOk()->assertCookieMissing(UniqueReadCounter::COOKIE_NAME);
         $this->withCookie((string) config('analytics.reader_consent_cookie_name'), 'accepted')->withHeader('Purpose', 'prefetch')
             ->get('/az/confession/'.$visible->public_id)->assertOk()->assertCookieMissing(UniqueReadCounter::COOKIE_NAME);
-        $this->withCookie((string) config('analytics.reader_consent_cookie_name'), 'accepted')->withHeader('User-Agent', 'SyntheticSearchBot/1.0')
+        $this->flushHeaders()->withCookie((string) config('analytics.reader_consent_cookie_name'), 'accepted')->withHeader('User-Agent', 'SyntheticSearchBot/1.0')
             ->get('/az/confession/'.$visible->public_id)->assertOk()->assertCookieMissing(UniqueReadCounter::COOKIE_NAME);
         $this->assertSame(0, $visible->fresh()->unique_read_count);
         $this->assertDatabaseCount('confession_readers', 0);

@@ -87,8 +87,7 @@ final class ConfessionSearch
         }
 
         return $query->select('confessions.*')->withPublicActivity()->published()
-            ->where('confessions.locale', $locale)->whereNull('confessions.deleted_at')
-            ->where('confessions.published_at', '<=', now())
+            ->where('confessions.locale', $locale)
             ->whereColumn('search_revision.confession_id', 'confessions.id')
             ->whereColumn('search_revision.category_key', 'confessions.category_key')
             ->where('search_revision.status', 'approved')

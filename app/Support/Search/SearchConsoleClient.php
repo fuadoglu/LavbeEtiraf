@@ -2,6 +2,7 @@
 
 namespace App\Support\Search;
 
+use App\Support\Http\CanonicalOrigin;
 use App\Support\Operations\ReleaseChecks;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
@@ -9,6 +10,13 @@ use RuntimeException;
 
 final class SearchConsoleClient
 {
+    public static function verificationToken(): ?string
+    {
+        $token = config('services.search_console.verification');
+
+        return is_string($token) && preg_match('/^[a-zA-Z0-9_-]{1,256}$/D', $token) ? $token : null;
+    }
+
     public function property(): string
     {
         return trim((string) config('services.search_console.property'));
@@ -26,11 +34,9 @@ final class SearchConsoleClient
 
     public function configured(): bool
     {
-        $host = parse_url($this->origin(), PHP_URL_HOST);
+        $host = CanonicalOrigin::host((string) config('app.url'));
         if (! app()->environment('production') || config('app.debug')
-            || ! is_string($host) || ! str_contains($host, '.') || filter_var($host, FILTER_VALIDATE_IP)
-            || ! filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME)
-            || $this->origin() !== 'https://'.$host
+            || $host === null
             || ! in_array($this->property(), [$this->origin().'/', 'sc-domain:'.$host], true)
             || ReleaseChecks::hasDemo()) {
             return false;

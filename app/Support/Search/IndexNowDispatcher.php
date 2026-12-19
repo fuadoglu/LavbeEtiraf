@@ -4,6 +4,7 @@ namespace App\Support\Search;
 
 use App\Models\Confession;
 use App\Models\IndexNowDelivery;
+use App\Support\Http\CanonicalOrigin;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Lavbe\RoutePatterns;
 use App\Support\Operations\ReleaseChecks;
@@ -185,9 +186,7 @@ class IndexNowDispatcher
         return app()->environment('production') && ! config('app.debug')
             && preg_match('/^'.RoutePatterns::INDEXNOW_KEY.'$/D', $key) === 1
             && in_array(config('services.indexnow.endpoint'), config('delivery.indexnow.endpoints'), true)
-            && preg_match('~\Ahttps://([a-z0-9.-]+\.[a-z][a-z0-9-]*)/?\z~i', $url, $parts) === 1
-            && filter_var($parts[1], FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME)
-            && ! str_ends_with(strtolower($parts[1]), '.localhost')
+            && CanonicalOrigin::host($url) !== null
             && ! ReleaseChecks::hasDemo();
     }
 

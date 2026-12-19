@@ -20,7 +20,7 @@ class UniqueReadCounter
                 : null;
         }
 
-        if (self::isPrefetch($request)) {
+        if (! $request->isMethod('GET') || self::isPrefetch($request)) {
             return null;
         }
 
@@ -65,18 +65,7 @@ class UniqueReadCounter
                 return;
             }
 
-            $counted = DB::table('confessions')
-                ->where('id', $confession->getKey())
-                ->where('status', 'public')
-                ->whereNotNull('published_at')
-                ->whereNotNull('public_revision_id')
-                ->whereExists(function ($query): void {
-                    $query->selectRaw('1')
-                        ->from('confession_revisions')
-                        ->whereColumn('confession_revisions.id', 'confessions.public_revision_id')
-                        ->whereColumn('confession_revisions.confession_id', 'confessions.id')
-                        ->where('confession_revisions.status', 'approved');
-                })
+            $counted = Confession::query()->public()->whereKey($confession->getKey())->toBase()
                 ->increment('unique_read_count');
 
             if ($counted !== 1) {

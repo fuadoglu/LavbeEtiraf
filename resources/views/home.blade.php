@@ -22,6 +22,11 @@
 @endif
 
 @push('head')
+    @if(! $topic && $confessions->onFirstPage() && ! request()->query->has('sort') && \App\Support\Http\CanonicalOrigin::isProductionRequest(request()))
+        @if($verification = \App\Support\Search\SearchConsoleClient::verificationToken())
+            <meta name="google-site-verification" content="{{ $verification }}">
+        @endif
+    @endif
     @if($subtopic === null)
         @include('components.public-analytics', ['pageType' => $topic ? 'topic' : 'home'])
     @endif

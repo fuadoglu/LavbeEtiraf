@@ -1,5 +1,10 @@
 <?php
 
+// Reject partial amounts and boolean environment values instead of casting them to a positive price.
+$cents = static fn (mixed $value): int => is_int($value) || is_string($value)
+    ? (filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 4294967295]]) ?: 0)
+    : 0;
+
 return [
     'enabled' => env('LAVBE_AI_ENABLED', false),
     'notice_since' => env('LAVBE_AI_NOTICE_SINCE'),
@@ -10,11 +15,10 @@ return [
     'model' => env('LAVBE_AI_MODEL', ''),
     'policy' => env('LAVBE_AI_POLICY', 'lavbe-v1'),
     'endpoint' => 'https://api.openai.com/v1/responses',
-    'input_cents_per_million' => (int) env('LAVBE_AI_INPUT_CENTS_PER_MILLION', 0),
-    'output_cents_per_million' => (int) env('LAVBE_AI_OUTPUT_CENTS_PER_MILLION', 0),
-    'max_daily_cents' => (int) env('LAVBE_AI_MAX_DAILY_CENTS', 1000),
-    'max_monthly_cents' => filter_var(env('LAVBE_AI_MAX_MONTHLY_CENTS', 0), FILTER_VALIDATE_INT,
-        ['options' => ['min_range' => 0, 'max_range' => 4294967295]]) ?: 0,
+    'input_cents_per_million' => $cents(env('LAVBE_AI_INPUT_CENTS_PER_MILLION', 0)),
+    'output_cents_per_million' => $cents(env('LAVBE_AI_OUTPUT_CENTS_PER_MILLION', 0)),
+    'max_daily_cents' => $cents(env('LAVBE_AI_MAX_DAILY_CENTS', 1000)),
+    'max_monthly_cents' => $cents(env('LAVBE_AI_MAX_MONTHLY_CENTS', 0)),
     'max_output_tokens' => ['generate' => 2200, 'review' => 350, 'quality' => 350],
     'timeout' => 18,
     'production' => [
