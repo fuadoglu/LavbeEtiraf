@@ -8,7 +8,7 @@
 | Açıq etiraf detalı | Yalnız inline rəy və müəllif forması olmayan, ayrıca təsdiqlənmiş uyğun detalda bir blok | Yalnız inline forma olmayan uyğun oxu detalında və razılıqdan sonra təmizlənmiş hadisə | Yalnız cari approved public revision; iştirakçı və razılıq vəziyyəti dəyişdiyindən `private, no-store`. İndekslənən məzmun ilkin HTML-də qalır. |
 | Rəy və müəllif cavabı yazma | Xeyr | Xeyr | Rəy forması etirafın altında inline görünür; ayrıca `/{locale}/participate/...` fallback-u da var. Bu formaları daşıyan cavab `private, no-store` olur, ayrıca fallback noindex-dir. |
 | Etiraf yaz, redaktə, önizləmə, şikayət | Xeyr | Xeyr | `private, no-store`, noindex. URL və referrer-də mətn və sirr yoxdur. |
-| Mənim, hesab, bərpa, bildiriş və admin | Xeyr | Xeyr | İcazə yoxlaması, `private, no-store`, noindex |
+| Mənim, köhnə yazıların köçürülməsi, bərpa və heyət paneli | Xeyr | Xeyr | İcazə yoxlaması, `private, no-store`, noindex |
 | Axtarış, 404/410, oflayn, hüquqi səhifələr | Xeyr | Xeyr | Səthə uyğun keş. Axtarış mətnini və şəxsi məlumatı saxlamır. Sitemap, robots və manifest HTML analitika etiketləri daşımır. |
 
 Rəylər açıqdırsa etiraf detalının altında rəy forması ilkin HTML-də görünür; JavaScript işləməyəndə də göndəriş mümkündür. Ayrı form URL-si fallback kimi qalır. Inline forma olan detalda AdSense və GA4 skriptləri yüklənmir. Reklam yalnız rəy forması bağlı, müəllif cavab forması olmayan və qalan uyğunluq şərtlərini keçən detalda başlaya bilər. Formadan sonra təmiz oxu URL-sinə və ya şəxsi status səthinə keçilir. İstifadəçinin yazdığı mətn query parametrinə çevrilmir. Təkcə CSS ilə reklamı gizlətmək məxfilik meyarını keçmir.

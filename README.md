@@ -1,6 +1,6 @@
 # Lavbe · Etiraflar Vadisi
 
-**Lavbe telefondan anonim etiraf yazmaq, öz dilində etirafları oxumaq və hekayələrin davamını izləmək üçün mətn platformasıdır.** Məhsulun ünvanı [lavbe.com](https://lavbe.com), development reposu [LavbeEtiraf](https://github.com/fuadoglu/LavbeEtiraf)-dır.
+**Lavbe telefondan anonim etiraf yazmaq, öz dilində etirafları oxumaq və hekayələrin davamını oxumaq üçün mətn platformasıdır.** Məhsulun ünvanı [lavbe.com](https://lavbe.com), development reposu [LavbeEtiraf](https://github.com/fuadoglu/LavbeEtiraf)-dır.
 
 [Codex ilə başla](#codex-ilə-başla) · [Məhsulun quruluşu](#məhsulun-quruluşu) · [Sənəd xəritəsi](#sənəd-xəritəsi) · [Yoxlamalar](#yoxlamalar) · [Buraxılış](#buraxılış)
 
