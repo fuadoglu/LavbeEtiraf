@@ -21,13 +21,23 @@ Rəy və davam üçün reklam qərarı məzmunun təsdiqlənən versiyasına ba�
 
 İlkin yerləşim etirafın tam mətnindən sonra, davam və oxu hərəkətlərindən vizual ayrılmış responsive sahədir. Domen və ads.txt hazır olmalıdır. Auto Ads, ekranı örtən yerlər, avtomatik refresh və istifadəçiyə klik çağırışı aktiv deyil. AdSense-in faktiki işləməsi region və operator tərəfindən ayrıca doğrulanır.
 
+### ADV-06 · Gec yükləmə və məxfilik
+
+- Səhifədə xarici teq olduqda şikayət növü seçilir və mətn forması ayrıca teqsiz səhifədə açılır. Başqa hallarda pəncərə içindəki formalar saxlanır. Tanınmış bot, prefetch, prerender və HEAD cavablarında teqlər verilmir.
+- Tək reklam mətn və davamların ardınca gəlir. 100 piksel hündürlük, etiket və idarəetmə düymələrinə qədər ayrıca boşluq ayrılır. 250 pikseldən dar sahədə sorğu başlamır. Mobil reklam yeri 48 rem-dən dar ekranlar üçün ilk sorğuda seçilir. Ekranın çevrilməsi və geri sürüşdürmə əlavə sorğu yaratmır. [Boş reklam](https://support.google.com/adsense/answer/10762946) yalnız ekranın aşağı sərhədindən kənardadırsa yığışdırılır. Görünən düymələrin mövqeyi dəyişmir.
+- Blok görünüş sahəsinə 300 piksel qalmış və sənəd görünən halda eyni domenə `GET /{locale}/confession/{publicId}/ad-check` göndərilir. Görünürlük və ayar versiyaları, hazırkı ictimai məzmun, sahibliyə məhdudiyyət, reklam seçimi və cari qərar yenidən yoxlanır. Yalnız 204 cavabı bir reklam sorğusuna yol açır. Digər cavablar, yönləndirmə və şəbəkə xətası sorğunu dayandırır. Yoxlama şəxsiyyət, sirr və mətn qaytarmır, oxu və aylıq HTML sayğacını artırmır. Cavab keşlənmir.
+- Bu əməliyyatlar inteqrasiya üçün daxili yoxlamalardır. Xarici təminatçının öz şəbəkə parametrlərini və CMP nəticəsini istehsal qapısında ayrıca təsdiqləyin.
+
 ## GA4 hadisə müqaviləsi
 
 | Hadisə | Göndərilən parametr |
 |---|---|
 | `page_view` | `content_locale`, `page_type`, `page_location` yalnız təmiz səth ünvanı, `page_title` yalnız ümumi səth adı, `page_referrer` yalnız icazəli ümumi səth və ya boş |
+| `story_end_visible` | `content_locale`, `page_type` · əsas mətnin altındakı statistika sətrinin ən azı yarısı görünən tabda ardıcıl iki saniyə göründükdə səhifədə bir dəfə |
 | `next_confession` | `content_locale`, `page_type` |
 | `locale_change` | `content_locale`, `target_locale`, `page_type` |
+
+Görünmə siqnalı oxucunun mətni sona qədər oxuduğuna zəmanət vermir. Reklam kliklərinə hadisə bağlanmır. GA4 skripti yüklənməzdən əvvəl standart razılıqlar rədd edilir və yalnız əvvəlcədən icazəli analitika yaddaşı açılır. GA4 reklam fərdiləşdirməsi və reklam məlumatları bağlı qalır.
 
 Əlavə `user_id`, etiraf/rəy ID-si, müəllif aliası, kateqoriya marağı, mətn, açar, e-poçt, sətir referrer-i və sərbəst parametr qəbul edilmir. Varsayılan page view və Enhanced Measurement avtomatik göndərişləri söndürülür. Razılıqdan sonra da tag daxilində təmiz location, title və referrer hər başlanğıcda təyin olunur. Hadisə gövdəsini yoxlamaqla kifayətlənmə. DevTools və sınaq izləyicisi bütün şəbəkə yolunu, implicit parametrləri, URL və referrer-i yoxlasın. İcazəsiz və ya qeyri-müəyyən vəziyyətdə GA4 yüklənmir.
 

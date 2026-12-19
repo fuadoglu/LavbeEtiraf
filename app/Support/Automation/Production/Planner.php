@@ -5,6 +5,7 @@ namespace App\Support\Automation\Production;
 use App\Models\ModerationAudit;
 use App\Models\ModeratorGrant;
 use App\Models\User;
+use App\Support\Automation\Engine;
 use App\Support\Lavbe\LocaleRegistry;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -42,15 +43,21 @@ final class Planner
         }
     }
 
-    public function setRule(User $admin, string $locale, string $category, string $kind, int $minimum, int $maximum, ?int $ceiling = null): void
+    public function setRule(User $admin, string $locale, string $category, string $kind, int $minimum, int $maximum, ?int $ceiling = null, bool $inherit = false): void
     {
         $scope = compact('locale', 'category', 'kind');
         $ceiling ??= $maximum;
         $this->validateRule($locale, $category, $kind, $minimum, $maximum, $ceiling);
-        DB::transaction(function () use ($admin, $scope, $minimum, $maximum, $ceiling) {
+        DB::transaction(function () use ($admin, $scope, $minimum, $maximum, $ceiling, $inherit) {
             $this->lock($admin);
             $values = compact('minimum', 'maximum', 'ceiling');
-            DB::table('ai_production_rules')->updateOrInsert($scope, $values + ['updated_at' => now()]);
+            if ($inherit) {
+                abort_if($scope['locale'] === '*', 422);
+                abort_unless(DB::table('ai_production_rules')->where($scope)->delete() === 1, 409);
+                $values = ['inherit' => true];
+            } else {
+                DB::table('ai_production_rules')->updateOrInsert($scope, $values + ['updated_at' => now()]);
+            }
             ModerationAudit::query()->create([
                 'actor_user_id' => $admin->id, 'target_type' => 'production_rule',
                 'target_key' => implode('/', $scope), 'decision' => 'production_rule',
@@ -70,11 +77,12 @@ final class Planner
             && $ceiling >= 0 && $ceiling <= $maximum, 422);
     }
 
-    public function preview(string $locale, string $category, string $kind, int $minimum, int $maximum, ?int $ceiling = null): array
+    public function preview(string $locale, string $category, string $kind, int $minimum, int $maximum, ?int $ceiling = null, bool $inherit = false): array
     {
         $ceiling ??= $maximum;
         $this->validateRule($locale, $category, $kind, $minimum, $maximum, $ceiling);
-        $proposal = (object) compact('locale', 'category', 'kind', 'minimum', 'maximum', 'ceiling');
+        abort_if($inherit && $locale === '*', 422);
+        $proposal = (object) compact('locale', 'category', 'kind', 'minimum', 'maximum', 'ceiling', 'inherit');
         $affected = $total = $ai = 0;
         foreach ($this->rules($proposal) as $row) {
             if ($row['kind'] === $kind) {
@@ -94,7 +102,15 @@ final class Planner
             $rules[$rule->kind][$rule->locale][$rule->category] = $rule;
         }
         if ($proposal) {
-            $rules[$proposal->kind][$proposal->locale][$proposal->category] = $proposal;
+            if ($proposal->inherit) {
+                $existing = $rules[$proposal->kind][$proposal->locale][$proposal->category] ?? null;
+                abort_unless($existing, 409);
+                $parent = $proposal->category === '*' ? null : ($rules[$proposal->kind][$proposal->locale]['*'] ?? null);
+                $proposal = clone ($parent ?? $rules[$proposal->kind]['*']['*']);
+                $rules[$existing->kind][$existing->locale][$existing->category] = $proposal;
+            } else {
+                $rules[$proposal->kind][$proposal->locale][$proposal->category] = $proposal;
+            }
         }
         foreach (array_column($this->catalog->all(), 'code') as $locale) {
             foreach (array_column($this->catalog->catalog()['categories'], 'key') as $category) {
@@ -115,6 +131,24 @@ final class Planner
         return max(0, (int) config('automation.production.daily_limit', 25));
     }
 
+    /** A busy combination must not simply move the displaced AI job to a different language. */
+    public function pool(array $rows): array
+    {
+        $maximum = $this->limit();
+        $percentage = max(0, min(100, (int) config('automation.production.daily_min_percent')));
+        $minimum = (int) ceil($maximum * $percentage / 100);
+        $target = $this->draw('pool|'.$this->day(), $minimum, $maximum);
+        $languages = Engine::controls()->languages;
+        $people = 0;
+        foreach ($rows as $row) {
+            if ($row['ceiling'] > 0 && in_array($row['locale'], $languages, true)) {
+                $people += min($row['target'], $row['guest'] + $row['staff']);
+            }
+        }
+
+        return compact('minimum', 'maximum', 'target', 'people') + ['available' => max(0, $target - $people)];
+    }
+
     /** Pace both aggregate and individual limits so real posts can fill today's target. */
     public function due(int $limit): int
     {
@@ -123,6 +157,70 @@ final class Planner
         $elapsed = now()->timestamp - $start->timestamp;
 
         return min($limit, 1 + intdiv($limit * $elapsed, $duration));
+    }
+
+    private function target(array $rule, string $day): int
+    {
+        $key = implode('|', [$day, $rule['locale'], $rule['category'], $rule['kind']]);
+
+        return $this->draw($key, $rule['minimum'], $rule['maximum']);
+    }
+
+    private function draw(string $key, int $minimum, int $maximum): int
+    {
+        $seed = hash_hmac('sha256', $key, (string) config('app.key'));
+        $fraction = hexdec(substr($seed, 0, 8)) / 4294967296;
+
+        return $minimum + (int) floor($fraction * (1 + $maximum - $minimum));
+    }
+
+    /** The same draw drives the preview and the real job, even through DST. */
+    public function forecast(array $rule): array
+    {
+        $start = $this->start();
+        $days = [];
+        for ($offset = 0; $offset < 7; $offset++) {
+            $day = $start->copy()->addDays($offset);
+            $days[] = ['date' => $day->toDateString(), 'label' => $day->format('d.m'), 'target' => $this->target($rule, $day->toDateString())];
+        }
+
+        return $days;
+    }
+
+    /** First spread a scarce shared budget among languages, then rotate topics and kinds.
+     * Count attempts, including failures, so a problem in one lane cannot starve the rest.
+     */
+    public function schedule(array $rows): array
+    {
+        $today = $this->day();
+        $week = DB::table('ai_production_tasks')->where('day', '>=', $this->start()->subDays(7)->toDateString())
+            ->where('day', '<', $today)->groupBy('locale', 'category', 'kind')
+            ->selectRaw('locale, category, kind, count(*) as attempts')->get();
+        $history = $totals = $attempts = $groups = [];
+        foreach ($week as $entry) {
+            $history[$entry->locale][$entry->category][$entry->kind] = (int) $entry->attempts;
+            $totals[$entry->locale] = ($totals[$entry->locale] ?? 0) + $entry->attempts;
+        }
+        foreach ($rows as $row) {
+            ['locale' => $locale, 'category' => $category, 'kind' => $kind] = $row;
+            $attempts[$locale] = ($attempts[$locale] ?? 0) + $row['attempts'];
+            if (! $row['remaining'] || $row['attempts'] > $row['ceiling']
+                || $this->due(min($row['target'], $row['ceiling'])) <= $row['ai'] + $row['reserved']) {
+                continue;
+            }
+            $rank = [$row['attempts'], $history[$locale][$category][$kind] ?? 0, hash_hmac('sha256', "order|$today|$locale|$category|$kind", (string) config('app.key'))];
+            $groups[$locale][] = [$rank, $row];
+        }
+        $queue = [];
+        foreach ($groups as $locale => $candidates) {
+            sort($candidates);
+            foreach ($candidates as $turn => [$_, $row]) {
+                $queue[] = [$attempts[$locale] + $turn, $totals[$locale] ?? 0, hash('sha256', "$today|$locale|$turn"), $row];
+            }
+        }
+        sort($queue);
+
+        return array_column($queue, 3);
     }
 
     /** Read-only projection; target remains stable before and after the scheduler runs. */
@@ -136,11 +234,10 @@ final class Planner
         $counts = $this->supply();
         $rows = [];
         foreach ($this->rules() as $rule) {
-            ['locale' => $locale, 'category' => $category, 'kind' => $kind, 'minimum' => $min, 'maximum' => $max] = $rule;
+            ['locale' => $locale, 'category' => $category, 'kind' => $kind] = $rule;
             $saved = $stored[$kind][$locale][$category] ?? null;
             // A range edit recalculates today's projection without rolling the dice again.
-            $seed = hash_hmac('sha256', "$day|$locale|$category|$kind", (string) config('app.key'));
-            $target = $min + (int) floor(hexdec(substr($seed, 0, 8)) / 4294967296 * (1 + $max - $min));
+            $target = $this->target($rule, $day);
             $row = $rule + ($counts[$kind][$locale][$category] ?? []) + [
                 'guest' => 0, 'staff' => 0, 'unknown' => 0, 'ai' => 0, 'reserved' => 0, 'pending' => 0, 'attempts' => 0,
             ];
@@ -163,7 +260,7 @@ final class Planner
         $rows = $this->rows();
         $updates = [];
         $cancelled = [];
-        $free = max(0, $this->limit() - array_sum(array_column($rows, 'ai')));
+        $free = max(0, $this->pool($rows)['available'] - array_sum(array_column($rows, 'ai')));
         $capacities = [];
         foreach ($rows as $row) {
             $capacities[$row['locale']][$row['category']][$row['kind']] = $row['capacity'];

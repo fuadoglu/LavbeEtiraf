@@ -14,6 +14,8 @@ final class Draft
     private function __construct(
         public readonly ?string $title,
         public readonly string $body,
+        private readonly ?string $premiseHash,
+        private readonly array $signatures,
     ) {}
 
     public static function validate(object $task, ?array $output): ?self
@@ -41,8 +43,24 @@ final class Draft
                 return null;
             }
         }
+        if (preg_match_all($script, $body) * 2 <= preg_match_all('/\p{L}/u', $body)
+            || ($task->locale === 'ja' && ! preg_match('/[\p{Hiragana}\p{Katakana}]/u', $body))) {
+            return null;
+        }
 
-        return new self($title, $body);
+        // A premise is supplied only on generation. Already encrypted drafts
+        // (including old rows) can be reopened without keeping those terms.
+        $premise = null;
+        $signatures = [];
+        if ($story && is_string($output['premise'] ?? null)) {
+            $terms = explode(' ', $output['premise']);
+            sort($terms, SORT_STRING);
+            $premise = self::signature('premise', implode(' ', $terms));
+            $signatures = array_map(fn (string $term) => self::signature('premise-term', $term), $terms);
+            sort($signatures, SORT_STRING);
+        }
+
+        return new self($title, $body, $premise, $signatures);
     }
 
     public static function read(object $task): ?self
@@ -59,12 +77,59 @@ final class Draft
         }
     }
 
-    /** Reserve exact normalized wording globally and reject similar recent AI texts in this language. */
+    private static function normalized(string $text): string
+    {
+        return preg_replace('/[^\p{L}\p{N}]+/u', '', mb_strtolower(Normalizer::normalize($text, Normalizer::FORM_KC)));
+    }
+
+    private static function signature(string $scope, string $text): string
+    {
+        return hash_hmac('sha256', $scope.'|'.$text, config('app.key'));
+    }
+
+    /** Compare across languages without retaining the provider's list of English words. */
+    private function repeatedPremise(): bool
+    {
+        if (! $this->signatures) {
+            return false;
+        }
+        $recent = DB::table('ai_production_tasks')->where('kind', 'confession')
+            ->whereNotNull('premise_signatures')->orderByDesc('id')
+            ->limit(config('production.recent_comparisons'))->pluck('premise_signatures');
+        foreach ($recent as $encoded) {
+            $previous = json_decode($encoded, true, flags: JSON_THROW_ON_ERROR);
+            // At most one inserted, removed or replaced keyword.
+            $common = count(array_intersect($this->signatures, $previous));
+            if ($common >= max(count($previous), count($this->signatures)) - 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Reserve normalized wording and plot globally. Compare recent phrasing in this language. */
     public function store(object $task): ?array
     {
-        $text = preg_replace('/[^\p{L}\p{N}]+/u', '', mb_strtolower(Normalizer::normalize($this->body, Normalizer::FORM_KC)));
-        $fingerprint = hash_hmac('sha256', 'production|'.$text, config('app.key'));
-        if (DB::table('ai_production_tasks')->where('fingerprint', $fingerprint)->exists()
+        $text = self::normalized($this->body);
+        if (preg_match('/(.)\1{9}/u', $text)) {
+            return null;
+        }
+        // Reject filling the requested length by repeating whole sentences.
+        $seen = [];
+        foreach (preg_split('/[.!?。！？\r\n]+/u', $this->body) as $sentence) {
+            $phrase = self::normalized($sentence);
+            if (mb_strlen($phrase) >= 16 && isset($seen[$phrase])) {
+                return null;
+            }
+            $seen[$phrase] = true;
+        }
+        $fingerprint = self::signature('production', $text);
+        $title = $this->title === null ? null : self::signature('title', self::normalized($this->title));
+        if (DB::table('ai_production_tasks')->where('fingerprint', $fingerprint)
+            ->when($title, fn ($query) => $query->orWhere('title_hash', $title))
+            ->when($this->premiseHash, fn ($query) => $query->orWhere('premise_hash', $this->premiseHash))->exists()
+            || $this->repeatedPremise()
             || ($task->kind === 'confession' && DB::table('bulk_import_rows')
                 ->where('fingerprint', BulkImportHistory::fingerprint($task->locale, $this->body))->exists())) {
             return null;
@@ -80,11 +145,20 @@ final class Draft
         }
         $signature = implode('', array_map(fn ($n) => $n > 0 ? '1' : '0', $weights));
         $similarity = implode('', array_map(fn ($chunk) => dechex(bindec($chunk)), str_split($signature, 4)));
+        $span = match ($task->locale) {
+            'ja' => 12, 'ko' => 16, default => 24,
+        };
+        $opening = self::signature('opening', mb_substr($text, 0, $span));
+        $ending = self::signature('ending', mb_substr($text, -$span));
         $recent = DB::table('ai_production_tasks')->where('locale', $task->locale)->where('kind', $task->kind)
-            ->whereNotNull('similarity')->orderByDesc('id')->limit(config('production.recent_comparisons'))->pluck('similarity');
+            ->whereNotNull('similarity')->orderByDesc('id')->limit(config('production.recent_comparisons'))
+            ->get(['similarity', 'opening_hash', 'ending_hash']);
         foreach ($recent as $previous) {
+            if ($previous->opening_hash === $opening || $previous->ending_hash === $ending) {
+                return null;
+            }
             $distance = 0;
-            foreach (unpack('C*', hex2bin($previous) ^ hex2bin($similarity)) as $byte) {
+            foreach (unpack('C*', hex2bin($previous->similarity) ^ hex2bin($similarity)) as $byte) {
                 $distance += substr_count(decbin($byte), '1');
             }
             if ($distance <= 5) {
@@ -93,6 +167,9 @@ final class Draft
         }
 
         return compact('fingerprint', 'similarity') + [
+            'title_hash' => $title, 'premise_hash' => $this->premiseHash,
+            'premise_signatures' => $this->signatures ? json_encode($this->signatures, JSON_THROW_ON_ERROR) : null,
+            'opening_hash' => $opening, 'ending_hash' => $ending,
             'ciphertext' => Crypt::encryptString(json_encode(['task' => $task->id, 'title' => $this->title, 'body' => $this->body], JSON_THROW_ON_ERROR)),
         ];
     }

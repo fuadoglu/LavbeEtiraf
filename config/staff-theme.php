@@ -1,0 +1,36 @@
+<?php
+
+return [
+    'day' => [
+        'page' => '#f4f7fa',
+        'surface' => '#ffffff',
+        'surface_raised' => '#ffffff',
+        'text' => '#16263b',
+        'muted' => '#52657a',
+        'action' => '#006e66',
+        'action_contrast' => '#ffffff',
+        'edge' => '#798b9c',
+        'danger' => '#b4233b',
+        'success' => '#127049',
+        'warning' => '#905415',
+        'shadow' => '0 8px 28px rgb(20 40 65 / 12%)',
+        'brand_logo' => '#16263b',
+        'brand_accent' => '#007f76',
+    ],
+    'night' => [
+        'page' => '#101924',
+        'surface' => '#182534',
+        'surface_raised' => '#1e2d3e',
+        'text' => '#edf4fc',
+        'muted' => '#b0bfd0',
+        'action' => '#65dec9',
+        'action_contrast' => '#0a302c',
+        'edge' => '#8195ac',
+        'danger' => '#ff9da9',
+        'success' => '#74dfa8',
+        'warning' => '#fac782',
+        'shadow' => '0 8px 28px rgb(0 0 0 / 35%)',
+        'brand_logo' => '#edf4fc',
+        'brand_accent' => '#65dec9',
+    ],
+];

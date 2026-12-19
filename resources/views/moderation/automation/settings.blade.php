@@ -1,3 +1,18 @@
+<section class="moderation-panel studio-health">
+    <header class="moderation-panel-heading">
+        <h2>OpenAI</h2>
+        <span class="moderation-pill">{{ $ready ? __('automation.available') : __('moderation.workspace_disabled') }}</span>
+    </header>
+    <dl class="studio-checks">
+        @foreach($checks as $label=>$ok)
+            <div>
+                <dt>{{ __('studio.'.$label) }}</dt>
+                <dd class="{{ $ok ? 'studio-ok' : 'studio-wait' }}">{{ $ok ? __('automation.available') : ($label==='server' ? __('moderation.workspace_disabled') : __('studio.missing')) }}</dd>
+            </div>
+        @endforeach
+    </dl>
+    <p class="field-description">{{ \App\Support\Automation\Engine::today() }} · {{ __('studio.input') }} {{ $tokens->total_in ?? '—' }} · {{ __('studio.output') }} {{ $tokens->total_out ?? '—' }}</p>
+</section>
 <form method="post" action="{{ route('moderation.automation.settings',$route) }}" class="studio-settings">
     @csrf
     <input type="hidden" name="version" value="{{ $controls->version }}">
@@ -38,7 +53,18 @@
 <section class="moderation-panel">
     <header class="moderation-panel-heading"><h2>{{ __('automation.activity') }}</h2></header>
     @forelse($last as $entry)
-        <p class="moderation-card-meta">{{ $entry->created_at }} · {{ $languages[$entry->locale] }} · {{ __('automation.'.$entry->purpose) }} · {{ __('automation.'.$entry->status) }} · {{ $entry->reserved_cents }} {{ __('automation.cents') }}</p>
+        <div class="studio-log">
+            <div>
+                <strong>{{ $languages[$entry->locale] }} · {{ __('automation.'.$entry->purpose) }}</strong>
+                <small>{{ $entry->created_at }} · {{ $entry->reserved_cents }} {{ __('automation.cents') }}</small>
+            </div>
+            <span class="{{ $entry->failure_code ? 'studio-wait' : '' }}">
+                {{ __('automation.'.$entry->status) }}
+                @if($entry->failure_code)
+                    · {{ str_starts_with($entry->failure_code, 'http_') ? 'HTTP '.substr($entry->failure_code, 5) : __('studio.'.$entry->failure_code) }}
+                @endif
+            </span>
+        </div>
     @empty
         <x-moderation-empty compact>{{ __('moderation.workspace_empty') }}</x-moderation-empty>
     @endforelse

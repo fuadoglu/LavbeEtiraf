@@ -20,6 +20,7 @@ use Illuminate\Session\Store;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -283,7 +284,9 @@ class ModerationWorkflowTest extends TestCase
         $this->actingAs($az)->withSession($this->freshMfaSession($az))->get('/az/moderation')
             ->assertOk()
             ->assertSee('Synthetic pending title')
-            ->assertSee('class="moderation-workspace"', false)
+            ->assertSeeInOrder(['class="site-header"', 'class="workspace-account"', 'class="header-actions"', 'class="moderation-workspace"'], false)
+            ->assertSee('data-moderation-menu="(max-width: 900px)"', false)
+            ->assertSee(Vite::asset('resources/css/staff.css'))
             ->assertSee('aria-current="page"', false)
             ->assertDontSee('reader-consent-banner')
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')

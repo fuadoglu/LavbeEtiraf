@@ -170,7 +170,7 @@ final class ProductionStudioTest extends TestCase
         $this->plan(3, 'comment');
         Confession::factory()->create(['origin' => 'guest']);
         $mock = $this->engine(true);
-        $mock->shouldReceive('generate')->once()->with('az', 'comment', 'family', self::STORY['body'])
+        $mock->shouldReceive('generate')->once()->with('az', 'comment', 'family', self::STORY['body'], \Mockery::type('array'))
             ->andReturn(['title' => '', 'body' => 'Sən bu məktubda nə yazardın?']);
         $mock->shouldReceive('checkDraft')->once()->andReturnTrue();
         $studio = app(Studio::class);
@@ -264,7 +264,7 @@ final class ProductionStudioTest extends TestCase
         config(['automation.production.daily_limit' => 1]);
         $mock = $this->engine(true);
         $mock->shouldReceive('generate')->once()->andReturn(self::STORY);
-        $mock->shouldReceive('checkDraft')->once()->with('az', 'confession', self::STORY['body'], self::STORY['title'])->andReturnTrue();
+        $mock->shouldReceive('checkDraft')->once()->with('az', 'confession', self::STORY['body'], self::STORY['title'], \Mockery::type('array'))->andReturnTrue();
         $studio = app(Studio::class);
         $this->assertSame(0, $studio->run()['errors']);
         $this->assertSame(0, $studio->run()['attempted']);

@@ -2,13 +2,20 @@
 
 namespace Tests\Unit;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class ThemeContrastTest extends TestCase
 {
-    public function test_both_palettes_keep_body_text_controls_and_statuses_legible(): void
+    public static function palettes(): array
     {
-        $themes = require __DIR__.'/../../config/theme.php';
+        return ['reader' => ['theme'], 'staff' => ['staff-theme']];
+    }
+
+    #[DataProvider('palettes')]
+    public function test_both_palettes_keep_body_text_controls_and_statuses_legible(string $palette): void
+    {
+        $themes = require __DIR__.'/../../config/'.$palette.'.php';
 
         foreach (['day', 'night'] as $mode) {
             $theme = $themes[$mode];

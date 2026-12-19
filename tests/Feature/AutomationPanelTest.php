@@ -8,6 +8,7 @@ use App\Models\ModeratorGrant;
 use App\Models\ModeratorMfa;
 use App\Models\User;
 use App\Support\Automation\Engine;
+use App\Support\Automation\Production\EditorialBrief;
 use App\Support\Automation\Production\Planner;
 use App\Support\Lavbe\LocaleRegistry;
 use Carbon\CarbonInterface;
@@ -130,10 +131,19 @@ class AutomationPanelTest extends TestCase
     {
         $actor = $this->staff();
         $this->openTestGate();
-        Http::fake(['*' => Http::response($this->responseFixture(['title' => 'Yoxlama sətiri', 'body' => 'Bu sətir yalnız yerli proqram sınağı üçün uydurulub.']))]);
+        $brief = EditorialBrief::for('az', 'confession', 'family', app(Planner::class)->day(), 1);
+        $body = '';
+        for ($i = 1; mb_strlen(trim($body)) < $brief['min_chars']; $i++) {
+            $body .= "Yerli sınağın $i nömrəli nümunə cümləsi. ";
+        }
+        Http::fake(['*' => Http::response($this->responseFixture(['title' => 'Yoxlama sətiri', 'body' => $body, 'premise' => 'sibling borrow book regret']))]);
         app(Planner::class)->setRule($actor, 'az', 'family', 'confession', 2, 2);
         $this->artisan('lavbe:produce')->assertExitCode(0);
         $draft = DB::table('ai_production_tasks')->where('status', 'draft')->sole();
+        $metadata = json_decode($draft->brief, true);
+        $this->assertEquals($brief, $metadata);
+        $this->assertStringNotContainsString('sibling borrow book regret', $draft->brief);
+        $this->assertNotNull($draft->premise_hash);
         $this->assertDatabaseCount('confessions', 0);
         $this->get(self::URL.'?section=drafts')->assertOk()->assertSee('Yoxlama sətiri');
         $input = ['id' => $draft->id, 'batch' => $draft->batch_id, 'language' => 'az', 'action' => 'publish'];
