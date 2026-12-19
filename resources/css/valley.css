@@ -123,6 +123,36 @@
 
 .feed-heading h1.category-title { font-weight: 450; overflow-wrap: anywhere; }
 
+/* The two margins belong to the heading. Images never size the text rows. */
+[data-category-art] {
+    --sketch-width: clamp(6rem, 14vw, 9rem);
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--sketch-width) minmax(0, 1fr) var(--sketch-width);
+    grid-template-areas: "left trail right" "left title right" "left description right";
+    align-items: center;
+    column-gap: 1rem;
+    max-inline-size: 60rem;
+    text-align: center;
+}
+[data-category-art] > .subtopic-trail { grid-area: trail; }
+[data-category-art] > h1 { grid-area: title; justify-self: center; }
+[data-category-art] > p { grid-area: description; }
+.category-sketch {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+}
+.category-sketch--left { grid-area: left; }
+.category-sketch--right { grid-area: right; }
+.page-heading[data-category-art] { --sketch-width: 15%; }
+.page-heading[data-category-art] h1 { font-size: min(var(--ink-display-size), 2.45rem); }
+.page-heading[data-category-art] h1::before { left: 50%; translate: -50% 0; }
+
 .subtopic-links, .subtopic-trail {
     display: flex;
     flex-wrap: wrap;
@@ -215,6 +245,7 @@
     transform: translateY(-4%);
 }
 .feed-heading--illustrated::after { background-position: right center; }
+:root[data-theme="night"] .category-sketch,
 :root[data-theme="night"] .feed-heading--illustrated::before,
 :root[data-theme="night"] .feed-heading--illustrated::after { filter: brightness(.86) saturate(.83); }
 .feed-heading--illustrated .feed-introduction {
@@ -471,7 +502,21 @@
     .feed-heading--illustrated h1 { font-size: clamp(1.55rem, 7.45vw, 3.2rem); }
     .feed-heading--illustrated h1::before { top: -.36em; right: -.44em; width: .52em; }
     .feed-heading--illustrated p { display: none; }
-    .feed-heading .category-title { font-size: 1.88rem; }
+    [data-category-art] {
+        --sketch-width: 15%;
+        grid-template-areas: "trail trail trail" "left title right" "description description description";
+        grid-template-rows: auto minmax(clamp(2.375rem, 10.25vw, 3rem), auto) auto;
+        column-gap: .35rem;
+    }
+    .category-sketch {
+        inset-block: -.25rem;
+        block-size: calc(100% + .5rem);
+    }
+    .feed-heading:has([data-category-art]) { padding-block-start: .65rem; }
+    .feed-heading .category-title, .page-heading[data-category-art] h1 {
+        font-size: clamp(1.55rem, 7.4vw, 1.88rem);
+    }
+    .category-title .icon { display: none; }
     .feed-heading:has(.subtopic-trail) { padding-block-start: .5rem; }
     .subtopic-trail > :not(:last-child), .subtopic-trail ~ p { display: none; }
     .subtopic-links { gap: 0 .5rem; font-size: .875rem; }

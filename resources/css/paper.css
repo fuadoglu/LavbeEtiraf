@@ -103,9 +103,9 @@ body {
 
 /* Use the empty outer margins, keeping text, links and focus rings clear. */
 @media (min-width: 64rem) {
-    .page-content:not(.page-content--moderation, :has(> .feed-page)) { position: relative; }
-    .page-content:not(.page-content--moderation, :has(> .feed-page))::before,
-    .page-content:not(.page-content--moderation, :has(> .feed-page))::after {
+    .page-content:not(.page-content--moderation, :has(> .feed-page, [data-category-art])) { position: relative; }
+    .page-content:not(.page-content--moderation, :has(> .feed-page, [data-category-art]))::before,
+    .page-content:not(.page-content--moderation, :has(> .feed-page, [data-category-art]))::after {
         content: "";
         position: absolute;
         pointer-events: none;
@@ -115,7 +115,7 @@ body {
         right: calc(100% + 1rem);
         background: url("../images/margins.webp") 0 0 / 200% auto no-repeat;
     }
-    .page-content:not(.page-content--moderation, :has(> .feed-page))::after {
+    .page-content:not(.page-content--moderation, :has(> .feed-page, [data-category-art]))::after {
         top: 1.5rem;
         left: calc(100% + 1rem);
         right: auto;

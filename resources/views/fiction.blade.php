@@ -27,7 +27,10 @@
                 <a href="{{ route('fiction', ['locale' => $segment]) }}">{{ __('lavbe.all_categories') }}</a>
             @endif
         </nav>
-        <header class="page-heading">
+        <header class="page-heading" @if($topic) data-category-art="{{ $category }}" @endif>
+            @if($topic)
+                <x-category-art :category="$category" />
+            @endif
             <h1 id="fiction-title">{{ $heading }}</h1>
         </header>
         @if($confessions->isEmpty())

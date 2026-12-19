@@ -6,6 +6,7 @@ export default defineConfig({
     plugins: [
         laravel({
             input: ['resources/css/app.css', 'resources/css/lavbe.css', 'resources/css/staff.css', 'resources/js/app.js', 'resources/js/bulk-plan.js'],
+            assets: ['resources/images/category-art/*.webp'],
             refresh: true,
         }),
         tailwindcss(),

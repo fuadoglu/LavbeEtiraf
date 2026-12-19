@@ -48,6 +48,7 @@ class SubtopicDiscoveryTest extends TestCase
         $detail = '/en/confession/'.$first->public_id;
         $url = 'http://localhost'.self::PATH;
         $this->get(self::PATH)->assertOk()->assertSee('noindex,follow')
+            ->assertSee('data-category-art="family"', false)
             ->assertDontSee('hreflang=')->assertDontSee('CollectionPage');
         $this->get('/en/topics/family')->assertOk()->assertSee($topics->title('family', 'en'))
             ->assertSee($family['labels']['en'])->assertSee(self::PATH);
@@ -95,6 +96,7 @@ class SubtopicDiscoveryTest extends TestCase
                 $key = $category['key'];
                 $path = $root.'/topics/'.$key;
                 $page = $this->get($path.'?sort=new')->assertOk()->assertSee('noindex,follow')
+                    ->assertSee('data-category-art="'.$key.'"', false)
                     ->assertSee($root.'/write?category='.$key)->assertDontSee($path.'/')
                     ->assertSee(trans('topics.ideas', [], $language['code']));
                 foreach ($topics->labels($key, $language['code']) as $child => $label) {
