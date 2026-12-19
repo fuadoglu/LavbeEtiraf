@@ -14,5 +14,6 @@ return [
     'declined' => 'Nekat',
     'unset' => 'Inget val ännu',
     'cmp' => 'Bekräfta även dina val för annonser och analys i Cookiebot.',
+    'google_cmp' => 'Google Analytics används bara med ditt samtycke. Google kan också be dig att bekräfta dina annonsval.',
     'position' => 'En annonsplats visas efter :count berättelser om alla kort har granskats.',
 ];
