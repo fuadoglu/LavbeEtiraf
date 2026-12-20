@@ -8,7 +8,7 @@
     "added": 1000,
     "n": 357,
     "fragments": 3927,
-    "bytes": 483328,
+    "bytes": 503808,
     "written": 6000,
     "reads": [
       10516,
@@ -18,10 +18,10 @@
       187,
       170
     ],
-    "buildMs": 102,
+    "buildMs": 143,
     "referenceBuildMs": 171,
     "referenceBytes": 2945024,
-    "localQueryMs": 4838,
+    "localQueryMs": 6809,
     "referenceQueryMs": 258
   },
   {
@@ -33,7 +33,7 @@
     "added": 9000,
     "n": 357,
     "fragments": 3927,
-    "bytes": 4562944,
+    "bytes": 4710400,
     "written": 54000,
     "reads": [
       103741,
@@ -43,10 +43,10 @@
       187,
       170
     ],
-    "buildMs": 862,
+    "buildMs": 1041,
     "referenceBuildMs": 1830,
     "referenceBytes": 22495232,
-    "localQueryMs": 4875,
+    "localQueryMs": 5008,
     "referenceQueryMs": 563
   },
   {
@@ -58,7 +58,7 @@
     "added": 90000,
     "n": 357,
     "fragments": 3927,
-    "bytes": 49283072,
+    "bytes": 50716672,
     "written": 540000,
     "reads": [
       1035925,
@@ -68,10 +68,10 @@
       187,
       170
     ],
-    "buildMs": 22066,
+    "buildMs": 79072,
     "referenceBuildMs": 32855,
     "referenceBytes": 228343808,
-    "localQueryMs": 6950,
+    "localQueryMs": 7095,
     "referenceQueryMs": 4799
   }
 ]

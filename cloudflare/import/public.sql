@@ -1,7 +1,7 @@
 -- Read-only compatibility view. Only the published revision can provide visible text.
 CREATE VIEW stories AS
 SELECT substr('00000000000000000000' || c.id,-20) AS id,
-       c.public_id, c.locale, c.status, c.ever_public, c.deleted_at, c.published_at,
+       c.public_id, c.author_alias, c.locale, c.status, c.ever_public, c.deleted_at, c.published_at,
        c.public_updated_at, r.title, r.body, r.category_key, st.subtopic_key AS subtopic,
        (SELECT COUNT(*) FROM lv_confession_support_reactions sr WHERE sr.confession_id=c.id AND sr.is_active=1) AS active_supports,
        (SELECT COUNT(DISTINCT cm.author_alias) FROM lv_confession_comments cm

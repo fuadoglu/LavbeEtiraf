@@ -1,6 +1,6 @@
 CREATE TABLE stories (
  id INTEGER PRIMARY KEY,
- public_id TEXT NOT NULL UNIQUE,
+ public_id TEXT NOT NULL UNIQUE, author_alias TEXT,
  locale TEXT NOT NULL, category_key TEXT NOT NULL, subtopic TEXT,
  status TEXT NOT NULL,
  ever_public INTEGER NOT NULL DEFAULT 0,

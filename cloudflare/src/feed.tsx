@@ -9,7 +9,7 @@ const sortIcons: Record<string, string> = {
     weekly: "calendar-days",
     popular: "flame",
 };
-function Icon({ name, cls = "" }: { name: string; cls?: string }) {
+export function Icon({ name, cls = "" }: { name: string; cls?: string }) {
     return (
         <span class={"icon " + cls} data-icon={name} aria-hidden="true"></span>
     );

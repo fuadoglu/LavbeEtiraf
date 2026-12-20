@@ -14,6 +14,7 @@ export const lang = (s: string) => languages.find((l) => l.segment === s);
 export type Story = {
     id: number;
     public_id: string;
+    author_alias: string | null;
     locale: string;
     category_key: string;
     subtopic: string | null;

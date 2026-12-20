@@ -71,6 +71,7 @@ if (($argv[1] ?? '') === 'catalog') {
             }
         }
         $languages[] = $language + [
+            'months' => array_map(fn ($m) => Carbon::create(2026, $m, 15)->locale($locale)->translatedFormat('M'), range(1, 12)),
             'ui' => $ui, 'orders' => array_map(fn ($key) => trans($key, [], $locale), config('lavbe.feed_orders')),
             'gone' => trans('ui.gone', [], $locale),
             'skip' => trans('navigation.skip', [], $locale),

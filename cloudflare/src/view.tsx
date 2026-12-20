@@ -1,4 +1,4 @@
-import { Feed, ReaderHeader } from "./feed";
+import { Feed, ReaderHeader, Icon } from "./feed";
 import { query } from "./navigation";
 import assets from "../.generated/assets.json";
 import { raw } from "hono/html";
@@ -116,6 +116,67 @@ function Meta(m: Metadata) {
         </>
     );
 }
+async function Byline({
+    r,
+    l,
+    base,
+    cat,
+    sort,
+}: {
+    r: Story;
+    l: Language;
+    base: string;
+    cat?: string;
+    sort?: string;
+}) {
+    const digest = new Uint8Array(
+        await crypto.subtle.digest(
+            "SHA-256",
+            new TextEncoder().encode(r.public_id),
+        ),
+    );
+    const scene = (digest[0]! * 65536 + digest[1]! * 256 + digest[2]!) % 9;
+    const topic = l.categories[r.category_key];
+    const time = iso(r.published_at);
+    const label =
+        Number(time.slice(8, 10)) +
+        " " +
+        l.months[Number(time.slice(5, 7)) - 1] +
+        " " +
+        time.slice(0, 4);
+    return (
+        <header class="story-meta">
+            <div class="story-byline">
+                <span
+                    class="valley-mark"
+                    data-scene={scene}
+                    aria-hidden="true"
+                ></span>
+                <div>
+                    <bdi class="story-author">{r.author_alias}</bdi>
+                    <time datetime={time} lang={l.code}>
+                        {label}
+                    </time>
+                </div>
+            </div>
+            {topic && cat !== r.category_key && (
+                <a
+                    class="story-topic"
+                    data-topic={r.category_key}
+                    href={
+                        base +
+                        "/topics/" +
+                        r.category_key +
+                        query(sort ?? "new", 1)
+                    }
+                >
+                    <Icon name={topic.icon} cls="icon-small" />
+                    {topic.label}
+                </a>
+            )}
+        </header>
+    );
+}
 type Props = Context & {
     title: string;
     heading: string;
@@ -153,6 +214,13 @@ export function Page({
                         : null;
                     return (
                         <article class="story-card" lang={l.code}>
+                            <Byline
+                                r={r}
+                                l={l}
+                                base={base}
+                                cat={meta?.cat}
+                                sort={sort}
+                            />
                             <h2 class="story-title">
                                 <a
                                     href={
@@ -177,6 +245,12 @@ export function Page({
                                     r.body
                                 )}
                             </p>
+                            <div class="story-end">
+                                <span class="story-open" aria-hidden="true">
+                                    {l.ui.read}
+                                    <Icon name="arrow-left" cls="icon-small" />
+                                </span>
+                            </div>
                         </article>
                     );
                 })

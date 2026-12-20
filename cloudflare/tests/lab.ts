@@ -8,7 +8,7 @@ export const now = "2026-12-16 12:00:00";
 export const origin = "http://localhost";
 export const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 export const insert =
-    "INSERT INTO stories (public_id,locale,category_key,subtopic,status,ever_public,approved,published_at,title,body,folded_title,folded_body,content_hash) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)";
+    "INSERT INTO stories (public_id,locale,category_key,subtopic,status,ever_public,approved,published_at,title,body,folded_title,folded_body,content_hash,author_alias) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
 export function values(r: Record<string, any>) {
     const title = fold(r.title, r.locale),
         body = fold(r.body, r.locale);
@@ -30,6 +30,7 @@ export function values(r: Record<string, any>) {
                 .replace(/[^\p{L}\p{N}\p{M}]+/gu, " ")
                 .trim(),
         ),
+        r.author_alias ?? null,
     ];
 }
 export async function lab(

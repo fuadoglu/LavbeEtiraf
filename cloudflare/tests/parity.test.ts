@@ -40,6 +40,21 @@ function project(body: string) {
         )
         .map((a) => [
             a.getAttribute("href"),
+            ...[".story-author", "time", ".story-topic", ".story-open"].map(
+                (selector) =>
+                    a
+                        .closest("article")
+                        ?.querySelector(selector)
+                        ?.textContent.trim(),
+            ),
+            a
+                .closest("article")
+                ?.querySelector(".valley-mark")
+                ?.getAttribute("data-scene"),
+            a
+                .closest("article")
+                ?.querySelector("time")
+                ?.getAttribute("datetime"),
             a.closest("article")?.querySelector("h2")?.textContent.trim(),
             a
                 .closest("article")

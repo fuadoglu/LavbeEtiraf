@@ -13,7 +13,7 @@ const stmt =
     insert.split(" VALUES")[0] +
     " SELECT " +
     Array.from(
-        { length: 13 },
+        { length: insert.split("?").length - 1 },
         (_, i) => "json_extract(value,'$[" + i + "]')",
     ).join(",") +
     " FROM json_each(?)";
@@ -29,6 +29,9 @@ try {
                     const j = i + offset;
                     return values({
                         public_id: String(j + 1),
+                        author_alias:
+                            "Lavbe #" +
+                            (j + 1).toString(16).toUpperCase().padStart(8, "0"),
                         locale: languages[j % languages.length]!.code,
                         category_key: "family",
                         subtopic: "mother",
