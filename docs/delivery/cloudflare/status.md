@@ -180,3 +180,10 @@ LAV-147, [#303](https://github.com/fuadoglu/LavbeEtiraf/issues/303). Baza [1642b
 - PASS · python3 -B scripts/bench.py, tsx bench/scale.ts, npm run load, tsx bench/index-options.ts 100000, tsx bench/queue-sample.ts, python3 -B scripts/costs.py. Hər üç həcmdə 1 071 axtarış. Bağlı versiyalarla 357 sorğu, 4 növbəti sıralama səhifəsi və gizlədilmiş nəticələr. İki ayrıca 1 440 dəqiqəlik növbə, 12 təkrarlana bilən xərc sətri. Uzun mətn və böyük aralıq siyahı risklərinə görə indeks təcrübə olaraq qalır.
 - FAIL · Dördqat disk ehtiyatı, 100 min baxışda sıx müzakirə və 500 min baxışda əsas ssenari Free həddini aşır. İcra üçün hesab və plan dəyişmir.
 - NOT RUN · Real host, CPU, provayder backup-ı və tam hesab kvotası. Növbəti mərhələ CF-11-dir. İlkin yerli npm run check zamanı 40 faylda 2 247 test keçdi, lakin iki müvəqqəti test də avtomatik seçildi və uğursuz oldu. CF-11-də yoxlama yalnız repoda saxlanılan testlərlə təkrar edilir.
+
+### LAV-155 · Qapalı oxu xidmətinin sınağı
+
+[#320](https://github.com/fuadoglu/LavbeEtiraf/issues/320) · [#319](https://github.com/fuadoglu/LavbeEtiraf/pull/319) əsasında. Əhatə CF-04, CF-05 və CF-11.
+
+- PASS · Lokal D1-də 30 miqrasiya, 221 sintetik etiraf, 17 lent və 17 etiraf səhifəsi. Yazı, şəxsi səhifə, kənar ünvan, birbaşa xidmət sorğusu və natamam idxal bağlıdır. Dörd idxal və beş oxu sınağı, iki Wrangler sınaq yığımı və TypeScript yoxlaması keçib.
+- NOT RUN · Uzaq D1, real CPU və hesab üzrə kvota. Lokal məşq canlı keçid üçün yetərli deyil. Əsas sistem və planlayıcı Laravel üzərində qalır.

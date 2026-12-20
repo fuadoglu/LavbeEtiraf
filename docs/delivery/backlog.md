@@ -916,3 +916,9 @@ Gündəlik planlaşdırmanı lokal D1-də ölç. Bağlı versiyalarla tam 100 mi
 **Issue:** [#318](https://github.com/fuadoglu/LavbeEtiraf/issues/318). **Asılılıq:** LAV-153. **Qəbul:** CF-01, CF-03, CF-11.
 
 Marşrut müqaviləsini ssenari nəticəsindən ayır. İmzalı reklam yoxlaması, ayrıca rəy və bərpa səhifələri üzrə səhv statuslarını uyğunlaşdır. Mühitləri ayır, lokal sınaqda canlı xidmətə çıxış vermə. İşlək Laravel üzərində yeni sintetik etiraf və cihaz hüquqlarının geri dönüşünü, ziddiyyət zamanı imtinanı yoxla.
+
+## LAV-155 · Ayrı D1 bazası ilə qapalı oxu sınağı
+
+**Issue:** [#320](https://github.com/fuadoglu/LavbeEtiraf/issues/320). **Asılılıq:** LAV-154. **Qəbul:** CF-04, CF-05, CF-11.
+
+Sınaq xidmətini yalnız daxili RPC çağırışı ilə aç. 17 dilin lent və etiraf səhifələrini sintetik məlumatla göstər. Yazı, kənar şəbəkə, açıq ünvan, qismən idxal və istifadəçi sessiyalarının ötürülməsini blokla. Lokal ölçmələri və provayderin nəticələrini ayrıca göstər.

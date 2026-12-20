@@ -79,3 +79,20 @@ Lokal tətbiq standart halda şəxsi rejimdədir. [Mühit nümunəsi](wrangler.e
 `npm run check` inventarı, yığımı, Vitest və brauzer sınaqlarını, ssenari əhatəsini, TypeScript, miqyas və yükü yoxlayır. Bütün sintetik HTTP variantları üçün `LAVBE_FULL_CRAWL=1 npm run check` işlət. `npm run test:evidence` yalnız sınaq və ssenari yoxlaması üçündür. Müvəqqəti results.json faylı lokaldır. Yalnız məhdudlaşdırılmış statistik scenarios.json sənədləşdirilə bilər.
 
 MariaDB quraşdırılmış təmiz checkout-da `npm run rehearse -- --check`, sonra `python3 -B scripts/bridge/drill.py` işlət. Məşq şəbəkəyə açılmamış müvəqqəti bazalardan istifadə edir. [Sınaq sərhədləri](../docs/delivery/cloudflare/bridge.md), [əhatə](../docs/delivery/cloudflare/coverage.md) və [keçid planı](../docs/delivery/cloudflare/runbook.md) ayrıdır.
+
+### Qapalı oxu sınağı
+
+LAV-155 üzrə yalnız oxu rejimində 17 dili sınamaq üçün yuxarıdakı asılılıqları quraşdırdıqdan sonra `cloudflare/` qovluğunda aşağıdakı əmrləri icra et. Wrangler üçün hər dəfə boş, ayrıca qovluq seç. Generator 221 uydurma nümunə yaradır. Yarımçıq və ya əvvəlki bazanı yenidən istifadə etmir.
+
+```sh
+set -eu
+export WRANGLER_SEND_METRICS=false
+npm run test:private
+state=$(mktemp -d)
+w=node_modules/.bin/wrangler
+"$w" d1 migrations apply REHEARSAL_DB --config wrangler.private-reader.jsonc --local --persist-to "$state"
+"$w" d1 execute REHEARSAL_DB --config wrangler.private-reader.jsonc --local --persist-to "$state" --file .generated/private-reader.sql
+"$w" dev --config wrangler.reader-window.jsonc --config wrangler.private-reader.jsonc --ip 127.0.0.1 --port 8796 --local --persist-to "$state"
+```
+
+Brauzerdə [yerli oxu pəncərəsini](http://127.0.0.1:8796/az) aç. Lokal pəncərə CSS, şrift və şəkilləri verir. Daxili [service binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/) yalnız icazəli oxu marşrutunu və lokal ünvanı ötürür. Brauzerin kukiləri, başlıqları və formaları xidmətə ötürülmür. Skriptlər, hesab, dərc, reklam, indeks göndərişi və planlayıcı bağlıdır. Ətraflı şərtlər [keçid sənədindədir](../docs/delivery/cloudflare/runbook.md).

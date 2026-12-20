@@ -9,6 +9,7 @@
         "tests/contention.test.ts",
         "tests/jobs.test.ts",
         "tests/profiles.test.ts",
+        "tests/private-reader.test.ts",
         "bench/index-options.ts",
         "bench/queue-sample.ts"
     ]

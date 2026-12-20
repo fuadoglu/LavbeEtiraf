@@ -8,6 +8,8 @@
     "test": "npm run build && vitest run --maxWorkers=3 --testTimeout=90000 --hookTimeout=90000",
     "build": "npm run catalog && WRANGLER_SEND_METRICS=false wrangler deploy --dry-run --outdir .generated/dist",
     "catalog": "python3 -B scripts/catalog.py",
+    "build:private": "python3 -B scripts/private-reader-fixture.py && WRANGLER_SEND_METRICS=false wrangler deploy --dry-run --config wrangler.private-reader.jsonc --outdir .generated/reader && WRANGLER_SEND_METRICS=false wrangler deploy --dry-run --config wrangler.reader-window.jsonc --outdir .generated/window",
+    "test:private": "npm run catalog && python3 -B scripts/test_private_reader_fixture.py && vitest run tests/private-reader.test.ts",
     "bench": "python3 -B scripts/bench.py && tsx bench/scale.ts",
     "load": "python3 -B scripts/load.py",
     "test:evidence": "npm test -- --reporter=default --reporter=json --outputFile.json=.generated/results.json && python3 -B scripts/inventory.py --check --results .generated/results.json --report .generated/scenarios.json",

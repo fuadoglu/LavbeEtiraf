@@ -37,3 +37,11 @@ Yerli konfiqurasiya yalnız `localhost` və `127.0.0.1` üçün sintetik girişl
 | 24 saat | 17 dilin sitemap-ları və son tarixləri, Google və IndexNow nəticələri, reklam razılığı, xərc proqnozu, backup bərpası və məlumat saylarını tutuşdur. Qəbul cavabı indeks sübutu sayılmır. |
 | 7 gün | Dil üzrə real indeks sübutları, tarama xətaları, klik, reklam doluluğu, gəlir, kvota və istifadəçi təcrübəsinin ilk tendensiyasını əvvəlki həftə ilə müqayisə et. |
 | 28 gün | Yetərli nümunə olan cihaz və URL qruplarında sahə p75 üçün LCP ≤2,5 s, INP ≤200 ms, CLS ≤0,1 hədəflərini, indeks, gəlir və faktura fərqini yoxla. Nümunə çatmırsa nəticəni açıq saxla. |
+
+## Özəl oxu xidməti
+
+LAV-155 üçün [lokal məşq](../../../cloudflare/README.md) iki ayrı profildən ibarətdir. Yalnız oxu xidməti D1-ə çıxış alır. Birbaşa HTTP sorğusu ilə məzmun almaq mümkün deyil. Lokal pəncərə tətbiqin SSR cavabını xidmət bağlantısı ilə alır. Hər iki profildə açıq ünvan, preview və cron bağlı qalır. Yerli paneli şəbəkəyə və ya tunelə açma.
+
+Hesab sınağından əvvəl hesabın uyğunluğunu, planı və qalan kvotanı yoxla. Yalnız təsdiqlənmiş boş sınaq bazası və ayrıca konfiqurasiya istifadə et. Hər hansı əvvəlki cədvəl və ya istifadəçi məlumatı varsa dayan. Real identifikatoru repoya yazma. Xidmət üçün 30 miqrasiya və tam sintetik nümunə tələb olunur. Başqa bazaya qoşulma, çatışmayan marker, yarımçıq idxal, kənar sorğu və ya açıq marşrut aşkar edilərsə sınağı dayandır. Heç bir ictimai DNS qeydi tələb olunmur.
+
+Sınaq bitəndə əvvəlcə lokal pəncərəni bağla. Bu addım Laravel trafikinə, aktiv yazılara və planlayıcıya təsir etməməlidir. Canlı keçid üçün ayrıca giriş nəzarəti, real limit ölçmələri, tam məlumat uyğunluğu və geri dönüş sübutları tələb olunur.

@@ -76,17 +76,7 @@ export async function lab(
     );
     try {
         const db = await mf.getD1Database("DB");
-        for (const file of readdirSync("migrations")
-            .filter((f) => f.endsWith(".sql"))
-            .sort()) {
-            const sql = readFileSync("migrations/" + file, "utf8").trim();
-            for (const s of sql
-                .split(
-                    /;\s*(?=CREATE |ALTER |DROP TRIGGER |INSERT INTO staff_report_keys|INSERT INTO automation_controls|$)/,
-                )
-                .filter(Boolean))
-                await db.prepare(s + ";").run();
-        }
+        await migrateLab(db);
         for (let i = 0; i < rows.length; i += 40)
             await db.batch(
                 rows
@@ -97,5 +87,19 @@ export async function lab(
     } catch (error) {
         await mf.dispose();
         throw error;
+    }
+}
+
+export async function migrateLab(db: D1Database) {
+    for (const file of readdirSync("migrations")
+        .filter((f) => f.endsWith(".sql"))
+        .sort()) {
+        const sql = readFileSync("migrations/" + file, "utf8").trim();
+        for (const s of sql
+            .split(
+                /;\s*(?=CREATE |ALTER |DROP TRIGGER |INSERT INTO staff_report_keys|INSERT INTO automation_controls|$)/,
+            )
+            .filter(Boolean))
+            await db.prepare(s + ";").run();
     }
 }

@@ -12,7 +12,7 @@
 | CF-08 | Fon işləri | Tək sahib, davamlı növbə, icarə, təkrar hadisə, məhdud cəhdlər, uğursuzluq və bərpa yoxlanır. Sintetik xidmətlər heç bir xarici sorğu etmir. |
 | CF-09 | Razılıq və sürət | Ayrı analitika və reklam seçimi, ləğv, botlar, səhifə və görünürlük yoxlamaları, şəxsi keş və beş dildə təkrar mobil ölçmələr tələb olunur. |
 | CF-10 | Tutum və xərc | 12 ssenaridə məlumat bazası, oxuma, yazma, CPU, keş, növbə və gəlir ayrılır. Faktiki ölçü ilə ssenari fərziyyələri, ehtiyat, alternativlər və xərclərin artmasına müdaxilə qaydası göstərilir. |
-| CF-11 | Keçid və bərpa | Təmiz checkout, yalnız sınaq CI, mühitlərin ayrılması, bərpa məşqi və itki yaratmayan təhlükəsiz imtina yoxlanır. Keçid üçün ayrıca staging sübutu, tək aktiv yazı sistemi və müşahidə planı tələb olunur. |
+| CF-11 | Keçid və bərpa | Təmiz checkout, yalnız sınaq CI, mühitlərin ayrılması, bərpa məşqi və itki yaratmayan təhlükəsiz imtina yoxlanır. Qapalı oxu sınağı yalnız ayrıca sintetik D1 bazası ilə işləyir. Birbaşa HTTP, xarici host, yazı, şəxsi səhifə və natamam idxal 403 qaytarır. Keçid üçün ayrıca staging sübutu, tək aktiv yazı sistemi və müşahidə planı tələb olunur. |
 | BAS-01 | Təmiz checkout və MySQL ailəsi ilə CI | Asılılıqlar lock faylından qurulur, smoke test və sənəd yoxlaması keçir, prod mühit açarı tələb olunmur |
 | BAS-02 | Buraxılış branch-i və dövri asılılıq auditi | Main üçün PR və tətbiq matrisinin dörd yoxlaması ilə sənəd yoxlaması tələb olunur. Gündəlik audit PHP və npm lock fayllarını yoxlayır. |
 | UI-01 | Ana, mövzu, 404 və admin | Ortaq komponentlər, yerli SVG ikonları, fokus, gündüz/gecə və sabit mobil quruluş |
