@@ -14,5 +14,6 @@ return [
     'declined' => 'Avslått',
     'unset' => 'Ikke valgt',
     'cmp' => 'Bekreft også valgene for annonser og analyse i Cookiebot.',
+    'google_cmp' => 'Google Analytics brukes bare med ditt samtykke. Google kan også be deg om å bekrefte annonsevalgene dine.',
     'position' => 'Én annonseplass vises etter :count historier hvis alle kortene er gjennomgått.',
 ];

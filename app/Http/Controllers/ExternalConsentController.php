@@ -29,7 +29,7 @@ class ExternalConsentController extends Controller
     {
         return response()->json([
             'analytics' => $tags->analytics($request) !== null,
-            'ads' => $tags->enabled() && $request->cookie(ExternalTags::ADS_COOKIE) === 'accepted',
+            'ads' => $tags->adsReady() && $request->cookie(ExternalTags::ADS_COOKIE) === 'accepted',
         ]);
     }
 

@@ -14,5 +14,6 @@ return [
     'declined' => 'Rechazado',
     'unset' => 'Sin elegir',
     'cmp' => 'Confirma también tus preferencias de anuncios y análisis en Cookiebot.',
+    'google_cmp' => 'Google Analytics solo funciona con tu permiso. Google también puede pedirte que confirmes tus preferencias de anuncios.',
     'position' => 'Se reserva un espacio tras :count historias solo si se han revisado todas las tarjetas.',
 ];

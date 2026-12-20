@@ -14,5 +14,6 @@ return [
     'declined' => 'Declined',
     'unset' => 'No choice yet',
     'cmp' => 'Also confirm your choices in Cookiebot to enable ads or analytics.',
+    'google_cmp' => 'Google Analytics runs only with your permission. For ads, Google may also ask you to confirm your choices.',
     'position' => 'One slot follows :count stories only if every card has been reviewed.',
 ];

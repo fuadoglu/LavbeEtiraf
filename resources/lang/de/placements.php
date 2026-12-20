@@ -14,5 +14,6 @@ return [
     'declined' => 'Abgelehnt',
     'unset' => 'Noch offen',
     'cmp' => 'Bestätige deine Auswahl für Werbung und Analysen auch in Cookiebot.',
+    'google_cmp' => 'Google Analytics läuft nur mit deiner Zustimmung. Google kann dich zusätzlich bitten, deine Werbeeinstellungen zu bestätigen.',
     'position' => 'Nach :count Beiträgen gibt es einen Anzeigenplatz, sofern alle Karten geprüft wurden.',
 ];
