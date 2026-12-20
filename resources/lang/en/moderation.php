@@ -106,6 +106,7 @@ return [
     'verify' => 'Verify',
     'logout' => 'Sign out',
     'queue_title' => 'Moderation queue',
+    'published_title' => 'Published confessions',
     'queue_empty' => 'There are no pending confessions in your language grants.',
     'open_review' => 'Review confession',
     'decision_saved' => 'Your decision was recorded.',

@@ -106,6 +106,7 @@ return [
     'verify' => 'Bekreft',
     'logout' => 'Logg ut',
     'queue_title' => 'Modereringskø',
+    'published_title' => 'Publiserte bekjennelser',
     'queue_empty' => 'Ingen historier venter på gjennomgang på språkene dine.',
     'open_review' => 'Vurder historien',
     'decision_saved' => 'Avgjørelsen er lagret.',

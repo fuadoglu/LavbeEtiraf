@@ -106,6 +106,7 @@ return [
     'verify' => 'Təsdiqlə',
     'logout' => 'Çıxış',
     'queue_title' => 'Baxış növbəsi',
+    'published_title' => 'Yayımlanmış etiraflar',
     'queue_empty' => 'Baxdığın dillərdə yoxlama gözləyən etiraf yoxdur.',
     'open_review' => 'Etirafa bax',
     'decision_saved' => 'Qərarın qeydə alındı.',

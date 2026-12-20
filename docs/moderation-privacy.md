@@ -48,6 +48,8 @@ Etiraf siyahısında saylar və filtrlər yığıla bilir. Təcili şikayətə b
 
 İştirak növbəsində rəy, müəllif cavabı və davamdan biri seçilir. Ana etirafı və varsa aid rəyi yoxla. Gizli ana rəyin cavabını ayrıca açmaq olmur. İcazə dəyişəndə rol və dil cütü serverdə yoxlanır.
 
+“Yayımlanmış etiraflar” keçidi `/{locale}/moderation?state=public` ünvanını açır. Aktiv admin bütün dilləri, moderator yalnız səlahiyyətli olduğu dilləri görür. Siyahı hazırda oxuna bilən təsdiqli versiyaya əsaslanır. Redaktə baxışda qaldıqca əvvəlki açıq versiya görünür. Sıra `published_at DESC, id DESC` qaydası ilə sabitdir. Başlıq, daxili ID və açıq ID üzrə axtarış mətni POST gövdəsində qalır. Səhifələmə və baxış ekranından qayıdış seçilmiş filtrləri saxlayır. Bu siyahıya düşmək reklam uyğunluğu vermir.
+
 ## İş təyinatı
 
 Dil üzrə icazəli heyət gözləyən etirafı, şikayəti və etirazı öz üzərinə götürür və ya buraxır. Aktiv admin uyğun halda başqa heyət üzvünün təyinatını boşalda bilir. İş təyinatı koordinasiya üçündür və dil üzrə səlahiyyət yaratmır. Paralel götürmə ana etiraf və iş sətri üzrə kilidlə bir təyinata gətirir. Qərar veriləndə təyinat boşalır. Təyinat dəyişikliklərində iştirakçının ID-si audit olunur; yazı mətni, e-poçt və IP jurnala əlavə edilmir.

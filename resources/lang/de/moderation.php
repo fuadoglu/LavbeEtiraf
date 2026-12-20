@@ -106,6 +106,7 @@ return [
     'verify' => 'Bestätigen',
     'logout' => 'Abmelden',
     'queue_title' => 'Warteschlange',
+    'published_title' => 'Veröffentlichte Geständnisse',
     'queue_empty' => 'Für deine Sprachen stehen keine Beiträge zur Prüfung an.',
     'open_review' => 'Beitrag prüfen',
     'decision_saved' => 'Entscheidung gespeichert.',

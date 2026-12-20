@@ -106,6 +106,7 @@ return [
     'verify' => 'Vahvista',
     'logout' => 'Kirjaudu ulos',
     'queue_title' => 'Tarkistusjono',
+    'published_title' => 'Julkaistut tunnustukset',
     'queue_empty' => 'Kielilläsi ei ole tarkistettavia kirjoituksia.',
     'open_review' => 'Tarkista kirjoitus',
     'decision_saved' => 'Päätös tallennettu.',

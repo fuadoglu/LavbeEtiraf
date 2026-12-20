@@ -106,6 +106,7 @@ return [
     'verify' => 'Verificar',
     'logout' => 'Cerrar sesión',
     'queue_title' => 'Cola de moderación',
+    'published_title' => 'Confesiones publicadas',
     'queue_empty' => 'No hay confesiones pendientes en tus idiomas.',
     'open_review' => 'Revisar confesión',
     'decision_saved' => 'Decisión guardada.',

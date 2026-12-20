@@ -106,6 +106,7 @@ return [
     'verify' => 'Potwierdź',
     'logout' => 'Wyloguj się',
     'queue_title' => 'Kolejka moderacji',
+    'published_title' => 'Opublikowane wyznania',
     'queue_empty' => 'W Twoich językach nie ma wyznań oczekujących na sprawdzenie.',
     'open_review' => 'Sprawdź wyznanie',
     'decision_saved' => 'Decyzja zapisana.',

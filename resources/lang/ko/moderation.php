@@ -106,6 +106,7 @@ return [
     'verify' => '확인',
     'logout' => '로그아웃',
     'queue_title' => '검토 목록',
+    'published_title' => '공개된 고백',
     'queue_empty' => '담당 언어에 검토할 글이 없어요.',
     'open_review' => '글 검토',
     'decision_saved' => '결정을 기록했어요.',

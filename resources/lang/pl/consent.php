@@ -1,13 +1,17 @@
 <?php
 
 return [
+    'all_title' => 'Wybierz ustawienia plików cookie',
+    'all_short' => 'Czy zgadzasz się na pliki cookie do statystyk czytania, Google Analytics i reklam Google?',
+    'all_body' => 'Za Twoją zgodą możemy używać plików cookie do liczenia unikalnych odsłon, analizy ruchu w Google Analytics i wyświetlania reklam Google na wybranych stronach. Jeśli odmówisz, nadal możesz czytać. Swój wybór możesz w każdej chwili zmienić w ustawieniach plików cookie.',
+    'allow_all' => 'Zezwól na wszystkie',
+    'decline_all' => 'Odrzuć wszystkie',
+    'manage' => 'Zarządzaj ustawieniami',
     'external_title' => 'Zgoda na usługi zewnętrzne',
     'external_body' => 'Wybierz osobno analitykę i reklamy. Witryna działa także po odmowie.',
     'external_analytics' => 'Google Analytics',
     'external_ads' => 'Reklamy Google',
     'preference_cookie_notice' => 'Niezbędny plik cookie preferencji przechowuje wybór zgody lub odmowy przez :consent_days dni; nie mierzy czytania.',
-    'banner_title' => 'Czy możemy zliczać odwiedziny czytelników?',
-    'banner_body' => 'Za twoją zgodą zliczamy odwiedziny publicznych wpisów za pomocą własnego pliku cookie, maksymalnie przez :retention_days dni. Możesz czytać dalej, jeśli odmówisz.',
     'allow' => 'Zezwól',
     'decline' => 'Odrzuć',
     'settings_title' => 'Wybór statystyk czytania',

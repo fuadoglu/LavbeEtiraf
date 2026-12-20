@@ -1,13 +1,17 @@
 <?php
 
 return [
+    'all_title' => 'Hansı kukilərə icazə verirsən?',
+    'all_short' => 'Oxu statistikası, Google Analytics və Google reklamları üçün kukilərə icazə verirsən?',
+    'all_body' => 'İcazənlə unikal oxunuşları saymaq, Google Analytics ilə ziyarətləri təhlil etmək və uyğun səhifələrdə Google reklamlarını göstərmək üçün kukilərdən istifadə edə bilərik. İmtina etsən də oxumağa davam edə bilərsən. Seçimini istənilən vaxt kuki ayarlarında dəyişə bilərsən.',
+    'allow_all' => 'Hamısına icazə ver',
+    'decline_all' => 'Hamısından imtina et',
+    'manage' => 'Seçimləri idarə et',
     'external_title' => 'Xarici xidmətlərə razılıq',
     'external_body' => 'Analitika və reklam üçün ayrı seçim et. Rədd etsən, sayt işləməyə davam edəcək.',
     'external_analytics' => 'Google Analytics',
     'external_ads' => 'Google reklamları',
     'preference_cookie_notice' => 'Seçimini yadda saxlamaq üçün zəruri preferensiya kukisi :consent_days gün saxlanır; oxu statistikasını ölçmür.',
-    'banner_title' => 'Etirafların oxunuşunu saymağa icazə verirsən?',
-    'banner_body' => 'Razılıq versən, açıq etirafların oxunuşunu saymaq üçün :retention_days günədək kuki istifadə edirik. İmtina etsən də oxumağa davam edə bilərsən.',
     'allow' => 'İcazə ver',
     'decline' => 'İmtina et',
     'settings_title' => 'Oxu statistikası seçimi',

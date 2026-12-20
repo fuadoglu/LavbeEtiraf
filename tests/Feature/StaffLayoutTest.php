@@ -16,7 +16,7 @@ class StaffLayoutTest extends TestCase
 
     public static function staffRoles(): array
     {
-        $shared = ['queue', 'participation', 'reports', 'appeals', 'confessions.create', 'bulk.create', 'automation'];
+        $shared = ['queue', 'published', 'participation', 'reports', 'appeals', 'confessions.create', 'bulk.create', 'automation'];
 
         return [
             'admin' => ['admin', 'az', [...$shared, 'audit', 'grants', 'growth', 'settings', 'profile']],
@@ -36,7 +36,9 @@ class StaffLayoutTest extends TestCase
         $this->actingAs($user)->withSession(['moderator.mfa_user_id' => $user->id, 'moderator.mfa_verified_at' => time()]);
 
         foreach ($pages as $page) {
-            $url = route('moderation.'.$page, ['locale' => $locale]);
+            $url = $page === 'published'
+                ? route('moderation.queue', ['locale' => $locale, 'state' => 'public'])
+                : route('moderation.'.$page, ['locale' => $locale]);
             $document = $this->staffPage($url);
             $this->assertCount(1, $document->querySelectorAll('.moderation-workspace'), $url);
             $this->assertCount(1, $document->querySelectorAll('.moderation-workspace .moderation-main[aria-labelledby="moderation-page-title"]'), $url);
@@ -52,11 +54,19 @@ class StaffLayoutTest extends TestCase
             $this->assertNotEmpty($menuIcon, $url);
             $this->assertSame($menuIcon, $headingIcon?->getAttribute('style'), $url);
 
-            if (in_array($page, ['queue', 'participation', 'reports', 'appeals', 'audit'], true)) {
+            if ($page === 'published') {
+                $this->assertSame(__('moderation.published_title'), trim($document->querySelector('h1')->textContent));
+                $this->assertSame(__('moderation.published_title'), trim($document->querySelector('title')->textContent));
+                $this->assertSame(__('moderation.published_title'), trim($active->item(0)->textContent));
+                $this->assertCount(1, $document->querySelectorAll('select[name="state"] option[value="public"][selected]'));
+                $this->assertCount(0, $document->querySelectorAll('.workspace-metrics'));
+            }
+
+            if (in_array($page, ['queue', 'published', 'participation', 'reports', 'appeals', 'audit'], true)) {
                 $filters = $document->querySelectorAll('.workspace-body form.workspace-toolbar');
                 $this->assertCount(1, $filters, $url);
                 $form = $filters->item(0);
-                $isSearch = $page === 'queue';
+                $isSearch = in_array($page, ['queue', 'published'], true);
                 $this->assertSame($isSearch ? 'post' : 'get', $form->getAttribute('method'), $url);
                 $this->assertSame($isSearch ? route('moderation.queue.search', ['locale' => $locale]) : $url, $form->getAttribute('action'), $url);
                 $this->assertCount($isSearch ? 1 : 0, $form->querySelectorAll('input[name="_token"]'), $url);

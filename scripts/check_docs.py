@@ -14,7 +14,7 @@ EXPECTED_LOCALES = tuple("en de fr nl sv nb da fi ja ko es it pt-BR pl tr az ru"
 EXPECTED_CATEGORIES = tuple(
     "relationships family friends money work identity grief education wellbeing everyday values life-changes".split()
 )
-EXPECTED_WORK_IDS = {
+EXPECTED_WORK_IDS = {"LAV-126"} | {
     f"LAV-{number:03d}"
     for group in (range(17), range(30, 73), range(77, 86), range(88, 111), [125])
     for number in group

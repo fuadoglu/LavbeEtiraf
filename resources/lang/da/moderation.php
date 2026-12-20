@@ -106,6 +106,7 @@ return [
     'verify' => 'Bekræft',
     'logout' => 'Log ud',
     'queue_title' => 'Moderationskø',
+    'published_title' => 'Udgivne bekendelser',
     'queue_empty' => 'Ingen fortællinger venter på gennemgang på dine sprog.',
     'open_review' => 'Gennemgå fortællingen',
     'decision_saved' => 'Afgørelsen er gemt.',

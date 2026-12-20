@@ -1,13 +1,17 @@
 <?php
 
 return [
+    'all_title' => 'Kies je cookievoorkeuren',
+    'all_short' => 'Mogen we cookies gebruiken voor leesstatistieken, Google Analytics en Google-advertenties?',
+    'all_body' => 'Met je toestemming kunnen we cookies gebruiken om unieke weergaven te tellen, bezoeken te analyseren met Google Analytics en Google-advertenties te tonen op geschikte pagina’s. Ook als je weigert, kun je verder lezen. Je kunt je keuzes altijd wijzigen in de cookie-instellingen.',
+    'allow_all' => 'Alles toestaan',
+    'decline_all' => 'Alles weigeren',
+    'manage' => 'Voorkeuren beheren',
     'external_title' => 'Toestemming voor externe diensten',
     'external_body' => 'Kies apart voor analyse en advertenties. De site werkt ook zonder toestemming.',
     'external_analytics' => 'Google Analytics',
     'external_ads' => 'Google-advertenties',
     'preference_cookie_notice' => 'Een noodzakelijke voorkeurcookie bewaart je keuze om toe te staan of te weigeren gedurende :consent_days dagen; deze meet geen leesbezoeken.',
-    'banner_title' => 'Mogen we leesbezoeken tellen?',
-    'banner_body' => 'Met je toestemming tellen we bezoeken aan openbare verhalen met een eigen cookie, maximaal :retention_days dagen. Je kunt ook zonder toestemming verder lezen.',
     'allow' => 'Toestaan',
     'decline' => 'Weigeren',
     'settings_title' => 'Keuze voor leesstatistieken',
