@@ -164,6 +164,8 @@ export function forgetSession(c: C) {
 }
 
 function scope(path: string) {
+    if (/\/moderation\/bulk-write\/(preview|publish)$/.test(path))
+        return "staff_bulk";
     if (path.endsWith("/moderation/login")) return "moderator_login";
     if (path.endsWith("/moderation/setup")) return "staff_setup";
     if (path.includes("/moderation/profile/")) return "staff_profile";
@@ -204,26 +206,31 @@ async function allowed(c: C) {
               ? "comment-withdraw"
               : action;
     const { attempts, decay_seconds } =
-        action === "staff_profile"
-            ? {
-                  attempts: catalog.staff.profile.attempts_per_minute,
-                  decay_seconds: 60,
-              }
-            : action === "staff_setup" ||
-                action === "reader_search" ||
-                action === "legacy_verify" ||
-                action === "legacy_transfer"
+        action === "staff_bulk"
+            ? { attempts: catalog.bulk.attempts_per_minute, decay_seconds: 60 }
+            : action === "staff_profile"
               ? {
-                    attempts: Math.max(
-                        1,
-                        catalog.limits.routes[action].attempts,
-                    ),
-                    decay_seconds:
-                        action === "reader_search"
-                            ? 60
-                            : catalog.limits.routes[action].decay_minutes * 60,
+                    attempts: catalog.staff.profile.attempts_per_minute,
+                    decay_seconds: 60,
                 }
-              : catalog.limits.actions[action === "appeal" ? "report" : action];
+              : action === "staff_setup" ||
+                  action === "reader_search" ||
+                  action === "legacy_verify" ||
+                  action === "legacy_transfer"
+                ? {
+                      attempts: Math.max(
+                          1,
+                          catalog.limits.routes[action].attempts,
+                      ),
+                      decay_seconds:
+                          action === "reader_search"
+                              ? 60
+                              : catalog.limits.routes[action].decay_minutes *
+                                60,
+                  }
+                : catalog.limits.actions[
+                      action === "appeal" ? "report" : action
+                  ];
     const now = Math.floor(Date.now() / 1000);
     // This laboratory accepts loopback requests only. A real deployment must use the trusted edge address.
     const address = c.req.header("CF-Connecting-IP") ?? "loopback";

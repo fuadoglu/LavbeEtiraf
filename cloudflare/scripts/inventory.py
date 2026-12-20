@@ -56,6 +56,8 @@ reader_routes = {
     'staff.tsx': 'moderation.audit',
     'staff-participation.tsx': 'moderation.participation moderation.participation.decide',
     'staff-cases.tsx': 'moderation.reports moderation.reports.show moderation.reports.decide moderation.appeals moderation.appeals.show moderation.appeals.decide',
+    'staff-write.tsx': 'moderation.confessions.create moderation.confessions.store moderation.calendar moderation.calendar.store moderation.calendar.cancel',
+    'staff-bulk.tsx': 'moderation.bulk.create moderation.bulk.preview moderation.bulk.publish',
     'staff-queue.tsx': 'moderation.queue moderation.queue.search moderation.assignment',
     'staff-stories.tsx': 'moderation.show moderation.subtopic moderation.decide moderation.confessions.ads',
     'locale.ts': 'root locale.select fiction',

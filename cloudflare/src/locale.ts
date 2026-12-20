@@ -107,7 +107,19 @@ localeRoutes.post("/:locale/language", async (c) => {
             !sub &&
             !extra &&
             (key === undefined ||
-                ["profile", "grants", "audit", "login", "setup"].includes(key))
+                [
+                    "profile",
+                    "grants",
+                    "audit",
+                    "login",
+                    "setup",
+                    "calendar",
+                    "write",
+                    "bulk-write",
+                    "participation",
+                    "reports",
+                    "appeals",
+                ].includes(key))
         )
             return home + "/moderation" + (key ? "/" + key : "");
         if (resource === "write" && key === undefined) {

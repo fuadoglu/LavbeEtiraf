@@ -1,3 +1,5 @@
+import { staffWrite } from "./staff-write";
+import { staffBulk, rememberPreview } from "./staff-bulk";
 import { staffCases } from "./staff-cases";
 import { staffParticipation } from "./staff-participation";
 import { staffQueue } from "./staff-queue";
@@ -31,7 +33,16 @@ staffRoutes.use(base + "/*", async (c, next) => {
         ].includes(suffix)
     ) {
         const actor = await currentStaff(c);
+        if (
+            !actor &&
+            suffix === "/bulk-write/publish" &&
+            c.req.method === "POST"
+        ) {
+            await rememberPreview(c);
+            return staffChallenge(c, home + "/bulk-write");
+        }
         if (!actor) return staffChallenge(c);
+        if (suffix.startsWith("/calendar") && !actor.admin) return c.notFound();
         const admin = /^\/(profile|grants|audit|settings|growth)(\/|$)/.exec(
             suffix,
         );
@@ -58,6 +69,8 @@ staffRoutes.use(base + "/*", async (c, next) => {
 staffRoutes.route("/", staffAuth);
 staffRoutes.route("/", staffGrants);
 staffRoutes.route("/", staffProfile);
+staffRoutes.route("/", staffWrite);
+staffRoutes.route("/", staffBulk);
 staffRoutes.route("/", staffQueue);
 staffRoutes.route("/", staffStories);
 staffRoutes.route("/", staffCases);
@@ -78,6 +91,11 @@ staffRoutes.get(base + "/audit", async (c) => {
         mfa_enrolled: t.setup_title,
         mfa_recovered: t.recovery_title,
         mfa_verified: t.challenge_title,
+        calendar_scheduled: l.calendar.scheduled,
+        calendar_cancelled: l.calendar.cancelled,
+        calendar_blocked: l.calendar.blocked,
+        calendar_published: l.calendar.published,
+        bulk_publish: t.bulk_title,
         grant: t.grant_title,
         revoke: t.grant_revoke,
         change_profile_name: t.profile_name,
@@ -105,6 +123,8 @@ staffRoutes.get(base + "/audit", async (c) => {
     };
     const types: Record<string, string> = {
         moderator_grant: t.grant_title,
+        calendar: l.calendar.title,
+        staff_bulk_import: t.bulk_title,
         staff_profile: t.profile_title,
         confession: t.queue_title,
         report_group: t.reports_queue,
@@ -119,7 +139,7 @@ staffRoutes.get(base + "/audit", async (c) => {
                 labels[operation] + " · " + types[kind];
     }
     const typeSql =
-        "CASE WHEN action IN ('grant','revoke') THEN 'moderator_grant' WHEN action LIKE 'mfa_%' OR action LIKE 'change_profile_%' OR action LIKE 'staff_%' THEN 'staff_profile' WHEN target LIKE 'comment:%' THEN 'comment' WHEN target LIKE 'response:%' THEN 'response' WHEN target LIKE 'continuation:%' THEN 'continuation' WHEN target LIKE 'report_group:%' THEN 'report_group' WHEN target LIKE 'appeal:%' THEN 'appeal' ELSE 'confession' END";
+        "CASE WHEN action LIKE 'calendar_%' THEN 'calendar' WHEN action='bulk_publish' THEN 'staff_bulk_import' WHEN action IN ('grant','revoke') THEN 'moderator_grant' WHEN action LIKE 'mfa_%' OR action LIKE 'change_profile_%' OR action LIKE 'staff_%' THEN 'staff_profile' WHEN target LIKE 'comment:%' THEN 'comment' WHEN target LIKE 'response:%' THEN 'response' WHEN target LIKE 'continuation:%' THEN 'continuation' WHEN target LIKE 'report_group:%' THEN 'report_group' WHEN target LIKE 'appeal:%' THEN 'appeal' ELSE 'confession' END";
     const params = new URL(c.req.url).searchParams;
     const selected = (key: string) => params.get(key) ?? "";
     const limit = catalog.staff.pageSize,

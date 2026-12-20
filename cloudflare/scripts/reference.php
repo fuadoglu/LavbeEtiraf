@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Lavbe\SubtopicIndex;
 use App\Support\Lavbe\Subtopics;
+use App\Support\Moderation\DecisionReasons;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Http\Request;
@@ -84,9 +85,12 @@ if (($argv[1] ?? '') === 'catalog') {
             'moderation' => trans('moderation', [], $locale),
             'panel' => trans('panel', [], $locale),
             'terms' => $terms,
+            'calendar' => trans('calendar', [], $locale),
+            'bulkGuide' => trans('bulk_guide', [], $locale),
+            'bulkPlan' => trans('bulk_plan', [], $locale),
             'growth' => trans('growth', [], $locale),
             'topic_tools' => trans('topic_tools', [], $locale),
-            'topics' => array_intersect_key(trans('topics', [], $locale), array_flip(['author_choice', 'invalid'])),
+            'topics' => array_intersect_key(trans('topics', [], $locale), array_flip(['author_choice', 'invalid', 'automatic'])),
             'staffflow' => trans('staffflow', [], $locale),
             'validation' => require resource_path("lang/{$locale}/validation.php"),
             'transition' => trans('transition', [], $locale),
@@ -125,13 +129,15 @@ if (($argv[1] ?? '') === 'catalog') {
             'attempts' => config('lavbe.rate_limits.actions.moderator_mfa.attempts'), 'decaySeconds' => config('lavbe.rate_limits.actions.moderator_mfa.decay_seconds'),
             'rounds' => (int) config('hashing.bcrypt.rounds', 12), 'timeboxMs' => intdiv(config('auth.timebox_duration', 200000), 1000), 'issuer' => config('app.name'),
         ],
+        'bulk' => config('moderation.bulk'),
         'staff' => [
+            'calendar' => config('moderation.calendar'),
             'historySize' => config('lavbe.pagination.moderation_history'),
             'reviewHours' => config('moderation.review_hours'), 'queueTitle' => config('lavbe.limits.confession_title'),
             'excludedAds' => config('external_tags.excluded_ad_locales'), 'authorMessage' => config('lavbe.limits.moderation_author_message'),
             'internalNote' => config('lavbe.limits.moderation_internal_note'), 'sanitizedMessage' => config('lavbe.limits.sanitized_message'),
             'reasons' => collect(['approve', 'reject', 'request_changes', 'hide', 'restore', 'terminal_delete'])
-                ->mapWithKeys(fn ($decision) => [$decision => App\Support\Moderation\DecisionReasons::for($decision)])->all(),
+                ->mapWithKeys(fn ($decision) => [$decision => DecisionReasons::for($decision)])->all(),
             'nameLimit' => config('lavbe.limits.account_name'), 'currentPassword' => config('lavbe.limits.moderator_password'),
             'passwordBytes' => config('lavbe.limits.bcrypt_password_bytes'), 'emailLimit' => config('lavbe.limits.account_email'),
             'maxPassword' => config('lavbe.limits.account_password'), 'minPassword' => config('lavbe.limits.account_password_min'),

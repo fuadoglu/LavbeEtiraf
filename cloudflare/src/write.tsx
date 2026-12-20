@@ -703,7 +703,7 @@ function receipt(
         201,
     );
 }
-function authorAlias(l: Language) {
+export function authorAlias(l: Language) {
     const n = l.write.aliasLength;
     const suffix = Array.from(
         crypto.getRandomValues(new Uint8Array(Math.ceil(n / 2))),
@@ -1074,3 +1074,5 @@ write.post("/:locale/my/:id/revision", async (c) => {
         return reply(503, <p role="alert">{l.write.write_unavailable}</p>);
     }
 });
+
+export { validate as validateStory };

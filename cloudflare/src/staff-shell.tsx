@@ -34,6 +34,13 @@ export function StaffPage({
             ],
         ],
     ];
+    const publish: Item[] = [
+        ["/write", l.write.write_title, "pen-line"],
+        ["/bulk-write", t.bulk_title, "book-open"],
+    ];
+    if (staff?.admin)
+        publish.push(["/calendar", l.calendar.title, "calendar-days"]);
+    groups.push([t.workspace_publish, publish]);
     if (staff?.admin)
         groups.push([
             t.workspace_admin,

@@ -105,7 +105,16 @@ const privateForm: import("hono").MiddlewareHandler<App> = async (c, next) => {
 app.route("/", sitemapRoutes);
 app.route("/", discoveryRoutes);
 app.use("*", contextStorage());
-app.use("*", bodyLimit({ maxSize: 131072, onError: (c) => c.body(null, 413) }));
+// URL encoding can use three bytes per UTF-8 byte. Handlers also enforce
+// the smaller limit on the decoded CSV file before parsing records.
+app.use("*", (c, next) =>
+    bodyLimit({
+        maxSize: /^\/[^/]+\/moderation\/bulk-write\/preview$/.test(c.req.path)
+            ? catalog.bulk.max_bytes * 3 + 8192
+            : 131072,
+        onError: (c) => c.body(null, 413),
+    })(c, next),
+);
 app.use("/:locale/moderation/*", privateForm);
 app.use("*", protect);
 app.route("/", staffRoutes);
