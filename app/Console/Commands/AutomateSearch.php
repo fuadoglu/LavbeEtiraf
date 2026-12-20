@@ -5,9 +5,12 @@ namespace App\Console\Commands;
 use App\Models\Confession;
 use App\Support\Analytics\JobStatus;
 use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Search\InspectionBudget;
+use App\Support\Search\InspectionWindows;
 use App\Support\Search\SearchConsoleClient;
 use App\Support\Search\SearchInsights;
 use Illuminate\Console\Command;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -129,34 +132,67 @@ final class AutomateSearch extends Command
     // This is a rolling sample of the current versions, never a full monthly index count.
     private function inspect(SearchConsoleClient $client, LocaleRegistry $languages): ?bool
     {
-        $limit = min(2000, (int) config('services.search_console.inspection_limit'));
-        $day = now('America/Los_Angeles')->toDateString();
         $site = $client->siteKey();
-        $key = ['site_key' => $site, 'task' => 'inspect'];
-        $state = DB::table('search_sync_state')->where($key)->first();
-        $used = $state?->work_day === $day ? $state->attempts : 0;
-        if ($used >= $limit) {
+        $remaining = InspectionBudget::remaining($site);
+        if (! $remaining) {
             return null;
         }
-        $batch = min($limit - $used, (int) ceil($limit / 288));
+        $batch = min($remaining, (int) ceil(InspectionBudget::limit() / 288));
         // A single unreadable URL must not consume every subsequent inspection slot.
         $deferKey = 'search-inspection-deferred:'.$site;
         $waiting = array_filter(Cache::get($deferKey, []), fn ($until) => $until > now()->timestamp);
-        $items = Confession::query()->public()
+        $base = Confession::query()->public()
             ->whereNotIn('confessions.id', array_keys($waiting))
             ->leftJoin('search_url_checks as checks', function ($join) use ($site): void {
                 $join->on('checks.confession_id', '=', 'confessions.id')
                     ->on('checks.visibility_version', '=', 'confessions.visibility_version')
                     ->where('checks.site_key', $site);
-            })
-            ->where(fn ($query) => $query->whereNull('checks.checked_at')->orWhere('checks.checked_at', '<', now()->subDays(7)))
-            ->orderBy('checks.checked_at')->orderBy('confessions.id')
-            ->limit($batch)->get(['confessions.id', 'confessions.visibility_version']);
+            });
+        $columns = ['confessions.id', 'confessions.visibility_version'];
+        $items = collect();
+        $slots = InspectionBudget::slots($site);
+        $codes = array_column($languages->all(), 'code');
+        $date = 'COALESCE(confessions.public_updated_at,confessions.published_at)';
+        foreach ($slots as $hours => $used) {
+            $deadline = now()->subHours($hours);
+            $start = $deadline->copy()->addHours(InspectionWindows::grace($hours));
+            $turn = (now('America/Los_Angeles')->dayOfYear + $used) % count($codes);
+            $order = array_merge(array_slice($codes, $turn), array_slice($codes, 0, $turn));
+            $rank = 'CASE confessions.locale '.implode(' ', array_map(fn ($i) => 'WHEN ? THEN '.$i, array_keys($order))).' ELSE 99 END';
+            $opening = $hours - InspectionWindows::grace($hours);
+            $opensAt = DB::connection()->getDriverName() === 'sqlite' ? "datetime($date, '+$opening hours')" : "DATE_ADD($date, INTERVAL $opening HOUR)";
+            $window = (clone $base)->whereNull('checks.first_pass_seconds')
+                ->whereRaw($date.' BETWEEN ? AND ?', [$deadline, $start])
+                ->where(fn ($q) => $q->whereNull('checks.checked_at')->orWhereRaw('checks.checked_at < '.$opensAt))
+                ->whereNotIn('confessions.id', $items->pluck('id'))
+                ->orderByRaw($rank, $order)->orderByRaw($date)->orderBy('confessions.id')
+                ->limit(1)->first($columns);
+            if ($window) {
+                $window->sample_window = $hours;
+                $items->push($window);
+            }
+            if ($items->count() >= $batch) {
+                break;
+            }
+        }
+        $protected = array_sum(array_map(fn ($n) => InspectionBudget::share() - $n, $slots));
+        $spare = min($batch - $items->count(), max(0, $remaining - $protected));
+        if ($spare > 0) {
+            $period = max(1, (int) config('seo.inspection_refresh_days'));
+            $items = $items->concat((clone $base)->whereNotIn('confessions.id', $items->pluck('id'))
+                ->where(fn ($query) => $query->whereNull('checks.checked_at')->orWhere('checks.checked_at', '<', now()->subDays($period)))
+                ->orderBy('checks.checked_at')->orderBy('confessions.id')->limit($spare)->get($columns));
+        }
         if ($items->isEmpty()) {
             return $waiting ? null : true;
         }
 
-        $token = $client->accessToken();
+        try {
+            $token = $client->accessToken();
+        } catch (Throwable $error) {
+            InspectionBudget::outcome($site, 'failed');
+            throw $error;
+        }
         foreach ($items as $item) {
             // A moderator may have removed or replaced this story while earlier calls ran.
             $story = Confession::query()->public()->whereKey($item->id)
@@ -167,12 +203,15 @@ final class AutomateSearch extends Command
             }
             $url = $client->origin().'/'.$languages->urlSegment($story->locale).'/confession/'.rawurlencode($story->public_id);
             // Reserve before the request. Failed requests also consume quota.
-            DB::table('search_sync_state')->updateOrInsert($key, [
-                'work_day' => $day, 'attempts' => ++$used, 'attempted_at' => now(),
-            ]);
+            if (! InspectionBudget::reserve($site, $item->sample_window ?? null)) {
+                continue;
+            }
             try {
                 $result = $client->inspect($url, $token);
             } catch (Throwable $error) {
+                if ($error instanceof ConnectionException) {
+                    InspectionBudget::outcome($site, 'failed');
+                }
                 $waiting[$item->id] = now()->addHour()->timestamp;
                 Cache::put($deferKey, $waiting, now()->addHour());
                 throw $error;

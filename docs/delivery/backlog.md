@@ -723,6 +723,12 @@ Manifest sorğusunu sessiyadan ayır. Yanlış şifrə və koddan sonra [giriş 
 
 [Redaksiya planı](staff-automation.md) mətn yaratma və təhlil xərclərini ayırır. Təqvim bütün dillərdə sınaqdan keçirilir. LAV-130 açıq təqdimatı bütün etiraflar üçün eyniləşdirir. Texniki mənbə yalnız daxili istifadə üçündür.
 
+## LAV-135 · Google yoxlama limiti və müşahidə müddəti
+
+**Issue:** [#280](https://github.com/fuadoglu/LavbeEtiraf/issues/280). **Asılılıq:** LAV-129. **Qəbul:** SEO-20, SEO-10, SEO-12.
+
+[Axtarış avtomatlaşdırması](search-automation.md) ortaq limiti, uğursuz cəhdləri, versiyaya bağlı müşahidəni və gecikən nəticələri izah edir. Testlər sintetikdir. Xidmət hesabı və aktivləşdirmə dəyişmir.
+
 ## LAV-130 · Vahid açıq etiraf lenti
 
 **Issue:** [#270](https://github.com/fuadoglu/LavbeEtiraf/issues/270). **Asılılıq:** LAV-129. **Qəbul:** DISC-02, AI-02, AI-05, SEO-17, SEO-18, UI-43.

@@ -5,6 +5,7 @@ namespace App\Support\Search;
 use App\Support\Http\CanonicalOrigin;
 use App\Support\Operations\ReleaseChecks;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
@@ -123,7 +124,7 @@ final class SearchConsoleClient
         return ['impressions' => (int) $row['impressions'], 'clicks' => (int) $row['clicks']];
     }
 
-    /** @return array{indexed: bool, reason: ?string} */
+    /** @return array{indexed: bool, reason: ?string, last_crawled_at: ?string} */
     public function inspect(string $url, #[\SensitiveParameter] string $token): array
     {
         $response = $this->request()->withToken($token)->post(config('services.search_console.inspection_url'), [
@@ -133,9 +134,13 @@ final class SearchConsoleClient
         $result = $response->json('inspectionResult.indexStatusResult');
         $verdict = $result['verdict'] ?? null;
         if (! $response->ok() || ! in_array($verdict, ['PASS', 'NEUTRAL', 'FAIL'], true)) {
+            InspectionBudget::outcome($this->siteKey(), match ($response->status()) {
+                401,403 => 'denied',429 => 'quota', default => 'failed',
+            });
             throw new RuntimeException('Search Console inspection unavailable.');
         }
 
+        InspectionBudget::outcome($this->siteKey(), null);
         // Never persist free-form coverageState, referring URLs or a provider-selected URL.
         $fetch = $result['pageFetchState'] ?? null;
         $reason = match (true) {
@@ -148,7 +153,20 @@ final class SearchConsoleClient
             default => 'error',
         };
 
-        return ['indexed' => $verdict === 'PASS', 'reason' => $reason];
+        $raw = $result['lastCrawlTime'] ?? null;
+        $crawl = null;
+        if (is_string($raw) && preg_match('/^20\d\d-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,9})?(?:Z|[+-]\d\d:\d\d)$/D', $raw)) {
+            try {
+                $value = new \DateTimeImmutable($raw);
+                if (! \DateTimeImmutable::getLastErrors() && $value->getTimestamp() <= now()->timestamp) {
+                    $crawl = Carbon::instance($value)->utc()->toDateTimeString();
+                }
+            } catch (\Exception) {
+                // A malformed optional field cannot establish a crawl.
+            }
+        }
+
+        return ['indexed' => $verdict === 'PASS', 'reason' => $reason, 'last_crawled_at' => $crawl];
     }
 
     private function request(): PendingRequest

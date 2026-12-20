@@ -17,6 +17,37 @@ use Tests\TestCase;
 #[Group('mysql')]
 class MySqlSmokeTest extends TestCase
 {
+    public function test_concurrent_manual_and_sample_reservations_share_one_budget(): void
+    {
+        $site = hash('sha256', Str::random());
+        $barrier = tempnam(sys_get_temp_dir(), 'lavbe-search-race-');
+        unlink($barrier);
+        $worker = <<<'PHP'
+require 'vendor/autoload.php';
+$app=require 'bootstrap/app.php';
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+config(['services.search_console.inspection_limit'=>1]);
+while (!is_file($argv[3])) { usleep(1000); }
+echo \App\Support\Search\InspectionBudget::reserve($argv[1])?'reserved':'skipped';
+PHP;
+        $environment = array_merge(getenv(), [
+            'APP_ENV' => 'testing', 'APP_KEY' => (string) config('app.key'), 'APP_URL' => 'http://localhost',
+            'DB_CONNECTION' => 'mysql', 'DB_HOST' => (string) config('database.connections.mysql.host'),
+            'DB_PORT' => (string) config('database.connections.mysql.port'), 'DB_DATABASE' => (string) config('database.connections.mysql.database'),
+            'DB_USERNAME' => (string) config('database.connections.mysql.username'), 'DB_PASSWORD' => (string) config('database.connections.mysql.password'),
+        ]);
+
+        try {
+            $statuses = $this->runParallelWorkers($worker, [[$site, 'manual', $barrier], [$site, 'cron', $barrier]], $environment, $barrier);
+            sort($statuses);
+            $this->assertSame(['reserved', 'skipped'], $statuses);
+            $this->assertSame(1, (int) DB::table('search_sync_state')->where('site_key', $site)->value('attempts'));
+        } finally {
+            @unlink($barrier);
+            DB::table('search_sync_state')->where('site_key', $site)->delete();
+        }
+    }
+
     public function test_archives_count_distinct_current_revisions_and_lose_indexing_on_withdrawal(): void
     {
         DB::beginTransaction();

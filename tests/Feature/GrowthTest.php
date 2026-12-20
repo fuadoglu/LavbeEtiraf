@@ -46,6 +46,9 @@ final class GrowthTest extends TestCase
             $response = $this->get('/'.$language['segment'].'/moderation/growth')
                 ->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')
                 ->assertSee(__('growth.title', [], $language['code']))
+                ->assertSee(__('insights.within', ['n' => 72], $language['code']))
+                ->assertSee(__('insights.unmeasured', [], $language['code']))
+                ->assertDontSee('insights.')
                 ->assertDontSee($story->body)->assertDontSee($story->public_id)->assertDontSee('growth.');
             $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
             $coverage = $response->viewData('coverage');
