@@ -59,8 +59,18 @@ for (const [engine, width] of [
                     return route.abort();
                 });
                 page.on("pageerror", (e) => errors.push(e.name));
+                // The first-visit handler only runs when the tab becomes visible.
+                // Wait for the active WebKit frame even under parallel D1 load.
+                await page.bringToFront();
                 await page.goto(base);
-                await page.locator(".reader-notice-close").click();
+                await page.waitForFunction(
+                    () => document.visibilityState === "visible",
+                    undefined,
+                    { timeout: 20000 },
+                );
+                const close = page.locator(".reader-notice-close");
+                await close.click({ timeout: 20000 });
+                await close.waitFor({ state: "detached" });
                 const language = page.locator(".language-button");
                 await language.focus();
                 await page.keyboard.press("Enter");
