@@ -43,3 +43,9 @@ Yayım, redaktə, gizlətmə və geri çəkmə indeksi eyni verilənlər bazası
 Canonical HTML səhifələri öz nömrəli URL-sinə işarə edir. Feed fragment endpoint-i yoxdur. Sitemap yalnız canlı public etirafları göstərir. Geri çəkmə və silmə sorğudan dərhal sonra feed və XML-dən məzmunu çıxarır; kənar keş yalnız bunun origin-də yenidən yoxlanmasına zəmanət verərsə istifadə oluna bilər. İctimai etiraf detail-i iştirakçıya görə dəyişən hissələr ehtiva edə bilər və ümumi HTML CDN keşi almır.
 
 **Əlaqəli qəbul:** UI-02, FEED-01, FEED-02, FEED-03, DISC-01, DISC-02, SEO-04, PAG-02.
+
+## Standart ünvanlar
+
+Lent keçidlərində standart sıra və ilk səhifə yazılmır. GET və HEAD sorğularında `sort=new`, `page=1` və köhnə `?category=…` variantları yalnız dil, kateqoriya, alt mövzu və səhifə yoxlandıqdan sonra bir 301 ilə təmizlənir. UTM qəbul ünvanında qalır. Daxili səhifələmə və canonical onu daşımır. Təkrar və ya massiv şəklində göndərilən naviqasiya açarları 404 alır. `/topic/{category}` dil seçimindən asılı olduğu üçün cavab ümumi keşə yazılmır. Standart sıra ana səhifənin lələk ikonundan istifadə edir. Həftə və məşhur lentin öz ikonları qalır.
+
+Köhnə `/{locale}/fiction` və kateqoriya variantı eyni dildə uyğun ümumi lentə keçir. Onların tarixi səhifə nömrələri ümumi lentdə eyni seçməyə uyğun gəlmir. Fərdi etiraf UUID-ləri və imzalı reklam yoxlaması dəyişmir. Ekvivalenti məlum olmayan ünvanlara kütləvi yönləndirmə yoxdur.

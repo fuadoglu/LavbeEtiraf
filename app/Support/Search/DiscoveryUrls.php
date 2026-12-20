@@ -25,16 +25,13 @@ final readonly class DiscoveryUrls
     public function alternates(?string $category = null, ?array $knownCounts = null): array
     {
         $minimum = $category === null ? 1 : max(1, (int) config('seo.category_min_public_items'));
-        if ($knownCounts === null) {
-            $stories = Confession::query()->public();
-            $eligible = $category === null
-                ? $stories->distinct()->pluck('locale')->flip()->all()
-                : $stories->where('category_key', $category)->groupBy('locale')
-                    ->havingRaw('COUNT(*) >= ?', [$minimum])->pluck('locale')->flip()->all();
+        if ($category === null) {
+            $eligible = $knownCounts === null
+                ? Confession::query()->public()->distinct()->pluck('locale')->flip()->all()
+                : array_filter($knownCounts, static fn (array $counts): bool => $counts !== []);
         } else {
-            $eligible = array_filter($knownCounts, static fn (array $counts): bool => $category === null
-                ? array_sum($counts) > 0
-                : ($counts[$category] ?? 0) >= $minimum);
+            $eligible = array_filter($knownCounts ?? $this->topics->categoryCounts($category),
+                static fn (array $counts): bool => ($counts[$category] ?? 0) >= $minimum);
         }
 
         return $this->links($category, $eligible);

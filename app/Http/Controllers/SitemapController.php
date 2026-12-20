@@ -92,11 +92,18 @@ class SitemapController extends Controller
     private function localeStats(DiscoveryUrls $discovery): array
     {
         $totals = $categories = [];
-        foreach ($this->publicQuery()->select('locale', 'category_key')->selectRaw('COUNT(*) AS total')
-            ->groupBy('locale', 'category_key')->get() as $row) {
-            $total = (int) $row->total;
-            $totals[$row->locale] = ($totals[$row->locale] ?? 0) + $total;
-            $categories[$row->locale][(string) $row->category_key] = $total;
+        $groups = $this->publicQuery()
+            ->leftJoin('confession_subtopics as st', function ($join) {
+                $join->on('st.confession_id', 'confessions.id')
+                    ->on('st.revision_id', 'confessions.public_revision_id')
+                    ->on('st.locale', 'confessions.locale')
+                    ->on('st.category_key', 'confessions.category_key');
+            })->select('confessions.locale', 'confessions.category_key')
+            ->selectRaw('COUNT(*) AS total, COUNT(DISTINCT st.content_hash) AS texts')
+            ->groupBy('confessions.locale', 'confessions.category_key')->get();
+        foreach ($groups as $row) {
+            $totals[$row->locale] = ($totals[$row->locale] ?? 0) + (int) $row->total;
+            $categories[$row->locale][(string) $row->category_key] = (int) $row->texts;
         }
 
         return ['totals' => $totals, 'landings' => $discovery->sitemapLandings($categories)];

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\Analytics\ConsentChoice;
+use App\Support\Search\FeedUrl;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -63,7 +64,7 @@ class ReaderConsentController extends Controller
         parse_str($parts['query'] ?? '', $query);
         $filters = [];
         if (is_string($query['sort'] ?? null) && array_key_exists($query['sort'], config('lavbe.feed_orders'))) {
-            $filters['sort'] = $query['sort'];
+            $filters += FeedUrl::filters($query['sort']);
         }
         if (is_string($query['page'] ?? null) && preg_match('/^[1-9][0-9]*$/D', $query['page'])
             && filter_var($query['page'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 2]]) !== false) {

@@ -123,7 +123,7 @@ class FeedRankingTest extends TestCase
         foreach (['new' => 2, 'popular' => 2, 'weekly' => 1] as $sort => $total) {
             DB::flushQueryLog();
             DB::enableQueryLog();
-            $page = $this->get('/az/topics/family/mother?sort='.$sort)->assertOk()->viewData('confessions');
+            $page = $this->get('/az/topics/family/mother'.($sort === 'new' ? '' : '?sort='.$sort))->assertOk()->viewData('confessions');
             DB::disableQueryLog();
             $this->assertSame($total, $page->total());
             $this->assertCount($total, $page);

@@ -784,3 +784,9 @@ Cookiebot seçimini saxla. Google rejimində GA4-ü oxucunun ayrıca analitika s
 **Issue:** [#272](https://github.com/fuadoglu/LavbeEtiraf/issues/272). **Asılılıq:** LAV-130. **Qəbul:** AI-11, AI-12, AI-13, AI-01, AI-05, AI-07, AI-09, AI-10.
 
 [İstehsal qaydaları](staff-automation.md) büdcə, vaxt və dil üzrə keyfiyyət nəzarətini, insan yazılarına görə azalan həcmi və aylıq göstəriciləri təsvir edir. Yoxlamalar yalnız sintetik məlumat və imitasiya edilmiş HTTP cavabları ilə aparılır. Canlı sorğu, ödəniş və aktivləşdirmə bu işə daxil deyil.
+
+## LAV-132 · Lent ünvanları və ictimai kəşf
+
+**Issue:** [#274](https://github.com/fuadoglu/LavbeEtiraf/issues/274). **Asılılıq:** LAV-130. **Qəbul:** SEO-08, SEO-11, SEO-15, SEO-16, SEO-17, SEO-18, SEO-19, FAV-01.
+
+Standart səhifə və sıralama ünvanlarını birləşdir. 17 dildə məzmunun təsdiqi, geri çəkilməsi, bərpası və silinməsinin HTML, xəritə və bildirişlərə təsirini birlikdə sına.
