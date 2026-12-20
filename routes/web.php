@@ -33,7 +33,6 @@ use App\Http\Middleware\RequireModeratorAdmin;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\ValidatePaginationParameters;
 use App\Support\Http\ResponseHeaders;
-use App\Support\Lavbe\FeedQuery;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Lavbe\RoutePatterns;
 use Illuminate\Http\Request;
@@ -67,16 +66,12 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
 
     Route::get('/', FeedController::class)->middleware(NormalizeFeedPage::class)->name('home');
 
-    Route::get('/fiction/{category?}', function (string $locale, LocaleRegistry $locales, FeedQuery $feed, ?string $category = null) {
-        $language = $locales->bySegment($locale);
-        $topic = $category !== null ? $locales->category($category) : null;
-        abort_unless($language && ($category === null || $topic), 404);
-        $confessions = $feed->fiction($language['code'], $category)->paginate((int) config('feed.page_size'));
-        abort_if($confessions->currentPage() > $confessions->lastPage(), 404);
-        $canonical = route('fiction', compact('locale', 'category'), false).($confessions->currentPage() > 1 ? '?page='.$confessions->currentPage() : '');
+    // The former separate archive no longer has equivalent page offsets.
+    Route::get('/fiction/{category?}', function (string $locale, LocaleRegistry $locales, ?string $category = null) {
+        abort_unless($locales->bySegment($locale) && ($category === null || $locales->category($category)), 404);
 
-        return view('fiction', compact('confessions', 'category', 'topic', 'canonical'));
-    })->middleware(NormalizeFeedPage::class)->name('fiction');
+        return redirect()->route($category === null ? 'home' : 'topic.show', compact('locale', 'category'), 301);
+    })->name('fiction');
 
     Route::get('/supported', [ParticipationController::class, 'supported'])->middleware(PrivateResponseHeaders::class)->name('confessions.supported');
     // A background manifest fetch must not replace the previous page or consume flash data.

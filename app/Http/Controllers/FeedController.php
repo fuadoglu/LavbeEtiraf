@@ -89,7 +89,6 @@ final class FeedController extends Controller
                 ->all(),
             'confessions' => $confessions,
             'canonical' => $canonical,
-            'hasFiction' => $subtopic === null && $feed->hasFiction($language, $category),
             'categoryIndexable' => $indexable,
             'alternates' => $alternates,
             'searchTitle' => $subtopic !== null ? $topics->pageTitle($category, $subtopic, $language)

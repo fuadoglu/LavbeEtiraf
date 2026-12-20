@@ -36,12 +36,12 @@ final readonly class SubtopicIndex
         return DB::transaction(function () use ($id, $method, $expectedRevision, $key, $restoring): bool {
             // Match the moderation lock order and always reload the current publication.
             $story = Confession::query()->lockForUpdate()->find($id, [
-                'id', 'public_revision_id', 'category_key', 'locale', 'origin', 'status', 'published_at', 'deleted_at',
+                'id', 'public_revision_id', 'category_key', 'locale', 'status', 'published_at', 'deleted_at',
             ]);
             $rows = DB::table('confession_subtopics')->where('confession_id', $id);
             $revision = null;
             if ($story?->status === 'public' && $story->published_at && ! $story->published_at->isFuture()
-                && ! $story->deleted_at && $story->origin !== 'ai' && $story->public_revision_id
+                && ! $story->deleted_at && $story->public_revision_id
                 && $this->topics->keys((string) $story->category_key)
                 && ($this->locales->resolveTag($story->locale)['code'] ?? null) === $story->locale) {
                 $revision = $story->publicRevision()->where('confession_id', $id)->where('status', 'approved')

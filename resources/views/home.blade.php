@@ -105,9 +105,6 @@
                     </nav>
                 </div>
 
-                @if($hasFiction && $confessions->isEmpty())
-                    @include('components.fiction-link')
-                @endif
                 @if($confessions->isEmpty())
                     <div class="empty-state">
                         <span class="empty-mark" aria-hidden="true"></span>
@@ -124,9 +121,6 @@
                     <div class="confession-feed feed-list" aria-label="{{ __('lavbe.feed_title') }}">
                         <x-feed-items :confessions="$confessions" :sort="$sort" :active-category="$category" :ad-slot="$adSlot ?? null" show-reader-consent />
                     </div>
-                    @if($hasFiction)
-                        @include('components.fiction-link')
-                    @endif
                     @if($confessions->hasPages())
                         <x-pagination :paginator="$confessions" :first-url="$confessions->path().($sort === 'new' ? '' : '?sort='.$sort)" />
                     @endif

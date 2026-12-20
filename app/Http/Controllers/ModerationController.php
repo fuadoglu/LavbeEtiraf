@@ -230,8 +230,7 @@ class ModerationController extends Controller
                 $join->on('indexed_topic.confession_id', 'confessions.id')
                     ->on('indexed_topic.revision_id', 'confession_revisions.id')
                     ->on('indexed_topic.locale', 'confessions.locale')
-                    ->on('indexed_topic.category_key', 'confession_revisions.category_key')
-                    ->where('confessions.origin', '!=', 'ai');
+                    ->on('indexed_topic.category_key', 'confession_revisions.category_key');
             });
             $childColumn = 'indexed_topic.subtopic_key';
         }

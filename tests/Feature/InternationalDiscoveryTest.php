@@ -65,23 +65,23 @@ class InternationalDiscoveryTest extends TestCase
         $this->assertSame($this->get('/sitemap-az-1.xml')->streamedContent(), $this->get('/az/sitemap-1.xml')->streamedContent());
     }
 
-    public function test_empty_and_fiction_only_languages_never_advertise_an_empty_reader_feed(): void
+    public function test_a_single_published_story_of_any_origin_enables_the_language_feed(): void
     {
         $az = Confession::factory()->create(['locale' => 'az']);
         $fiction = Confession::factory()->create(['locale' => 'pt-BR', 'origin' => 'ai']);
         Confession::factory()->create(['locale' => 'en', 'status' => 'hidden']);
         Confession::factory()->create(['locale' => 'de'])->publicRevision->update(['status' => 'pending']);
-        $links = ['az' => 'http://localhost/az'];
+        $links = ['az' => 'http://localhost/az', 'pt-BR' => 'http://localhost/pt-br'];
         $this->assertAlternates('/az', $links);
         $this->assertSitemapAlternates('/sitemap-az-1.xml', $links['az'], $links);
-        foreach (['en', 'pt-br', 'de'] as $segment) {
+        foreach (['en', 'de'] as $segment) {
             $this->get('/'.$segment)->assertOk()->assertSee('noindex,follow')->assertDontSee('hreflang=', false);
         }
         $this->get('/sitemap-en-1.xml')->assertNotFound();
         $xml = $this->get('/sitemap-pt-br-1.xml')->assertOk()->streamedContent();
-        $this->assertStringNotContainsString('hreflang=', $xml);
+        $this->assertStringContainsString('hreflang=', $xml);
         $this->assertStringContainsString('/pt-br/confession/'.$fiction->public_id, $xml);
-        $this->assertStringNotContainsString('<loc>http://localhost/pt-br</loc>', $xml);
+        $this->assertStringContainsString('<loc>http://localhost/pt-br</loc>', $xml);
 
         $en = Confession::factory()->create(['locale' => 'en']);
         $links['en'] = $links['x-default'] = 'http://localhost/en';
@@ -104,7 +104,7 @@ class InternationalDiscoveryTest extends TestCase
             'http://localhost/sitemap.xml' => Http::sequence()->push($index)->push($index)->push('', 503),
             'http://localhost/sitemap-az-1.xml' => Http::response($this->get('/sitemap-az-1.xml')->streamedContent()),
         ];
-        foreach (['/en', '/az', '/az/fiction', '/az/confession/'.$story->public_id] as $path) {
+        foreach (['/en', '/az', '/az/confession/'.$story->public_id] as $path) {
             $fake['http://localhost'.$path] = Http::response($this->get($path)->assertOk()->getContent());
         }
         Http::fake($fake);

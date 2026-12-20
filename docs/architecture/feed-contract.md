@@ -22,7 +22,7 @@ Xal bərabərdirsə yayım vaxtı və ID sabit ardıcıllıq yaradır. Populyarl
 
 ## Başqa etirafları oxu
 
-Oxucuların yazıları ilə AI bədii mətnlərinin namizədləri ayrı seçilir. Hər dil və mənbə qrupu üçün 12 kateqoriyanın hər birindən ən yeni dörd və ən çox aktiv dəstəyi olan səkkiz yazı indeksə uyğun sıralanıb bir `UNION ALL` sorğusunda alınır. Əvvəl yeni yazılar götürülür, sonra təkrarlar çıxarılaraq hər mövzuda səkkiz yerə qədər doldurulur. Standart hədlər `config/lavbe.php` faylındadır. On dəqiqəlik ortaq keşdə yalnız ID-lər var. Hər sorğuda həm keş, həm də sessiya üzrə dil, mənbə, açıq vəziyyət və cari təsdiqli versiya yoxlanır.
+Bütün təsdiqlənmiş açıq mətnlərin tövsiyə hovuzu ortaqdır. Hər dil üçün 12 kateqoriyanın hər birindən ən yeni dörd və ən çox aktiv dəstəyi olan səkkiz yazı indeksə uyğun sıralanıb bir `UNION ALL` sorğusunda alınır. Əvvəl yeni yazılar götürülür, sonra təkrarlar çıxarılaraq hər mövzuda səkkiz yerə qədər doldurulur. Standart hədlər `config/lavbe.php` faylındadır. On dəqiqəlik ortaq keşdə yalnız ID-lər var. Hər sorğuda həm keş, həm də sessiya üzrə dil, açıq vəziyyət və cari təsdiqli versiya yoxlanır.
 
 Ən çox üç başlıq ayrı-ayrı mövzulardan gəlir. Cari mövzu seçilmir. Yaxın mövzularla yanaşı mümkün olduqda bir yer başqa mövzuya ayrılır. Eyni mövzuda başlığın ortaq söz sayı üstünlük verir. Bərabərlikdə `config/feed.php` üzrə standart əlavə xal `0.75 × dəstək / (dəstək + 5) + 0.25 × oxunuş / (oxunuş + 50)` olur. Burada dəstək aktiv dəstəklərin, oxunuş isə razılıqla ölçülmüş unikal oxunuşların ümumi sayıdır. Bu iki göstəricinin əhatə dairəsi fərqlidir. Buna görə hər biri ayrıca çəkilənir. Xal bir ortaq sözün təsirindən aşağı qalır. Bərabər nəticələr qarışdırılır.
 

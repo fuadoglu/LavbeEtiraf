@@ -22,7 +22,7 @@ final class ModerateSubtopicController extends Controller
             'previous' => ['required', 'string', 'size:64'],
         ]);
         DB::transaction(function () use ($actor, $data, $confessionId, $decision): void {
-            $story = Confession::query()->public()->where('origin', '!=', 'ai')->lockForUpdate()->findOrFail($confessionId);
+            $story = Confession::query()->public()->lockForUpdate()->findOrFail($confessionId);
             $grant = ModeratorGrant::activeForLocale($actor, $story->locale)->lockForUpdate()->firstOrFail();
             abort_unless((int) $story->public_revision_id === (int) $data['revision_id'], 409);
             $decision->apply($story, $grant, $data['selection'], (string) Str::uuid(), $data['previous']);

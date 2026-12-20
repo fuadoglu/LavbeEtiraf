@@ -72,7 +72,7 @@ final class ConfessionSearch
 
         // A category-only request browses the approved feed without scanning the text index.
         if ($category !== null) {
-            $query->where('confessions.category_key', $category)->where('confessions.origin', '!=', 'ai');
+            $query->where('confessions.category_key', $category);
         } elseif ($term === '' || $subtopic !== null) {
             $query->whereRaw('1 = 0');
         }

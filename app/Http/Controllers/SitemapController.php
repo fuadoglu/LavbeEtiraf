@@ -92,11 +92,11 @@ class SitemapController extends Controller
     private function localeStats(DiscoveryUrls $discovery): array
     {
         $totals = $categories = [];
-        foreach ($this->publicQuery()->select('locale', 'category_key')->selectRaw('COUNT(*) AS total, SUM(CASE WHEN origin = ? THEN 0 ELSE 1 END) AS human_total', ['ai'])
+        foreach ($this->publicQuery()->select('locale', 'category_key')->selectRaw('COUNT(*) AS total')
             ->groupBy('locale', 'category_key')->get() as $row) {
             $total = (int) $row->total;
             $totals[$row->locale] = ($totals[$row->locale] ?? 0) + $total;
-            $categories[$row->locale][(string) $row->category_key] = (int) $row->human_total;
+            $categories[$row->locale][(string) $row->category_key] = $total;
         }
 
         return ['totals' => $totals, 'landings' => $discovery->sitemapLandings($categories)];

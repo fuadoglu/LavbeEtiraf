@@ -99,6 +99,12 @@ final class ProductionStudioTest extends TestCase
         $this->assertFalse($studio->decide($this->admin, $draft->id, 'publish'));
         $story = Confession::query()->public()->sole();
         $this->assertSame('ai', $story->origin);
+        $this->assertNotEmpty($draft->brief['subtopic_key']);
+        $this->assertSame($draft->brief['subtopic_key'], $story->publicRevision->subtopic_key);
+        $this->assertDatabaseHas('confession_subtopics', ['confession_id' => $story->id, 'subtopic_key' => $draft->brief['subtopic_key']]);
+        $this->get('/az/topics/'.$story->category_key.'/'.$draft->brief['subtopic_key'])->assertOk()->assertSee($story->author_alias);
+        $this->post('/az/search', ['category' => $story->category_key, 'subtopic' => $draft->brief['subtopic_key']])
+            ->assertOk()->assertSee($story->public_id);
         $this->assertNull($story->age_confirmed_at);
         $this->assertNull($story->ownership);
         $this->assertSame(1, $this->row()['ai']);

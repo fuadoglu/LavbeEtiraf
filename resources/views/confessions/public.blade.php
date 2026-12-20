@@ -21,7 +21,7 @@
             <a href="{{ route('home', ['locale' => $localeRecord['segment']]) }}">{{ __('lavbe.feed_title') }}</a>
             @if($category)
                 <span aria-hidden="true">›</span>
-                <a href="{{ route($confession->origin === 'ai' ? 'fiction' : 'topic.show', ['locale' => $localeRecord['segment'], 'category' => $revision->category_key]) }}">
+                <a href="{{ route('topic.show', ['locale' => $localeRecord['segment'], 'category' => $revision->category_key]) }}">
                     <x-icon :name="$category['icon']" class="icon-small" />
                     {{ $category['labels'][$localeRecord['code']] ?? $category['labels']['en'] }}
                 </a>
@@ -36,7 +36,7 @@
             <div class="confession-author-meta">
                 <x-valley-mark :identity="$confession->public_id" />
                 <div>
-                    <bdi>{{ $confession->origin === 'ai' ? __('automation.story_label') : ($revision->author_display_name ?: $confession->author_alias) }}</bdi>
+                    <bdi>{{ $revision->author_display_name ?: $confession->author_alias }}</bdi>
                     <time datetime="{{ $confession->published_at->toAtomString() }}" lang="{{ $localeRecord['code'] }}">{{ $confession->published_at->locale($localeRecord['code'])->translatedFormat('j F Y') }}</time>
                 </div>
             </div>

@@ -34,7 +34,6 @@ class Page(HTMLParser):
         self.meta = {}
         self.has_story_body = False
         self.empty_feed = False
-        self.has_fiction = False
         self.feed(document)
 
     def handle_starttag(self, tag, attrs):
@@ -55,8 +54,6 @@ class Page(HTMLParser):
             self.has_story_body = True
         if tag == "div" and "empty-state" in (attr.get("class") or "").split():
             self.empty_feed = True
-        if tag == "a" and (attr.get("href") or "").endswith("/fiction"):
-            self.has_fiction = True
         if tag == "a" and "/topics/" in (attr.get("href") or ""):
             self.topic_links.add(attr["href"])
 
@@ -134,7 +131,7 @@ def check_locale(origin, locale, index, alternates, feed):
         require(len(feed.alternates) == len(expected) and dict(feed.alternates) == expected,
                 "incorrect feed hreflang links")
         child = f"{origin}/sitemap-{segment}-1.xml"
-        if feed.empty_feed and not feed.has_fiction:
+        if feed.empty_feed:
             require(child not in index, "unexpected empty locale sitemap")
             return code, None
         require(child in index, "first locale sitemap absent from sitemap index")
@@ -158,7 +155,7 @@ def check_locale(origin, locale, index, alternates, feed):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("origin", help="canonical HTTPS origin (HTTP allowed for localhost smoke tests)")
-    parser.add_argument("--allow-empty", action="store_true", help="check partial catalog, including noindex and fiction-only feeds")
+    parser.add_argument("--allow-empty", action="store_true", help="check partial catalog, including empty noindex feeds")
     args = parser.parse_args()
     origin = args.origin.rstrip("/")
     parsed = urllib.parse.urlsplit(origin)

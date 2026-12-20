@@ -23,17 +23,15 @@ class ConfessionRecommendations
         $history = $interactive ? $request->session()->get(self::SESSION_KEY, []) : [];
         $saved = collect($history[$storyId] ?? []);
         $poolSize = max(1, (int) config('lavbe.recommendation_pool_per_category'));
-        $fiction = $confession->origin === 'ai';
-        $cacheKey = 'lavbe:recommendations:v3:'.$confession->locale.':'.(int) $fiction.':'.$poolSize;
+        $cacheKey = 'lavbe:recommendations:v4:'.$confession->locale.':'.$poolSize;
         $candidateIds = Cache::remember(
             $cacheKey,
             max(1, (int) config('lavbe.recommendation_pool_cache_seconds')),
-            fn (): array => $this->candidateIdsByCategory((string) $confession->locale, $poolSize, $fiction),
+            fn (): array => $this->candidateIdsByCategory((string) $confession->locale, $poolSize),
         );
         $ids = collect($candidateIds)->flatten()->merge($saved)->unique()->values();
         $candidates = $ids->isEmpty() ? collect() : Confession::query()->public()
             ->where('locale', $confession->locale)
-            ->where('origin', $fiction ? '=' : '!=', 'ai')
             ->whereKeyNot($confession->getKey())
             ->whereNotNull('category_key')
             ->where('category_key', '!=', $currentCategory)
@@ -120,7 +118,7 @@ class ConfessionRecommendations
     }
 
     /** @return array<string, list<int>> */
-    private function candidateIdsByCategory(string $locale, int $poolSize, bool $fiction): array
+    private function candidateIdsByCategory(string $locale, int $poolSize): array
     {
         $recentSlots = intdiv($poolSize, 2);
         $batch = null;
@@ -133,7 +131,6 @@ class ConfessionRecommendations
                 }
                 $pool = Confession::query()->public()
                     ->where('locale', $locale)->where('category_key', $topic['key'])
-                    ->where('origin', $fiction ? '=' : '!=', 'ai')
                     ->select(['id', 'category_key', 'support_count', 'published_at'])
                     ->selectRaw('? AS pool', [$order])
                     ->when($order === 'supported', fn ($query) => $query->orderByDesc('support_count'))

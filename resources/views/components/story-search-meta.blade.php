@@ -3,7 +3,7 @@
     $base = rtrim((string) config('app.url'), '/').'/'.$lavbeLocale['segment'];
     $items = [['name' => __('lavbe.feed_title'), 'item' => $base]];
     if ($category) {
-        $items[] = ['name' => $category['labels'][$lavbeLocale['code']], 'item' => $base.($story->origin === 'ai' ? '/fiction/' : '/topics/').$category['key']];
+        $items[] = ['name' => $category['labels'][$lavbeLocale['code']], 'item' => $base.'/topics/'.$category['key']];
     }
     if ($subtopic) {
         $items[] = $subtopic;

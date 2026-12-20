@@ -104,7 +104,7 @@ final class Subtopics
     /** Join against the currently approved revision even if the index is being rebuilt. */
     private function visible(): Builder
     {
-        return Confession::query()->published()->where('confessions.origin', '!=', 'ai')
+        return Confession::query()->published()
             ->whereHas('publicRevision', static fn (Builder $revision) => $revision
                 ->whereColumn('confession_revisions.confession_id', 'confessions.id')
                 ->whereColumn('confession_revisions.category_key', 'confessions.category_key')
@@ -159,10 +159,6 @@ final class Subtopics
     /** Only expose a breadcrumb for an archive the reader could open now. */
     public function publicKey(Confession $story): ?string
     {
-        if ($story->origin === 'ai') {
-            return null;
-        }
-
         $key = $this->visible()->whereKey($story->id)
             ->where('st.revision_id', $story->public_revision_id)
             ->where('st.locale', $story->locale)->where('st.category_key', $story->category_key)
@@ -176,7 +172,7 @@ final class Subtopics
         $ids = $this->visible()->where('st.locale', $locale)->where('st.category_key', $category)
             ->where('st.subtopic_key', $key)->selectRaw('MIN(st.confession_id)')->groupBy('st.content_hash');
 
-        return Confession::query()->public()->where('confessions.origin', '!=', 'ai')
+        return Confession::query()->public()
             ->where('locale', $locale)->where('category_key', $category)->whereIn('confessions.id', $ids);
     }
 }

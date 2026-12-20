@@ -9,10 +9,10 @@
         $canReview = $confession->canReviewRevision($revision);
         $isPublicRevision = $publicRevision && $publicRevision->id === $revision->id;
         $catalogue = app(\App\Support\Lavbe\Subtopics::class);
-        $assignment = $publicRevision && $confession->status === 'public' && $confession->origin !== 'ai'
+        $assignment = $publicRevision && $confession->status === 'public'
             ? $catalogue->assignment($confession) : null;
         $childKey = $isPublicRevision && $assignment ? $assignment['key'] : $revision->subtopic_key;
-        $canChooseChild = $canReview && $confession->origin !== 'ai';
+        $canChooseChild = $canReview;
         $canHide = $isPublicRevision && in_array($confession->status, ['public', 'withdrawn'], true);
         $canRestore = $isPublicRevision && $confession->status === 'hidden';
         $declining = $canReview && in_array(old('decision'), ['request_changes', 'reject'], true);

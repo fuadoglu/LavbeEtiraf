@@ -213,8 +213,8 @@ class AutomationPanelTest extends TestCase
         $this->assertDatabaseHas('automation_usage', ['production_task_id' => $draft->id, 'purpose' => 'generate']);
         $this->get(self::URL.'?section=settings')->assertOk()->assertSee(__('ai_budget.natural'))->assertDontSee('Yoxlama sətiri');
         unset($input['assessment']);
-        $this->get('/az')->assertSee(__('automation.story_label'))->assertDontSee($story->author_alias);
-        $this->get('/az/confession/'.$story->public_id)->assertOk()->assertSee(__('automation.story_label'))->assertDontSee($story->author_alias);
+        $this->get('/az')->assertDontSee(__('automation.story_label'))->assertSee($story->author_alias);
+        $this->get('/az/confession/'.$story->public_id)->assertOk()->assertDontSee(__('automation.story_label'))->assertSee($story->author_alias);
         $this->get(self::URL.'?section=drafts&state=published')->assertOk();
         $this->post(self::URL.'/drafts', array_replace($input, ['action' => 'batch', 'confirm' => 1]))->assertStatus(303);
         $this->assertFalse(Confession::public()->exists());

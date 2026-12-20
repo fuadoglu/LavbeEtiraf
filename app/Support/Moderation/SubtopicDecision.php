@@ -17,7 +17,7 @@ final readonly class SubtopicDecision
     public function apply(Confession $story, ModeratorGrant $grant, string $choice, string $requestId, ?string $previous = null): void
     {
         $keys = $this->topics->keys((string) $story->category_key);
-        abort_unless($keys && $story->origin !== 'ai', 404);
+        abort_unless($keys, 404);
         $current = $this->topics->assignment($story);
         abort_if($previous !== null && ! hash_equals($current['token'], $previous), 409);
         if ($choice === $current['selection']) {

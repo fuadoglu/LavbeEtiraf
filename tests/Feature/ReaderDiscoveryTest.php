@@ -257,7 +257,7 @@ class ReaderDiscoveryTest extends TestCase
         $this->assertSame($new, session('confession_recommendations')[$source->id]);
     }
 
-    public function test_recommendations_keep_fiction_separate_even_with_stale_session_ids(): void
+    public function test_recommendations_respect_saved_choices_across_origins(): void
     {
         $reader = Confession::factory()->create(['origin' => 'guest']);
         $fiction = Confession::factory()->create(['origin' => 'ai']);
@@ -266,8 +266,8 @@ class ReaderDiscoveryTest extends TestCase
         $this->withSession(['confession_recommendations' => [
             $reader->id => [$aiOption->id], $fiction->id => [$humanOption->id],
         ]]);
-        $this->get('/az/confession/'.$reader->public_id)->assertOk()->assertSee($humanOption->title)->assertDontSee($aiOption->title);
-        $this->get('/az/confession/'.$fiction->public_id)->assertOk()->assertSee($aiOption->title)->assertDontSee($humanOption->title);
+        $this->get('/az/confession/'.$reader->public_id)->assertOk()->assertSee($aiOption->title)->assertDontSee($humanOption->title);
+        $this->get('/az/confession/'.$fiction->public_id)->assertOk()->assertSee($humanOption->title)->assertDontSee($aiOption->title);
     }
 
     public function test_recommendations_use_bounded_aggregates_on_title_ties_and_preserve_unread_priority(): void
@@ -299,7 +299,7 @@ class ReaderDiscoveryTest extends TestCase
             $ids[] = $candidate->id;
         }
         $this->get('/az/confession/'.$source->public_id)->assertOk();
-        $pool = Cache::get('lavbe:recommendations:v3:az:0:4');
+        $pool = Cache::get('lavbe:recommendations:v4:az:4');
         $this->assertSame([$ids[0], $ids[1], $ids[11], $ids[10]], $pool['work']);
         $this->assertSame([$ids[11]], session('confession_recommendations')[$source->id]);
     }

@@ -78,7 +78,7 @@ final readonly class TopicDemand
 
         $topics = [];
         foreach (array_chunk(array_keys($ids), 300) as $chunk) {
-            $topics += Confession::query()->public()->where('locale', $locale)->where('origin', '!=', 'ai')
+            $topics += Confession::query()->public()->where('locale', $locale)
                 ->whereIn('public_id', $chunk)->pluck('category_key', 'public_id')->all();
         }
         $groups = [];
