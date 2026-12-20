@@ -136,7 +136,7 @@ def drill(work, sock):
         print(f"MariaDB suite passed ({report['tests']} tests, {report['assertions']} assertions)")
     else:
         print("MariaDB suite passed")
-    audit_steps = len(list((ROOT / "database/migrations").glob("2026_12_2[23]_*.php")))
+    audit_steps = len(list((ROOT / "database/migrations").glob("2026_12_2[234]_*.php")))
     if not audit_steps:
         raise RuntimeError("Missing release migrations")
     run("php", "artisan", "migrate:rollback", f"--step={audit_steps}", "--force")

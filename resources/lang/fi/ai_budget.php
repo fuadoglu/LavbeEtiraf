@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'people_window' => 'Ihmisten julkaisut viimeisten :days päivän aikana',
+    'reduction' => 'Aiemman aktiivisuuden vuoksi poistetut paikat',
+    'flagged' => 'Tarkistettavaksi merkityt',
+    'unrated_tasks' => 'Keskeneräiset tehtävät',
+    'duration' => 'Keskimääräinen vasteaika (ms)',
+    'sample_rule' => 'Automaattinen julkaisu edellyttää :count peräkkäistä myönteistä toimituksen arviota kullekin kielelle ja sisältötyypille viimeisten :days päivän aikana.',
+    'committed' => 'Käyttö ja avoimet varaukset',
     'monthly' => 'Kuukausibudjetti',
     'reserved' => 'Varattu',
     'estimate' => 'Arvioitu kulu',

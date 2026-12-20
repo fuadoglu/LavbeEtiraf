@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'people_window' => 'Inlägg från människor de senaste :days dagarna',
+    'reduction' => 'Platser som tagits bort på grund av tidigare aktivitet',
+    'flagged' => 'Flaggade för granskning',
+    'unrated_tasks' => 'Oavslutade uppgifter',
+    'duration' => 'Genomsnittlig svarstid (ms)',
+    'sample_rule' => 'Automatisk publicering kräver :count positiva redaktörsomdömen i rad per språk och innehållstyp under de senaste :days dagarna.',
+    'committed' => 'Förbrukning och utestående reservationer',
     'monthly' => 'Månadsbudget',
     'reserved' => 'Reserverat',
     'estimate' => 'Beräknad kostnad',

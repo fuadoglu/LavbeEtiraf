@@ -772,3 +772,9 @@ PWA-02 üzrə domen keçidində köhnə tətbiqin service worker və ikon keşl�
 **Issue:** [#258](https://github.com/fuadoglu/LavbeEtiraf/issues/258). **Asılılıq:** LAV-123. **Qəbul:** ADV-02, ADV-07, ADV-08, ADV-09, OPS-10.
 
 Cookiebot seçimini saxla. Google rejimində GA4-ü oxucunun ayrıca analitika seçiminə, reklamı isə həm Lavbe-dəki icazəyə, həm də Google-un razılıq nəticəsinə bağla. [İnteqrasiyaları](../seo-ads-analytics.md) ayrı-ayrılıqda işə salmağı və dayandırmağı yoxla. Hesab və domen təsdiqini, real şəbəkə sınağını və reklam göstərimini avtomatik testlərdən ayrı sənədləşdir.
+
+## LAV-131 · AI istehsalı üzrə audit
+
+**Issue:** [#272](https://github.com/fuadoglu/LavbeEtiraf/issues/272). **Asılılıq:** LAV-130. **Qəbul:** AI-11, AI-12, AI-13, AI-01, AI-05, AI-07, AI-09, AI-10.
+
+[İstehsal qaydaları](staff-automation.md) büdcə, vaxt və dil üzrə keyfiyyət nəzarətini, insan yazılarına görə azalan həcmi və aylıq göstəriciləri təsvir edir. Yoxlamalar yalnız sintetik məlumat və imitasiya edilmiş HTTP cavabları ilə aparılır. Canlı sorğu, ödəniş və aktivləşdirmə bu işə daxil deyil.

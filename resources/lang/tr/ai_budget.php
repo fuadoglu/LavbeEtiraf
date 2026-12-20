@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'people_window' => 'Son :days gün içinde insanlar tarafından yazılanlar',
+    'reduction' => 'Önceki etkinlik nedeniyle azaltılan kontenjan',
+    'flagged' => 'Ek inceleme gerekenler',
+    'unrated_tasks' => 'Tamamlanmamış işler',
+    'duration' => 'Ortalama yanıt süresi (ms)',
+    'sample_rule' => 'Otomatik yayın için her dil ve içerik türünde son :days gün içinde art arda :count olumlu editör değerlendirmesi gerekir.',
+    'committed' => 'Kullanım ve bekleyen rezervler',
     'monthly' => 'Aylık bütçe',
     'reserved' => 'Ayrılan tutar',
     'estimate' => 'Tahmini maliyet',

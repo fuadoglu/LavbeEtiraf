@@ -93,9 +93,13 @@ final class Draft
         if (! $this->signatures) {
             return false;
         }
-        $recent = DB::table('ai_production_tasks')->where('kind', 'confession')
-            ->whereNotNull('premise_signatures')->orderByDesc('id')
-            ->limit(config('production.recent_comparisons'))->pluck('premise_signatures');
+        // Keep the short global window even on quiet sites. Also cover a full year of
+        // cross-language plots without loading drafts or retaining any plain-text terms.
+        $start = now(config('automation.production.timezone'))->subDays(config('production.premise_days') - 1)->toDateString();
+        $history = DB::table('ai_production_tasks')->where('kind', 'confession')->whereNotNull('premise_signatures');
+        $recent = (clone $history)->orderByDesc('id')->limit(config('production.recent_comparisons'))->pluck('id');
+        $candidates = $history->where(fn ($q) => $q->where('day', '>=', $start)->orWhereIn('id', $recent))
+            ->select('id', 'premise_signatures')->lazyByIdDesc(500);
 
         // Map both new and old fingerprints in memory. No premise words or embeddings leave the application.
         $aliases = [];
@@ -111,8 +115,8 @@ final class Draft
         $candidate = $concepts($this->signatures);
         $minimum = (int) config('premise.minimum_shared');
         $threshold = (int) config('premise.dice_percent');
-        foreach ($recent as $encoded) {
-            $previous = json_decode($encoded, true, flags: JSON_THROW_ON_ERROR);
+        foreach ($candidates as $entry) {
+            $previous = json_decode($entry->premise_signatures, true, flags: JSON_THROW_ON_ERROR);
             // At most one inserted, removed or replaced keyword.
             $common = count(array_intersect($this->signatures, $previous));
             if ($common >= max(count($previous), count($this->signatures)) - 1) {

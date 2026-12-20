@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'people_window' => 'Human posts in the last :days days',
+    'reduction' => 'Slots removed for prior activity',
+    'flagged' => 'Flagged for review',
+    'unrated_tasks' => 'Unfinished tasks',
+    'duration' => 'Mean response time (ms)',
+    'sample_rule' => 'Automatic publication requires :count consecutive positive editor ratings per language and content type in the last :days days.',
+    'committed' => 'Usage and outstanding holds',
     'monthly' => 'Monthly budget',
     'reserved' => 'Reserved',
     'estimate' => 'Estimated cost',

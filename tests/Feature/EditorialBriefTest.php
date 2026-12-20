@@ -11,11 +11,13 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Tests\SeedsEditorEvidence;
 use Tests\TestCase;
 
 final class EditorialBriefTest extends TestCase
 {
     use RefreshDatabase;
+    use SeedsEditorEvidence;
 
     private const DAY = '2026-12-01';
 
@@ -189,6 +191,7 @@ final class EditorialBriefTest extends TestCase
             'languages' => '["en"]', 'generate' => true, 'publish' => true, 'review' => true,
             'pilot' => '["en|confession"]', 'generation_budget' => 10, 'review_budget' => 10,
         ]);
+        $this->seedEvidence('en');
         $brief = collect(range(1, 6))->map(fn ($slot) => EditorialBrief::for('en', 'confession', 'family', self::DAY, $slot))
             ->whereNotNull('reference')->sole();
         $result = ['verdict' => 'review', 'reason' => 'language'];
@@ -199,6 +202,8 @@ final class EditorialBriefTest extends TestCase
         $this->assertFalse($engine->checkDraft('en', 'confession', 'Only a synthetic draft.', 'Example', $brief));
         $this->assertSame($result, $engine->assess('en', 'comment', 'Only a synthetic comment.'));
         Http::assertSentCount(2);
+        $this->assertDatabaseHas('automation_usage', ['purpose' => 'quality', 'quality_flagged' => true]);
+        $this->assertDatabaseHas('automation_usage', ['purpose' => 'review', 'quality_flagged' => null]);
         [$quality, $review] = Http::recorded()->map(fn ($pair) => json_decode($pair[0]['input'], true))->all();
         $this->assertSame($brief['setting'], $quality['assignment']['setting']);
         $this->assertSame($brief['subject'], $quality['assignment']['subject']);

@@ -61,7 +61,7 @@
                 <small>{{ __('automation.maximum') }} · {{ config('automation.max_monthly_cents') }}</small>
             </label>
             <div class="studio-capacity">
-                <strong id="studio-monthly-budget">{{ $month['month'] }} · {{ __('ai_budget.reserved') }} {{ $month['reserved'] }} / {{ $month['cap'] }}</strong>
+                <strong id="studio-monthly-budget">{{ $month['month'] }} · {{ __('ai_budget.committed') }} {{ $month['reserved'] }} / {{ $month['cap'] }}</strong>
                 @if($month['cap'] > 0)
                     <progress aria-labelledby="studio-monthly-budget" value="{{ min($month['reserved'], $month['cap']) }}" max="{{ $month['cap'] }}"></progress>
                 @else
@@ -75,7 +75,7 @@
                 @php($name=$channel.'_budget')
                 <label>{{ __('automation.'.$name) }} · {{ __('automation.cents') }}
                     <input type="number" min="0" max="{{ config('automation.max_daily_cents') }}" name="{{ $name }}" required value="{{ $controls->$name }}">
-                    <small>{{ __('automation.spent') }} · {{ $spent[$channel] }}</small>
+                    <small>{{ __('ai_budget.committed') }} · {{ $spent[$channel] }}</small>
                 </label>
             @endforeach
         </div>
@@ -83,11 +83,14 @@
     <section class="moderation-panel">
         <header class="moderation-panel-heading"><h2>{{ __('automation.pilot') }}</h2></header>
         <p class="field-description">{{ __('automation.pilot_hint') }}</p>
+        <p class="field-description">{{ __('ai_budget.sample_rule', ['count' => config('production.editor_samples'), 'days' => config('production.editor_days')]) }}</p>
         @foreach($languages as $code=>$name)
             <div class="studio-locale">
                 <label><input type="checkbox" name="languages[]" value="{{ $code }}" @checked(in_array($code,$controls->languages,true))>{{ $name }}</label>
                 @foreach(\App\Support\Automation\Engine::KINDS as $k)
-                    <label><input type="checkbox" aria-label="{{ $name }} · {{ __('automation.'.$k) }}" name="pilot[]" value="{{ $code.'|'.$k }}" @checked(in_array($code.'|'.$k,$controls->pilot,true))>{{ __('automation.'.$k) }}</label>
+                    <label><input type="checkbox" aria-label="{{ $name }} · {{ __('automation.'.$k) }}" name="pilot[]" value="{{ $code.'|'.$k }}" @checked(in_array($code.'|'.$k,$controls->pilot,true))>{{ __('automation.'.$k) }}
+                        <small>{{ __('ai_budget.editor') }} {{ $samples[$code.'|'.$k] ?? 0 }}/{{ config('production.editor_samples') }}</small>
+                    </label>
                 @endforeach
             </div>
         @endforeach

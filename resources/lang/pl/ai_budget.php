@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'people_window' => 'Wpisy ludzi z ostatnich :days dni',
+    'reduction' => 'Miejsca odjęte za wcześniejszą aktywność',
+    'flagged' => 'Do weryfikacji',
+    'unrated_tasks' => 'Niedokończone zadania',
+    'duration' => 'Średni czas odpowiedzi (ms)',
+    'sample_rule' => 'Do automatycznej publikacji wymagane są kolejne pozytywne oceny redakcji dla każdego języka i typu treści w ostatnich :days dniach (liczba ocen: :count).',
+    'committed' => 'Zużycie i otwarte rezerwacje',
     'monthly' => 'Budżet miesięczny',
     'reserved' => 'Zarezerwowano',
     'estimate' => 'Szacowany koszt',
