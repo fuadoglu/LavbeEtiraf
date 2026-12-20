@@ -8,7 +8,7 @@
     $title = $searchTitle.($confessions->currentPage() > 1 ? ' · '.__('lavbe.pagination_page', ['page' => $confessions->currentPage()]) : '');
     $topicParams = ['locale' => $lavbeLocale['segment'], 'category' => $category];
     $writeUrl = route('confessions.create', $topicParams + ['subtopic' => $subtopic]);
-    $scope = $topicParams + ($sort === 'new' ? [] : ['sort' => $sort]);
+    $scope = $topicParams + \App\Support\Search\FeedUrl::filters($sort);
     $sortLabels = config('lavbe.feed_orders');
     $sortIcons = ['new' => 'sparkles', 'weekly' => 'calendar-days', 'popular' => 'flame'];
 @endphp
@@ -98,7 +98,7 @@
                     <nav class="sort-panel" aria-label="{{ __('lavbe.sort_label') }}">
                         @foreach($sortLabels as $key => $label)
                             @php
-                                $href = route(request()->route()->getName(), request()->route()->parameters() + ['sort' => $key]);
+                                $href = route(request()->route()->getName(), request()->route()->parameters() + \App\Support\Search\FeedUrl::filters($key));
                             @endphp
                             <a class="sort-link" href="{{ $href }}" @if($sort === $key) aria-current="page" @endif><x-icon :name="$sortIcons[$key]" class="icon-small" /><span class="sort-label-full">{{ __($label) }}</span><span class="sort-label-short">{{ $key === 'popular' ? __('lavbe.sort_popular_short') : __($label) }}</span></a>
                         @endforeach

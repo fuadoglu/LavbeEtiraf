@@ -7,6 +7,7 @@ use App\Support\Http\ResponseHeaders;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Lavbe\Subtopics;
 use App\Support\Moderation\StaffDestination;
+use App\Support\Search\FeedUrl;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpFoundation\Response;
@@ -83,7 +84,7 @@ class LocaleSelectionController extends Controller
         }
         if (in_array($name, ['home', 'topic.show', 'subtopic.show'], true)) {
             if (is_string($query['sort'] ?? null) && array_key_exists($query['sort'], config('lavbe.feed_orders'))) {
-                $parameters['sort'] = $query['sort'];
+                $parameters += FeedUrl::filters($query['sort']);
             }
             if ($current === $selected && is_string($query['page'] ?? null)
                 && filter_var($query['page'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 2]]) !== false) {

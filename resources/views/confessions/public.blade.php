@@ -98,7 +98,7 @@
             </noscript>
         </div>
 
-        @if($recommended->isNotEmpty())
+        @if($recommended->isNotEmpty() || $category)
             <section class="participation-section recommended-stories" aria-labelledby="recommended-heading" data-nosnippet>
                 <h2 id="recommended-heading">{{ __('participation.recommended_heading') }}</h2>
                 <ul class="recommended-story-list">
@@ -110,6 +110,13 @@
                             </a>
                         </li>
                     @endforeach
+                    @if($category && $recommended->count() < config('lavbe.recommendation_count'))
+                        <li>
+                            <a class="recommended-topic-link" href="{{ route('topic.show', ['locale' => $localeRecord['segment'], 'category' => $revision->category_key]) }}">
+                                {{ $category['labels'][$localeRecord['code']] }}
+                            </a>
+                        </li>
+                    @endif
                 </ul>
             </section>
         @endif

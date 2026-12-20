@@ -118,8 +118,11 @@ class InternationalDiscoveryTest extends TestCase
     public function test_only_equivalent_indexable_topics_have_reciprocal_alternates_in_html_and_xml(): void
     {
         config(['seo.category_min_public_items' => 2, 'feed.page_size' => 1]);
-        Confession::factory()->count(2)->create(['locale' => 'pt-BR']);
-        Confession::factory()->count(2)->create(['locale' => 'tr']);
+        foreach (['pt-BR', 'tr'] as $locale) {
+            foreach (['First text', 'Second text'] as $body) {
+                Confession::factory()->create(compact('locale', 'body'));
+            }
+        }
         Confession::factory()->create(['locale' => 'en']);
         Confession::factory()->create(['locale' => 'en', 'status' => 'hidden']);
         Confession::factory()->create(['locale' => 'en', 'category_key' => 'work']);
@@ -133,7 +136,7 @@ class InternationalDiscoveryTest extends TestCase
             $this->get($path)->assertOk()->assertDontSee('hreflang=', false);
         }
 
-        $story = Confession::factory()->create(['locale' => 'en']);
+        $story = Confession::factory()->create(['locale' => 'en', 'body' => 'Distinct second text']);
         $links['x-default'] = $links['en'] = 'http://localhost/en/topics/family';
         $this->assertAlternates('/tr/topics/family', $links);
         $this->assertSitemapAlternates('/sitemap-en-1.xml', $links['en'], $links);
@@ -181,7 +184,8 @@ class InternationalDiscoveryTest extends TestCase
         config(['feed.page_size' => 1]);
         Confession::factory()->count(3)->create();
         foreach (['/az', '/az/topics/family'] as $path) {
-            $html = $this->get($path.'?sort=new&page=2&utm_source=example')->assertOk()->getContent();
+            $this->get($path.'?sort=new&page=2&utm_source=example')->assertStatus(301)->assertRedirect($path.'?page=2&utm_source=example');
+            $html = $this->get($path.'?page=2&utm_source=example')->assertOk()->getContent();
             $xpath = $this->html($html);
             $this->assertSame('http://localhost'.$path.'?page=3', $xpath->evaluate('string(//link[@rel="next"]/@href)'));
             $this->assertSame('http://localhost'.$path, $xpath->evaluate('string(//nav[@class="pagination"]//a[1]/@href)'));

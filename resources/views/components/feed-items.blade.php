@@ -12,7 +12,7 @@
                 </div>
             </div>
             @if($topic && $confession->category_key !== $activeCategory)
-                <a class="story-topic" data-topic="{{ $confession->category_key }}" href="{{ route('topic.show', ['locale' => $lavbeLocale['segment'], 'category' => $confession->category_key, 'sort' => $sort]) }}">
+                <a class="story-topic" data-topic="{{ $confession->category_key }}" href="{{ route('topic.show', ['locale' => $lavbeLocale['segment'], 'category' => $confession->category_key] + \App\Support\Search\FeedUrl::filters($sort)) }}">
                     <x-icon :name="$topic['icon']" class="icon-small" />{{ $topic['labels'][app()->getLocale()] ?? $topic['labels']['en'] }}
                 </a>
             @endif
