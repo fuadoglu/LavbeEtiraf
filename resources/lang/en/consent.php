@@ -1,13 +1,17 @@
 <?php
 
 return [
+    'all_title' => 'Choose your cookie preferences',
+    'all_short' => 'May we use cookies for reading statistics, Google Analytics and Google ads?',
+    'all_body' => 'With your permission, we may use cookies to count unique reads, measure traffic with Google Analytics and show Google ads on eligible pages. You can keep reading if you decline and change your choices anytime in cookie settings.',
+    'allow_all' => 'Allow all',
+    'decline_all' => 'Decline all',
+    'manage' => 'Manage preferences',
     'external_title' => 'External service consent',
     'external_body' => 'Choose analytics and ads separately. The site still works if you decline.',
     'external_analytics' => 'Google Analytics',
     'external_ads' => 'Google ads',
     'preference_cookie_notice' => 'A necessary preference cookie stores your accept or decline choice for :consent_days days; it does not measure reading.',
-    'banner_title' => 'May we count visits to public stories?',
-    'banner_body' => 'With your permission, we use our own cookie for up to :retention_days days to count visits to public stories. You can keep reading if you decline.',
     'allow' => 'Allow',
     'decline' => 'Decline',
     'settings_title' => 'Reading statistics choice',

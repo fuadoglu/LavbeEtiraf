@@ -1,13 +1,17 @@
 <?php
 
 return [
+    'all_title' => 'Cookie-Einstellungen wählen',
+    'all_short' => 'Erlaubst du Cookies für Lesestatistiken, Google Analytics und Google-Anzeigen?',
+    'all_body' => 'Mit deiner Zustimmung können wir Cookies nutzen, um eindeutige Aufrufe zu zählen, Besuche mit Google Analytics auszuwerten und auf geeigneten Seiten Google-Anzeigen zu schalten. Du kannst auch bei Ablehnung weiterlesen und deine Auswahl jederzeit in den Cookie-Einstellungen ändern.',
+    'allow_all' => 'Alle erlauben',
+    'decline_all' => 'Alle ablehnen',
+    'manage' => 'Auswahl anpassen',
     'external_title' => 'Einwilligung für externe Dienste',
     'external_body' => 'Wähle Analyse und Werbung getrennt. Die Website funktioniert auch ohne Zustimmung.',
     'external_analytics' => 'Google Analytics',
     'external_ads' => 'Google-Anzeigen',
     'preference_cookie_notice' => 'Ein notwendiges Einstellungs-Cookie speichert deine Zustimmung oder Ablehnung :consent_days Tage lang; es misst keine Lesevorgänge.',
-    'banner_title' => 'Dürfen wir anonyme Seitenaufrufe zählen?',
-    'banner_body' => 'Mit deiner Zustimmung zählen wir Aufrufe öffentlicher Beiträge mit einem eigenen Cookie, das bis zu :retention_days Tage gilt. Du kannst auch ohne Zustimmung weiterlesen.',
     'allow' => 'Erlauben',
     'decline' => 'Ablehnen',
     'settings_title' => 'Einstellung zur Lesestatistik',

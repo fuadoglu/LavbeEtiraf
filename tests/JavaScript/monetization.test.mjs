@@ -10,7 +10,7 @@ function inlineScript(file, values) {
         .replace(/^[ \t]*@(if|endif).*$/gm, '');
 }
 
-function setupAd({ mobile = true, slot = 'mobile', status = 204 } = {}) {
+function setupAd({ mobile = true, slot = 'mobile', status = 204, consent } = {}) {
     const events = {};
     const unit = { dataset: { adSlot: 'standard' }, remove() { this.removed = true; } };
     const container = { querySelector: () => unit, clientWidth: 320, getBoundingClientRect: () => ({ top: 820 }) };
@@ -37,11 +37,11 @@ function setupAd({ mobile = true, slot = 'mobile', status = 204 } = {}) {
         createElement() { return { remove() { this.removed = true; } }; }, head: { appendChild(script) { scripts.push(script); } },
         addEventListener: window.addEventListener, removeEventListener: window.removeEventListener,
     };
-    window.lavbeConsent = consentMock(document);
+    window.lavbeConsent = consent ?? consentMock(document);
     async function fetch(url, options) {
         checks.push({url, options});
         if (status === 'offline') throw new Error('offline');
-        return { status };
+        return { status: Array.isArray(status) ? status.shift() : status };
     }
     const source = inlineScript('story-ad', [JSON.stringify(slot), '"/check"', '"version"', 'synthetic']);
     runInNewContext(source, { window, document, fetch, IntersectionObserver: window.IntersectionObserver, MutationObserver: window.MutationObserver });
@@ -99,6 +99,8 @@ function consentMock(document) {
     let listener;
     return {
         active() { return allowed && document.visibilityState === 'visible'; },
+        canLoadAdScript() { return this.active(); },
+        prepareAdScript() {},
         watch(purpose, handler) { listener = handler; handler(this.active(), false); },
         revoke() { allowed = false; listener(false, true); },
     };
@@ -171,7 +173,7 @@ test('ad withdrawal removes a loaded unit and defeats an in-flight permission ch
     }
 });
 
-function setupConsent() {
+function setupConsent(google = false) {
     const events = {};
     const add = (name, cb) => { events[name] = cb; };
     const scripts = [];
@@ -194,7 +196,7 @@ function setupConsent() {
         return new Promise(resolve => { reply = body => resolve({ ok: true, json: async () => body }); });
     };
     const settle = () => new Promise(resolve => setImmediate(resolve));
-    runInNewContext(inlineScript('external-consent-guard', ['"synthetic"', '"/check"']), { window, document, navigator, fetch, BroadcastChannel });
+    runInNewContext(inlineScript('external-consent-guard', [String(google), '"synthetic"', '"/check"']), { window, document, navigator, fetch, BroadcastChannel });
     const { active } = window.lavbeConsent;
     const both = { analytics: true, ads: true };
     const bind = () => {
@@ -204,10 +206,84 @@ function setupConsent() {
             assert.equal(version, 2);
             events.tcf = callback;
         };
-        scripts[0].onload();
+        if (google) window.googlefc.callbackQueue[0].CONSENT_API_READY();
+        else scripts[0].onload();
     };
     return { window, events, active, settle, both, bind, scripts, channel, get reply() { return reply; } };
 }
+
+test('Google mode accepts a fresh analytics choice alone without requesting an advertising CMP', async () => {
+    const api = setupConsent(true);
+    assert.equal(api.active('analytics'), false);
+    api.reply({analytics: true, ads: false});
+    await api.settle();
+    assert.equal(api.active('analytics'), true);
+    assert.equal(api.active('ads'), false);
+    assert.equal(api.window.googlefc, undefined);
+    assert.equal(api.scripts.length, 0);
+    api.events.pagehide();
+    api.events.pageshow({persisted: true});
+    assert.equal(api.active('analytics'), false);
+    api.reply({analytics: false, ads: false});
+    await api.settle();
+    assert.equal(api.active('analytics'), false);
+});
+
+test('Google CMP loads on an eligible slot only, requires the correct TCF signal and rechecks before pushing once', async () => {
+    for (const status of [[204, 204], [204, 404], [404]]) {
+        const [first, second] = status;
+        const api = setupConsent(true);
+        const ad = setupAd({consent: api.window.lavbeConsent, status});
+        ad.events.observe(true);
+        assert.equal(ad.checks.length, 0);
+        api.reply(api.both);
+        await api.settle();
+        assert.equal(ad.scripts.length, first === 204 ? 1 : 0);
+        assert.equal(ad.window.adsbygoogle, undefined);
+        if (first !== 204) {
+            assert.equal(api.window.googlefc, undefined);
+            continue;
+        }
+        api.bind();
+        const signal = {
+            cmpId: 300, cmpStatus: 'loaded', eventStatus: 'tcloaded', gdprApplies: true, tcString: 'example',
+            vendor: { disclosedVendors: {755: true}, consents: {755: true} },
+            purpose: { consents: {1: true, 2: true, 3: true, 4: true, 7: true, 9: true, 10: true} },
+        };
+        for (const overrides of [{cmpId: 134}, {gdprApplies: undefined}, {eventStatus: 'cmpuishown'}, {vendor: {}}, {purpose: {}}]) {
+            api.events.tcf({...signal, ...overrides}, true);
+            assert.equal(api.active('ads'), false);
+            assert.equal(api.active('analytics'), true);
+            assert.equal(ad.checks.length, 1);
+        }
+        api.events.tcf(signal, true);
+        api.events.tcf(signal, true);
+        await api.settle();
+        assert.equal(ad.checks.length, 2);
+        assert.equal(ad.scripts.length, 1);
+        assert.equal(ad.window.adsbygoogle?.length ?? 0, second === 204 ? 1 : 0);
+        api.events.tcf({...signal, purpose: {}}, true);
+        assert.equal(ad.unit.removed, true);
+        assert.equal(api.active('analytics'), true);
+    }
+});
+
+test('withdrawing local permission while Google is loading defeats subsequent callbacks', async () => {
+    const api = setupConsent(true);
+    const ad = setupAd({consent: api.window.lavbeConsent});
+    api.reply({analytics: false, ads: true});
+    await api.settle();
+    assert.equal(ad.scripts.length, 0);
+    ad.events.observe(true);
+    await api.settle();
+    api.channel.onmessage({data: 'ads'});
+    api.bind();
+    api.events.tcf({cmpId: 300, gdprApplies: false, eventStatus: 'tcloaded', cmpStatus: 'loaded'}, true);
+    await api.settle();
+    assert.equal(ad.scripts[0].removed, true);
+    assert.equal(ad.window.adsbygoogle, undefined);
+    assert.equal(api.active('analytics'), false);
+});
 
 test('stale permissions cannot override revocation on broadcast, storage, reconnect or history restoration', async () => {
     const api = setupConsent();

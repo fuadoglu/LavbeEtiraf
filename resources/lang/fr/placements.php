@@ -14,5 +14,6 @@ return [
     'declined' => 'Refusé',
     'unset' => 'Aucun choix',
     'cmp' => 'Confirme aussi tes choix dans Cookiebot pour les publicités et les statistiques.',
+    'google_cmp' => 'Google Analytics ne fonctionne qu’avec votre accord. Google peut aussi vous demander de confirmer vos choix concernant les annonces.',
     'position' => 'Un seul emplacement est prévu après :count récits si toutes les cartes ont été vérifiées.',
 ];

@@ -31,10 +31,25 @@ class ExternalTags
         return CanonicalOrigin::isProductionRequest(request());
     }
 
+    public function providerConfigured(): bool
+    {
+        return match (config('external_tags.provider')) {
+            'google' => true,
+            'cookiebot' => Str::isUuid(config('external_tags.cookiebot_domain_group')),
+            default => false,
+        };
+    }
+
     public function enabled(): bool
     {
         return self::permittedEnvironment() && config('external_tags.ready') === true
-            && Str::isUuid(config('external_tags.cookiebot_domain_group'));
+            && $this->providerConfigured();
+    }
+
+    public function adsReady(): bool
+    {
+        return $this->enabled() && (config('external_tags.provider') !== 'google'
+            || config('external_tags.google_cmp_ready') === true);
     }
 
     public function publisherRecord(SiteIntegrationSetting $settings): ?string
@@ -125,7 +140,7 @@ class ExternalTags
         $mobile = $settings->{'mobile_'.$surface.'_slot_id'};
 
         return match (true) {
-            ! $this->enabled() => 'environment',
+            ! $this->adsReady() => 'environment',
             ! $settings->ads_enabled => 'ads',
             ! $settings->{$surface.'_slot_enabled'} => 'slot',
             ! $this->publisherRecord($settings),

@@ -226,6 +226,74 @@ class ModerationWorkflowTest extends TestCase
         $this->assertNull($user->moderatorMfa()->value('confirmed_at'));
     }
 
+    public function test_an_actual_challenge_grants_a_fixed_workday_without_extending_the_code_or_sliding_the_deadline(): void
+    {
+        $this->freezeTime();
+        $user = $this->moderator('az');
+        $mfa = app(ModeratorMfaService::class);
+        $secret = $mfa->decryptSecret($user->moderatorMfa()->value('secret_ciphertext'));
+        $this->assertSame(30, config('moderation.totp_period_seconds'));
+        $code = $mfa->codeForCounter($secret, intdiv(time(), 30));
+        $this->actingAs($user)->get('/az/moderation/mfa/challenge')->assertOk()
+            ->assertSee('8 saat')->assertDontSee(':hours');
+        $deadline = now()->addHours(8)->timestamp;
+        $this->post('/az/moderation/mfa/verify', ['code' => $code])
+            ->assertSessionHas('moderator.mfa_expires_at', $deadline);
+        $this->assertFalse($mfa->verify($user, $code));
+        $this->travel(6)->minutes();
+        $this->get('/az/moderation')->assertOk();
+        $this->get('/az/moderation/bulk-write')->assertOk();
+        $this->travelTo(now()->setTimestamp($deadline - 1));
+        $this->get('/az/moderation')->assertOk()->assertSessionHas('moderator.mfa_expires_at', $deadline);
+        $this->travel(1)->second();
+        $this->get('/az/moderation')->assertRedirect('/az/moderation/mfa/challenge')
+            ->assertSessionMissing('moderator.mfa_verified_at')->assertSessionMissing('moderator.mfa_expires_at');
+    }
+
+    public function test_extended_verification_never_revives_legacy_sessions_or_crosses_users_or_logouts(): void
+    {
+        $this->freezeTime();
+        $user = $this->moderator('az');
+        $legacy = ['moderator.mfa_verified_at' => now()->subMinutes(6)->timestamp, 'moderator.mfa_user_id' => $user->id];
+        $this->actingAs($user)->withSession($legacy)->get('/az/moderation')->assertRedirect('/az/moderation/mfa/challenge');
+        $session = $legacy + ['moderator.mfa_expires_at' => now()->addHour()->timestamp];
+        $this->withSession($session)->get('/az/moderation')->assertOk();
+        $this->withSession(['moderator.mfa_verified_at' => now()->addMinute()->timestamp])
+            ->get('/az/moderation')->assertRedirect('/az/moderation/mfa/challenge');
+        $this->actingAs($this->moderator('az'))->withSession($session)->get('/az/moderation')
+            ->assertRedirect('/az/moderation/mfa/challenge');
+        $this->actingAs($user)->withSession($session)->post('/az/moderation/logout')
+            ->assertSessionMissing('moderator.mfa_verified_at')->assertSessionMissing('moderator.mfa_expires_at');
+        $this->actingAs($user)->get('/az/moderation')->assertRedirect('/az/moderation/mfa/challenge');
+        $user->moderatorGrants()->update(['is_active' => false]);
+        $this->withSession($session)->get('/az/moderation')->assertNotFound();
+    }
+
+    public function test_sensitive_changes_require_recent_verification_without_locking_normal_work_or_blocking_stop(): void
+    {
+        $this->freezeTime();
+        $user = $this->moderator('az');
+        ModeratorGrant::query()->create(['user_id' => $user->id, 'role' => 'admin', 'locale' => '*', 'reason' => 'Synthetic']);
+        $this->actingAs($user)->withSession([
+            'moderator.mfa_verified_at' => now()->subSeconds(301)->timestamp,
+            'moderator.mfa_expires_at' => now()->addHour()->timestamp, 'moderator.mfa_user_id' => $user->id,
+        ]);
+        $this->get('/az/moderation/settings')->assertOk();
+        foreach (['grants', 'grants/1/revoke', 'profile/password', 'profile/name', 'profile/email', 'profile/email/confirm',
+            'settings', 'automation/rule', 'confessions/1/decision', 'automation/settings'] as $path) {
+            $this->post('/az/moderation/'.$path, ['decision' => 'terminal_delete', 'action' => 'save'])
+                ->assertStatus(303)->assertRedirect('/az/moderation/mfa/challenge')
+                ->assertSessionMissing('_old_input')->assertSessionHas('moderator.mfa_expires_at');
+        }
+        $this->assertSame('/az/moderation/automation?section=settings', session('moderator.mfa_return.url'));
+        $this->get('/az/moderation')->assertOk();
+        $this->post('/az/moderation/automation/settings', ['action' => 'stop', 'version' => 1])->assertStatus(303);
+        $this->assertDatabaseHas('moderation_audits', ['decision' => 'automation_stop']);
+        $this->withSession(['moderator.mfa_verified_at' => now()->subSeconds(300)->timestamp])
+            ->post('/az/moderation/settings', [])->assertRedirect('/az/moderation/settings')
+            ->assertSessionHasErrors('expected_lock_version');
+    }
+
     public function test_mfa_renewal_returns_to_the_same_case_without_replaying_private_post_data(): void
     {
         $user = $this->moderator('az');
@@ -241,7 +309,7 @@ class ModerationWorkflowTest extends TestCase
             ->assertRedirect($path.'?revision_id='.$revision->id)
             ->assertSessionMissing('moderator.mfa_return');
 
-        $this->withSession(['moderator.mfa_verified_at' => time() - 301])
+        $this->withSession(['moderator.mfa_verified_at' => now()->subHours(config('moderation.mfa_session_hours'))->timestamp])
             ->post($path.'/decision', $this->decisionPayload($confession, $revision, 'approve') + ['internal_note' => 'Synthetic private data'])
             ->assertStatus(303)->assertRedirect('/az/moderation/mfa/challenge')
             ->assertSessionMissing('_old_input')
@@ -257,7 +325,7 @@ class ModerationWorkflowTest extends TestCase
         ModeratorGrant::query()->create(['user_id' => $user->id, 'role' => 'moderator', 'locale' => 'en', 'reason' => 'Synthetic']);
         $mfa = app(ModeratorMfaService::class);
         $secret = $mfa->decryptSecret($user->moderatorMfa()->value('secret_ciphertext'));
-        $preview = $this->actingAs($user)->withSession($this->freshMfaSession($user))
+        $preview = $this->actingAs($user)->withSession($this->verifiedStaffSession($user))
             ->post('/az/moderation/bulk-write/preview', [
                 'csv' => "locale,category,title,body\naz,family,Synthetic batch,Pending test text",
                 'import_mode' => 'planned', 'languages' => ['az'], 'topics' => ['family'], 'total' => 1,
@@ -265,7 +333,7 @@ class ModerationWorkflowTest extends TestCase
             ])->assertOk();
         $token = $preview->viewData('token');
 
-        $this->withSession(['moderator.mfa_verified_at' => time() - 301])
+        $this->withSession(['moderator.mfa_verified_at' => now()->subHours(config('moderation.mfa_session_hours'))->timestamp])
             ->post('/az/moderation/bulk-write/publish', ['preview' => $token])
             ->assertStatus(303)->assertRedirect('/az/moderation/mfa/challenge');
         $this->assertStringNotContainsString($token, serialize(session()->all()));
@@ -283,9 +351,9 @@ class ModerationWorkflowTest extends TestCase
         $this->get('/az/moderation/bulk-write')->assertNotFound()->assertDontSee('Pending test text');
         $grant->update(['is_active' => true]);
         $other = $this->moderator('az');
-        $this->actingAs($other)->withSession($this->freshMfaSession($other))
+        $this->actingAs($other)->withSession($this->verifiedStaffSession($other))
             ->get('/az/moderation/bulk-write')->assertOk()->assertViewMissing('token')->assertDontSee('Pending test text');
-        $this->actingAs($user)->withSession($this->freshMfaSession($user));
+        $this->actingAs($user)->withSession($this->verifiedStaffSession($user));
         $this->assertDatabaseCount('confessions', 0);
         $this->post('/az/moderation/bulk-write/publish', ['preview' => $token])->assertCreated();
         $this->get('/az/moderation/bulk-write')->assertOk()->assertViewMissing('token');
@@ -298,13 +366,13 @@ class ModerationWorkflowTest extends TestCase
         $user = $this->moderator('az');
         $mfa = app(ModeratorMfaService::class);
         $secret = $mfa->decryptSecret($user->moderatorMfa()->value('secret_ciphertext'));
-        $preview = $this->actingAs($user)->withSession($this->freshMfaSession($user))
+        $preview = $this->actingAs($user)->withSession($this->verifiedStaffSession($user))
             ->post('/az/moderation/bulk-write/preview', [
                 'csv' => "locale,category,title,body\naz,family,Expiring batch,Pending test text",
                 'age_confirmed' => 1,
             ])->assertOk();
         $token = $preview->viewData('token');
-        $this->withSession(['moderator.mfa_verified_at' => time() - 301])
+        $this->withSession(['moderator.mfa_verified_at' => now()->subHours(config('moderation.mfa_session_hours'))->timestamp])
             ->post('/az/moderation/bulk-write/publish', ['preview' => $token])->assertStatus(303);
         $this->travel((int) config('moderation.bulk.preview_minutes') + 1)->minutes();
         $this->post('/az/moderation/mfa/verify', ['code' => $mfa->codeForCounter($secret, intdiv(time(), 30))])
@@ -319,7 +387,7 @@ class ModerationWorkflowTest extends TestCase
         $user = $this->moderator('*');
         $confession = $this->pendingConfession('az');
         $revision = $confession->revisions()->firstOrFail();
-        $this->actingAs($user)->withSession($this->freshMfaSession($user));
+        $this->actingAs($user)->withSession($this->verifiedStaffSession($user));
         foreach ([
             '/moderation/settings' => '/moderation/settings',
             '/moderation/bulk-write' => '/moderation/bulk-write',
@@ -348,7 +416,7 @@ class ModerationWorkflowTest extends TestCase
     {
         $confession = $this->pendingConfession('az');
         $az = $this->moderator('az');
-        $this->actingAs($az)->withSession($this->freshMfaSession($az))->get('/az/moderation')
+        $this->actingAs($az)->withSession($this->verifiedStaffSession($az))->get('/az/moderation')
             ->assertOk()
             ->assertSee('Synthetic pending title')
             ->assertSeeInOrder(['class="site-header"', 'class="workspace-account"', 'class="header-actions"', 'class="moderation-workspace"'], false)
@@ -361,9 +429,9 @@ class ModerationWorkflowTest extends TestCase
         $this->assertStringContainsString('no-store', (string) $this->get('/az/moderation')->headers->get('Cache-Control'));
 
         $otherLanguageConfession = $this->pendingConfession('en');
-        $this->actingAs($az)->withSession($this->freshMfaSession($az))
+        $this->actingAs($az)->withSession($this->verifiedStaffSession($az))
             ->get('/az/moderation/confessions/'.$otherLanguageConfession->id)->assertNotFound();
-        $this->actingAs($az)->withSession(['moderator.mfa_verified_at' => time() - 301, 'moderator.mfa_user_id' => $az->id])
+        $this->actingAs($az)->withSession(['moderator.mfa_verified_at' => now()->subHours(config('moderation.mfa_session_hours'))->timestamp, 'moderator.mfa_user_id' => $az->id])
             ->get('/az/moderation')->assertRedirect('/az/moderation/mfa/challenge');
 
         $admin = User::factory()->create();
@@ -374,7 +442,7 @@ class ModerationWorkflowTest extends TestCase
             'confirmed_at' => now(),
             'last_used_counter' => 1,
         ]);
-        $this->actingAs($admin)->withSession($this->freshMfaSession($admin))->get('/az/moderation/confessions/'.$confession->id)
+        $this->actingAs($admin)->withSession($this->verifiedStaffSession($admin))->get('/az/moderation/confessions/'.$confession->id)
             ->assertOk();
         $this->get('/az/moderation/confessions/'.$otherLanguageConfession->id)->assertOk();
     }
@@ -385,7 +453,7 @@ class ModerationWorkflowTest extends TestCase
         $this->actingAs($moderator)->get('/az/moderation/write')->assertRedirect('/az/moderation/mfa/challenge');
         $this->actingAs($moderator)->post('/az/moderation/write', [])->assertRedirect('/az/moderation/mfa/challenge');
         $this->assertDatabaseCount('confessions', 0);
-        $this->actingAs($moderator)->withSession($this->freshMfaSession($moderator));
+        $this->actingAs($moderator)->withSession($this->verifiedStaffSession($moderator));
         $page = $this->get('/az/moderation/write')->assertOk()
             ->assertSee('action="'.route('moderation.confessions.store', ['locale' => 'az']).'"', false)
             ->assertSee('name="age_confirmed"', false)
@@ -412,14 +480,14 @@ class ModerationWorkflowTest extends TestCase
         $this->assertDatabaseHas('moderation_audits', ['target_type' => 'confession', 'target_key' => (string) $confession->id, 'decision' => 'approve']);
         $this->assertSame($moderator->id, $confession->ownership()->firstOrFail()->user_id);
         $this->get('/az/my')->assertOk()->assertSee('Synthetic moderator story');
-        $this->withSession($this->freshMfaSession($moderator))->get('/az/moderation?state=public')->assertOk()->assertSee('Synthetic moderator story');
+        $this->withSession($this->verifiedStaffSession($moderator))->get('/az/moderation?state=public')->assertOk()->assertSee('Synthetic moderator story');
     }
 
     public function test_ten_moderator_submissions_keep_one_account_but_receive_distinct_public_codes(): void
     {
         config(['lavbe.rate_limits.actions.guest_submission.attempts' => 20]);
         $moderator = $this->moderator('az');
-        $this->actingAs($moderator)->withSession($this->freshMfaSession($moderator));
+        $this->actingAs($moderator)->withSession($this->verifiedStaffSession($moderator));
 
         for ($number = 0; $number < 10; $number++) {
             $this->post('/az/moderation/write', [
@@ -439,7 +507,7 @@ class ModerationWorkflowTest extends TestCase
     public function test_moderator_write_language_switch_stays_on_the_private_composer(): void
     {
         $moderator = $this->moderator('az');
-        $this->actingAs($moderator)->withSession($this->freshMfaSession($moderator))
+        $this->actingAs($moderator)->withSession($this->verifiedStaffSession($moderator))
             ->post('/az/language', ['locale' => 'tr', 'return_to' => '/az/moderation/write'])
             ->assertStatus(303)
             ->assertRedirect('/tr/moderation/write');
@@ -458,7 +526,7 @@ class ModerationWorkflowTest extends TestCase
         $actor = $this->moderator('az');
         $story = $this->pendingConfession('az');
         $revision = $story->revisions()->firstOrFail();
-        $this->actingAs($actor)->withSession($this->freshMfaSession($actor));
+        $this->actingAs($actor)->withSession($this->verifiedStaffSession($actor));
         $path = '/az/moderation/confessions/'.$story->id;
         $payload = [...$this->decisionPayload($story, $revision, 'approve'), 'content_locale' => 'tr'];
         $this->get($path)->assertOk()->assertDontSee('name="content_locale"', false);
@@ -491,7 +559,7 @@ class ModerationWorkflowTest extends TestCase
         $user = $this->moderator('az');
         $confession = $this->pendingConfession('az');
         $revision = $confession->revisions()->firstOrFail();
-        $this->actingAs($user)->withSession($this->freshMfaSession($user))
+        $this->actingAs($user)->withSession($this->verifiedStaffSession($user))
             ->post('/az/moderation/confessions/'.$confession->id.'/decision', $this->decisionPayload($confession, $revision, 'approve'))
             ->assertRedirect('/az/moderation/');
 
@@ -516,7 +584,7 @@ class ModerationWorkflowTest extends TestCase
         $revision = $confession->revisions()->firstOrFail();
         $payload = $this->decisionPayload($confession, $revision, 'request_changes');
         $payload['author_message'] = 'Please remove identifying details.';
-        $this->actingAs($user)->withSession($this->freshMfaSession($user))
+        $this->actingAs($user)->withSession($this->verifiedStaffSession($user))
             ->post('/az/moderation/confessions/'.$confession->id.'/decision', $payload)->assertRedirect('/az/moderation/');
         $this->assertSame('unpublished', $confession->fresh()->status);
         $this->assertSame('changes_requested', $revision->fresh()->status);
@@ -636,7 +704,7 @@ class ModerationWorkflowTest extends TestCase
             'confirmed_at' => now(),
             'last_used_counter' => 1,
         ]);
-        $this->actingAs($adminUser)->withSession($this->freshMfaSession($adminUser));
+        $this->actingAs($adminUser)->withSession($this->verifiedStaffSession($adminUser));
         $reader = User::factory()->create();
         $this->post('/az/moderation/grants/search', ['user_search' => $reader->email])
             ->assertOk()->assertViewHas('users', fn ($users) => $users->isEmpty());
@@ -697,11 +765,6 @@ class ModerationWorkflowTest extends TestCase
         return $user;
     }
 
-    private function freshMfaSession(User $user): array
-    {
-        return ['moderator.mfa_verified_at' => time(), 'moderator.mfa_user_id' => (int) $user->id];
-    }
-
     private function pendingConfession(string $locale): Confession
     {
         $confession = Confession::query()->create([
@@ -738,14 +801,14 @@ class ModerationWorkflowTest extends TestCase
 
     private function approve(User $user, Confession $confession, ConfessionRevision $revision): void
     {
-        $this->actingAs($user)->withSession($this->freshMfaSession($user))
+        $this->actingAs($user)->withSession($this->verifiedStaffSession($user))
             ->post('/az/moderation/confessions/'.$confession->id.'/decision', $this->decisionPayload($confession, $revision, 'approve'))
             ->assertRedirect('/az/moderation/');
     }
 
     private function postDecision(User $user, Confession $confession, ConfessionRevision $revision, string $decision, array $extra = []): TestResponse
     {
-        return $this->actingAs($user)->withSession($this->freshMfaSession($user))
+        return $this->actingAs($user)->withSession($this->verifiedStaffSession($user))
             ->post('/az/moderation/confessions/'.$confession->id.'/decision', array_merge($this->decisionPayload($confession, $revision, $decision), $extra));
     }
 }

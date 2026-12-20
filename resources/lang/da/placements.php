@@ -14,5 +14,6 @@ return [
     'declined' => 'Afvist',
     'unset' => 'Ikke valgt',
     'cmp' => 'Bekræft også dine valg af annoncer og analyse i Cookiebot.',
+    'google_cmp' => 'Google Analytics kører kun med dit samtykke. Google kan også bede dig om at bekræfte dine valg for annoncer.',
     'position' => 'Der er én annonceplads efter :count historier, hvis alle kort er gennemgået.',
 ];

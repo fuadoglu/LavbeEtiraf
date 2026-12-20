@@ -1,13 +1,17 @@
 <?php
 
 return [
+    'all_title' => 'Choisissez vos préférences en matière de cookies',
+    'all_short' => 'Acceptez-vous les cookies pour les statistiques de lecture, Google Analytics et les annonces Google ?',
+    'all_body' => 'Avec votre accord, nous pouvons utiliser des cookies pour compter les lectures uniques, mesurer la fréquentation avec Google Analytics et afficher des annonces Google sur les pages éligibles. Vous pouvez continuer à lire en cas de refus et modifier vos choix à tout moment dans les paramètres des cookies.',
+    'allow_all' => 'Tout autoriser',
+    'decline_all' => 'Tout refuser',
+    'manage' => 'Gérer mes choix',
     'external_title' => 'Consentement aux services externes',
     'external_body' => 'Choisissez séparément les statistiques et les annonces. Le site reste accessible en cas de refus.',
     'external_analytics' => 'Google Analytics',
     'external_ads' => 'Annonces Google',
     'preference_cookie_notice' => 'Un cookie nécessaire mémorise votre accord ou votre refus pendant :consent_days jours ; il ne mesure pas les lectures.',
-    'banner_title' => 'Acceptez-vous le comptage des lectures ?',
-    'banner_body' => 'Avec votre accord, notre cookie compte les visites des confidences publiques pendant :retention_days jours maximum. Vous pouvez continuer à lire si vous refusez.',
     'allow' => 'Autoriser',
     'decline' => 'Refuser',
     'settings_title' => 'Choix des statistiques de lecture',

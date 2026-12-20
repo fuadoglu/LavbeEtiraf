@@ -1,14 +1,15 @@
-@props(['title'])
+@props(['title', 'published' => false])
 
 @php
     $locale = request()->route('locale');
-    $route = request()->route()?->getName() ?? '';
+    $current = $published ? 'published' : (request()->route()?->getName() ?? '');
     $member = auth()->user();
     $grants = request()->attributes->get(\App\Http\Middleware\RequireModeratorAccount::GRANTS_ATTRIBUTE);
     $isAdmin = $grants->contains(fn ($grant) => $grant->role === 'admin' && $grant->locale === '*');
     $groups = [
         ['label' => __('moderation.workspace_review'), 'items' => [
             ['route' => 'moderation.queue', 'active' => ['moderation.queue', 'moderation.queue.search', 'moderation.show'], 'label' => __('moderation.queue_title'), 'icon' => 'book-open'],
+            ['route' => 'moderation.queue', 'query' => ['state' => 'public'], 'active' => ['published'], 'label' => __('moderation.published_title'), 'icon' => 'shield-check'],
             ['route' => 'moderation.participation', 'active' => ['moderation.participation'], 'label' => __('moderation.participation_queue'), 'icon' => 'message-circle'],
             ['route' => 'moderation.reports', 'active' => ['moderation.reports', 'moderation.reports.show'], 'label' => __('moderation.reports_queue'), 'icon' => 'triangle-alert'],
             ['route' => 'moderation.appeals', 'active' => ['moderation.appeals', 'moderation.appeals.show'], 'label' => __('moderation.appeals_queue'), 'icon' => 'route'],
@@ -28,7 +29,7 @@
             ['route' => 'moderation.profile', 'active' => ['moderation.profile'], 'label' => __('moderation.profile_title'), 'icon' => 'user-round'],
         ]];
     }
-    $currentSection = collect($groups)->flatMap(fn ($group) => $group['items'])->first(fn ($section) => in_array($route, $section['active'], true)) ?? $groups[0]['items'][0];
+    $currentSection = collect($groups)->flatMap(fn ($group) => $group['items'])->first(fn ($section) => in_array($current, $section['active'], true)) ?? $groups[0]['items'][0];
 @endphp
 @section('page-icon', $currentSection['icon'])
 @section('staff-account')
@@ -57,7 +58,7 @@
                 }
             </script>
             <nav class="moderation-navigation" aria-label="{{ __('moderation.workspace_navigation') }}">
-                <x-moderation-nav :groups="$groups" :current="$route" :locale="$locale" />
+                <x-moderation-nav :groups="$groups" :current="$current" :locale="$locale" />
             </nav>
         </details>
         <form method="post" action="{{ route('moderation.logout', ['locale' => $locale]) }}" class="moderation-logout">
