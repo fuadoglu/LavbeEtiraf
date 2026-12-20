@@ -1,6 +1,7 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 import app from "./index";
-import { lang, languages } from "./data";
+import { languages } from "./data";
+import { readerOrigin, readerPath, storiesPerLocale } from "./reader-policy";
 
 // This entrypoint has no public HTTP reader. Only a service binding can
 // invoke read(). Never forward request headers, identity or arbitrary URLs.
@@ -13,15 +14,6 @@ const headers = {
 };
 const denied = () => new Response(null, { status: 403, headers });
 
-function allowed(path: string) {
-    if (typeof path !== "string" || path.length > 170) return false;
-    const route =
-        /^\/([a-z-]+)(?:\/(?:topics\/[a-z-]+(?:\/[a-z-]+)?|confession\/00000000-0000-4000-8000-\d{12}))?(?:\?(?:page=[1-9]\d?|sort=(?:weekly|popular)))?$/.exec(
-            path,
-        );
-    return !!route && route[0] === path && !!lang(route[1]!);
-}
-
 export default class PrivateReader extends WorkerEntrypoint<Preview> {
     fetch() {
         return denied();
@@ -29,11 +21,8 @@ export default class PrivateReader extends WorkerEntrypoint<Preview> {
 
     async read(origin: string, path: string): Promise<Response> {
         if (
-            typeof origin !== "string" ||
-            !/^https?:\/\/(?:localhost|127\.0\.0\.1)(?::[0-9]{1,5})?$/.test(
-                origin,
-            ) ||
-            !allowed(path) ||
+            !readerOrigin(origin) ||
+            !readerPath(path) ||
             this.env.PURPOSE !== purpose
         )
             return denied();
@@ -45,9 +34,9 @@ export default class PrivateReader extends WorkerEntrypoint<Preview> {
                         "(SELECT COUNT(*) FROM stories)=? AND " +
                         "NOT EXISTS (SELECT 1 FROM stories WHERE public_id NOT LIKE '00000000-0000-4000-8000-%')",
                 )
-                .bind(purpose, languages.length * 13)
+                .bind(purpose, languages.length * storiesPerLocale)
                 .first("ok");
-            if (ok !== 1 || new URL(origin).origin !== origin) return denied();
+            if (ok !== 1) return denied();
             const response = await app.fetch(new Request(origin + path), {
                 DB: db,
                 LAB: "synthetic",

@@ -1,6 +1,6 @@
 # Keçid və geri dönüş
 
-Hazırkı icazə lokal və sintetik sınaqla məhdudlaşır. Aşağıdakı addımlar gələcək təsdiqli buraxılışa aiddir.
+Qapalı oxu xidmətinin ayrıca sintetik sınağı ilə canlı buraxılışın nəticələri ayrı qiymətləndirilir. Aşağıdakı keçid addımları canlı sistem üçündür.
 
 1. Mövcud DNS zonası, DNSSEC zənciri, MX, SPF, DKIM, DMARC, TLS sertifikatı və origin qaydalarını qeydə al. Domen qeydiyyatçısı dəyişmir. DNS TTL və köhnə origin üçün qorunan bərpa marşrutunu əvvəlcədən yoxla.
 2. Staging üçün ayrıca hesab əhatəsi, Access, noindex, ayrıca D1, növbə və keş prefiksi tələb et. Yalnız həmin mühitin ehtiyacı olan API icazələrini ver. Production açarlarını CI-yə çıxarma. Xarici e-poçt, AI, ölçmə, reklam və indeks göndərişlərini imitasiya et. Test identifikatoru real tətbiqə daşınmır.

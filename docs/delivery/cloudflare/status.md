@@ -185,5 +185,6 @@ LAV-147, [#303](https://github.com/fuadoglu/LavbeEtiraf/issues/303). Baza [1642b
 
 [#320](https://github.com/fuadoglu/LavbeEtiraf/issues/320) · [#319](https://github.com/fuadoglu/LavbeEtiraf/pull/319) əsasında. Əhatə CF-04, CF-05 və CF-11.
 
-- PASS · Lokal D1-də 30 miqrasiya, 221 sintetik etiraf, 17 lent və 17 etiraf səhifəsi. Yazı, şəxsi səhifə, kənar ünvan, birbaşa xidmət sorğusu və natamam idxal bağlıdır. Dörd idxal və beş oxu sınağı, iki Wrangler sınaq yığımı və TypeScript yoxlaması keçib.
-- NOT RUN · Uzaq D1, real CPU və hesab üzrə kvota. Lokal məşq canlı keçid üçün yetərli deyil. Əsas sistem və planlayıcı Laravel üzərində qalır.
+- PASS · Lokal D1-də 30 miqrasiya, 221 sintetik etiraf, 17 lent və 17 etiraf səhifəsi. Yazı, şəxsi səhifə, kənar ünvan, birbaşa xidmət sorğusu və natamam idxal bağlıdır. Dörd idxal və altı oxu sınağı, iki Wrangler sınaq yığımı və TypeScript yoxlaması keçib.
+- PASS · Qapalı məşq üçün ayrıca uzaq D1 bazasında 30 miqrasiya, 17 dilin hər birində 13 sintetik etiraf və xarici açarların bütövlüyü yoxlanıb. Heyət və planlayıcı cədvəlləri boşdur. İcazəli yol və lokal ünvan qaydası həm sorğudan əvvəl, həm xidmət daxilində işləyir.
+- NOT RUN · Real oxucu yükündə CPU və hesab üzrə kvota. Lokal məşq canlı keçid üçün yetərli deyil. Əsas sistem və planlayıcı Laravel üzərində qalır.

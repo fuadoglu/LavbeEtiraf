@@ -3,6 +3,7 @@ import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { languages } from "../src/data";
+import readerWindow from "../src/reader-window";
 import { assets } from "./static";
 import { migrateLab } from "./lab";
 
@@ -86,6 +87,74 @@ test("private profiles have no edge routes, preview URL, automatic dispatch or p
         { binding: "READER", service: profile.name },
     ]);
 });
+test("the local window rejects unexpected data before any binding is invoked", async () => {
+    const calls: unknown[][] = [];
+    const env = {
+        READER: {
+            async read(...args: unknown[]) {
+                calls.push(args);
+                return new Response(null);
+            },
+        },
+        ASSETS: {
+            async fetch() {
+                throw new Error("unexpected asset lookup");
+            },
+        },
+    } as unknown as Parameters<typeof readerWindow.fetch>[1];
+    const fixture = "/confession/00000000-0000-4000-8000-000000000001";
+    for (const url of [
+        "https://outside.invalid/en",
+        "ftp://localhost/en",
+        "http://user@localhost/en",
+        ...[
+            "/en#fragment",
+            "/en#",
+            "/en?",
+            "/en/my",
+            "/az/write",
+            "/en/moderation",
+            "/en/unknown",
+            "/xx",
+            "/pt-BR",
+            "/sw.js",
+            "/build/assets/script-12345678.js",
+            "/favicon.ico?ref=other",
+            "/en?sort=weekly&ref=other",
+            "/en?page=2&page=2",
+            "/en?sort=popular&page=2",
+            "/en?sort=new",
+            "/en?ref=other",
+            "/en/topics/unknown",
+            "/en/topics/family/breakup",
+            "/en/topics/family%2Fmother",
+            "/az" + fixture,
+            "/en" + fixture + "?sort=weekly",
+            "/en/confession/00000000-0000-4000-8000-999999999999",
+        ].map((path) => local + path),
+    ]) {
+        // Some HTTP runtimes strip fragments and credentials when constructing a Request.
+        const request = {
+            url,
+            method: "GET",
+            headers: new Headers(),
+        } as Request;
+        expect((await readerWindow.fetch(request, env)).status, url).toBe(403);
+    }
+    expect(calls).toEqual([]);
+    const path = "/az?page=2";
+    await readerWindow.fetch(
+        new Request(local + path, {
+            headers: {
+                cookie: "session=ignored",
+                "x-forwarded-host": "outside.invalid",
+            },
+        }),
+        env,
+    );
+    expect(calls).toEqual([[local, path]]);
+});
+
 test("public HTTP, cookies, cross-site origins, write routes, assets with scripts and redirects cannot open the service", async () => {
     const worker = await mf.getWorker(profile.name);
     for (const url of [local + "/az", "https://outside.invalid/en"]) {

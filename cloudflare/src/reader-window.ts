@@ -1,5 +1,6 @@
 import type PrivateReader from "./private-reader";
 import { isStatic } from "./pwa";
+import { readerOrigin, readerPath } from "./reader-policy";
 
 type Bindings = { READER: Service<PrivateReader>; ASSETS: Fetcher };
 const deny = () =>
@@ -16,9 +17,11 @@ const deny = () =>
 export default {
     async fetch(request: Request, env: Bindings) {
         const url = new URL(request.url);
+        const path = url.pathname + url.search;
         if (
             request.method !== "GET" ||
-            !["localhost", "127.0.0.1"].includes(url.hostname) ||
+            !readerOrigin(url.origin) ||
+            request.url !== url.origin + path ||
             (request.headers.has("Host") &&
                 !/^(?:localhost|127\.0\.0\.1)(?::[0-9]{1,5})?$/.test(
                     request.headers.get("Host")!,
@@ -29,6 +32,7 @@ export default {
         )
             return deny();
         if (
+            !url.search &&
             isStatic(url.pathname) &&
             /\.(css|woff2?|png|svg|ico|webp)$/.test(url.pathname)
         ) {
@@ -41,6 +45,7 @@ export default {
             headers.set("X-Robots-Tag", "noindex");
             return new Response(asset.body, { headers });
         }
-        return env.READER.read(url.origin, url.pathname + url.search);
+        if (!readerPath(path)) return deny();
+        return env.READER.read(url.origin, path);
     },
 } satisfies ExportedHandler<Bindings>;
