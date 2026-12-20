@@ -1,37 +1,30 @@
 @php
     $readerConsent = $readerConsentOverride ?? request()->cookie(config('analytics.reader_consent_cookie_name'));
+    $hasChoice = in_array($readerConsent, ['accepted', 'declined'], true)
+        || in_array(request()->cookie(\App\Support\Analytics\ExternalTags::ANALYTICS_COOKIE), ['accepted', 'declined'], true)
+        || in_array(request()->cookie(\App\Support\Analytics\ExternalTags::ADS_COOKIE), ['accepted', 'declined'], true);
     $retainSearch = request()->routeIs('search') && isset($results);
     $hasPreferences = request()->routeIs('legal.page') && request()->route('page') === 'cookies';
     $canReturn = (request()->isMethod('GET') && ! request()->routeIs('legacy.*') && ! $hasPreferences) || $retainSearch;
     $localeSegment = $lavbeLocale['segment'] ?? app(App\Support\Lavbe\LocaleRegistry::class)->fallback()['segment'];
 @endphp
-@if($canReturn && config('analytics.unique_read_tracking_enabled') && ! in_array($readerConsent, ['accepted', 'declined'], true))
-    <aside class="reader-consent-banner" role="region" aria-labelledby="reader-consent-banner-title">
+@if($canReturn && ! $hasChoice && (config('analytics.unique_read_tracking_enabled') || app(\App\Support\Analytics\ExternalTags::class)->enabled()))
+    <aside class="reader-consent-banner" data-cookie-notice="{{ config('analytics.reader_consent_days') }}" role="region" aria-labelledby="reader-consent-banner-title">
+        <button class="reader-notice-close" type="button" aria-label="{{ __('ui.close') }}" data-dismiss-notice><x-icon name="x" /></button>
         <div class="reader-consent-copy" data-nosnippet>
-            <h2 id="reader-consent-banner-title">{{ __('consent.banner_title') }}</h2>
+            <h2 id="reader-consent-banner-title">{{ __('consent.all_title') }}</h2>
             <p>
-                {{ __('consent.banner_body', ['retention_days' => config('analytics.unique_read_retention_days')]) }}
-                <a href="{{ route('legal.page', ['locale' => $localeSegment, 'page' => 'cookies']) }}">{{ __('legal.cookies.title') }}</a>
+                <span class="reader-notice-full">{{ __('consent.all_body') }}</span>
+                <span class="reader-notice-short">{{ __('consent.all_short') }}</span>
+                <a href="{{ route('legal.page', ['locale' => $localeSegment, 'page' => 'cookies']) }}#cookie-choices">{{ __('consent.manage') }}</a>
             </p>
         </div>
-        <form method="post" action="{{ route($retainSearch ? 'search' : 'reader-consent.update', ['locale' => $localeSegment]) }}" class="reader-consent-actions">
-            @csrf
-            @if($retainSearch)
-                <input type="hidden" name="q" value="{{ $query }}">
-                <input type="hidden" name="category" value="{{ $category }}">
-                <input type="hidden" name="subtopic" value="{{ $subtopic ?? '' }}">
-                <input type="hidden" name="page" value="{{ $results->currentPage() }}">
-            @else
-                <input type="hidden" name="return_to" value="{{ request()->routeIs('home', 'topic.show', 'subtopic.show') ? request()->getRequestUri() : request()->getPathInfo() }}">
-            @endif
-            <button class="button button-secondary" type="submit" name="choice" value="accept">{{ __('consent.allow') }}</button>
-            <button class="button button-secondary" type="submit" name="choice" value="decline">{{ __('consent.decline') }}</button>
-        </form>
+        @include('components.consent-actions')
     </aside>
 @endif
 @if(request()->routeIs('home', 'topic.show', 'confessions.public') && (app(\App\Support\Analytics\ExternalTags::class)->enabled() || \App\Support\Analytics\PublicTraffic::enabled()))
     <div class="reader-choice-links" data-nosnippet>
         <a href="{{ route('legal.page', ['locale' => $localeSegment, 'page' => 'cookies']) }}#cookie-choices">{{ __('placements.choices') }}</a>
-        <button type="button" hidden data-cmp-renew>Cookiebot</button>
+        <button type="button" hidden data-cmp-renew>{{ config('external_tags.provider') === 'google' ? __('consent.external_ads') : 'Cookiebot' }}</button>
     </div>
 @endif

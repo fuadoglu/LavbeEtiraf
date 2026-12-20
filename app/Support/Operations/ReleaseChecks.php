@@ -18,7 +18,6 @@ use DateTimeZone;
 use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 final class ReleaseChecks
 {
@@ -122,7 +121,7 @@ final class ReleaseChecks
         }
 
         return [
-            'consent' => ! config('external_tags.ready') || Str::isUuid(config('external_tags.cookiebot_domain_group')),
+            'consent' => ! config('external_tags.ready') || $tags->providerConfigured(),
             'ga4' => ! $settings->ga4_enabled || ! $tags->analyticsBlock($settings),
             'adsense' => $ads,
             'search_verification' => blank(config('services.search_console.verification')) || SearchConsoleClient::verificationToken() !== null,

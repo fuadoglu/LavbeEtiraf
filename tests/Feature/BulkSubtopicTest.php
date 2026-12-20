@@ -34,7 +34,7 @@ final class BulkSubtopicTest extends TestCase
         $user = User::factory()->create();
         ModeratorGrant::query()->create(['user_id' => $user->id, 'role' => 'admin', 'locale' => '*', 'reason' => 'Synthetic']);
         ModeratorMfa::query()->create(['user_id' => $user->id, 'confirmed_at' => now()]);
-        $this->actingAs($user)->withSession(['moderator.mfa_user_id' => $user->id, 'moderator.mfa_verified_at' => time()]);
+        $this->actingAs($user)->withSession($this->verifiedStaffSession($user));
     }
 
     public function test_direct_file_round_trip_keeps_author_and_subtopic_and_an_empty_choice_requests_local_classification(): void

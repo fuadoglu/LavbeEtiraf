@@ -1,13 +1,17 @@
 <?php
 
 return [
+    'all_title' => '쿠키 사용 설정',
+    'all_short' => '조회 수 집계, Google Analytics, Google 광고에 쿠키 사용을 허용하시겠어요?',
+    'all_body' => '동의하시면 중복을 제외한 조회 수 집계, Google Analytics를 통한 방문 분석, 광고 게재가 가능한 페이지의 Google 광고 표시에 쿠키를 사용할 수 있습니다. 거절해도 글을 계속 읽을 수 있으며 쿠키 설정에서 언제든지 선택을 변경할 수 있습니다.',
+    'allow_all' => '모두 허용',
+    'decline_all' => '모두 거절',
+    'manage' => '개별 설정',
     'external_title' => '외부 서비스 동의',
     'external_body' => '분석과 광고를 각각 선택하세요. 거부해도 사이트를 이용할 수 있습니다.',
     'external_analytics' => 'Google 애널리틱스',
     'external_ads' => 'Google 광고',
     'preference_cookie_notice' => '선택을 저장하는 필수 설정 쿠키는 :consent_days일 동안 보관되며 읽기 통계에는 사용되지 않습니다.',
-    'banner_title' => '읽기 방문 수 집계를 허용할까요?',
-    'banner_body' => '동의하면 최대 :retention_days일 동안 자체 쿠키로 공개 글의 조회 수를 집계합니다. 거절해도 계속 읽을 수 있습니다.',
     'allow' => '허용',
     'decline' => '거절',
     'settings_title' => '읽기 통계 선택',

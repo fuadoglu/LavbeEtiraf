@@ -124,7 +124,7 @@ class TopicDemandTest extends TestCase
         $user = User::factory()->create();
         ModeratorGrant::query()->create(['user_id' => $user->id, 'role' => 'admin', 'locale' => '*', 'reason' => 'Synthetic test']);
         ModeratorMfa::query()->create(['user_id' => $user->id, 'confirmed_at' => now()]);
-        $this->actingAs($user)->withSession(['moderator.mfa_user_id' => $user->id, 'moderator.mfa_verified_at' => time()])
+        $this->actingAs($user)->withSession($this->verifiedStaffSession($user))
             ->get('/en/moderation/growth?month=2026-12&language=az&country=AZE')
             ->assertOk()->assertSee('Topic plan')->assertSee('20.00%')
             ->assertSee('ailə problemləri')->assertSee('Published subtopics')

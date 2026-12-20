@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 class ModeratorAuthController extends Controller
@@ -24,14 +25,18 @@ class ModeratorAuthController extends Controller
 
     public function login(Request $request, string $locale): Response
     {
-        $data = Validator::make($request->all(), [
+        $validator = Validator::make($request->all(), [
             'email' => ['required', 'email', 'max:'.config('lavbe.limits.moderator_email')],
             'password' => ['required', 'string', 'max:'.config('lavbe.limits.moderator_password')],
-        ])->validate();
+        ]);
+        if ($validator->fails()) {
+            throw (new ValidationException($validator))->redirectTo(route('moderation.login', ['locale' => $locale]));
+        }
+        $data = $validator->validated();
         $rateKey = 'moderator-login:'.hash_hmac('sha256', mb_strtolower($data['email']).'|'.$request->ip(), (string) config('app.key'));
         $limit = config('lavbe.rate_limits.actions.moderator_login');
         if (RateLimiter::tooManyAttempts($rateKey, $limit['attempts'])) {
-            return back()->withErrors(['email' => __('moderation.too_many')]);
+            return redirect()->route('moderation.login', ['locale' => $locale])->withErrors(['email' => __('moderation.too_many')]);
         }
         RateLimiter::hit($rateKey, $limit['decay_seconds']);
 
@@ -40,13 +45,13 @@ class ModeratorAuthController extends Controller
             fn (User $user): bool => $user->hasVerifiedEmail()
                 && $user->moderatorGrants()->where('is_active', true)->whereNull('revoked_at')->exists(),
         )) {
-            return back()->withErrors(['email' => __('moderation.login_failed')])->onlyInput('email');
+            return redirect()->route('moderation.login', ['locale' => $locale])->withErrors(['email' => __('moderation.login_failed')])->onlyInput('email');
         }
         $request->session()->regenerate();
         $user = $request->user();
         RateLimiter::clear($rateKey);
         $request->session()->forget([
-            'moderator.mfa_verified_at', 'moderator.mfa_user_id',
+            'moderator.mfa_verified_at', 'moderator.mfa_user_id', 'moderator.mfa_expires_at',
             'moderator.profile_email_change', 'legacy_transfer', StaffDestination::SESSION_KEY, StaffDestination::SEARCH_SCOPE,
         ]);
         AccountSessions::bind($request);
@@ -90,18 +95,17 @@ class ModeratorAuthController extends Controller
         $this->assertActiveAccount($request);
         $data = $this->mfaInput($request, ['regex:/^[0-9]{6}$/D']);
         if ($data === null) {
-            return back()->withErrors(['code' => __('moderation.invalid_code')]);
+            return redirect()->route('moderation.mfa.enroll', ['locale' => $locale])->withErrors(['code' => __('moderation.invalid_code')]);
         }
         $rateKey = $this->reserveMfaAttempt($request);
         if ($rateKey === null) {
-            return back()->withErrors(['code' => __('moderation.too_many')]);
+            return redirect()->route('moderation.mfa.enroll', ['locale' => $locale])->withErrors(['code' => __('moderation.too_many')]);
         }
         $codes = $mfa->confirmEnrollment($request->user(), $data);
         if ($codes === []) {
-            return back()->withErrors(['code' => __('moderation.invalid_code')]);
+            return redirect()->route('moderation.mfa.enroll', ['locale' => $locale])->withErrors(['code' => __('moderation.invalid_code')]);
         }
         RateLimiter::clear($rateKey);
-        $request->session()->regenerate();
         $this->markMfaFresh($request);
 
         return $this->privateView('moderation.recovery-codes', ['codes' => $codes]);
@@ -129,18 +133,17 @@ class ModeratorAuthController extends Controller
             'min:'.config('lavbe.limits.moderator_code_min'), 'max:'.config('lavbe.limits.moderator_code'), 'regex:/^[A-Za-z0-9_-]+$/D',
         ]);
         if ($data === null) {
-            return back()->withErrors(['code' => __('moderation.invalid_code')]);
+            return redirect()->route('moderation.mfa.challenge', ['locale' => $locale])->withErrors(['code' => __('moderation.invalid_code')]);
         }
         $rateKey = $this->reserveMfaAttempt($request);
         if ($rateKey === null) {
-            return back()->withErrors(['code' => __('moderation.too_many')]);
+            return redirect()->route('moderation.mfa.challenge', ['locale' => $locale])->withErrors(['code' => __('moderation.too_many')]);
         }
 
         if (! $mfa->verify($request->user(), $data)) {
-            return back()->withErrors(['code' => __('moderation.invalid_code')]);
+            return redirect()->route('moderation.mfa.challenge', ['locale' => $locale])->withErrors(['code' => __('moderation.invalid_code')]);
         }
         RateLimiter::clear($rateKey);
-        $request->session()->regenerate();
         $this->markMfaFresh($request);
 
         $destination = $request->session()->pull(StaffDestination::SESSION_KEY);
@@ -187,8 +190,11 @@ class ModeratorAuthController extends Controller
 
     private function markMfaFresh(Request $request): void
     {
+        $request->session()->regenerate(true);
+        $verifiedAt = now()->timestamp;
         $request->session()->put([
-            'moderator.mfa_verified_at' => time(),
+            'moderator.mfa_verified_at' => $verifiedAt,
+            'moderator.mfa_expires_at' => $verifiedAt + (int) config('moderation.mfa_session_hours') * 3600,
             'moderator.mfa_user_id' => (int) $request->user()->id,
         ]);
     }

@@ -14,5 +14,6 @@ return [
     'declined' => 'Reddedildi',
     'unset' => 'Henüz seçilmedi',
     'cmp' => 'Reklam ve analiz için tercihlerini Cookiebot üzerinden de doğrula.',
+    'google_cmp' => 'Google Analytics yalnızca izin verirsen çalışır. Google, reklam tercihlerini ayrıca onaylamanı isteyebilir.',
     'position' => 'Tüm kartlar incelendiyse :count yazıdan sonra tek bir reklam alanı ayrılır.',
 ];

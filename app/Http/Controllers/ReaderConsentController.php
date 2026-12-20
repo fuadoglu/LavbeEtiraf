@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\Analytics\UniqueReadCounter;
+use App\Support\Analytics\ConsentChoice;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -13,34 +13,20 @@ class ReaderConsentController extends Controller
 {
     public function update(Request $request, string $locale): RedirectResponse
     {
-        $data = $request->validate([
-            'choice' => ['required', 'in:accept,decline'],
-            'return_to' => ['nullable', 'string', 'max:2048'],
-        ]);
-        $target = $this->destination($data['return_to'] ?? '', $locale);
-        $response = redirect($target, 303);
-        $this->applyChoice($request, $response, $data['choice']);
+        $value = $request->post('choice');
+        $choice = is_string($value) ? ConsentChoice::tryFrom($value) : null;
+        abort_if($choice === null, 422);
+        $returnTo = $request->post('return_to') ?? '';
+        abort_unless(is_string($returnTo) && mb_strlen($returnTo) <= 2048, 422);
+
+        $destination = $this->destination($returnTo, $locale);
+        $response = redirect($destination, 303);
+        if ($destination === route('legal.page', ['locale' => $locale, 'page' => 'cookies'], false)) {
+            $response->withFragment('cookie-choices');
+        }
+        $choice->applyReaderPreferences($request, $response);
 
         return $response;
-    }
-
-    public function applyChoice(Request $request, Response $response, string $choice): void
-    {
-        $response->headers->setCookie(cookie(
-            (string) config('analytics.reader_consent_cookie_name'),
-            $choice === 'accept' ? 'accepted' : 'declined',
-            max(1, (int) config('analytics.reader_consent_days')) * 1440,
-            '/',
-            null,
-            $request->isSecure() || (bool) config('session.secure'),
-            true,
-            false,
-            'lax',
-        ));
-
-        if ($choice === 'decline') {
-            $response->headers->setCookie(cookie()->forget(UniqueReadCounter::COOKIE_NAME, '/'));
-        }
     }
 
     private function destination(string $returnTo, string $locale): string

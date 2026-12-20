@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Analytics\ConsentChoice;
 use App\Support\Http\ResponseHeaders;
 use App\Support\Lavbe\ConfessionSearch;
 use App\Support\Lavbe\LocaleRegistry;
@@ -21,14 +22,14 @@ final class SearchController extends Controller
         Request $request,
         LocaleRegistry $locales,
         Subtopics $topics,
-        ReaderConsentController $readerConsent,
         string $locale,
     ): Response {
         $language = $locales->contentCode($locale);
         // Do not merge URL parameters into search or flash private criteria on validation errors.
         $fields = $request->isMethod('post') ? $request->post() : [];
-        $choice = $fields['choice'] ?? null;
-        abort_unless($choice === null || in_array($choice, ['accept', 'decline'], true), 422, '', self::HEADERS);
+        $value = $fields['choice'] ?? null;
+        $choice = is_string($value) ? ConsentChoice::tryFrom($value) : null;
+        abort_if($value !== null && $choice === null, 422, '', self::HEADERS);
 
         $query = $fields['q'] ?? '';
         abort_unless(is_string($query) && mb_strlen(trim($query)) <= (int) config('lavbe.limits.search_query'), 422, '', self::HEADERS);
@@ -64,17 +65,11 @@ final class SearchController extends Controller
             'label' => $topic['labels'][$language],
             'icon' => $topic['icon'],
         ], $locales->catalog()['categories']);
-        $readerConsentOverride = match ($choice) {
-            'accept' => 'accepted',
-            'decline' => 'declined',
-            default => null,
-        };
+        $readerConsentOverride = $choice?->status();
         $response = response()->view('search', compact(
             'query', 'results', 'categories', 'category', 'subtopic', 'readerConsentOverride',
         ), 200, self::HEADERS);
-        if ($choice !== null) {
-            $readerConsent->applyChoice($request, $response, $choice);
-        }
+        $choice?->applyReaderPreferences($request, $response);
 
         return $response;
     }

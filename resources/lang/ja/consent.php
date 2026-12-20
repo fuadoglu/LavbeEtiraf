@@ -1,13 +1,17 @@
 <?php
 
 return [
+    'all_title' => 'Cookieの利用を選択',
+    'all_short' => '閲覧数の集計、Google Analytics、Google 広告に Cookie を使用してもよろしいですか？',
+    'all_body' => '同意いただいた場合、重複を除いた閲覧数の集計、Google Analytics によるアクセス解析、対象ページでの Google 広告の表示に Cookie を使用することがあります。拒否しても引き続き読めます。選択内容はいつでも Cookie 設定で変更できます。',
+    'allow_all' => 'すべて許可する',
+    'decline_all' => 'すべて拒否する',
+    'manage' => '個別に設定する',
     'external_title' => '外部サービスへの同意',
     'external_body' => '解析と広告を別々に選べます。同意しなくてもサイトを利用できます。',
     'external_analytics' => 'Google アナリティクス',
     'external_ads' => 'Google 広告',
     'preference_cookie_notice' => '選択を保存するための必須設定Cookieは:consent_days日間保存され、閲覧状況の計測には使われません。',
-    'banner_title' => '閲覧数の計測に協力しますか？',
-    'banner_body' => '同意すると、公開された投稿の閲覧数を数えるために、当サイトのCookieを最長:retention_days日間使います。同意しなくても、引き続き読めます。',
     'allow' => '許可する',
     'decline' => '許可しない',
     'settings_title' => '閲覧統計の設定',
