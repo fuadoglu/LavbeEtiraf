@@ -287,6 +287,9 @@ class Engine
             }
             $failure = null;
             $status = 'completed';
+            if ($purpose === 'quality') {
+                $usage['quality_flagged'] = ($value['verdict'] ?? null) !== 'safe' || ($value['reason'] ?? null) !== 'acceptable';
+            }
 
             return $value;
         } catch (\Throwable) {

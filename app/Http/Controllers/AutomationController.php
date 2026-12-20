@@ -91,6 +91,7 @@ class AutomationController extends Controller
             $data['samples'] = EditorGate::samples($data['controls']);
             $data['checks'] = Engine::prerequisites($data['controls']);
             $data['month'] = Budget::monthly();
+            $data['outcomes'] = Budget::outcomes($data['month']['month']);
             $data['costs'] = Budget::report($data['month']['month']);
             $data['tokens'] = DB::table('automation_usage')->where('day', Engine::today())
                 ->selectRaw('sum(input_tokens) as total_in, sum(output_tokens) as total_out')->first();

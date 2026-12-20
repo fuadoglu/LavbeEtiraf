@@ -8,6 +8,7 @@ use App\Support\Automation\Engine;
 use App\Support\Automation\Production\Draft;
 use App\Support\Automation\Production\EditorGate;
 use App\Support\Automation\Production\Planner;
+use App\Support\Search\SearchConsoleClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -172,5 +173,57 @@ final class AiAuditTest extends TestCase
         $this->assertEquals(1200, Budget::unitCost($report));
         $this->assertNull(Budget::unitCost($report->push(['story_calls' => 1, 'published' => 0, 'story_cost' => null])));
         $this->assertNull(Budget::unitCost(collect()));
+    }
+
+    public function test_previous_search_samples_rank_only_eligible_topics_without_adding_overlapping_intents(): void
+    {
+        $month = now(config('automation.production.timezone'))->startOfMonth()->subMonth()->format('Y-m');
+        $base = ['site_key' => app(SearchConsoleClient::class)->siteKey(), 'month' => $month, 'locale' => 'en',
+            'country' => 'GBR', 'category_key' => 'family', 'clicks' => 2, 'fetched_at' => now()];
+        foreach (['all' => 100, 'peers' => 80, 'advice' => 40] as $intent => $impressions) {
+            DB::table('growth_search_topics')->insert($base + compact('intent', 'impressions'));
+        }
+        DB::table('growth_search_topics')->insert(['site_key' => str_repeat('0', 64), 'intent' => 'all', 'impressions' => 400] + $base);
+        DB::table('growth_search_topics')->insert(['month' => now(config('automation.production.timezone'))->format('Y-m'), 'intent' => 'all', 'impressions' => 900] + $base);
+        DB::table('ai_production_rules')->where('kind', 'confession')->update(['minimum' => 1, 'maximum' => 1, 'ceiling' => 1]);
+        $planner = app(Planner::class);
+        config(['seo.topic_demand_enabled' => false]);
+        $before = $planner->rows();
+        config(['seo.topic_demand_enabled' => true, 'seo.category_min_public_items' => 5]);
+        $after = $planner->rows();
+        $queue = $planner->schedule($after);
+        $this->assertSame(array_column($before, 'capacity'), array_column($after, 'capacity'));
+        $this->assertSame('en', $queue[0]['locale']);
+        $this->assertSame('family', $queue[0]['category']);
+        $this->assertSame(100, $queue[0]['signals']['search']['all']);
+        $this->assertSame(80, $queue[0]['signals']['search']['peers']);
+        $this->assertSame(2, $queue[0]['signals']['search']['clicks']);
+        DB::table('ai_production_rules')->update(['ceiling' => 0]);
+        $this->assertEmpty($planner->schedule($planner->rows()));
+        Http::assertNothingSent();
+    }
+
+    public function test_quality_outcomes_count_tasks_once_and_distinguish_skips_from_editor_rejections(): void
+    {
+        $base = ['day' => Engine::today(), 'locale' => 'az', 'kind' => 'confession', 'category' => 'family', 'batch_id' => (string) Str::uuid()];
+        foreach (['published', 'skipped', 'skipped', 'draft', 'reserved', 'expired', 'failed', 'withdrawn'] as $i => $status) {
+            $id = DB::table('ai_production_tasks')->insertGetId($base + ['slot' => $i + 1, 'status' => $status, 'editor_assessment' => $i === 2 ? 'language' : null]);
+            if ($status === 'draft') {
+                foreach (['generate', 'quality', 'quality'] as $purpose) {
+                    DB::table('automation_usage')->insert(['day' => Engine::today(), 'purpose' => $purpose, 'locale' => 'az', 'kind' => 'confession', 'model' => 'fixture',
+                        'production_task_id' => $id, 'status' => 'completed', 'quality_flagged' => $purpose === 'quality', 'created_at' => now(), 'reserved_cents' => 1, 'elapsed_ms' => 370]);
+                }
+            }
+        }
+        $month = substr(Engine::today(), 0, 7);
+        $row = Budget::outcomes($month)->sole();
+        $this->assertSame(8, (int) $row->attempts);
+        foreach (['published', 'skipped', 'rejected', 'expired', 'failed', 'withdrawn', 'flagged'] as $metric) {
+            $this->assertSame(1, (int) $row->$metric);
+        }
+        $this->assertSame(2, (int) $row->unfinished);
+        $this->assertSame(370, (int) Budget::report($month)['az']['rows']->first()->duration);
+        $this->assertEmpty(Budget::outcomes(now(config('automation.production.timezone'))->addMonthNoOverflow()->format('Y-m')));
+        Http::assertNothingSent();
     }
 }

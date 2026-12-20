@@ -10,6 +10,7 @@ use App\Support\Automation\Engine;
 use App\Support\Automation\Production\EditorialBrief;
 use App\Support\Automation\Production\Planner;
 use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Search\SearchConsoleClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -158,12 +159,25 @@ class StudioPlannerTest extends TestCase
     {
         $this->staff();
         Http::preventStrayRequests();
+        config(['seo.topic_demand_enabled' => true]);
+        $month = now(config('automation.production.timezone'))->startOfMonth()->subMonth()->format('Y-m');
+        DB::table('growth_search_topics')->insert(['site_key' => app(SearchConsoleClient::class)->siteKey(),
+            'month' => $month, 'country' => 'AZE', 'locale' => 'az', 'category_key' => 'family', 'intent' => 'all',
+            'impressions' => 101, 'clicks' => 9, 'fetched_at' => now()]);
+        DB::table('ai_production_tasks')->insert(['day' => Engine::today(), 'locale' => 'az', 'kind' => 'confession',
+            'category' => 'family', 'slot' => 1, 'status' => 'skipped', 'editor_assessment' => 'repeat', 'batch_id' => (string) Str::uuid()]);
         foreach (app(LocaleRegistry::class)->all() as $language) {
             $url = '/'.$language['segment'].'/moderation/automation';
             $plan = $this->get($url.'?topic=family')->assertOk()->assertSee(config('editorial')[$language['code']]['register'])->assertDontSee('studio.weekly');
             $plan->assertSee(trans('topics.label', [], $language['code']))->assertSee($plan->viewData('brief')['subject']);
             $this->get($url.'?kind=comment')->assertOk()->assertSee(__('automation.question_label'))->assertDontSee('studio.chars');
-            $this->get($url.'?section=settings')->assertOk()->assertSee('OpenAI')->assertDontSee('studio.credential');
+            $this->get($url.'?section=settings')->assertOk()->assertSee('OpenAI')->assertDontSee('studio.credential')
+                ->assertSee(trans('ai_budget.flagged', [], $language['code']))->assertDontSee('ai_budget.sample_rule')
+                ->assertDontSee('state.rejected');
+            $this->assertSame(array_keys(trans('ai_budget', [], 'en')), array_keys(trans('ai_budget', [], $language['code'])));
+            if ($language['code'] === 'az') {
+                $plan->assertSee('Google Search Console')->assertSee('101');
+            }
             $this->assertSame(array_keys(trans('studio', [], 'en')), array_keys(trans('studio', [], $language['code'])));
         }
         Http::assertNothingSent();

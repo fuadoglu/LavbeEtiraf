@@ -72,7 +72,7 @@ final class Budget
         $rows = self::usage($month)
             ->leftJoin('ai_production_tasks as t', 'u.production_task_id', '=', 't.id')
             ->select(['u.locale', 'u.kind', 'u.purpose', 'u.status', 't.status as outcome', 't.editor_assessment'])
-            ->selectRaw('COUNT(*) AS calls, SUM(u.reserved_cents) AS reserved, SUM('.self::CHARGE.') AS committed,
+            ->selectRaw('COUNT(*) AS calls, AVG(u.elapsed_ms) AS duration, SUM(u.reserved_cents) AS reserved, SUM('.self::CHARGE.') AS committed,
                 CASE WHEN COUNT(*) = COUNT(u.estimated_microcents) THEN SUM(u.estimated_microcents) END AS estimate')
             ->groupBy('u.locale', 'u.kind', 'u.purpose', 'u.status', 't.status', 't.editor_assessment')
             ->orderBy('u.locale')->orderBy('u.kind')->orderBy('u.purpose')->orderBy('u.status')->orderBy('t.status')->orderBy('t.editor_assessment')
@@ -98,6 +98,27 @@ final class Budget
                 'rows' => $rows,
             ];
         });
+    }
+
+    /** Count production tasks independently of API calls. One task may have two calls or none. */
+    public static function outcomes(string $month): Collection
+    {
+        $start = new \DateTimeImmutable($month.'-01');
+        $flags = self::usage($month)->where('u.purpose', 'quality')->where('u.quality_flagged', true)
+            ->select('u.production_task_id')->distinct();
+
+        return DB::table('ai_production_tasks as t')
+            ->where('t.day', '>=', $start->format('Y-m-d'))->where('t.day', '<', $start->modify('+1 month')->format('Y-m-d'))
+            ->leftJoinSub($flags, 'flags', 'flags.production_task_id', '=', 't.id')
+            ->selectRaw("t.locale,t.kind,COUNT(*) AS attempts,COUNT(flags.production_task_id) AS flagged,
+                SUM(CASE WHEN t.status = 'published' THEN 1 ELSE 0 END) AS published,
+                SUM(CASE WHEN t.status = 'skipped' AND t.editor_assessment IS NOT NULL THEN 1 ELSE 0 END) AS rejected,
+                SUM(CASE WHEN t.status = 'skipped' AND t.editor_assessment IS NULL THEN 1 ELSE 0 END) AS skipped,
+                SUM(CASE WHEN t.status IN ('reserved','draft') THEN 1 ELSE 0 END) AS unfinished,
+                SUM(CASE WHEN t.status = 'expired' THEN 1 ELSE 0 END) AS expired,
+                SUM(CASE WHEN t.status = 'failed' THEN 1 ELSE 0 END) AS failed,
+                SUM(CASE WHEN t.status = 'withdrawn' THEN 1 ELSE 0 END) AS withdrawn")
+            ->groupBy('t.locale', 't.kind')->orderBy('t.locale')->orderBy('t.kind')->get();
     }
 
     /** Recalculate the weighted unit cost across locales including unsuccessful languages. */

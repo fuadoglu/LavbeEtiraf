@@ -66,6 +66,15 @@
                             <div><dt>{{ __('placements.traffic') }} · {{ $signals['month'] }}</dt><dd>{{ $signals['views'] }}</dd></div>
                             <div><dt>{{ $topics[$topic] }} · {{ __('insights.published', ['days' => 30]) }}</dt><dd>{{ $signals['coverage'] }}</dd></div>
                         </dl>
+                        @if($signals['search'])
+                            <strong>Google Search Console · {{ $signals['month'] }}</strong>
+                            <dl class="studio-stats">
+                                @foreach(['all' => 'growth.impressions','clicks' => 'growth.clicks','peers' => 'insights.peers','advice' => 'insights.advice'] as $metric => $label)
+                                    <div><dt>{{ __($label) }}</dt><dd>{{ $signals['search'][$metric] ?? '—' }}</dd></div>
+                                @endforeach
+                            </dl>
+                            <p class="field-description">{{ __('insights.sample') }}</p>
+                        @endif
                     </div>
                 </details>
             @endif

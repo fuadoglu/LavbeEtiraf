@@ -14,6 +14,22 @@
             <div><dt>{{ __('ai_budget.unit') }}</dt><dd>{{ $estimate(\App\Support\Automation\Budget::unitCost($costs)) }}</dd></div>
         </dl>
     @endif
+    @if($outcomes->isNotEmpty())
+        <h3>{{ __('automation.quality') }}</h3>
+        @foreach($outcomes as $outcome)
+            <details class="studio-brief">
+                <summary>{{ $languages[$outcome->locale] }} · {{ __('automation.'.$outcome->kind) }} · {{ __('automation.published') }} {{ $outcome->published }}/{{ $outcome->attempts }}</summary>
+                <div>
+                    <dl class="studio-stats">
+                        @foreach(['published' => 'automation.published','rejected' => 'state.rejected','unfinished' => 'ai_budget.unrated_tasks','skipped' => 'automation.skipped','failed' => 'automation.failed','expired' => 'automation.expired','withdrawn' => 'automation.withdrawn'] as $field => $label)
+                            <div><dt>{{ __($label) }}</dt><dd>{{ $outcome->$field }}</dd></div>
+                        @endforeach
+                    </dl>
+                    <p class="field-description">{{ __('ai_budget.flagged') }} · {{ $outcome->flagged }}</p>
+                </div>
+            </details>
+        @endforeach
+    @endif
     @forelse($costs as $code => $summary)
         <details class="studio-brief">
             <summary>{{ $languages[$code] }} · {{ __('ai_budget.estimate') }} {{ $estimate($summary['estimate']) }}</summary>
@@ -32,6 +48,7 @@
                             <strong>{{ __('automation.'.$row->kind) }} · {{ __('automation.'.$row->purpose) }} × {{ $row->calls }}</strong>
                             <small>
                                 {{ __('automation.'.$row->status) }}
+                                @if($row->duration !== null) · {{ __('ai_budget.duration') }} {{ round($row->duration) }} @endif
                                 @if($row->outcome) · {{ __('automation.'.$row->outcome) }} @endif
                                 @if($row->editor_assessment) · {{ __('ai_budget.'.$row->editor_assessment) }} @endif
                             </small>

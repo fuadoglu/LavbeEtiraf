@@ -10,6 +10,7 @@ return new class extends Migration
     {
         Schema::table('automation_usage', function (Blueprint $table) {
             $table->unsignedInteger('elapsed_ms')->nullable();
+            $table->boolean('quality_flagged')->nullable();
         });
         Schema::table('ai_production_tasks', function (Blueprint $table) {
             $table->char('editor_scope', 64)->nullable();
@@ -23,6 +24,6 @@ return new class extends Migration
             $table->dropIndex('ai_editor_samples');
             $table->dropColumn('editor_scope');
         });
-        Schema::table('automation_usage', fn (Blueprint $table) => $table->dropColumn('elapsed_ms'));
+        Schema::table('automation_usage', fn (Blueprint $table) => $table->dropColumn(['elapsed_ms', 'quality_flagged']));
     }
 };

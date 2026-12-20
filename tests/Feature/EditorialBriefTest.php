@@ -202,6 +202,8 @@ final class EditorialBriefTest extends TestCase
         $this->assertFalse($engine->checkDraft('en', 'confession', 'Only a synthetic draft.', 'Example', $brief));
         $this->assertSame($result, $engine->assess('en', 'comment', 'Only a synthetic comment.'));
         Http::assertSentCount(2);
+        $this->assertDatabaseHas('automation_usage', ['purpose' => 'quality', 'quality_flagged' => true]);
+        $this->assertDatabaseHas('automation_usage', ['purpose' => 'review', 'quality_flagged' => null]);
         [$quality, $review] = Http::recorded()->map(fn ($pair) => json_decode($pair[0]['input'], true))->all();
         $this->assertSame($brief['setting'], $quality['assignment']['setting']);
         $this->assertSame($brief['subject'], $quality['assignment']['subject']);

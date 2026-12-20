@@ -3,6 +3,7 @@
 namespace App\Support\Automation\Production;
 
 use App\Models\Confession;
+use App\Support\Search\SearchConsoleClient;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -17,11 +18,32 @@ final class EditorialDemand
 
     private string $month;
 
+    private array $search = [];
+
     public function __construct(Carbon $today)
     {
         $this->month = $today->copy()->startOfMonth()->subMonth()->format('Y-m');
         $this->traffic = DB::table('public_traffic_months')->where('month', $this->month)
             ->groupBy('locale')->selectRaw('locale, SUM(responses) AS views')->pluck('views', 'locale')->all();
+        // Stored intent samples overlap. Never add advice and peers to total impressions.
+        if (config('seo.topic_demand_enabled')) {
+            $samples = DB::table('growth_search_topics')
+                ->where('site_key', app(SearchConsoleClient::class)->siteKey())->where('month', $this->month)
+                ->whereIn('intent', ['all', 'advice', 'peers'])
+                ->groupBy('locale', 'category_key', 'intent')
+                ->selectRaw('locale,category_key,intent,SUM(impressions) AS impressions,SUM(clicks) AS clicks')
+                ->get();
+            foreach ($samples as $sample) {
+                if ($sample->impressions < config('seo.topic_demand_min_impressions')) {
+                    continue;
+                }
+                $key = $sample->locale.'|'.$sample->category_key;
+                $this->search[$key][$sample->intent] = (int) $sample->impressions;
+                if ($sample->intent === 'all') {
+                    $this->search[$key]['clicks'] = (int) $sample->clicks;
+                }
+            }
+        }
         $zone = config('app.timezone');
         $rows = Confession::query()->public()
             ->where('first_published_at', '>=', $today->copy()->subDays(30)->setTimezone($zone))
@@ -54,7 +76,13 @@ final class EditorialDemand
         // A logarithmic boost breaks ties without allowing the largest market to take every turn.
         $priority = $gap + min(6, (int) floor(log10(1 + $views)));
 
-        return ['month' => $this->month, 'views' => $views, 'coverage' => $coverage, 'priority' => $priority,
+        $search = $this->search[$locale.'|'.$category] ?? [];
+        if ($gap > 0 && isset($search['all'])) {
+            $priority += min(3, (int) floor(log10(1 + $search['all'])));
+            $priority += (int) (($search['peers'] ?? 0) > ($search['advice'] ?? 0));
+        }
+
+        return ['search' => $search, 'month' => $this->month, 'views' => $views, 'coverage' => $coverage, 'priority' => $priority,
             'week' => $history['week'] ?? 0, 'total' => $history['total'] ?? 0];
     }
 
@@ -64,6 +92,6 @@ final class EditorialDemand
         $numerator = 60 * $signals['week'] + 7 * $signals['total'];
         $reduction = intdiv($numerator, 630) + (int) ($draw < $numerator % 630);
 
-        return max(0,$capacity - $reduction);
+        return max(0, $capacity - $reduction);
     }
 }
