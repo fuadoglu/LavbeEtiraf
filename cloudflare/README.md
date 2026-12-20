@@ -21,3 +21,5 @@ npm run check
 - `python3 -B scripts/costs.py` sənədlərdəki ölçü nümunələrini oxuyub ssenari cədvəlini yeniləyir. Tarifi və fərziyyələri [qərar sənədində](../docs/delivery/cloudflare/decision.md) yoxla.
 
 Hazırkı əhatə və qalan təhvil şərtləri [vəziyyət hesabatındadır](../docs/delivery/cloudflare/status.md).
+
+CF-03 üçün [məlumat keçidi sınağı](../docs/delivery/cloudflare/migration.md) ayrıca MariaDB prosesindən istifadə edir.

@@ -779,6 +779,12 @@ Cookiebot seçimini saxla. Google rejimində GA4-ü oxucunun ayrıca analitika s
 
 [Qərar](cloudflare/decision.md), [ölçmələr](cloudflare/seo-performance.md), [sınaq vəziyyəti](cloudflare/status.md) və [geri dönüş](cloudflare/runbook.md) alternativ tətbiqin sərhədlərini müəyyən edir. İstehsal Laravel olaraq qalır.
 
+## LAV-134 · Lokal miqrasiya məşqi
+
+**Issue:** [#278](https://github.com/fuadoglu/LavbeEtiraf/issues/278). **Asılılıq:** LAV-133. **Qəbul:** CF-03, CF-02, OWN-09.
+
+[Miqrasiya müqaviləsi](cloudflare/migration.md) yalnız təcrid edilmiş sintetik bazaların sxemini və geri dönüş məşqini əhatə edir.
+
 ## LAV-131 · AI istehsalı üzrə audit
 
 **Issue:** [#272](https://github.com/fuadoglu/LavbeEtiraf/issues/272). **Asılılıq:** LAV-130. **Qəbul:** AI-11, AI-12, AI-13, AI-01, AI-05, AI-07, AI-09, AI-10.

@@ -17,3 +17,7 @@
 [Paritet matrisi](parity.csv) 116 metod və yol göstərir. GET üçün HEAD ayrıca sayılmır. Status, yönləndirmə, cookie adları, keş və DB təsiri Laravel-də boş qonaq sorğusunun müşahidəsidir. Rol sütunu tələb olunan girişi bildirir. 8 HTTP və 3 sahiblik sətri qismən sınaqdan keçib. 11/116 sətrə toxunulub (9,5%). Tam ssenari, bütün rol, forma, UI və keş şərtləri ilə bağlanmış sətir sayı 0/116-dır. Qalan 105 sətrə NOT RUN verilib.
 
 Növbəti iş CF-03 üzrə sxem, tranzaksiya xəritəsi, təkrar idxal və bərpadır. Test sxeminin məhdudiyyətlərinə bir XML hissəsi, dil başına 1 000 yazı, qısa mətnlər, yalnız yeni sıralama və məhdud yazma davranışı daxildir. Bütün açıq ünvanlar, uzun mətn, düzəliş və davam, real MFA və sessiya keçidi ayrıca sınaq tələb edir. Staging və production bağlıdır.
+
+## CF-03
+
+[İlkin versiya ef9b932](https://github.com/fuadoglu/LavbeEtiraf/pull/277) təmiz checkout-da və altı CI yoxlamasında keçdi. [Lokal keçid məşqi](migration.md) üzrə təcrid olunmuş sxem, checkpoint, təkrar idxal, delta və yeni yazının geriyə tətbiqi yoxlandı. İctimai keçid və real məlumat ixracı bağlıdır. Növbəti sınaq oxucu interfeysinin import sxemindən oxumasıdır.

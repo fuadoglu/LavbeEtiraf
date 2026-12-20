@@ -1,0 +1,180 @@
+source,line,method,call,proposed_d1_rule,port
+app/Console/Commands/AutomateSearch.php,37,handle,Cache::lock,"UNIQUE(provider,scope) müddətli icarə və sahib versiyası. Müddət bitdikdə köhnə işi rədd et",NOT RUN
+app/Console/Commands/BootstrapModeratorAdmin.php,36,handle,DB::transaction,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
+app/Console/Commands/BootstrapModeratorAdmin.php,38,handle,lockForUpdate,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
+app/Console/Commands/BootstrapModeratorAdmin.php,39,handle,lockForUpdate,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
+app/Console/Commands/BootstrapModeratorAdmin.php,45,handle,lockForUpdate,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
+app/Console/Commands/SyncSearchConsole.php,113,handle,DB::transaction,"UNIQUE(provider,scope) müddətli icarə və sahib versiyası. Müddət bitdikdə köhnə işi rədd et",NOT RUN
+app/Console/Commands/VisibilityJournal.php,109,replay,DB::transaction,Hadisə və versiya üzrə UNIQUE. Şərtli claim RETURNING. ACK yalnız həmin icarəyə,NOT RUN
+app/Console/Commands/VisibilityJournal.php,111,replay,lockForUpdate,Hadisə və versiya üzrə UNIQUE. Şərtli claim RETURNING. ACK yalnız həmin icarəyə,NOT RUN
+app/Http/Controllers/AutomationController.php,145,rule,DB::transaction,Təzə MFA və aktiv adminlə konfiqurasiya versiyasını müqayisə et. Qayda və audit bir batch,NOT RUN
+app/Http/Controllers/AutomationController.php,157,lock,lockForUpdate,Təzə MFA və aktiv adminlə konfiqurasiya versiyasını müqayisə et. Qayda və audit bir batch,NOT RUN
+app/Http/Controllers/AutomationController.php,205,settings,DB::transaction,Təzə MFA və aktiv adminlə konfiqurasiya versiyasını müqayisə et. Qayda və audit bir batch,NOT RUN
+app/Http/Controllers/BulkConfessionController.php,196,publish,DB::transaction,"UNIQUE(batch,sətir), vaxt, qüvvədə olan dil icazəsi və statusla şərtli dərc. Outbox eyni batch",NOT RUN
+app/Http/Controllers/BulkConfessionController.php,197,publish,lockForUpdate,"UNIQUE(batch,sətir), vaxt, qüvvədə olan dil icazəsi və statusla şərtli dərc. Outbox eyni batch",NOT RUN
+app/Http/Controllers/BulkConfessionController.php,199,publish,lockForUpdate,"UNIQUE(batch,sətir), vaxt, qüvvədə olan dil icazəsi və statusla şərtli dərc. Outbox eyni batch",NOT RUN
+app/Http/Controllers/GuestConfessionController.php,116,forgetDevice,DB::transaction,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Http/Controllers/GuestConfessionController.php,127,forgetDevice,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Http/Controllers/GuestConfessionController.php,151,forgetDevice,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Http/Controllers/GuestConfessionController.php,292,store,DB::transaction,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Http/Controllers/GuestConfessionController.php,368,revise,DB::transaction,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Http/Controllers/GuestConfessionController.php,369,revise,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Http/Controllers/GuestConfessionController.php,425,ownerTransition,DB::transaction,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Http/Controllers/GuestConfessionController.php,426,ownerTransition,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Http/Controllers/GuestConfessionController.php,572,recover,DB::transaction,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Http/Controllers/GuestConfessionController.php,573,recover,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Http/Controllers/GuestConfessionController.php,577,recover,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Http/Controllers/LegacyTransferController.php,57,verify,DB::transaction,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Http/Controllers/ModerateSubtopicController.php,24,__invoke,DB::transaction,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Http/Controllers/ModerateSubtopicController.php,25,__invoke,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Http/Controllers/ModerateSubtopicController.php,26,__invoke,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Http/Controllers/ModerationAdminController.php,107,store,DB::transaction,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
+app/Http/Controllers/ModerationAdminController.php,118,store,lockForUpdate,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
+app/Http/Controllers/ModerationAdminController.php,154,revoke,DB::transaction,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
+app/Http/Controllers/ModerationAdminController.php,161,revoke,lockForUpdate,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
+app/Http/Controllers/ModerationAssignmentController.php,28,update,DB::transaction,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
+app/Http/Controllers/ModerationAssignmentController.php,29,update,lockForUpdate,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
+app/Http/Controllers/ModerationAssignmentController.php,30,update,lockForUpdate,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
+app/Http/Controllers/ModerationAssignmentController.php,31,update,lockForUpdate,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
+app/Http/Controllers/ModerationAssignmentController.php,51,update,lockForUpdate,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
+app/Http/Controllers/ModeratorProfileController.php,43,updateName,DB::transaction,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
+app/Http/Controllers/ModeratorProfileController.php,44,updateName,lockForUpdate,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
+app/Http/Controllers/ModeratorProfileController.php,165,changeCredentials,DB::transaction,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
+app/Http/Controllers/ModeratorProfileController.php,166,changeCredentials,lockForUpdate,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
+app/Http/Controllers/SiteIntegrationController.php,90,update,DB::transaction,Təzə MFA və aktiv adminlə konfiqurasiya versiyasını müqayisə et. Qayda və audit bir batch,NOT RUN
+app/Http/Controllers/SiteIntegrationController.php,91,update,lockForUpdate,Təzə MFA və aktiv adminlə konfiqurasiya versiyasını müqayisə et. Qayda və audit bir batch,NOT RUN
+app/Http/Controllers/SiteIntegrationController.php,147,reviewAdSuitability,DB::transaction,Təzə MFA və aktiv adminlə konfiqurasiya versiyasını müqayisə et. Qayda və audit bir batch,NOT RUN
+app/Http/Controllers/SiteIntegrationController.php,148,reviewAdSuitability,lockForUpdate,Təzə MFA və aktiv adminlə konfiqurasiya versiyasını müqayisə et. Qayda və audit bir batch,NOT RUN
+app/Support/Accounts/LegacyTransfer.php,45,release,DB::transaction,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Support/Accounts/LegacyTransfer.php,46,release,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Support/Accounts/LegacyTransfer.php,48,release,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Support/Accounts/LegacyTransfer.php,53,release,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Support/Accounts/LegacyTransfer.php,55,release,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Support/Accounts/LegacyTransfer.php,56,release,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Support/Analytics/AdSenseReport.php,79,import,DB::transaction,"UNIQUE(mənbə,dövr,ölçü) və yalnız daha yeni müşahidəni yaz",NOT RUN
+app/Support/Analytics/AdSenseReport.php,80,import,lockForUpdate,"UNIQUE(mənbə,dövr,ölçü) və yalnız daha yeni müşahidəni yaz",NOT RUN
+app/Support/Analytics/MonthlyReports.php,61,import,DB::transaction,"UNIQUE(mənbə,dövr,ölçü) və yalnız daha yeni müşahidəni yaz",NOT RUN
+app/Support/Analytics/UniqueReadCounter.php,51,record,DB::transaction,Təsdiqli cari versiya və iştirakçı açarı. UNIQUE və dəyişiklik sayına bağlı sayğac bir batch,NOT RUN
+app/Support/Automation/Engine.php,24,controls,lockForUpdate,"Tapşırıq və versiya üzrə UNIQUE. Limit daxilində rezerv, icarə, yekun xərc və təkrar hadisə qoruması",NOT RUN
+app/Support/Automation/Engine.php,224,request,DB::transaction,"Tapşırıq və versiya üzrə UNIQUE. Limit daxilində rezerv, icarə, yekun xərc və təkrar hadisə qoruması",NOT RUN
+app/Support/Automation/Production/Planner.php,40,lock,lockForUpdate,Təzə MFA və aktiv adminlə konfiqurasiya versiyasını müqayisə et. Qayda və audit bir batch,NOT RUN
+app/Support/Automation/Production/Planner.php,42,lock,lockForUpdate,Təzə MFA və aktiv adminlə konfiqurasiya versiyasını müqayisə et. Qayda və audit bir batch,NOT RUN
+app/Support/Automation/Production/Planner.php,51,setRule,DB::transaction,Təzə MFA və aktiv adminlə konfiqurasiya versiyasını müqayisə et. Qayda və audit bir batch,NOT RUN
+app/Support/Automation/Production/Planner.php,295,synchronize,lockForUpdate,Təzə MFA və aktiv adminlə konfiqurasiya versiyasını müqayisə et. Qayda və audit bir batch,NOT RUN
+app/Support/Automation/Production/Publication.php,85,withdraw,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Support/Automation/Production/Publication.php,102,withdraw,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Support/Automation/Production/Studio.php,65,run,DB::transaction,"Tapşırıq və versiya üzrə UNIQUE. Limit daxilində rezerv, icarə, yekun xərc və təkrar hadisə qoruması",NOT RUN
+app/Support/Automation/Production/Studio.php,177,decide,DB::transaction,"Tapşırıq və versiya üzrə UNIQUE. Limit daxilində rezerv, icarə, yekun xərc və təkrar hadisə qoruması",NOT RUN
+app/Support/Automation/Production/Studio.php,179,decide,lockForUpdate,"Tapşırıq və versiya üzrə UNIQUE. Limit daxilində rezerv, icarə, yekun xərc və təkrar hadisə qoruması",NOT RUN
+app/Support/Automation/Production/Studio.php,197,withdrawBatch,DB::transaction,"Tapşırıq və versiya üzrə UNIQUE. Limit daxilində rezerv, icarə, yekun xərc və təkrar hadisə qoruması",NOT RUN
+app/Support/Automation/Production/Studio.php,200,withdrawBatch,lockForUpdate,"Tapşırıq və versiya üzrə UNIQUE. Limit daxilində rezerv, icarə, yekun xərc və təkrar hadisə qoruması",NOT RUN
+app/Support/Automation/Production/Studio.php,248,guard,DB::transaction,"Tapşırıq və versiya üzrə UNIQUE. Limit daxilində rezerv, icarə, yekun xərc və təkrar hadisə qoruması",NOT RUN
+app/Support/Automation/Production/Studio.php,250,guard,lockForUpdate,"Tapşırıq və versiya üzrə UNIQUE. Limit daxilində rezerv, icarə, yekun xərc və təkrar hadisə qoruması",NOT RUN
+app/Support/Automation/Production/Studio.php,307,questionParent,lockForUpdate,"Tapşırıq və versiya üzrə UNIQUE. Limit daxilində rezerv, icarə, yekun xərc və təkrar hadisə qoruması",NOT RUN
+app/Support/Automation/Review/ReviewCandidate.php,54,lock,lockForUpdate,"Tapşırıq və versiya üzrə UNIQUE. Limit daxilində rezerv, icarə, yekun xərc və təkrar hadisə qoruması",NOT RUN
+app/Support/Automation/Review/ReviewCandidate.php,64,lock,lockForUpdate,"Tapşırıq və versiya üzrə UNIQUE. Limit daxilində rezerv, icarə, yekun xərc və təkrar hadisə qoruması",NOT RUN
+app/Support/Automation/Review/ReviewCandidate.php,76,lock,lockForUpdate,"Tapşırıq və versiya üzrə UNIQUE. Limit daxilində rezerv, icarə, yekun xərc və təkrar hadisə qoruması",NOT RUN
+app/Support/Automation/Review/ReviewCandidate.php,83,lock,lockForUpdate,"Tapşırıq və versiya üzrə UNIQUE. Limit daxilində rezerv, icarə, yekun xərc və təkrar hadisə qoruması",NOT RUN
+app/Support/Automation/Review/ReviewMonitor.php,103,clearSample,DB::transaction,"Tapşırıq və versiya üzrə UNIQUE. Limit daxilində rezerv, icarə, yekun xərc və təkrar hadisə qoruması",NOT RUN
+app/Support/Automation/Review/ReviewMonitor.php,105,clearSample,lockForUpdate,"Tapşırıq və versiya üzrə UNIQUE. Limit daxilində rezerv, icarə, yekun xərc və təkrar hadisə qoruması",NOT RUN
+app/Support/Automation/Review/ReviewMonitor.php,106,clearSample,lockForUpdate,"Tapşırıq və versiya üzrə UNIQUE. Limit daxilində rezerv, icarə, yekun xərc və təkrar hadisə qoruması",NOT RUN
+app/Support/Automation/Review/ReviewMonitor.php,108,clearSample,lockForUpdate,"Tapşırıq və versiya üzrə UNIQUE. Limit daxilində rezerv, icarə, yekun xərc və təkrar hadisə qoruması",NOT RUN
+app/Support/Automation/Review/ReviewMonitor.php,130,observe,lockForUpdate,"Tapşırıq və versiya üzrə UNIQUE. Limit daxilində rezerv, icarə, yekun xərc və təkrar hadisə qoruması",NOT RUN
+app/Support/Automation/Review/ReviewRunner.php,68,reserve,DB::transaction,"Tapşırıq və versiya üzrə UNIQUE. Limit daxilində rezerv, icarə, yekun xərc və təkrar hadisə qoruması",NOT RUN
+app/Support/Automation/Review/ReviewRunner.php,73,reserve,lockForUpdate,"Tapşırıq və versiya üzrə UNIQUE. Limit daxilində rezerv, icarə, yekun xərc və təkrar hadisə qoruması",NOT RUN
+app/Support/Automation/Review/ReviewRunner.php,106,finish,DB::transaction,"Tapşırıq və versiya üzrə UNIQUE. Limit daxilində rezerv, icarə, yekun xərc və təkrar hadisə qoruması",NOT RUN
+app/Support/Automation/Review/ReviewRunner.php,110,finish,lockForUpdate,"Tapşırıq və versiya üzrə UNIQUE. Limit daxilində rezerv, icarə, yekun xərc və təkrar hadisə qoruması",NOT RUN
+app/Support/Lavbe/ConfessionSearch.php,51,store,DB::transaction,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Support/Lavbe/SubtopicIndex.php,36,sync,DB::transaction,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Support/Lavbe/SubtopicIndex.php,38,sync,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Support/Lavbe/SubtopicIndex.php,48,sync,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Support/Lavbe/SubtopicIndex.php,59,sync,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Support/Moderation/AppealService.php,33,submit,DB::transaction,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
+app/Support/Moderation/AppealService.php,34,submit,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
+app/Support/Moderation/AppealService.php,36,submit,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
+app/Support/Moderation/AppealService.php,41,submit,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
+app/Support/Moderation/AppealService.php,56,submit,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
+app/Support/Moderation/AppealService.php,123,resolve,DB::transaction,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
+app/Support/Moderation/AppealService.php,124,resolve,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
+app/Support/Moderation/AppealService.php,125,resolve,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
+app/Support/Moderation/AppealService.php,132,resolve,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
+app/Support/Moderation/AppealService.php,139,resolve,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
+app/Support/Moderation/BulkImportHistory.php,30,duplicates,lockForUpdate,"UNIQUE(batch,sətir), vaxt, qüvvədə olan dil icazəsi və statusla şərtli dərc. Outbox eyni batch",NOT RUN
+app/Support/Moderation/EditorialCalendar.php,17,schedule,DB::transaction,"UNIQUE(batch,sətir), vaxt, qüvvədə olan dil icazəsi və statusla şərtli dərc. Outbox eyni batch",NOT RUN
+app/Support/Moderation/EditorialCalendar.php,18,schedule,lockForUpdate,"UNIQUE(batch,sətir), vaxt, qüvvədə olan dil icazəsi və statusla şərtli dərc. Outbox eyni batch",NOT RUN
+app/Support/Moderation/EditorialCalendar.php,19,schedule,lockForUpdate,"UNIQUE(batch,sətir), vaxt, qüvvədə olan dil icazəsi və statusla şərtli dərc. Outbox eyni batch",NOT RUN
+app/Support/Moderation/EditorialCalendar.php,39,cancel,DB::transaction,"UNIQUE(batch,sətir), vaxt, qüvvədə olan dil icazəsi və statusla şərtli dərc. Outbox eyni batch",NOT RUN
+app/Support/Moderation/EditorialCalendar.php,40,cancel,lockForUpdate,"UNIQUE(batch,sətir), vaxt, qüvvədə olan dil icazəsi və statusla şərtli dərc. Outbox eyni batch",NOT RUN
+app/Support/Moderation/EditorialCalendar.php,41,cancel,lockForUpdate,"UNIQUE(batch,sətir), vaxt, qüvvədə olan dil icazəsi və statusla şərtli dərc. Outbox eyni batch",NOT RUN
+app/Support/Moderation/EditorialCalendar.php,52,blockForRevokedGrant,lockForUpdate,"UNIQUE(batch,sətir), vaxt, qüvvədə olan dil icazəsi və statusla şərtli dərc. Outbox eyni batch",NOT RUN
+app/Support/Moderation/EditorialCalendar.php,66,run,DB::transaction,"UNIQUE(batch,sətir), vaxt, qüvvədə olan dil icazəsi və statusla şərtli dərc. Outbox eyni batch",NOT RUN
+app/Support/Moderation/EditorialCalendar.php,70,run,DB::transaction,"UNIQUE(batch,sətir), vaxt, qüvvədə olan dil icazəsi və statusla şərtli dərc. Outbox eyni batch",NOT RUN
+app/Support/Moderation/EditorialCalendar.php,71,run,lockForUpdate,"UNIQUE(batch,sətir), vaxt, qüvvədə olan dil icazəsi və statusla şərtli dərc. Outbox eyni batch",NOT RUN
+app/Support/Moderation/EditorialCalendar.php,87,publish,lockForUpdate,"UNIQUE(batch,sətir), vaxt, qüvvədə olan dil icazəsi və statusla şərtli dərc. Outbox eyni batch",NOT RUN
+app/Support/Moderation/EditorialCalendar.php,92,publish,lockForUpdate,"UNIQUE(batch,sətir), vaxt, qüvvədə olan dil icazəsi və statusla şərtli dərc. Outbox eyni batch",NOT RUN
+app/Support/Moderation/EditorialCalendar.php,93,publish,lockForUpdate,"UNIQUE(batch,sətir), vaxt, qüvvədə olan dil icazəsi və statusla şərtli dərc. Outbox eyni batch",NOT RUN
+app/Support/Moderation/EditorialCalendar.php,94,publish,lockForUpdate,"UNIQUE(batch,sətir), vaxt, qüvvədə olan dil icazəsi və statusla şərtli dərc. Outbox eyni batch",NOT RUN
+app/Support/Moderation/ModerationRetention.php,88,process,DB::transaction,Müddət və hüquqi saxlamanı yazma anında yoxla. Kiçik batch və davam göstəricisi,NOT RUN
+app/Support/Moderation/ModerationRetention.php,89,process,lockForUpdate,Müddət və hüquqi saxlamanı yazma anında yoxla. Kiçik batch və davam göstəricisi,NOT RUN
+app/Support/Moderation/ModerationService.php,68,decide,DB::transaction,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Support/Moderation/ModerationService.php,76,decide,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Support/Moderation/ModerationService.php,81,decide,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Support/Moderation/ModerationService.php,89,decide,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Support/Moderation/ModerationService.php,100,decide,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Support/Moderation/ModerationService.php,261,decideParticipation,DB::transaction,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Support/Moderation/ModerationService.php,268,decideParticipation,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Support/Moderation/ModerationService.php,269,decideParticipation,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Support/Moderation/ModerationService.php,408,approveReviewed,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Support/Moderation/ModerationService.php,414,approveReviewed,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Support/Moderation/ModerationService.php,488,lockParticipationTarget,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Support/Moderation/ModerationService.php,489,lockParticipationTarget,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Support/Moderation/ModerationService.php,491,lockParticipationTarget,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Support/Moderation/ModerationService.php,492,lockParticipationTarget,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Support/Moderation/ModerationService.php,494,lockParticipationTarget,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Support/Moderation/ModerationService.php,495,lockParticipationTarget,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Support/Moderation/ModeratorMfaService.php,130,confirmEnrollment,DB::transaction,Aktiv hesab üzrə counter yalnız artır. Birdəfəlik uğur və audit bir batch,NOT RUN
+app/Support/Moderation/ModeratorMfaService.php,131,confirmEnrollment,lockForUpdate,Aktiv hesab üzrə counter yalnız artır. Birdəfəlik uğur və audit bir batch,NOT RUN
+app/Support/Moderation/ModeratorMfaService.php,165,verify,DB::transaction,Aktiv hesab üzrə counter yalnız artır. Birdəfəlik uğur və audit bir batch,NOT RUN
+app/Support/Moderation/ModeratorMfaService.php,166,verify,lockForUpdate,Aktiv hesab üzrə counter yalnız artır. Birdəfəlik uğur və audit bir batch,NOT RUN
+app/Support/Moderation/ModeratorMfaService.php,183,verify,lockForUpdate,Aktiv hesab üzrə counter yalnız artır. Birdəfəlik uğur və audit bir batch,NOT RUN
+app/Support/Moderation/ReportService.php,44,submit,DB::transaction,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
+app/Support/Moderation/ReportService.php,45,submit,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
+app/Support/Moderation/ReportService.php,49,submit,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
+app/Support/Moderation/ReportService.php,64,submit,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
+app/Support/Moderation/ReportService.php,165,decide,DB::transaction,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
+app/Support/Moderation/ReportService.php,166,decide,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
+app/Support/Moderation/ReportService.php,167,decide,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
+app/Support/Moderation/ReportService.php,174,decide,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
+app/Support/Moderation/ReportService.php,181,decide,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
+app/Support/Moderation/StaffInvitation.php,66,accept,Cache::lock,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
+app/Support/Moderation/StaffInvitation.php,74,accept,DB::transaction,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
+app/Support/Moderation/StaffInvitation.php,75,accept,lockForUpdate,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
+app/Support/Participation/ParticipationService.php,49,recoverComment,DB::transaction,Təsdiqli cari versiya və iştirakçı açarı. UNIQUE və dəyişiklik sayına bağlı sayğac bir batch,NOT RUN
+app/Support/Participation/ParticipationService.php,50,recoverComment,lockForUpdate,Təsdiqli cari versiya və iştirakçı açarı. UNIQUE və dəyişiklik sayına bağlı sayğac bir batch,NOT RUN
+app/Support/Participation/ParticipationService.php,51,recoverComment,lockForUpdate,Təsdiqli cari versiya və iştirakçı açarı. UNIQUE və dəyişiklik sayına bağlı sayğac bir batch,NOT RUN
+app/Support/Participation/ParticipationService.php,82,withdrawComment,DB::transaction,Təsdiqli cari versiya və iştirakçı açarı. UNIQUE və dəyişiklik sayına bağlı sayğac bir batch,NOT RUN
+app/Support/Participation/ParticipationService.php,83,withdrawComment,lockForUpdate,Təsdiqli cari versiya və iştirakçı açarı. UNIQUE və dəyişiklik sayına bağlı sayğac bir batch,NOT RUN
+app/Support/Participation/ParticipationService.php,90,withdrawComment,lockForUpdate,Təsdiqli cari versiya və iştirakçı açarı. UNIQUE və dəyişiklik sayına bağlı sayğac bir batch,NOT RUN
+app/Support/Participation/ParticipationService.php,168,submitComment,DB::transaction,Təsdiqli cari versiya və iştirakçı açarı. UNIQUE və dəyişiklik sayına bağlı sayğac bir batch,NOT RUN
+app/Support/Participation/ParticipationService.php,175,submitComment,lockForUpdate,Təsdiqli cari versiya və iştirakçı açarı. UNIQUE və dəyişiklik sayına bağlı sayğac bir batch,NOT RUN
+app/Support/Participation/ParticipationService.php,235,setCommentReaction,DB::transaction,Təsdiqli cari versiya və iştirakçı açarı. UNIQUE və dəyişiklik sayına bağlı sayğac bir batch,NOT RUN
+app/Support/Participation/ParticipationService.php,238,setCommentReaction,lockForUpdate,Təsdiqli cari versiya və iştirakçı açarı. UNIQUE və dəyişiklik sayına bağlı sayğac bir batch,NOT RUN
+app/Support/Participation/ParticipationService.php,254,setCommentReaction,lockForUpdate,Təsdiqli cari versiya və iştirakçı açarı. UNIQUE və dəyişiklik sayına bağlı sayğac bir batch,NOT RUN
+app/Support/Participation/ParticipationService.php,288,submitContinuation,DB::transaction,Təsdiqli cari versiya və iştirakçı açarı. UNIQUE və dəyişiklik sayına bağlı sayğac bir batch,NOT RUN
+app/Support/Participation/ParticipationService.php,325,respondToComment,DB::transaction,Təsdiqli cari versiya və iştirakçı açarı. UNIQUE və dəyişiklik sayına bağlı sayğac bir batch,NOT RUN
+app/Support/Participation/ParticipationService.php,328,respondToComment,lockForUpdate,Təsdiqli cari versiya və iştirakçı açarı. UNIQUE və dəyişiklik sayına bağlı sayğac bir batch,NOT RUN
+app/Support/Participation/ParticipationService.php,341,respondToComment,lockForUpdate,Təsdiqli cari versiya və iştirakçı açarı. UNIQUE və dəyişiklik sayına bağlı sayğac bir batch,NOT RUN
+app/Support/Participation/ParticipationService.php,364,setReviewsOpen,DB::transaction,Təsdiqli cari versiya və iştirakçı açarı. UNIQUE və dəyişiklik sayına bağlı sayğac bir batch,NOT RUN
+app/Support/Participation/ParticipationService.php,365,setReviewsOpen,lockForUpdate,Təsdiqli cari versiya və iştirakçı açarı. UNIQUE və dəyişiklik sayına bağlı sayğac bir batch,NOT RUN
+app/Support/Participation/ParticipationService.php,393,setSupport,DB::transaction,Təsdiqli cari versiya və iştirakçı açarı. UNIQUE və dəyişiklik sayına bağlı sayğac bir batch,NOT RUN
+app/Support/Participation/ParticipationService.php,405,setSupport,lockForUpdate,Təsdiqli cari versiya və iştirakçı açarı. UNIQUE və dəyişiklik sayına bağlı sayğac bir batch,NOT RUN
+app/Support/Participation/ParticipationService.php,436,lockPublicConfession,lockForUpdate,Təsdiqli cari versiya və iştirakçı açarı. UNIQUE və dəyişiklik sayına bağlı sayğac bir batch,NOT RUN
+app/Support/Participation/ParticipationService.php,444,participant,lockForUpdate,Təsdiqli cari versiya və iştirakçı açarı. UNIQUE və dəyişiklik sayına bağlı sayğac bir batch,NOT RUN
+app/Support/Search/IndexNowDispatcher.php,150,claim,DB::transaction,Hadisə və versiya üzrə UNIQUE. Şərtli claim RETURNING. ACK yalnız həmin icarəyə,NOT RUN
+app/Support/Search/IndexNowDispatcher.php,165,claim,lockForUpdate,Hadisə və versiya üzrə UNIQUE. Şərtli claim RETURNING. ACK yalnız həmin icarəyə,NOT RUN
+app/Support/Search/SearchInsights.php,26,record,DB::transaction,"UNIQUE(mənbə,dövr,ölçü) və yalnız daha yeni müşahidəni yaz",NOT RUN
+app/Support/Search/SearchInsights.php,28,record,lockForUpdate,"UNIQUE(mənbə,dövr,ölçü) və yalnız daha yeni müşahidəni yaz",NOT RUN
+app/Support/Search/SearchInsights.php,34,record,lockForUpdate,"UNIQUE(mənbə,dövr,ölçü) və yalnız daha yeni müşahidəni yaz",NOT RUN
+database/migrations/2026_11_20_000001_reclassify_legacy_grief_confessions.php,10,up,DB::transaction,Yalnız hazırlıq. İstehsalda təkrar icra etmə,NOT RUN
+database/seeders/AzerbaijaniDemoConfessionSeeder.php,172,run,DB::transaction,Yalnız hazırlıq. İstehsalda təkrar icra etmə,NOT RUN
+database/seeders/AzerbaijaniDemoConfessionSeeder.php,226,run,DB::transaction,Yalnız hazırlıq. İstehsalda təkrar icra etmə,NOT RUN

@@ -149,7 +149,7 @@ def drill(work, sock):
     print("Rollback and reapplication passed")
 
 
-def main():
+def isolated_mariadb(callback):
     with TemporaryDirectory(prefix="lavbe-drill-", dir="/tmp") as directory:
         work = Path(directory)
         data = work / "data"
@@ -167,11 +167,11 @@ def main():
                 time.sleep(.1)
             else:
                 raise RuntimeError("Local database socket unavailable")
-            drill(work, sock)
+            callback(work, sock)
         finally:
             db.terminate()
             db.wait(timeout=20)
 
 
 if __name__ == "__main__":
-    main()
+    isolated_mariadb(drill)

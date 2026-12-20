@@ -10,7 +10,9 @@
     "catalog": "python3 -B scripts/catalog.py",
     "bench": "python3 -B scripts/bench.py && tsx bench/scale.ts",
     "load": "python3 -B scripts/load.py",
-    "check": "npm run inventory && npm test && npm run typecheck && npm run bench && npm run load"
+    "check": "npm run inventory && npm test && npm run typecheck && npm run bench && npm run load",
+    "migration": "python3 -B scripts/migrate.py",
+    "rehearse": "python3 -B scripts/migrate.py --exercise"
   },
   "dependencies": {
     "hono": "5.0.3"

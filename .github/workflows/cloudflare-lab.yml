@@ -34,7 +34,7 @@ jobs:
       - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
         with:
           php-version: '8.4'
-          extensions: mbstring, intl, pdo_sqlite
+          extensions: mbstring, intl, pdo_sqlite, pdo_mysql
           coverage: none
         env:
           update: 'false'
@@ -49,3 +49,13 @@ jobs:
           npm ci --ignore-scripts --no-audit
           ./node_modules/.bin/playwright install --with-deps chromium --only-shell
           npm run check
+      - name: Provision a disposable local MariaDB for the import drill
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y mariadb-server mariadb-client
+      - name: Exercise synthetic transfer, checkpoint, replay and reverse sync
+        working-directory: cloudflare
+        run: |
+          python3 -B scripts/locks.py
+          git diff --exit-code ../docs/delivery/cloudflare/transactions.csv
+          npm run rehearse -- --check

@@ -22,7 +22,7 @@ EXPECTED_WORK_IDS = {"LAV-126"} | {
 EXPECTED_WORK_IDS.update({"LAV-127", "LAV-129", "LAV-130", "LAV-131"})
 LINK = re.compile(r"!?\[[^\]\n]+\]\(([^)\s]+)\)")
 HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*#*\s*$", re.MULTILINE)
-EXPECTED_WORK_IDS.add("LAV-133")
+EXPECTED_WORK_IDS.update({"LAV-133","LAV-134"})
 ACCEPTANCE_ID = re.compile(r"\b(?:CF|DOC|BAS|UI|LOC|OWN|ACC|MOD|AI|SEO|ADV|PWA|OPS|CFG|DISC|PAG|FEED|SEARCH|DEMO|BRAND|TAX|CAT|READ|FAV|SHARE)-\d{2}\b")
 ACCEPTANCE_ROW = re.compile(r"^\| (" + ACCEPTANCE_ID.pattern + r") \|", re.MULTILINE)
 ISSUE_HEADING = re.compile(r"^## (LAV-\d{3}) · .+$", re.MULTILINE)
