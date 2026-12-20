@@ -12,6 +12,7 @@
         <x-slot:actions>
             <a class="button button-secondary" href="{{ route('moderation.settings', ['locale' => request()->route('locale')]) }}"><x-icon name="settings-2" class="icon-small" />{{ __('moderation.settings_title') }}</a>
         </x-slot:actions>
+        @include('moderation._evidence')
         <section class="moderation-panel growth-panel">
             <header class="moderation-panel-heading"><h2>{{ __('growth.health') }}</h2></header>
             <dl class="growth-stats">
@@ -159,11 +160,11 @@
                     <summary>
                         <strong lang="{{ $code }}">{{ $data['name'] }}</strong> · {{ $data['total'] }} ·
                         @if($data['ai']){{ __('automation.ai') }} {{ $data['ai'] }} · @endif
-                        {{ __('moderation.topic') }} {{ $data['topics']->filter(fn ($n, $key) => $key && $n >= $minimum)->count() }}/{{ count($categories) }}
+                        {{ __('moderation.topic') }} {{ $data['distinctTopics']->filter(fn ($n, $key) => $key && $n >= $minimum)->count() }}/{{ count($categories) }}
                     </summary>
                     <dl class="growth-stats">
                         @foreach($categories as $category)
-                            @php($number = $data['topics'][$category['key']] ?? 0)
+                            @php($number = $data['distinctTopics'][$category['key']] ?? 0)
                             <div><dt>{{ $category['labels'][app()->getLocale()] }}</dt><dd @class(['growth-alert' => $number < $minimum])>{{ $number }}</dd></div>
                         @endforeach
                         @foreach(['titles', 'bodies'] as $field)

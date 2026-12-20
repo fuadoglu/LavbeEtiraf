@@ -20,16 +20,7 @@
     @php($provider = $searchInsights['status'])
     <dl class="growth-stats">
         <div><dt>{{ __('growth.health') }}</dt>
-            <dd>{{ match ($provider['code']) {
-                'ok' => __('moderation.workspace_enabled'),
-                'off' => __('insights.off'),
-                'unconfigured' => __('insights.unconfigured'),
-                'denied' => __('insights.denied'),
-                'quota' => __('insights.quota'),
-                'late' => __('growth.late'),
-                'failed' => __('growth.failed'),
-                default => $unknown,
-            } }}</dd>
+            <dd>@include('moderation._inspection-state')</dd>
         </div>
         <div><dt>{{ __('growth.updated') }}</dt><dd>{{ $provider['last'] ?? $unknown }}</dd></div>
         <div><dt>{{ __('insights.remaining') }}</dt><dd>{{ $provider['remaining'] ?? $unknown }}</dd></div>

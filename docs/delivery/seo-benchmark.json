@@ -1,0 +1,489 @@
+{
+  "baseline": {
+    "cases": [
+      {
+        "added_in_24h": 100,
+        "coverage": {
+          "categories": 12,
+          "languages": 17,
+          "n": 1000,
+          "topics": 72
+        },
+        "cron": {
+          "leader": {
+            "accepted": 100,
+            "barrier_ms": 59.026,
+            "sent": 100,
+            "sql": 6,
+            "work_ms": 169.921
+          },
+          "peer": {
+            "accepted": 0,
+            "barrier_ms": 0,
+            "sent": 0,
+            "sql": 2,
+            "work_ms": 54.633
+          }
+        },
+        "db_bytes": 2072576,
+        "empty_locale": "fi",
+        "fixture_hash": "9ee3d96587e150d1f655829f362ed0bfa0f7a24b777989661e6b841b19c551ee",
+        "pages": {
+          "bounded_shard": {
+            "cpu_p50_ms": 7.242,
+            "cpu_p95_ms": 12.06,
+            "p50_ms": 7.294,
+            "p95_ms": 12.877,
+            "peak_bytes": 151288,
+            "sql_max": 5,
+            "sql_min": 5
+          },
+          "category": {
+            "cpu_p50_ms": 18.274,
+            "cpu_p95_ms": 29.295,
+            "p50_ms": 19.355,
+            "p95_ms": 35.737,
+            "peak_bytes": 485936,
+            "sql_max": 4,
+            "sql_min": 4
+          },
+          "feed": {
+            "cpu_p50_ms": 17.617,
+            "cpu_p95_ms": 22.428,
+            "p50_ms": 17.766,
+            "p95_ms": 35.977,
+            "peak_bytes": 487176,
+            "sql_max": 3,
+            "sql_min": 3
+          },
+          "sitemap_index": {
+            "cpu_p50_ms": 4.459,
+            "cpu_p95_ms": 4.84,
+            "p50_ms": 4.455,
+            "p95_ms": 4.868,
+            "peak_bytes": 151040,
+            "sql_max": 2,
+            "sql_min": 2
+          },
+          "story": {
+            "cpu_p50_ms": 15.39,
+            "cpu_p95_ms": 22.253,
+            "p50_ms": 15.649,
+            "p95_ms": 23.395,
+            "peak_bytes": 611776,
+            "sql_max": 10,
+            "sql_min": 10
+          },
+          "subtopic": {
+            "cpu_p50_ms": 21.683,
+            "cpu_p95_ms": 24.406,
+            "p50_ms": 22.647,
+            "p95_ms": 26.578,
+            "peak_bytes": 504696,
+            "sql_max": 2,
+            "sql_min": 2
+          }
+        },
+        "php": "8.4.10",
+        "rows": 1000,
+        "seed_additions_ms": 13.466,
+        "shard_story_boundary": [
+          19,
+          19
+        ],
+        "sqlite": "3.53.4"
+      },
+      {
+        "added_in_24h": 100,
+        "coverage": {
+          "categories": 12,
+          "languages": 17,
+          "n": 100000,
+          "topics": 72
+        },
+        "cron": {
+          "leader": {
+            "accepted": 100,
+            "barrier_ms": 143.168,
+            "sent": 100,
+            "sql": 6,
+            "work_ms": 206.425
+          },
+          "peer": {
+            "accepted": 0,
+            "barrier_ms": 0,
+            "sent": 0,
+            "sql": 2,
+            "work_ms": 135.69
+          }
+        },
+        "db_bytes": 127688704,
+        "empty_locale": "fi",
+        "fixture_hash": "0dd2d175dbdcd84a2b3ed2a2cfdace8fd32a839cef6928af34d234297d1330b2",
+        "pages": {
+          "bounded_shard": {
+            "cpu_p50_ms": 285.539,
+            "cpu_p95_ms": 307.103,
+            "p50_ms": 287.126,
+            "p95_ms": 315.84,
+            "peak_bytes": 854928,
+            "sql_max": 5,
+            "sql_min": 5
+          },
+          "category": {
+            "cpu_p50_ms": 67.125,
+            "cpu_p95_ms": 86.498,
+            "p50_ms": 82.463,
+            "p95_ms": 137.341,
+            "peak_bytes": 485656,
+            "sql_max": 4,
+            "sql_min": 4
+          },
+          "feed": {
+            "cpu_p50_ms": 97.178,
+            "cpu_p95_ms": 123.216,
+            "p50_ms": 115.413,
+            "p95_ms": 336.537,
+            "peak_bytes": 487176,
+            "sql_max": 3,
+            "sql_min": 3
+          },
+          "sitemap_index": {
+            "cpu_p50_ms": 310.803,
+            "cpu_p95_ms": 370.716,
+            "p50_ms": 329.159,
+            "p95_ms": 415.307,
+            "peak_bytes": 854680,
+            "sql_max": 2,
+            "sql_min": 2
+          },
+          "story": {
+            "cpu_p50_ms": 31.909,
+            "cpu_p95_ms": 47.575,
+            "p50_ms": 34.898,
+            "p95_ms": 54.562,
+            "peak_bytes": 611776,
+            "sql_max": 10,
+            "sql_min": 10
+          },
+          "subtopic": {
+            "cpu_p50_ms": 78.005,
+            "cpu_p95_ms": 106.791,
+            "p50_ms": 100.296,
+            "p95_ms": 199.332,
+            "peak_bytes": 509296,
+            "sql_max": 2,
+            "sql_min": 2
+          }
+        },
+        "php": "8.4.10",
+        "rows": 100000,
+        "seed_additions_ms": 54.945,
+        "shard_story_boundary": [
+          19,
+          19
+        ],
+        "sqlite": "3.53.4"
+      }
+    ],
+    "sql_growth": []
+  },
+  "candidate": {
+    "cases": [
+      {
+        "added_in_24h": 100,
+        "coverage": {
+          "categories": 12,
+          "languages": 17,
+          "n": 1000,
+          "topics": 72
+        },
+        "cron": {
+          "leader": {
+            "accepted": 100,
+            "barrier_ms": 42.666,
+            "sent": 100,
+            "sql": 6,
+            "work_ms": 65.649
+          },
+          "peer": {
+            "accepted": 0,
+            "barrier_ms": 0,
+            "sent": 0,
+            "sql": 2,
+            "work_ms": 37.382
+          }
+        },
+        "db_bytes": 2101248,
+        "delta_vs_baseline": {
+          "bounded_shard": {
+            "cpu_p50_ms": -1.903,
+            "cpu_p95_ms": -5.588,
+            "p50_ms": -1.958,
+            "p95_ms": -6.408,
+            "peak_bytes": 61864,
+            "sql_max": 1
+          },
+          "category": {
+            "cpu_p50_ms": -4.594,
+            "cpu_p95_ms": -11.579,
+            "p50_ms": -5.661,
+            "p95_ms": -17.76,
+            "peak_bytes": 8936,
+            "sql_max": 0
+          },
+          "feed": {
+            "cpu_p50_ms": -3.973,
+            "cpu_p95_ms": -6.985,
+            "p50_ms": -4.125,
+            "p95_ms": -20.39,
+            "peak_bytes": 120,
+            "sql_max": 0
+          },
+          "sitemap_index": {
+            "cpu_p50_ms": -0.379,
+            "cpu_p95_ms": 0.259,
+            "p50_ms": -0.377,
+            "p95_ms": 0.238,
+            "peak_bytes": 57936,
+            "sql_max": 0
+          },
+          "story": {
+            "cpu_p50_ms": -2.157,
+            "cpu_p95_ms": -7.671,
+            "p50_ms": -2.399,
+            "p95_ms": -8.763,
+            "peak_bytes": 880,
+            "sql_max": 0
+          },
+          "subtopic": {
+            "cpu_p50_ms": -7.795,
+            "cpu_p95_ms": -7.616,
+            "p50_ms": -8.756,
+            "p95_ms": -9.595,
+            "peak_bytes": 120,
+            "sql_max": 0
+          }
+        },
+        "empty_locale": "fi",
+        "fixture_hash": "9ee3d96587e150d1f655829f362ed0bfa0f7a24b777989661e6b841b19c551ee",
+        "pages": {
+          "bounded_shard": {
+            "cpu_p50_ms": 5.339,
+            "cpu_p95_ms": 6.472,
+            "p50_ms": 5.336,
+            "p95_ms": 6.469,
+            "peak_bytes": 213152,
+            "sql_max": 6,
+            "sql_min": 6
+          },
+          "category": {
+            "cpu_p50_ms": 13.68,
+            "cpu_p95_ms": 17.716,
+            "p50_ms": 13.694,
+            "p95_ms": 17.977,
+            "peak_bytes": 494872,
+            "sql_max": 4,
+            "sql_min": 4
+          },
+          "feed": {
+            "cpu_p50_ms": 13.644,
+            "cpu_p95_ms": 15.443,
+            "p50_ms": 13.641,
+            "p95_ms": 15.587,
+            "peak_bytes": 487296,
+            "sql_max": 3,
+            "sql_min": 3
+          },
+          "sitemap_index": {
+            "cpu_p50_ms": 4.08,
+            "cpu_p95_ms": 5.099,
+            "p50_ms": 4.078,
+            "p95_ms": 5.106,
+            "peak_bytes": 208976,
+            "sql_max": 2,
+            "sql_min": 2
+          },
+          "story": {
+            "cpu_p50_ms": 13.233,
+            "cpu_p95_ms": 14.582,
+            "p50_ms": 13.25,
+            "p95_ms": 14.632,
+            "peak_bytes": 612656,
+            "sql_max": 10,
+            "sql_min": 10
+          },
+          "subtopic": {
+            "cpu_p50_ms": 13.888,
+            "cpu_p95_ms": 16.79,
+            "p50_ms": 13.891,
+            "p95_ms": 16.983,
+            "peak_bytes": 504816,
+            "sql_max": 2,
+            "sql_min": 2
+          }
+        },
+        "php": "8.4.10",
+        "rows": 1000,
+        "seed_additions_ms": 6.473,
+        "shard_story_boundary": [
+          19,
+          19
+        ],
+        "sqlite": "3.53.4"
+      },
+      {
+        "added_in_24h": 100,
+        "coverage": {
+          "categories": 12,
+          "languages": 17,
+          "n": 100000,
+          "topics": 72
+        },
+        "cron": {
+          "leader": {
+            "accepted": 100,
+            "barrier_ms": 137.213,
+            "sent": 100,
+            "sql": 6,
+            "work_ms": 151.797
+          },
+          "peer": {
+            "accepted": 0,
+            "barrier_ms": 0,
+            "sent": 0,
+            "sql": 2,
+            "work_ms": 134.043
+          }
+        },
+        "db_bytes": 127717376,
+        "delta_vs_baseline": {
+          "bounded_shard": {
+            "cpu_p50_ms": -76.49,
+            "cpu_p95_ms": -83.481,
+            "p50_ms": -75.029,
+            "p95_ms": -89.063,
+            "peak_bytes": 315448,
+            "sql_max": 1
+          },
+          "category": {
+            "cpu_p50_ms": -21.127,
+            "cpu_p95_ms": -39.14,
+            "p50_ms": -36.468,
+            "p95_ms": -89.949,
+            "peak_bytes": 8936,
+            "sql_max": 0
+          },
+          "feed": {
+            "cpu_p50_ms": -70.361,
+            "cpu_p95_ms": -94.378,
+            "p50_ms": -88.599,
+            "p95_ms": -307.661,
+            "peak_bytes": 120,
+            "sql_max": 0
+          },
+          "sitemap_index": {
+            "cpu_p50_ms": -130.703,
+            "cpu_p95_ms": -164.12,
+            "p50_ms": -146.712,
+            "p95_ms": -205.372,
+            "peak_bytes": 311520,
+            "sql_max": 0
+          },
+          "story": {
+            "cpu_p50_ms": -13.998,
+            "cpu_p95_ms": -28.21,
+            "p50_ms": -16.989,
+            "p95_ms": -35.182,
+            "peak_bytes": 872,
+            "sql_max": 0
+          },
+          "subtopic": {
+            "cpu_p50_ms": -31.482,
+            "cpu_p95_ms": -56.918,
+            "p50_ms": -53.775,
+            "p95_ms": -149.382,
+            "peak_bytes": 120,
+            "sql_max": 0
+          }
+        },
+        "empty_locale": "fi",
+        "fixture_hash": "0dd2d175dbdcd84a2b3ed2a2cfdace8fd32a839cef6928af34d234297d1330b2",
+        "pages": {
+          "bounded_shard": {
+            "cpu_p50_ms": 209.049,
+            "cpu_p95_ms": 223.622,
+            "p50_ms": 212.097,
+            "p95_ms": 226.777,
+            "peak_bytes": 1170376,
+            "sql_max": 6,
+            "sql_min": 6
+          },
+          "category": {
+            "cpu_p50_ms": 45.998,
+            "cpu_p95_ms": 47.358,
+            "p50_ms": 45.995,
+            "p95_ms": 47.392,
+            "peak_bytes": 494592,
+            "sql_max": 4,
+            "sql_min": 4
+          },
+          "feed": {
+            "cpu_p50_ms": 26.817,
+            "cpu_p95_ms": 28.838,
+            "p50_ms": 26.814,
+            "p95_ms": 28.876,
+            "peak_bytes": 487296,
+            "sql_max": 3,
+            "sql_min": 3
+          },
+          "sitemap_index": {
+            "cpu_p50_ms": 180.1,
+            "cpu_p95_ms": 206.596,
+            "p50_ms": 182.447,
+            "p95_ms": 209.935,
+            "peak_bytes": 1166200,
+            "sql_max": 2,
+            "sql_min": 2
+          },
+          "story": {
+            "cpu_p50_ms": 17.911,
+            "cpu_p95_ms": 19.365,
+            "p50_ms": 17.909,
+            "p95_ms": 19.38,
+            "peak_bytes": 612648,
+            "sql_max": 10,
+            "sql_min": 10
+          },
+          "subtopic": {
+            "cpu_p50_ms": 46.523,
+            "cpu_p95_ms": 49.873,
+            "p50_ms": 46.521,
+            "p95_ms": 49.95,
+            "peak_bytes": 509416,
+            "sql_max": 2,
+            "sql_min": 2
+          }
+        },
+        "php": "8.4.10",
+        "rows": 100000,
+        "seed_additions_ms": 27.944,
+        "shard_story_boundary": [
+          19,
+          19
+        ],
+        "sqlite": "3.53.4"
+      }
+    ],
+    "sql_growth": []
+  },
+  "cron": "Two overlapping lavbe:indexnow processes, fake HTTP 202. No startup or barrier in work_ms.",
+  "fixture": "Synthetic approved read models, no text-search grams. Same 100 daily additions per run.",
+  "machine": "arm64",
+  "memory": "PHP peak allocated bytes over request start, excludes SQLite native allocations",
+  "os": "Darwin",
+  "percentiles": "nearest rank",
+  "protocol": 2,
+  "samples": 20,
+  "warmups": 1
+}

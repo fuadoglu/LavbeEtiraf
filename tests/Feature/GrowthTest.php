@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Support\Analytics\ExternalTags;
 use App\Support\Analytics\JobStatus;
 use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Lavbe\SubtopicIndex;
 use App\Support\Search\SearchConsoleClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -38,7 +39,10 @@ final class GrowthTest extends TestCase
         $this->staff();
         $this->get('/en/moderation/growth?month[]=bad')->assertNotFound();
         $story = Confession::factory()->create(['locale' => 'en', 'reviews_open' => false]);
-        Confession::factory()->create(['locale' => 'en', 'reviews_open' => true]);
+        $duplicate = Confession::factory()->create(['locale' => 'en', 'reviews_open' => true]);
+        foreach ([$story, $duplicate] as $item) {
+            app(SubtopicIndex::class)->override($item->id, $item->public_revision_id, null);
+        }
         Confession::factory()->create(['locale' => 'en', 'status' => 'hidden']);
         Confession::factory()->create(['locale' => 'az', 'reviews_open' => false]);
         Http::fake();
@@ -57,6 +61,7 @@ final class GrowthTest extends TestCase
             $this->assertEquals(1, $coverage['en']['titles']);
             $this->assertEquals(1, $coverage['en']['bodies']);
             $this->assertEquals(2, $coverage['en']['topics']['family']);
+            $this->assertSame(1, $coverage['en']['distinctTopics']['family']);
             $this->assertSame(1, $coverage['en']['ads']['pending']);
             $this->assertSame(1, $coverage['en']['ads']['form']);
             $this->assertSame(1, $coverage['az']['ads']['language']);
@@ -208,7 +213,7 @@ final class GrowthTest extends TestCase
         Http::preventStrayRequests();
         Confession::factory()->create(['locale' => 'az', 'category_key' => 'family', 'origin' => 'guest']);
         Confession::factory()->create(['locale' => 'az', 'category_key' => 'family', 'origin' => 'ai']);
-        DB::table('seo_check_results')->insert(['locale' => 'az', 'checked_at' => now(), 'checked' => 2,
+        DB::table('seo_check_results')->insert(['origin_hash' => hash('sha256', app(SearchConsoleClient::class)->origin()), 'locale' => 'az', 'checked_at' => now(), 'checked' => 2,
             'unavailable' => 0, 'wrong_canonical' => 1, 'not_indexable' => 0, 'missing_link' => 0, 'sitemap_errors' => 0]);
         JobStatus::record('cache', true);
         JobStatus::record('cache', false);

@@ -24,7 +24,7 @@
                 <div class="language-options" data-language-options data-nosnippet>
                     @foreach(app(App\Support\Lavbe\LocaleRegistry::class)->all() as $language)
                         <button type="submit" name="locale" value="{{ $language['segment'] }}" lang="{{ $language['code'] }}" dir="{{ $language['dir'] }}" data-language-option data-search="{{ mb_strtolower(implode(' ', app(App\Support\Lavbe\LocaleRegistry::class)->searchableNames($language))) }}" @if(app()->getLocale() === $language['code']) aria-current="true" @endif>
-                            <img class="language-flag" src="{{ asset('icons/flags/'.strtolower($language['flag']).'.svg') }}" alt="" width="32" height="32">
+                            <img class="language-flag" src="{{ asset('icons/flags/'.strtolower($language['flag']).'.svg') }}" alt="" width="32" height="32" loading="lazy" decoding="async">
                             <span class="language-names">
                                 <span>{{ $language['native'] }}</span>
                                 <small lang="en" dir="ltr">{{ $language['english'] }}</small>

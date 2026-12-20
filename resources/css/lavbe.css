@@ -866,6 +866,8 @@
 }
 .not-found .button { margin-block-start: .65rem; }
 
+/* Skip the transient in-feed layout before the module moves or dismisses it. */
+:root[data-notice-pending] [data-cookie-notice]:not([data-floating]) { display: none; }
 .reader-consent-banner {
     position: static;
     grid-template-columns: minmax(0, 1fr);

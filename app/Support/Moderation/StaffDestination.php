@@ -4,6 +4,7 @@ namespace App\Support\Moderation;
 
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Lavbe\Subtopics;
+use App\Support\Search\EvidenceReport;
 use Illuminate\Routing\Route;
 
 final class StaffDestination
@@ -47,6 +48,9 @@ final class StaffDestination
         'moderation.grants.store' => 'moderation.grants',
         'moderation.grants.revoke' => 'moderation.grants',
         'moderation.growth.import' => 'moderation.growth',
+        'moderation.growth.evidence.preview' => 'moderation.growth',
+        'moderation.growth.evidence.confirm' => 'moderation.growth',
+        'moderation.growth.evidence.export' => 'moderation.growth',
         'moderation.settings.update' => 'moderation.settings',
         'moderation.profile.name' => 'moderation.profile',
         'moderation.profile.password' => 'moderation.profile',
@@ -122,6 +126,9 @@ final class StaffDestination
         }
         if ($name === 'moderation.growth' && is_string($query['country'] ?? null) && preg_match('/^[A-Z]{3}$/D', $query['country'])) {
             $safe['country'] = $query['country'];
+        }
+        if ($name === 'moderation.growth') {
+            $safe += app(EvidenceReport::class)->sanitize($query) ?? [];
         }
         if (in_array($name, ['moderation.queue', 'moderation.automation'], true) && is_string($query['topic'] ?? null) && app(LocaleRegistry::class)->category($query['topic'])) {
             $safe['topic'] = $query['topic'];

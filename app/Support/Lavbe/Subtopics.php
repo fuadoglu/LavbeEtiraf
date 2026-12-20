@@ -4,12 +4,20 @@ namespace App\Support\Lavbe;
 
 use App\Models\Confession;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Lang;
 
 final class Subtopics
 {
+    private const CURRENT_INDEX = [
+        ['st.confession_id', 'confessions.id'],
+        ['st.revision_id', 'confessions.public_revision_id'],
+        ['st.locale', 'confessions.locale'],
+        ['st.category_key', 'confessions.category_key'],
+    ];
+
     private readonly array $map;
 
     public function __construct(private readonly LocaleRegistry $locales)
@@ -102,19 +110,20 @@ final class Subtopics
     }
 
     /** Join against the currently approved revision even if the index is being rebuilt. */
-    private function visible(bool $requireSubtopic = true): Builder
+    private function approved(): Builder
     {
         return Confession::query()->published()
             ->whereHas('publicRevision', static fn (Builder $revision) => $revision
                 ->whereColumn('confession_revisions.confession_id', 'confessions.id')
                 ->whereColumn('confession_revisions.category_key', 'confessions.category_key')
-                ->where('confession_revisions.status', 'approved'))
-            ->join('confession_subtopics as st', static function (JoinClause $join) {
-                $join->on('st.confession_id', 'confessions.id')
-                    ->on('st.revision_id', 'confessions.public_revision_id')
-                    ->on('st.locale', 'confessions.locale')
-                    ->on('st.category_key', 'confessions.category_key');
-            })->when($requireSubtopic, fn (Builder $query) => $query->whereNotNull('st.subtopic_key'));
+                ->where('confession_revisions.status', 'approved'));
+    }
+
+    private function visible(bool $requireSubtopic = true): Builder
+    {
+        return $this->approved()
+            ->join('confession_subtopics as st', static fn (JoinClause $join) => $join->whereColumn(self::CURRENT_INDEX))
+            ->when($requireSubtopic, fn (Builder $query) => $query->whereNotNull('st.subtopic_key'));
     }
 
     /** Editorial eligibility uses distinct texts. The feed and XML still list every story. */
@@ -142,6 +151,54 @@ final class Subtopics
     public function eligible(?string $category = null, ?string $locale = null): array
     {
         return $this->counts($category, $locale, $this->indexingMinimum());
+    }
+
+    /**
+     * XML needs only the existence of the Nth distinct approved text. The
+     * (locale, category, subtopic, hash) index lets each probe stop there.
+     * Feed pagination and reporting still use exact counts.
+     *
+     * @param  array<string,array<string,int>>  $categories  Distinct counts from the same sitemap run.
+     * @return array<string,array<string,array<string,int>>> Qualifying topics, with counts capped at the minimum for dense catalogues.
+     */
+    public function sitemapEligible(QueryBuilder $markets, array $categories): array
+    {
+        $minimum = $this->indexingMinimum();
+        $size = array_sum(array_map('count', $this->map));
+        // Keep the grouped MySQL/MariaDB plan. On SQLite the index probes
+        // win only for dense catalogues. The estimate never decides eligibility.
+        if (DB::connection()->getDriverName() !== 'sqlite'
+            || array_sum(array_map('array_sum', $categories)) < count($this->locales->all()) * $size * $minimum) {
+            return $this->eligible();
+        }
+
+        $topics = null;
+        foreach ($this->map as $category => $keys) {
+            foreach ($keys as $key) {
+                $row = DB::query()->selectRaw('? AS parent_key, ? AS topic_key', [$category, $key]);
+                $topics = $topics ? $topics->unionAll($row) : $row;
+            }
+        }
+        if (! $topics) {
+            return [];
+        }
+        $approved = $this->approved()->whereColumn(self::CURRENT_INDEX)->selectRaw('1');
+        $threshold = DB::table('confession_subtopics as st')
+            ->whereColumn('st.locale', 'markets.code')
+            ->whereColumn('st.category_key', 'topics.parent_key')
+            ->whereColumn('st.subtopic_key', 'topics.topic_key')
+            ->whereExists($approved->toBase())
+            // A grouped scalar preserves the offset across correlated probes,
+            // including on MariaDB when different languages reach the threshold.
+            ->select('st.content_hash')->groupBy('st.content_hash')->offset($minimum - 1)->limit(1);
+        $groups = DB::query()->fromSub($markets, 'markets')->crossJoinSub($topics->limit($size), 'topics')
+            ->where($threshold, '<>', null)->get(['markets.code', 'topics.parent_key', 'topics.topic_key']);
+        $eligible = [];
+        foreach ($groups as $group) {
+            $eligible[$group->code][$group->parent_key][$group->topic_key] = $minimum;
+        }
+
+        return $eligible;
     }
 
     /** A reader can open a collection as soon as one approved story exists. */

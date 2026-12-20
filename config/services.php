@@ -5,6 +5,7 @@ return [
     'search_console' => [
         'verification' => env('GOOGLE_SITE_VERIFICATION'),
         'automation' => (bool) env('SEARCH_CONSOLE_AUTOMATION', false),
+        'daily' => (bool) env('SEARCH_CONSOLE_DAILY', false),
         'submit_sitemap' => (bool) env('SEARCH_CONSOLE_SUBMIT_SITEMAP', false),
         'client_id' => env('SEARCH_CONSOLE_CLIENT_ID'),
         'client_secret' => env('SEARCH_CONSOLE_CLIENT_SECRET'),
