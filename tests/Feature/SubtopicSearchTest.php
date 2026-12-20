@@ -85,7 +85,7 @@ class SubtopicSearchTest extends TestCase
     {
         $public = $this->story();
         foreach ([
-            ['status' => 'hidden'], ['status' => 'withdrawn'], ['deleted_at' => now()], ['origin' => 'ai'],
+            ['status' => 'hidden'], ['status' => 'withdrawn'], ['deleted_at' => now()],
             ['published_at' => now()->addHour()], ['public_revision_id' => $public->public_revision_id],
             ['locale' => 'tr'], ['category_key' => 'family'],
         ] as $change) {

@@ -117,7 +117,7 @@ class UiFoundationTest extends TestCase
 
     public function test_category_headings_only_load_their_own_decorative_sketches(): void
     {
-        foreach (['/az', '/az/fiction', '/az/search'] as $path) {
+        foreach (['/az', '/az/search'] as $path) {
             $this->get($path)->assertOk()->assertDontSee('data-category-art')->assertDontSee('category-sketch');
         }
 
@@ -130,16 +130,15 @@ class UiFoundationTest extends TestCase
                 $sketches[] = hash_file('sha256', resource_path($path));
                 $pair[] = Vite::asset('resources/'.$path);
             }
-            foreach (['topics', 'fiction'] as $section) {
-                $page = $this->get("/az/{$section}/{$key}")->assertOk()
-                    ->assertSee('data-category-art="'.$key.'"', false)->assertSee($topic['labels']['az']);
-                $document = HTMLDocument::createFromString($page->getContent(), LIBXML_NOERROR, 'UTF-8');
-                $images = $document->querySelectorAll('[data-category-art] > img');
-                $this->assertCount(2, $images);
-                foreach ($images as $index => $image) {
-                    $this->assertSame($pair[$index], $image->getAttribute('src'));
-                    $this->assertSame('', $image->getAttribute('alt'));
-                }
+            $this->get("/az/fiction/{$key}")->assertStatus(301)->assertRedirect("/az/topics/{$key}");
+            $page = $this->get("/az/topics/{$key}")->assertOk()
+                ->assertSee('data-category-art="'.$key.'"', false)->assertSee($topic['labels']['az']);
+            $document = HTMLDocument::createFromString($page->getContent(), LIBXML_NOERROR, 'UTF-8');
+            $images = $document->querySelectorAll('[data-category-art] > img');
+            $this->assertCount(2, $images);
+            foreach ($images as $index => $image) {
+                $this->assertSame($pair[$index], $image->getAttribute('src'));
+                $this->assertSame('', $image->getAttribute('alt'));
             }
         }
         $this->assertCount(24, array_unique($sketches));

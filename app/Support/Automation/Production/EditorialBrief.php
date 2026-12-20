@@ -78,6 +78,7 @@ final class EditorialBrief
                 $position = $start + 1 - $offset;
             }
             $subject ??= $pick('subject', $keys, $position);
+            $brief['subtopic_key'] = $subject;
             $brief['subject'] = $topics->label($category, $subject, $locale);
             if ($brief['subject'] === '') {
                 throw new InvalidArgumentException('Unknown editorial subject.');
@@ -102,7 +103,7 @@ final class EditorialBrief
     public static function instructions(array $brief): array
     {
         $brief['sourced_detail'] = isset($brief['reference']);
-        unset($brief['reference']);
+        unset($brief['reference'], $brief['subtopic_key']);
 
         return array_filter($brief, static fn ($value) => $value !== null);
     }

@@ -106,12 +106,12 @@ final class SubtopicIndexTest extends TestCase
         }
     }
 
-    public function test_only_current_public_approved_human_revision_contributes_and_restriction_removes_it(): void
+    public function test_only_current_public_approved_revision_contributes_and_restriction_removes_it(): void
     {
         Http::preventStrayRequests();
         foreach ([
             ['status' => 'unpublished'], ['status' => 'hidden'], ['status' => 'withdrawn'],
-            ['origin' => 'ai'], ['published_at' => null], ['published_at' => now()->addDay()],
+            ['published_at' => null], ['published_at' => now()->addDay()],
         ] as $attributes) {
             Confession::factory()->create($attributes);
         }
@@ -127,7 +127,7 @@ final class SubtopicIndexTest extends TestCase
         $this->assertDatabaseCount('confession_subtopics', 0);
         $story->publicRevision->update(['status' => 'approved']);
         $this->assertDatabaseHas('confession_subtopics', $row);
-        foreach ([['status' => 'hidden'], ['origin' => 'ai'], ['category_key' => 'education'], ['status' => 'withdrawn']] as $change) {
+        foreach ([['status' => 'hidden'], ['category_key' => 'education'], ['status' => 'withdrawn']] as $change) {
             $story->update($change);
             $this->assertDatabaseCount('confession_subtopics', 0);
             $story->update(['status' => 'public', 'category_key' => 'work', 'origin' => 'guest']);

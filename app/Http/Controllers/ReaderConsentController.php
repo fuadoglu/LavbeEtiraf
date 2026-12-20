@@ -65,13 +65,18 @@ class ReaderConsentController extends Controller
             return $path;
         }
 
-        if (! in_array($route->getName(), ['home', 'topic.show', 'subtopic.show', 'fiction'], true)) {
+        if ($route->getName() === 'fiction') {
+            $category = $route->parameter('category');
+
+            return route($category === null ? 'home' : 'topic.show', compact('locale', 'category'), false);
+        }
+        if (! in_array($route->getName(), ['home', 'topic.show', 'subtopic.show'], true)) {
             return $path;
         }
 
         parse_str($parts['query'] ?? '', $query);
         $filters = [];
-        if ($route->getName() !== 'fiction' && is_string($query['sort'] ?? null) && array_key_exists($query['sort'], config('lavbe.feed_orders'))) {
+        if (is_string($query['sort'] ?? null) && array_key_exists($query['sort'], config('lavbe.feed_orders'))) {
             $filters['sort'] = $query['sort'];
         }
         if (is_string($query['page'] ?? null) && preg_match('/^[1-9][0-9]*$/D', $query['page'])

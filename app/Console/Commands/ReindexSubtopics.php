@@ -27,7 +27,7 @@ final class ReindexSubtopics extends Command
         try {
             $last = Confession::query()->max('id') ?? 0;
             $candidates = Confession::query()->select('id')->where('id', '<=', $last)
-                ->where(fn ($query) => $query->where(fn ($q) => $q->public()->where('origin', '!=', 'ai'))
+                ->where(fn ($query) => $query->where(fn ($q) => $q->public())
                     ->orWhereExists(fn ($q) => $q->selectRaw('1')->from('confession_subtopics')
                         ->whereColumn('confession_id', 'confessions.id')));
             if (! $this->option('apply')) {

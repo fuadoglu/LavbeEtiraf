@@ -130,12 +130,12 @@ class SubtopicDiscoveryTest extends TestCase
             ->assertRedirect('/az/write');
     }
 
-    public function test_stale_assignments_cannot_publish_pending_private_mismatched_or_ai_stories(): void
+    public function test_stale_assignments_cannot_publish_pending_private_or_mismatched_stories(): void
     {
         $first = $this->story();
         $second = $this->story();
         foreach ([
-            ['origin' => 'ai'], ['locale' => 'de'], ['category_key' => 'work'], ['deleted_at' => now()],
+            ['locale' => 'de'], ['category_key' => 'work'], ['deleted_at' => now()],
             ['published_at' => now()->addDay()], ['public_revision_id' => $first->public_revision_id],
         ] as $change) {
             $story = $this->story();

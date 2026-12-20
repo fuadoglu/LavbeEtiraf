@@ -199,7 +199,7 @@ final class GrowthTest extends TestCase
         ]);
     }
 
-    public function test_admin_sees_affected_languages_and_recovery_without_counting_fiction_in_topic_eligibility(): void
+    public function test_admin_sees_affected_languages_and_recovery_using_shared_topic_eligibility(): void
     {
         $this->staff();
         Http::preventStrayRequests();
@@ -214,7 +214,7 @@ final class GrowthTest extends TestCase
             ->assertDontSee('php artisan lavbe:seo-audit --locale=en')
             ->assertViewHas('issues', ['az' => ['wrong_canonical']]);
         $this->assertEquals(2, $response->viewData('coverage')['az']['total']);
-        $this->assertEquals(1, $response->viewData('coverage')['az']['topics']['family']);
+        $this->assertEquals(2, $response->viewData('coverage')['az']['topics']['family']);
         Http::assertNothingSent();
     }
 

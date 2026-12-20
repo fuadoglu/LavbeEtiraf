@@ -10,34 +10,21 @@ use Illuminate\Support\Facades\DB;
 class FeedQuery
 {
     /** @return Builder<Confession> */
-    private function collection(string $locale, ?string $category, bool $fiction): Builder
+    private function collection(string $locale, ?string $category): Builder
     {
         return Confession::query()->public()->where('confessions.locale', $locale)
-            ->where('confessions.origin', $fiction ? '=' : '!=', 'ai')
             ->when($category !== null, fn ($query) => $query->where('confessions.category_key', $category));
-    }
-
-    public function hasFiction(string $locale, ?string $category): bool
-    {
-        return $this->collection($locale, $category, true)->exists();
     }
 
     public function countPublished(string $locale, ?string $category): int
     {
-        return $this->collection($locale, $category, false)->count();
-    }
-
-    /** @return Builder<Confession> */
-    public function fiction(string $locale, ?string $category): Builder
-    {
-        return $this->collection($locale, $category, true)->select('confessions.*')->withPublicActivity()
-            ->orderByDesc('confessions.published_at')->orderByDesc('confessions.id');
+        return $this->collection($locale, $category)->count();
     }
 
     /** @return Builder<Confession> */
     public function build(string $locale, ?string $category, string $order, ?string $subtopic = null): Builder
     {
-        $query = $subtopic === null ? $this->collection($locale, $category, false)
+        $query = $subtopic === null ? $this->collection($locale, $category)
             : app(Subtopics::class)->stories($locale, $category, $subtopic);
         $query->select('confessions.*')->withPublicActivity();
 
@@ -55,7 +42,6 @@ class FeedQuery
                 })
                 ->where('ranked_confessions.locale', $locale)
                 ->when($category !== null, fn ($q) => $q->where('ranked_confessions.category_key', $category))
-                ->where('ranked_confessions.origin', '!=', 'ai')
                 ->where('ranked_confessions.status', 'public')
                 ->whereNull('ranked_confessions.deleted_at')
                 ->where('ranked_confessions.published_at', '<=', now());

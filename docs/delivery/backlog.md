@@ -715,7 +715,13 @@ Heyət panelinin naviqasiyası, başlıqları, formaları və bütün cihaz enl�
 
 **Issue:** [#268](https://github.com/fuadoglu/LavbeEtiraf/issues/268). **Asılılıq:** LAV-128. **Qəbul:** AI-02, AI-05, AI-10, SEO-17.
 
-[Redaksiya planı](staff-automation.md) mətn yaratma və təhlil xərclərini ayırır. Təqvim bütün dillərdə sınaqdan keçirilir. Açıq səhifədə bədii mətnin janrı görünür, texniki mənbə yalnız daxili istifadə üçündür.
+[Redaksiya planı](staff-automation.md) mətn yaratma və təhlil xərclərini ayırır. Təqvim bütün dillərdə sınaqdan keçirilir. LAV-130 açıq təqdimatı bütün etiraflar üçün eyniləşdirir. Texniki mənbə yalnız daxili istifadə üçündür.
+
+## LAV-130 · Vahid açıq etiraf lenti
+
+**Issue:** [#270](https://github.com/fuadoglu/LavbeEtiraf/issues/270). **Asılılıq:** LAV-129. **Qəbul:** DISC-02, AI-02, AI-05, SEO-17, SEO-18, UI-43.
+
+[Lent](../architecture/feed-contract.md) bütün təsdiqlənmiş etirafları eyni qaydada sıralayır. Mənbə və model daxili auditdə qalır. Köhnə ayrıca lent ana səhifəyə və ya kateqoriyaya yönəlir. Reklam icazəsi ayrıca yoxlanır.
 
 ## LAV-121 · Çoxdilli axtarış ifadələri və alt mövzular
 

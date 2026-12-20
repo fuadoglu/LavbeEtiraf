@@ -60,22 +60,19 @@ final class AuditSeo extends Command
         $base = $origin.'/'.$language['segment'];
         $stories = Confession::query()->public()->where('locale', $language['code']);
         $result = ['checked' => 0, 'unavailable' => 0, 'wrong_canonical' => 0, 'not_indexable' => 0, 'missing_link' => 0, 'sitemap_errors' => 0];
-        $hasFeed = (clone $stories)->where('origin', '!=', 'ai')->exists();
-        if (! $hasFeed) {
+        if (! $stories->exists()) {
             $home = $this->html($this->fetch($base));
             if (! $home || ! $home->evaluate('boolean(//head/meta[@name="robots" and @content="noindex,follow"])')
                 || $home->evaluate('boolean(//head/link[@hreflang])')) {
                 $result['not_indexable']++;
             }
-            if (! $stories->exists()) {
-                foreach ($index as $url => $count) {
-                    if (str_starts_with($url, $origin.'/sitemap-'.$language['segment'].'-')) {
-                        $result['sitemap_errors'] += $count;
-                    }
+            foreach ($index as $url => $count) {
+                if (str_starts_with($url, $origin.'/sitemap-'.$language['segment'].'-')) {
+                    $result['sitemap_errors'] += $count;
                 }
-
-                return $result;
             }
+
+            return $result;
         }
         // Only fetch trusted application paths. XML and HTML links are compared as values.
         $part = 1;
@@ -84,7 +81,7 @@ final class AuditSeo extends Command
             $path = DiscoveryUrls::sitemap($language['segment'], $part);
             $result['sitemap_errors'] += (int) (($index[$path] ?? 0) !== 1);
             $urls = $this->locations($path, 'urlset') ?? [];
-            if (($urls[$base] ?? 0) !== (int) ($hasFeed && $part === 1)) {
+            if (($urls[$base] ?? 0) !== (int) ($part === 1)) {
                 $result['sitemap_errors']++;
             }
             foreach ($urls as $url => $count) {
@@ -95,45 +92,42 @@ final class AuditSeo extends Command
             $part++;
         } while (isset($index[DiscoveryUrls::sitemap($language['segment'], $part)]) && $part <= count($index));
 
-        // Each feed has its own page offsets and the same publication-time / ID tie-break.
-        foreach (['!=' => $base, '=' => $base.'/fiction'] as $operator => $listing) {
-            (clone $stories)->where('origin', $operator, 'ai')->select(['public_id'])->orderByDesc('published_at')->orderByDesc('id')
-                ->chunk((int) config('feed.page_size'), function ($items, $page) use ($origin, $base, $listing, $language, &$sitemap, &$result): void {
-                    $feed = $this->html($this->fetch($listing.($page === 1 ? '' : '?page='.$page)));
-                    $links = [];
-                    foreach ($feed?->query('//a[@href]') ?? [] as $link) {
-                        $url = $link->getAttribute('href');
-                        $links[str_starts_with($url, '/') ? $origin.$url : $url] = true;
-                    }
-                    foreach ($items as $item) {
-                        $result['checked']++;
-                        $url = $base.'/confession/'.rawurlencode($item->public_id);
-                        $result['missing_link'] += (int) ! isset($links[$url]);
-                        $result['sitemap_errors'] += (int) (($sitemap[$url] ?? 0) !== 1);
-                        unset($sitemap[$url]);
-                        $response = $this->fetch($url);
-                        $html = $this->html($response);
-                        if (! $html || ! $html->evaluate('boolean(//div[contains(@class, "confession-body")])')) {
-                            $result['unavailable']++;
+        $stories->select(['public_id'])->orderByDesc('published_at')->orderByDesc('id')
+            ->chunk((int) config('feed.page_size'), function ($items, $page) use ($origin, $base, $language, &$sitemap, &$result): void {
+                $feed = $this->html($this->fetch($base.($page === 1 ? '' : '?page='.$page)));
+                $links = [];
+                foreach ($feed?->query('//a[@href]') ?? [] as $link) {
+                    $url = $link->getAttribute('href');
+                    $links[str_starts_with($url, '/') ? $origin.$url : $url] = true;
+                }
+                foreach ($items as $item) {
+                    $result['checked']++;
+                    $url = $base.'/confession/'.rawurlencode($item->public_id);
+                    $result['missing_link'] += (int) ! isset($links[$url]);
+                    $result['sitemap_errors'] += (int) (($sitemap[$url] ?? 0) !== 1);
+                    unset($sitemap[$url]);
+                    $response = $this->fetch($url);
+                    $html = $this->html($response);
+                    if (! $html || ! $html->evaluate('boolean(//div[contains(@class, "confession-body")])')) {
+                        $result['unavailable']++;
 
-                            continue;
-                        }
-                        $canonical = $html->query('//head/link[@rel="canonical"]');
-                        if ($canonical->length !== 1 || $canonical->item(0)->getAttribute('href') !== $url) {
-                            $result['wrong_canonical']++;
-                        }
-                        $robots = $response->header('X-Robots-Tag');
-                        foreach ($html->query('//head/meta[@name="robots" or @name="googlebot"]') as $tag) {
-                            $robots .= ' '.$tag->getAttribute('content');
-                        }
-                        if (preg_match('/\b(noindex|none)\b/i', $robots)
-                            || $html->evaluate('string(/html/@lang)') !== $language['code']
-                            || ! $html->evaluate('normalize-space(//head/meta[@name="description"]/@content)')) {
-                            $result['not_indexable']++;
-                        }
+                        continue;
                     }
-                });
-        }
+                    $canonical = $html->query('//head/link[@rel="canonical"]');
+                    if ($canonical->length !== 1 || $canonical->item(0)->getAttribute('href') !== $url) {
+                        $result['wrong_canonical']++;
+                    }
+                    $robots = $response->header('X-Robots-Tag');
+                    foreach ($html->query('//head/meta[@name="robots" or @name="googlebot"]') as $tag) {
+                        $robots .= ' '.$tag->getAttribute('content');
+                    }
+                    if (preg_match('/\b(noindex|none)\b/i', $robots)
+                        || $html->evaluate('string(/html/@lang)') !== $language['code']
+                        || ! $html->evaluate('normalize-space(//head/meta[@name="description"]/@content)')) {
+                        $result['not_indexable']++;
+                    }
+                }
+            });
         $result['sitemap_errors'] += count($sitemap);
 
         return $result;

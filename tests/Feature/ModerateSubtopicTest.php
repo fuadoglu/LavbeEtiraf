@@ -56,7 +56,7 @@ final class ModerateSubtopicTest extends TestCase
         $this->assertSame('family', $story->fresh()->category_key);
     }
 
-    public function test_only_authorized_staff_can_change_a_current_public_non_ai_revision(): void
+    public function test_only_authorized_staff_can_change_a_current_public_revision(): void
     {
         $story = Confession::factory()->create();
         $endpoint = fn ($item) => '/az/moderation/confessions/'.$item->id.'/subtopic';
@@ -65,13 +65,13 @@ final class ModerateSubtopicTest extends TestCase
         $this->post($endpoint($story), $this->form($story, 'mother'))->assertNotFound();
         $this->staff('*');
         $ai = Confession::factory()->create(['origin' => 'ai']);
-        $this->post($endpoint($ai), $this->form($ai, 'mother'))->assertNotFound();
+        $this->post($endpoint($ai), $this->form($ai, 'mother'))->assertRedirect();
         $this->post($endpoint($story), ['revision_id' => $ai->public_revision_id] + $this->form($story, 'mother'))->assertConflict();
         $this->post($endpoint($story), $this->form($story, 'mother'))->assertRedirect();
         $previous = $this->form($story, 'father');
         $story->update(['status' => 'hidden']);
         $this->post($endpoint($story), $previous)->assertNotFound();
-        $this->assertDatabaseCount('moderation_audits', 1);
+        $this->assertDatabaseCount('moderation_audits', 2);
     }
 
     public function test_each_language_has_complete_tools_and_category_specific_editorial_examples_without_fallback(): void

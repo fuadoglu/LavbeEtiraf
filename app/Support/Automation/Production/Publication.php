@@ -10,6 +10,7 @@ use App\Models\ModerationOutbox;
 use App\Models\User;
 use App\Support\Automation\Engine;
 use App\Support\Lavbe\AuthorAlias;
+use App\Support\Lavbe\Subtopics;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -24,7 +25,10 @@ trait Publication
             'public_id' => (string) Str::uuid(), 'author_alias' => AuthorAlias::generateAvailable(),
             'reviews_open' => true, 'lock_version' => 1, 'visibility_version' => 1,
         ]);
+        $brief = json_decode($task->brief ?? '{}', true);
+        $subject = $brief['subtopic_key'] ?? null;
         $revision = $story->revisions()->make([
+            'subtopic_key' => in_array($subject, app(Subtopics::class)->keys($task->category), true) ? $subject : null,
             'revision' => 1, 'category_key' => $task->category, 'title' => $draft->title,
             'body' => $draft->body, 'status' => 'approved',
         ]);
@@ -70,6 +74,7 @@ trait Publication
             'revision_hash' => $revision ? hash_hmac('sha256', json_encode([
                 'title' => $revision->title, 'author_display_name' => null,
                 'body' => $revision->body, 'category_key' => $revision->category_key,
+                ...($revision->subtopic_key !== null ? ['subtopic_key' => $revision->subtopic_key] : []),
             ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), config('app.key')) : null,
         ]);
     }

@@ -96,7 +96,7 @@ class TopicDemandTest extends TestCase
         $this->assertStringContainsString('nə edim', $condition['expression']);
         $this->assertDatabaseCount('growth_search_topics', 5);
         $this->assertDatabaseHas('growth_search_topics', ['locale' => 'az', 'country' => 'AZE', 'intent' => 'all',
-            'category_key' => 'family', 'impressions' => 30, 'clicks' => 6]);
+            'category_key' => 'family', 'impressions' => 45, 'clicks' => 9]);
         $this->assertDatabaseHas('growth_months', ['locale' => 'az', 'impressions' => 133]);
         foreach (['growth_search_topics', 'moderation_audits'] as $table) {
             $stored = DB::table($table)->get()->toJson();
@@ -116,7 +116,7 @@ class TopicDemandTest extends TestCase
         $this->assertSame('review', $plan['work']['suggestion']);
         $this->assertSame(5, $plan['education']['gap']);
         $this->assertSame('invite', $plan['education']['suggestion']);
-        $this->assertEquals(42, $service->report('az', '2026-12', null, $coverage)['topics']['family']['impressions']);
+        $this->assertEquals(57, $service->report('az', '2026-12', null, $coverage)['topics']['family']['impressions']);
         $this->assertNull($service->report('az', '2026-11', null, $coverage)['topics']['family']['impressions']);
         $this->assertNull($service->report('en', '2026-12', null, $coverage)['topics']['family']['impressions']);
 

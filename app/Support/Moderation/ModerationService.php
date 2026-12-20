@@ -119,8 +119,8 @@ class ModerationService
                     if ($decision === 'approve' && ! app(LocaleRegistry::class)->category($categoryKey ?? $revision->category_key ?? '')) {
                         throw ValidationException::withMessages(['category_key' => __('staffflow.category')]);
                     }
-                    if ($decision === 'approve' && $subtopicKey !== null && ($confession->origin === 'ai'
-                        || ($subtopicKey !== 'none' && ! in_array($subtopicKey, app(Subtopics::class)->keys($categoryKey ?? $revision->category_key), true)))) {
+                    if ($decision === 'approve' && $subtopicKey !== null && $subtopicKey !== 'none'
+                        && ! in_array($subtopicKey, app(Subtopics::class)->keys($categoryKey ?? $revision->category_key), true)) {
                         throw ValidationException::withMessages(['subtopic_key' => __('topics.invalid')]);
                     }
                     if ($decision === 'approve' && $categoryKey !== null && $categoryKey !== $revision->category_key) {

@@ -97,7 +97,7 @@ class FeedRankingTest extends TestCase
         Confession::factory()->create(['deleted_at' => now()]);
         Confession::factory()->create()->publicRevision()->update(['status' => 'pending']);
 
-        foreach (['/az' => 3, '/az/topics/family' => 2] as $path => $total) {
+        foreach (['/az' => 4, '/az/topics/family' => 3] as $path => $total) {
             DB::flushQueryLog();
             DB::enableQueryLog();
             $page = $this->get($path.'?sort=popular&page=2')->assertOk()->viewData('confessions');
@@ -109,7 +109,7 @@ class FeedRankingTest extends TestCase
             $sql = str_replace(['`', '"'], '', $ranked->first());
             $this->assertSame($path === '/az' ? 0 : 2, substr_count($sql, 'ranked_confessions.category_key = ?'));
         }
-        $this->get('/az/topics/family?sort=popular&page=3')->assertNotFound();
+        $this->get('/az/topics/family?sort=popular&page=4')->assertNotFound();
     }
 
     public function test_subtopic_totals_reuse_the_distinct_visible_count_except_for_weekly(): void
@@ -131,18 +131,18 @@ class FeedRankingTest extends TestCase
         }
     }
 
-    public function test_fiction_lookup_has_an_origin_index_and_obeys_publication_and_category(): void
+    public function test_counts_and_ranking_include_approved_stories_with_actual_activity(): void
     {
-        $this->assertTrue(DB::getSchemaBuilder()->hasIndex('confessions', ['locale', 'status', 'origin', 'published_at', 'id']));
         Confession::factory()->create();
         Confession::factory()->create(['origin' => 'ai', 'published_at' => now()->addDay()]);
+        $story = Confession::factory()->create(['origin' => 'ai', 'category_key' => 'work', 'published_at' => now()->subDay()]);
+        $this->comment($story, 'Synthetic reader');
+        $this->assertSame($story->id, $this->rankPopular()[0]);
         $feed = app(FeedQuery::class);
-        $this->assertFalse($feed->hasFiction('az', null));
-        Confession::factory()->create(['origin' => 'ai', 'category_key' => 'work']);
-        $this->assertTrue($feed->hasFiction('az', null));
-        $this->assertTrue($feed->hasFiction('az', 'work'));
-        $this->assertFalse($feed->hasFiction('az', 'family'));
-        $this->assertFalse($feed->hasFiction('en', null));
+        $this->assertSame(2, $feed->countPublished('az', null));
+        $this->assertSame(1, $feed->countPublished('az', 'work'));
+        $this->assertSame(1, $feed->countPublished('az', 'family'));
+        $this->assertSame(0, $feed->countPublished('en', null));
     }
 
     private function rankPopular(): array

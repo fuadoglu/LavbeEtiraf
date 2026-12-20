@@ -26,7 +26,7 @@ final readonly class DiscoveryUrls
     {
         $minimum = $category === null ? 1 : max(1, (int) config('seo.category_min_public_items'));
         if ($knownCounts === null) {
-            $stories = Confession::query()->public()->where('origin', '!=', 'ai');
+            $stories = Confession::query()->public();
             $eligible = $category === null
                 ? $stories->distinct()->pluck('locale')->flip()->all()
                 : $stories->where('category_key', $category)->groupBy('locale')

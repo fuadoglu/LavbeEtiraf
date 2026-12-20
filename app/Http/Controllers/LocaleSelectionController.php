@@ -73,13 +73,16 @@ class LocaleSelectionController extends Controller
             $available = app(Subtopics::class)->published($category, $code);
             if (! isset($available[$code][$category][$parameters['subtopic']])) {
                 // An untranslated archive can still have relevant stories under its parent.
-                return Confession::query()->public()->where('locale', $code)->where('category_key', $category)->where('origin', '!=', 'ai')->exists()
+                return Confession::query()->public()->where('locale', $code)->where('category_key', $category)->exists()
                     ? route('topic.show', ['locale' => $selected, 'category' => $category], false)
                     : $fallback;
             }
         }
-        if (in_array($name, ['home', 'topic.show', 'subtopic.show', 'fiction'], true)) {
-            if ($name !== 'fiction' && is_string($query['sort'] ?? null) && array_key_exists($query['sort'], config('lavbe.feed_orders'))) {
+        if ($name === 'fiction') {
+            return route(isset($parameters['category']) ? 'topic.show' : 'home', $parameters, false);
+        }
+        if (in_array($name, ['home', 'topic.show', 'subtopic.show'], true)) {
+            if (is_string($query['sort'] ?? null) && array_key_exists($query['sort'], config('lavbe.feed_orders'))) {
                 $parameters['sort'] = $query['sort'];
             }
             if ($current === $selected && is_string($query['page'] ?? null)

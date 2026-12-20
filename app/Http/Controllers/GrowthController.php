@@ -47,8 +47,7 @@ final class GrowthController extends Controller
         foreach ($locales->all() as $language) {
             $code = $language['code'];
             $byTopic = $counts->get($code, collect());
-            // The sitemap threshold applies to reader feeds, while individual fiction URLs remain discoverable.
-            $topics = $byTopic->mapWithKeys(fn ($row) => [$row->category_key => $row->items - $row->fiction]);
+            $topics = $byTopic->pluck('items', 'category_key');
             $coverage[$code] = [
                 'name' => $language['native'],
                 'total' => $byTopic->sum('items'),
