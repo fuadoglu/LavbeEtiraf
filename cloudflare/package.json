@@ -12,7 +12,8 @@
     "load": "python3 -B scripts/load.py",
     "check": "npm run inventory && npm test && npm run typecheck && npm run bench && npm run load",
     "migration": "python3 -B scripts/migrate.py",
-    "rehearse": "python3 -B scripts/migrate.py --exercise"
+    "rehearse": "python3 -B scripts/migrate.py --exercise",
+    "prerehearse": "npm run build"
   },
   "dependencies": {
     "hono": "5.0.3"

@@ -20,4 +20,4 @@ Növbəti iş CF-03 üzrə sxem, tranzaksiya xəritəsi, təkrar idxal və bərp
 
 ## CF-03
 
-[İlkin versiya ef9b932](https://github.com/fuadoglu/LavbeEtiraf/pull/277) təmiz checkout-da və altı CI yoxlamasında keçdi. [Lokal keçid məşqi](migration.md) üzrə təcrid olunmuş sxem, checkpoint, təkrar idxal, delta və yeni yazının geriyə tətbiqi yoxlandı. İctimai keçid və real məlumat ixracı bağlıdır. Növbəti sınaq oxucu interfeysinin import sxemindən oxumasıdır.
+[İlkin versiya ef9b932](https://github.com/fuadoglu/LavbeEtiraf/pull/277) təmiz checkout-da və altı CI yoxlamasında keçdi. [Lokal keçid məşqi](migration.md) üzrə təcrid olunmuş sxem, checkpoint, təkrar idxal, delta və yeni yazının geriyə tətbiqi yoxlandı. İctimai keçid və real məlumat ixracı bağlıdır. İdxal sxemindən 95 SSR, axtarış və XML sorğusu keçdi. Növbəti addım CF-04 oxucu interfeysi və PWA-dır.

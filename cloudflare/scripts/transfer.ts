@@ -2,6 +2,7 @@
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
+import catalog from "../.generated/catalog.json";
 import { strict as assert } from "node:assert";
 type Scalar = number | string | null;
 type Row = Record<string, Scalar>;
@@ -19,7 +20,9 @@ const spec: Input = JSON.parse(readFileSync(0, "utf8"));
 const mf = new Miniflare(
     convertV4MiniflareOptions({
         modules: true,
-        script: "export default {fetch(){return new Response(null,{status:403})}}",
+        scriptPath: ".generated/dist/index.js",
+        bindings: { LAB: "synthetic", CLOCK: "2026-12-17 00:00:00" },
+        outboundService: () => new Response(null, { status: 403 }),
         d1Databases: ["DB"],
     }),
 );
@@ -146,6 +149,48 @@ try {
         }
         return result;
     };
+    await db.prepare(readFileSync("import/public.sql", "utf8")).run();
+    async function surface(i: number, hidden = false) {
+        const locale = catalog.languages[i];
+        const uuid =
+            "00000000-0000-4000-8000-" + String(i + 1).padStart(12, "0");
+        const base = "http://localhost/" + locale.segment;
+        const detail = await mf.dispatchFetch(base + "/confession/" + uuid);
+        assert.equal(detail.status, hidden ? 404 : 200);
+        const body = await detail.text();
+        if (!hidden)
+            assert.ok(
+                body.includes("漢字 한국어") && body.includes(locale.native),
+            );
+        for (const url of [
+            base,
+            base + "/topics/family",
+            base + "/search",
+            "http://localhost/sitemap.xml",
+        ]) {
+            const search = url.endsWith("/search");
+            const resp = await mf.dispatchFetch(
+                url,
+                search
+                    ? {
+                          method: "POST",
+                          headers: {
+                              "Content-Type":
+                                  "application/x-www-form-urlencoded",
+                          },
+                          body: "q=" + encodeURIComponent("한국어"),
+                      }
+                    : {},
+            );
+            assert.equal(resp.status, 200);
+            const text = await resp.text();
+            const needle = url.endsWith(".xml")
+                ? "/sitemap-" + locale.segment + "-1.xml"
+                : uuid;
+            assert.equal(text.includes(needle), !hidden);
+        }
+    }
+    for (let i = 0; i < catalog.languages.length; i++) await surface(i);
     const initial = await snapshot();
     if (JSON.stringify(initial) !== JSON.stringify(spec.expected))
         throw new Error(
@@ -155,6 +200,7 @@ try {
                     .join(","),
         );
     await apply(spec.delta);
+    await surface(0, true);
     const deltaState = await snapshot();
     if (initial.confessions === deltaState.confessions)
         throw new Error("No delta");
@@ -177,6 +223,7 @@ try {
     await check();
     assert.deepEqual(await snapshot(), initial);
     const rollbackMs = performance.now() - start;
+    await surface(0);
     const sealed = await db
         .prepare("SELECT secret_ciphertext FROM lv_moderator_mfas")
         .first("secret_ciphertext");

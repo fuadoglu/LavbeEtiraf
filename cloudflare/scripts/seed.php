@@ -1,6 +1,7 @@
 <?php
 
 use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Lavbe\SearchPreview;
 use App\Support\Moderation\ModeratorMfaService;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
@@ -41,6 +42,10 @@ DB::transaction(function () use ($mfa, $secret) {
             'id' => $id, 'revision' => 1, 'confession_id' => $id, 'status' => 'approved',
         ]);
         DB::table('confessions')->where('id', $id)->update(['public_revision_id' => $id]);
+        DB::table('confession_search_documents')->insert([
+            'confession_id' => $id, 'title' => SearchPreview::fold($text['title'], $language['code']),
+            'body' => SearchPreview::fold($text['body'], $language['code']),
+        ]);
         DB::table('confession_ownerships')->insert([
             'confession_id' => $id, 'owner_token_hash' => bin2hex(random_bytes(32)),
             'recovery_token_hash' => bin2hex(random_bytes(32)),
