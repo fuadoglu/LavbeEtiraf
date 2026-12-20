@@ -1,0 +1,115 @@
+import catalog from "../.generated/catalog.json";
+export type Topic = { label: string; title: string; description: string };
+export type Language = Omit<
+    (typeof catalog.languages)[number],
+    "categories"
+> & {
+    categories: Record<string, Topic & { subtopics: Record<string, Topic> }>;
+};
+export const languages: Language[] = catalog.languages;
+export const lang = (s: string) => languages.find((l) => l.segment === s);
+export type Story = {
+    id: number;
+    public_id: string;
+    locale: string;
+    category_key: string;
+    subtopic: string | null;
+    title: string;
+    body: string;
+    published_at: string;
+};
+export const visible =
+    "status='public' AND approved=1 AND deleted_at IS NULL AND published_at<=?";
+export const iso = (v: string) => v.replace(" ", "T") + "+00:00";
+export const byNewest = " ORDER BY published_at DESC,id DESC LIMIT ? OFFSET ?";
+export type Bindings = {
+    DB: D1Database;
+    LAB?: string;
+    CLOCK?: string;
+    TEST_KEY?: string;
+};
+export async function counts(db: D1Database, now: string) {
+    const base = " FROM stories WHERE " + visible;
+    const q = [
+        "SELECT locale,null cat,null sub,count(*) n" +
+            base +
+            " GROUP BY locale",
+        "SELECT locale,category_key cat,null sub,count(*) n" +
+            base +
+            " GROUP BY locale,category_key",
+        "SELECT locale,category_key cat,subtopic sub,count(DISTINCT content_hash) n" +
+            base +
+            " AND subtopic IS NOT NULL GROUP BY locale,category_key,subtopic",
+    ];
+    const rows = await db.batch<{
+        locale: string;
+        cat: string | null;
+        sub: string | null;
+        n: number;
+    }>(q.map((sql) => db.prepare(sql).bind(now)));
+    return rows
+        .flatMap((r) => r.results)
+        .map((r) => ({
+            code: r.locale,
+            path: r.cat ? "/topics/" + r.cat + (r.sub ? "/" + r.sub : "") : "",
+            n: r.n,
+            indexable:
+                r.n >=
+                (r.sub ? catalog.subMin : r.cat ? catalog.categoryMin : 1),
+        }));
+}
+export type Stats = Awaited<ReturnType<typeof counts>>;
+export function alternates(stats: Stats, path: string) {
+    const links = languages
+        .filter((l) =>
+            stats.some(
+                (r) => r.path === path && r.code === l.code && r.indexable,
+            ),
+        )
+        .map((l) => ({ code: l.code, path: "/" + l.segment + path }));
+    const en = links.find((l) => l.code === catalog.fallback);
+    if (en) links.push({ code: "x-default", path: en.path });
+    return links;
+}
+// A feed needs eligibility, not full counts across the catalogue. Bound each locale probe.
+export function thresholdQuery(
+    db: D1Database,
+    now: string,
+    cat?: string,
+    sub?: string,
+) {
+    const limit = sub ? catalog.subMin : cat ? catalog.categoryMin : 1;
+    const sql =
+        "WITH locales(code) AS (VALUES " +
+        languages.map(() => "(?)").join(",") +
+        ") SELECT code,(SELECT count(*) FROM (SELECT " +
+        (sub ? "DISTINCT content_hash" : "1") +
+        " FROM stories WHERE locale=code AND " +
+        visible +
+        (cat ? " AND category_key=?" : "") +
+        (sub ? " AND subtopic=?" : "") +
+        " LIMIT ?)) n FROM locales";
+    return db
+        .prepare(sql)
+        .bind(
+            ...languages.map((l) => l.code),
+            now,
+            ...(cat ? [cat] : []),
+            ...(sub ? [sub] : []),
+            limit,
+        );
+}
+export async function eligible(
+    db: D1Database,
+    now: string,
+    path: string,
+    cat?: string,
+    sub?: string,
+): Promise<Stats> {
+    const result = await thresholdQuery(db, now, cat, sub).all<{
+        code: string;
+        n: number;
+    }>();
+    const limit = sub ? catalog.subMin : cat ? catalog.categoryMin : 1;
+    return result.results.map((r) => ({ ...r, path, indexable: r.n >= limit }));
+}

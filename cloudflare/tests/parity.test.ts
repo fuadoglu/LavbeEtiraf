@@ -1,0 +1,126 @@
+import { execFileSync } from "node:child_process";
+import { afterAll, beforeAll, describe, test, expect } from "vitest";
+import { parseHTML } from "linkedom";
+import { lab, origin } from "./lab";
+
+const { rows, requests } = JSON.parse(
+    execFileSync("python3", ["-B", "scripts/oracle.py"], {
+        maxBuffer: 48 * 1024 * 1024,
+        encoding: "utf8",
+    }),
+);
+function project(body: string) {
+    const { document: d } = parseHTML(body);
+    const tags = [
+        ...d.querySelectorAll(
+            'meta[property],meta[name="description"],meta[name="robots"],meta[name="twitter:card"]',
+        ),
+    ]
+        .map((m) => [
+            m.getAttribute("property") ?? m.getAttribute("name"),
+            m.getAttribute("content"),
+        ])
+        .sort();
+    const links = [
+        ...d.querySelectorAll(
+            'head link[rel="alternate"],head link[rel="canonical"],head link[rel="next"]',
+        ),
+    ]
+        .map((a) => [
+            a.getAttribute("rel"),
+            a.getAttribute("hreflang"),
+            a.getAttribute("href"),
+        ])
+        .sort();
+    const stories = [...d.querySelectorAll("a[href]")]
+        .filter((a) =>
+            /^http:\/\/localhost\/[^/]+\/confession\/[\w-]+$/.test(
+                a.getAttribute("href")!,
+            ),
+        )
+        .map((a) => [
+            a.getAttribute("href"),
+            a.closest("article")?.querySelector("h2")?.textContent.trim(),
+            a
+                .closest("article")
+                ?.querySelector(".story-excerpt")
+                ?.textContent.trim(),
+        ]);
+    return {
+        lang: d.documentElement.lang,
+        title: d.title,
+        tags,
+        links,
+        stories,
+        heading: d.querySelector("h1")?.textContent.trim(),
+        schema: [
+            ...d.querySelectorAll('script[type="application/ld+json"]'),
+        ].map((s) => JSON.parse(s.textContent)),
+    };
+}
+describe("Laravel and workerd", () => {
+    let running: Awaited<ReturnType<typeof lab>>;
+    beforeAll(async () => {
+        running = await lab(rows);
+    });
+    afterAll(async () => {
+        await running?.mf.dispose();
+    });
+    test.each(requests)(
+        "$method $path",
+        async ({ path, expected, fields, method }) => {
+            const res = await running.mf.dispatchFetch(origin + path, {
+                method,
+                redirect: "manual",
+                ...(method === "POST"
+                    ? {
+                          body: new URLSearchParams(fields).toString(),
+                          headers: {
+                              "Content-Type":
+                                  "application/x-www-form-urlencoded",
+                          },
+                      }
+                    : {}),
+            });
+            const html = await res.text();
+            expect(res.status).toBe(expected.status);
+            expect(res.headers.get("Location")).toBe(expected.location);
+            expect(res.headers.get("X-Robots-Tag")).toBe(expected.robots);
+            expect(res.headers.get("Cache-Control")).toContain("no-store");
+            expect(html).not.toContain("Private fixture");
+            if (res.status !== 200) return;
+            expect(res.headers.get("Content-Type")?.split(";")[0]).toBe(
+                expected.response,
+            );
+            if (expected.response === "application/xml")
+                expect(html).toBe(expected.body);
+            else {
+                expect(project(html)).toEqual(project(expected.body));
+                if (path.includes("/confession/")) {
+                    const text = rows.find((r) =>
+                        path.endsWith(r.public_id),
+                    ).body;
+                    for (const page of [html, expected.body])
+                        expect(
+                            parseHTML(page).document.querySelector("main")
+                                ?.textContent,
+                        ).toContain(text);
+                }
+            }
+        },
+    );
+    test("fails closed without a lab binding or with an external host", async () => {
+        const blank = await lab([], false);
+        try {
+            expect((await blank.mf.dispatchFetch(origin + "/az")).status).toBe(
+                403,
+            );
+            expect(
+                (await running.mf.dispatchFetch("https://example.invalid/en"))
+                    .status,
+            ).toBe(403);
+        } finally {
+            await blank.mf.dispose();
+        }
+    });
+});

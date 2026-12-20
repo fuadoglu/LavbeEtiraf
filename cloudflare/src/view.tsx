@@ -1,0 +1,217 @@
+import { raw } from "hono/html";
+import catalog from "../.generated/catalog.json";
+import { iso, type Language, type Story, type Topic } from "./data";
+import { preview } from "./search";
+type Context = { language: Language; origin: string };
+type Metadata = Context & {
+    title: string;
+    description: string;
+    url: string;
+    story?: Story;
+    cat?: string;
+    sub?: string;
+    index: boolean;
+    alternates: { path: string; code: string }[];
+    next?: string;
+};
+function Structured({
+    title,
+    url,
+    origin,
+    language: l,
+    story,
+    cat,
+    sub,
+}: Metadata) {
+    const base = origin + "/" + l.segment,
+        topic = cat ? l.categories[cat] : undefined;
+    const trail = [[l.title, base]];
+    if (topic) trail.push([topic.label, base + "/topics/" + cat]);
+    if (topic && sub && topic.subtopics[sub])
+        trail.push([
+            topic.subtopics[sub].label,
+            base + "/topics/" + cat + "/" + sub,
+        ]);
+    if (story) trail.push([title, url]);
+    const data = {
+        "@context": "https://schema.org",
+        "@type": story ? "WebPage" : "CollectionPage",
+        name: title,
+        url,
+        inLanguage: l.code,
+        ...(story
+            ? {
+                  datePublished: iso(story.published_at),
+                  dateModified: iso(story.published_at),
+              }
+            : {}),
+        breadcrumb: {
+            "@type": "BreadcrumbList",
+            itemListElement: trail.map(([name, item], i) => ({
+                "@type": "ListItem",
+                position: i + 1,
+                name,
+                item,
+            })),
+        },
+    };
+    return (
+        <script type="application/ld+json">
+            {raw(
+                JSON.stringify(data)
+                    .replaceAll("<", "\\u003c")
+                    .replaceAll(">", "\\u003e")
+                    .replaceAll("&", "\\u0026"),
+            )}
+        </script>
+    );
+}
+function Meta(m: Metadata) {
+    const { language: l, title, description, url, story, origin } = m;
+    const locale = l.code.includes("-")
+        ? l.code.replace("-", "_")
+        : l.code + "_" + l.flag;
+    const tags = {
+        type: story ? "article" : "website",
+        title,
+        description,
+        url,
+        locale,
+        site_name: catalog.site,
+        image: origin + "/" + catalog.image.path,
+        "image:width": catalog.image.width,
+        "image:height": catalog.image.height,
+        "image:alt": catalog.site,
+    };
+    return (
+        <>
+            <meta name="description" content={description} />
+            <link rel="canonical" href={url} />
+            {Object.entries(tags).map(([k, v]) => (
+                <meta property={"og:" + k} content={String(v)} />
+            ))}
+            <meta name="twitter:card" content="summary" />
+            {story &&
+                ["published", "modified"].map((key) => (
+                    <meta
+                        property={"article:" + key + "_time"}
+                        content={iso(story.published_at)}
+                    />
+                ))}
+            {!m.index && <meta name="robots" content="noindex,follow" />}
+            {m.index && (story || (m.sub && !url.includes("?"))) && (
+                <Structured {...m} />
+            )}
+            {m.alternates.map((a) => (
+                <link
+                    rel="alternate"
+                    hreflang={a.code}
+                    href={origin + a.path}
+                />
+            ))}
+            {m.next && <link rel="next" href={m.next} />}
+        </>
+    );
+}
+type Props = Context & {
+    title: string;
+    heading: string;
+    rows: Story[];
+    search?: string;
+    meta?: Metadata;
+};
+export function Page({
+    language: l,
+    title,
+    heading,
+    rows,
+    meta,
+    origin,
+    search,
+}: Props) {
+    return (
+        <html lang={l.code} dir={l.dir}>
+            <head>
+                <meta charset="utf-8" />
+                <meta
+                    name="viewport"
+                    content="width=device-width,initial-scale=1"
+                />
+                <title>{title + " · " + catalog.site}</title>
+                {meta ? (
+                    <Meta {...meta} />
+                ) : (
+                    <meta name="robots" content="noindex,nofollow" />
+                )}
+            </head>
+            <body>
+                <main>
+                    <h1>{heading}</h1>
+                    {search !== undefined && (
+                        <form
+                            action={"/" + l.segment + "/search"}
+                            method="post"
+                        >
+                            <input
+                                name="q"
+                                aria-label={l.search}
+                                maxLength={catalog.queryLimit}
+                            />
+                            <button>{l.search}</button>
+                        </form>
+                    )}
+                    {meta?.story ? (
+                        <article>
+                            <p>{meta.story.body}</p>
+                        </article>
+                    ) : (
+                        rows.map((r) => {
+                            const match = search
+                                ? preview(
+                                      r.body,
+                                      search,
+                                      l.code,
+                                      catalog.excerpt,
+                                  )
+                                : null;
+                            return (
+                                <article>
+                                    <a
+                                        href={
+                                            origin +
+                                            "/" +
+                                            l.segment +
+                                            "/confession/" +
+                                            r.public_id
+                                        }
+                                    >
+                                        <h2>{r.title}</h2>
+                                        <p class="story-excerpt">
+                                            {match ? (
+                                                <>
+                                                    {match.before}
+                                                    <mark>{match.match}</mark>
+                                                    {match.after}
+                                                </>
+                                            ) : (
+                                                r.body
+                                            )}
+                                        </p>
+                                    </a>
+                                </article>
+                            );
+                        })
+                    )}
+                    {meta?.next && (
+                        <a rel="next" href={meta.next}>
+                            {l.page.replace(
+                                "{n}",
+                                new URL(meta.next).searchParams.get("page")!,
+                            )}
+                        </a>
+                    )}
+                </main>
+            </body>
+        </html>
+    );
+}

@@ -773,6 +773,12 @@ PWA-02 üzrə domen keçidində köhnə tətbiqin service worker və ikon keşl�
 
 Cookiebot seçimini saxla. Google rejimində GA4-ü oxucunun ayrıca analitika seçiminə, reklamı isə həm Lavbe-dəki icazəyə, həm də Google-un razılıq nəticəsinə bağla. [İnteqrasiyaları](../seo-ads-analytics.md) ayrı-ayrılıqda işə salmağı və dayandırmağı yoxla. Hesab və domen təsdiqini, real şəbəkə sınağını və reklam göstərimini avtomatik testlərdən ayrı sənədləşdir.
 
+## LAV-133 · Cloudflare üçün lokal uyğunluq sınağı
+
+**Issue:** [#275](https://github.com/fuadoglu/LavbeEtiraf/issues/275). **Asılılıq:** LAV-130. **Qəbul:** CF-01, CF-02, OWN-09, SEO-01, SEARCH-01.
+
+[Qərar](cloudflare/decision.md), [ölçmələr](cloudflare/seo-performance.md), [sınaq vəziyyəti](cloudflare/status.md) və [geri dönüş](cloudflare/runbook.md) alternativ tətbiqin sərhədlərini müəyyən edir. İstehsal Laravel olaraq qalır.
+
 ## LAV-131 · AI istehsalı üzrə audit
 
 **Issue:** [#272](https://github.com/fuadoglu/LavbeEtiraf/issues/272). **Asılılıq:** LAV-130. **Qəbul:** AI-11, AI-12, AI-13, AI-01, AI-05, AI-07, AI-09, AI-10.

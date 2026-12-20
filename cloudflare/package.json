@@ -1,0 +1,30 @@
+{
+  "name": "lavbe-cloudflare-trial",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "inventory": "python3 -B scripts/inventory.py --check",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && vitest run --testTimeout=90000 --hookTimeout=90000",
+    "build": "npm run catalog && WRANGLER_SEND_METRICS=false wrangler deploy --dry-run --outdir .generated/dist",
+    "catalog": "python3 -B scripts/catalog.py",
+    "bench": "python3 -B scripts/bench.py && tsx bench/scale.ts",
+    "load": "python3 -B scripts/load.py",
+    "check": "npm run inventory && npm test && npm run typecheck && npm run bench && npm run load"
+  },
+  "dependencies": {
+    "hono": "5.0.3"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261217.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "linkedom": "0.18.15",
+    "miniflare": "5.20261216.0",
+    "prettier": "3.10.3",
+    "tsx": "4.23.16",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2",
+    "wrangler": "4.176.0"
+  }
+}

@@ -1,0 +1,77 @@
+[
+  {
+    "previousPageReads": 33989,
+    "pageReads": 20066,
+    "old": 1000,
+    "optimized": 17,
+    "size": 1000,
+    "added": 1000,
+    "n": 357,
+    "fragments": 3927,
+    "bytes": 483328,
+    "written": 6000,
+    "reads": [
+      10516,
+      23483
+    ],
+    "calls": [
+      187,
+      170
+    ],
+    "buildMs": 94,
+    "referenceBuildMs": 194,
+    "referenceBytes": 2945024,
+    "localQueryMs": 4457,
+    "referenceQueryMs": 265
+  },
+  {
+    "previousPageReads": 186690,
+    "pageReads": 47596,
+    "old": 10000,
+    "optimized": 17,
+    "size": 10000,
+    "added": 9000,
+    "n": 357,
+    "fragments": 3927,
+    "bytes": 4509696,
+    "written": 54000,
+    "reads": [
+      103741,
+      233404
+    ],
+    "calls": [
+      187,
+      170
+    ],
+    "buildMs": 821,
+    "referenceBuildMs": 1824,
+    "referenceBytes": 22495232,
+    "localQueryMs": 4115,
+    "referenceQueryMs": 553
+  },
+  {
+    "previousPageReads": 1523317,
+    "pageReads": 132394,
+    "old": 100000,
+    "optimized": 17,
+    "size": 100000,
+    "added": 90000,
+    "n": 357,
+    "fragments": 3927,
+    "bytes": 49205248,
+    "written": 540000,
+    "reads": [
+      1035925,
+      2332673
+    ],
+    "calls": [
+      187,
+      170
+    ],
+    "buildMs": 12142,
+    "referenceBuildMs": 35088,
+    "referenceBytes": 228343808,
+    "localQueryMs": 7194,
+    "referenceQueryMs": 5883
+  }
+]

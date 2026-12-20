@@ -1,0 +1,22 @@
+# Alternativ icra mühiti üzrə qərar
+
+**Lokal qərar — CONDITIONAL.** CF-01 və CF-02 üzrə yoxlanmış nümunələr növbəti lokal model və məlumat sınaqlarına imkan verir. Aylıq 5 milyon baxış ssenarisində pulsuz kvota aşılır. Real CPU və disk sərfi ölçülməyib. **Canlı keçid — NO-GO.** Tam rol, redaksiya, brauzer və geriyə sinxronizasiya yoxlamaları açıqdır.
+
+Təklif edilən istisna yalnız `cloudflare/` qovluğunda TypeScript strict, Hono, Workers, lokal D1 və Wrangler dry-run sınağına aiddir. İstehsal və mövcud CI üçün PHP, MySQL/MariaDB və Blade qaydaları saxlanır. Təcrübə istifadəçi qeydiyyatını qaytarmır. Faktiki xidmət dəyişmir. Test konfiqurasiyası ilə ictimai sorğuya icazə verilmir.
+
+## Tariflər və tutum
+
+20 dekabr 2026 tarixli sınaqda istifadə edilən rəsmi istinadlar aşağıdadır. Pulsuz limitlər hesab üzrə digər layihələrlə bölüşülür. Hesabın başqa istifadəçilərinin sərfi bu modelə daxil deyil.
+
+| Xidmət | Pulsuz hədd | Ssenaridə yanaşma |
+|---|---|---|
+| [Workers](https://developers.cloudflare.com/workers/platform/pricing/) və [limitlər](https://developers.cloudflare.com/workers/platform/limits/) | Gündə 100 000 çağırış, hər çağırışa 10 ms CPU | 5 ms fərziyyəsi. Ödənişli alternativ ayda minimum 5 USD, 10 milyon sorğu və 30 milyon CPU-ms daxildir. Artıq hər milyon üçün 0,30 və 0,02 USD |
+| [D1](https://developers.cloudflare.com/d1/platform/pricing/) və [limitlər](https://developers.cloudflare.com/d1/platform/limits/) | Gündə 5 milyon oxunan, 100 min yazılan sətir. Hər bazaya 500 MB, cəmi 5 GB, 10 baza, çağırışa 50 sorğu | Aylıq ödənişli hədlər 25 milyard oxuma, 50 milyon yazma və 5 GB. Artıq milyona 0,001 və 1 USD, GB-aya 0,75 USD |
+| [Queues](https://developers.cloudflare.com/queues/platform/pricing/) | 10 000 əməliyyat/gün | Hər mətnə bir kiçik hadisənin yazılması, oxunması və silinməsi. Ödənişli planda ayda 1 milyon, əlavə milyona 0,40 USD |
+| [R2](https://developers.cloudflare.com/r2/pricing/) | Standard üçün 10 GB-ay, 1 milyon A və 10 milyon B | İstifadə edilmir. Xarici backup, KV və log ixracı aktiv deyil |
+
+[12 ssenari](costs.csv) 30 gün, 75 və 100 yeni yazı/gün, 25% əlavə bot trafiki, orta günün ikiqat piki, 200 admin əməliyyatı və dəqiqədə bir planlayıcı çağırışı qəbul edir. HTML üçün ortaq keş 0%, versiyalı statik fayl üçün Worker-dən kənar xidmət 100% götürülür. Baxışların 22%-i lent, 11%-i kateqoriya, 65%-i detal, 2%-i axtarışdır. İlk üçü [lokal sorğu profilindən](load.json), axtarış [100 minlik sınaqda](scale.json) ilk 12 nəticənin orta xərcindən gəlir. Bir baxışa 0,15 yazma, admin əməliyyatına 30 oxuma və bir yazma, cron-a iki oxuma, hər yeni mətnə 20 oxuma, ölçülən altı yazma və əlavə 10 yazma nəzərdə tutulub. Disk üçün 100 min yazı üzərinə bir ayın artımı və qısa mətnlərə görə dördqat əmsal götürülüb. Faktiki məzmun və tam sxem bu fərziyyəni dəyişəcək.
+
+Ən böyük istifadə faizi və ona qalan ehtiyat cədvəldədir. Aylıq 1 milyon baxışda pik gündə 84 974 çağırış gözlənilir. 5 milyonda 418 307 çağırış və təxminən 10,6 milyon oxuma pulsuz həddi aşır. Həmin nöqtədə ödənişli alternativ aylıq təxminən 5,03 USD edir. Mövcud MochaHost müqaviləsinin məbləği məlum deyil. Faktiki müqayisə üçün faktura lazımdır. Gəlir hesabında baxışların yarısı monetizasiya olunur, RPM 0, 0,30, 0,80 və 2,50 USD-dir. Alternativ hosting çıxıldıqdan sonra qalan məbləğə domen, AI, e-poçt, xarici ehtiyat saxlama və əmək daxil deyil.
+
+70%-də proqnozu yenilə, 85%-də planlayıcının qeyri-kritik tezliyini azalt, 95%-də AI və hesabatı saxla. Gündəlik hədd bitdikdə sorğu və yazma xətalarını nəzərə al. Kritik yazını yalnız təsdiqlənmiş tranzaksiyadan sonra qəbul edilmiş göstər. Növbənin uğursuz ötürülməsində hadisə yerli cədvəldə qalsın. Həcm limiti üçün silmə və ya bölmə ayrıca təsdiqli miqrasiya tələb edir. Avtomatik ödəniş və plan dəyişikliyi yoxdur.

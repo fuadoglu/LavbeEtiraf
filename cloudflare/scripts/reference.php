@@ -1,0 +1,155 @@
+<?php
+
+// HTTP reference for the local Worker. Never boot the site's configured database.
+use App\Models\Confession;
+use App\Models\ModeratorGrant;
+use App\Models\User;
+use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Lavbe\SubtopicIndex;
+use App\Support\Lavbe\Subtopics;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Contracts\Http\Kernel as HttpKernel;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+if (PHP_SAPI !== 'cli' || getenv('APP_ENV') !== 'testing' || getenv('DB_DATABASE') !== ':memory:') {
+    exit(2);
+}
+
+$root = dirname(__DIR__, 2);
+require $root.'/vendor/autoload.php';
+$app = require $root.'/bootstrap/app.php';
+$app->loadEnvironmentFrom('.env.synthetic-absent');
+$app->make(Kernel::class)->bootstrap();
+if (! $app->environment('testing') || config('database.default') !== 'sqlite' ||
+    config('database.connections.sqlite.database') !== ':memory:' || config('database.connections.sqlite.url')) {
+    exit(2);
+}
+
+Http::preventStrayRequests();
+Mail::fake();
+Queue::fake();
+Storage::fake('local');
+Carbon::setTestNow('2026-12-16 12:00:00 UTC');
+mt_srand(132);
+if (($argv[1] ?? '') === 'catalog') {
+    $topics = app(Subtopics::class);
+    $registry = app(LocaleRegistry::class);
+    $languages = [];
+    foreach ($registry->all() as $language) {
+        $locale = $language['code'];
+        $categories = [];
+        foreach ($registry->catalog()['categories'] as $topic) {
+            $key = $topic['key'];
+            $subtopics = [];
+            foreach ($topics->keys($key) as $sub) {
+                $subtopics[$sub] = [
+                    'label' => $topics->label($key, $sub, $locale),
+                    'title' => $topics->pageTitle($key, $sub, $locale),
+                    'description' => $topics->description($key, $sub, $locale),
+                ];
+            }
+            $categories[$key] = [
+                'label' => $topic['labels'][$locale], 'title' => $topics->title($key, $locale),
+                'description' => $topic['descriptions'][$locale], 'subtopics' => $subtopics,
+            ];
+        }
+        $languages[] = $language + [
+            'title' => trans('lavbe.feed_title', [], $locale),
+            'description' => trans('lavbe.feed_meta_description', [], $locale),
+            'search' => trans('lavbe.search_title', [], $locale),
+            'page' => trans('lavbe.pagination_page', ['page' => '{n}'], $locale),
+            'categories' => $categories,
+        ];
+    }
+    echo json_encode(['languages' => $languages, 'site' => config('app.name'), 'fallback' => $registry->fallback()['code'],
+        'excerpt' => config('lavbe.seo_description_excerpt'),
+        'size' => config('feed.page_size'), 'image' => config('seo.share_image'),
+        'categoryMin' => config('seo.category_min_public_items'), 'subMin' => config('seo.subtopic_min_public_items'),
+        'queryLimit' => config('lavbe.limits.search_query')], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+if (($argv[1] ?? '') === 'bench') {
+    $temporary = tmpfile();
+    config(['database.connections.sqlite.database' => stream_get_meta_data($temporary)['uri']]);
+    DB::purge('sqlite');
+}
+$console = $app->make(Kernel::class);
+if ($console->call('migrate', ['--force' => true])) {
+    throw new RuntimeException('Could not bootstrap in-memory schema.');
+}
+
+if (isset($temporary)) {
+    require __DIR__.'/../bench/reference.php';
+    exit;
+}
+$fixture = json_decode(stream_get_contents(STDIN), true, flags: JSON_THROW_ON_ERROR);
+foreach ($fixture['stories'] as $row) {
+    $key = $row['subtopic'];
+    $review = $row['review'] ?? null;
+    unset($row['subtopic'], $row['review']);
+    $row['excerpt'] = $row['body'];
+    $story = Confession::factory()->create($row);
+    if ($review) {
+        $story->revisions()->create(['revision' => 1, 'status' => $review, 'title' => $story->title,
+            'category_key' => $story->category_key, 'body' => $story->body]);
+    }
+    if ($story->public_revision_id && $story->published_at->isPast()) {
+        app(SubtopicIndex::class)->override($story->id, $story->public_revision_id, $key);
+    }
+}
+foreach (['admin' => '*', 'moderator' => 'az'] as $role => $locale) {
+    $actor = User::factory()->create();
+    ModeratorGrant::create(['user_id' => $actor->id, 'role' => $role, 'locale' => $locale, 'is_active' => true, 'reason' => 'fixture']);
+}
+
+$kernel = $app->make(HttpKernel::class);
+$changes = [];
+DB::listen(function ($query) use (&$changes) {
+    if (preg_match('/^(?:insert into|update|delete from) ["`]?([a-z0-9_]+)/i', $query->sql, $matches)) {
+        $changes[$matches[1]] = true;
+    }
+});
+$results = [];
+foreach ($fixture['requests'] as $probe) {
+    $changes = [];
+    $request = Request::create('http://localhost'.$probe['path'], $probe['method'], $probe['fields'] ?? []);
+    $response = $kernel->handle($request);
+    $headers = $response->headers;
+    $body = $response->getContent();
+    if ($response instanceof StreamedResponse) {
+        ob_start();
+        $response->sendContent();
+        $body = ob_get_clean();
+    }
+    $kernel->terminate($request, $response);
+    $status = $response->getStatusCode();
+    $robots = $headers->get('X-Robots-Tag', '');
+    if (preg_match('/<meta name="robots" content="([^"]+)"/i', (string) $body, $match)) {
+        $robots = trim($robots.' '.$match[1]);
+    }
+    $results[$probe['id']] = [
+        'route' => $request->route()?->getName(), 'status' => $status,
+        'redirect' => parse_url($headers->get('Location', ''), PHP_URL_PATH) ?: '-',
+        'location' => $headers->get('Location'), 'robots' => $headers->get('X-Robots-Tag'),
+        'response' => explode(';', $headers->get('Content-Type', 'empty'))[0],
+        'cookies' => implode('|', array_map(fn ($c) => $c->getName(), $headers->getCookies())) ?: '-',
+        'cache' => $headers->get('Cache-Control', '-'), 'seo' => $robots ?: '-',
+        'db_effect' => implode('|', array_keys($changes)) ?: '-',
+    ];
+    if ($probe['compare'] ?? false) {
+        // Only synthetic public surfaces are admitted to the comparison.
+        if (! in_array($request->route()?->getName(), ['home', 'topic.show', 'subtopic.show', 'confessions.public', 'search', 'sitemap.part', 'sitemap.index'], true)) {
+            throw new RuntimeException('Unexpected comparison surface.');
+        }
+        $results[$probe['id']]['body'] = $body;
+    }
+}
+echo json_encode($results, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);

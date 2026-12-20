@@ -2,6 +2,8 @@
 
 | ID | Ssenari | Gözlənən nəticə |
 |---|---|---|
+| CF-01 | Laravel müqayisə bazası | Git inventarı, Artisan, planlı işlər və sintetik HTTP cavabları eyni checkout-da təkrarlanır. Rol tələbi, yoxlanan giriş və tam uyğunluq ayrıca qeyd edilir. |
+| CF-02 | Təcrid olunmuş Workers sınağı | 17 dildə SSR, axtarış və XML, ayrıca müəllif sirrinin rotasiyası, paralel yazmalar, tutum və xərc yoxlanır. Lokal ölçü və faktiki provayder göstəricisi ayrılır. |
 | BAS-01 | Təmiz checkout və MySQL ailəsi ilə CI | Asılılıqlar lock faylından qurulur, smoke test və sənəd yoxlaması keçir, prod mühit açarı tələb olunmur |
 | BAS-02 | Buraxılış branch-i və dövri asılılıq auditi | Main üçün PR və tətbiq matrisinin dörd yoxlaması ilə sənəd yoxlaması tələb olunur. Gündəlik audit PHP və npm lock fayllarını yoxlayır. |
 | UI-01 | Ana, mövzu, 404 və admin | Ortaq komponentlər, yerli SVG ikonları, fokus, gündüz/gecə və sabit mobil quruluş |

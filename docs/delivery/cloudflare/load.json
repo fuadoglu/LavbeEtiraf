@@ -1,0 +1,38 @@
+{
+  "first": 22.28,
+  "output": [
+    {
+      "name": "feed",
+      "queries": 2,
+      "reads": 30,
+      "p50": 2.48,
+      "p95": 3.61,
+      "peakP95": 30.04
+    },
+    {
+      "name": "category",
+      "queries": 2,
+      "reads": 98,
+      "p50": 1.86,
+      "p95": 3.71,
+      "peakP95": 24.58
+    },
+    {
+      "name": "detail",
+      "queries": 1,
+      "reads": 1,
+      "p50": 1.2,
+      "p95": 2.18,
+      "peakP95": 17.69
+    },
+    {
+      "name": "search",
+      "queries": 1,
+      "reads": 12,
+      "p50": 1.97,
+      "p95": 2.75,
+      "peakP95": 24.07
+    }
+  ],
+  "process_cpu_ms": 2807
+}
