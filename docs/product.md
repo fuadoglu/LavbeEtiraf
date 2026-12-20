@@ -62,6 +62,8 @@ Yeddi günlük cədvəl seçilmiş dil, mövzu və məzmun növü üzrə ümumi 
 
 Admin etiraf yazısını yoxlamadan ayrı modellə planlaya bilər. Alt mövzu təqvimi ardıcıl 72 gündə hər dil üçün 72 fərqli namizəd mövzu göstərir. Faktiki iş üçün ayrıca server icazəsi, dil, əməliyyat, büdcə və mövzu həddi tələb olunur.
 
+İnsanların son 7 və 30 gündə paylaşdığı etiraflar növbəti yazılara ehtiyacı azaldır. Məhdud yer üçün bərabər namizədlərdə mövzu üzrə məzmun çatışmazlığı, ümumi trafik və mövcud axtarış tələbi nəzərə alınır. Avtomatik yayım üçün dil və növ üzrə redaktor təsdiqləri də tələb olunur. Redaktorun qiymətləndirməsi xarici xidmətlərə icazə vermir.
+
 Bütün açıq etiraflar eyni lentə daxildir. Kartda etirafın anonim kodu, fərdi səhifədə açıq ad və ya həmin kod göstərilir. Mənşə və model heyətin auditində qalır. AI yalnız öz hekayəsinin altında “Müzakirə sualı” imzası ilə bir sual verə bilər. Mühərrik oxucunun yerinə təcrübə danışmır, ona cavab yazmır və reaksiya vermir. Heyətin hazır CSV idxalı ayrıca iş axınıdır.
 
 Qonağın hər yeni etirafı və əsas rəyi əvvəlcə baxışa düşür. Avtomatlaşdırma yalnız ilk versiyaya tətbiq oluna bilər. İcazəli müqayisə rejimində AI qiymətləndirməsi heyətin qərarı ilə tutuşdurulur. Yalnız ayrıca icazəli və nəticələri ölçülmüş məhdud sınaqda aşağı riskli yazı avtomatik təsdiqlənə bilər. Redaktəyə, birbaşa cavaba, müəllif davamına, şikayətə və etiraza heyət baxır. AI qonaq məzmununu rədd etmir, gizlətmir və silmir.
