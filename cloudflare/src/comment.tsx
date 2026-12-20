@@ -12,7 +12,7 @@ import {
     type ReaderStory,
 } from "./detail-data";
 import { Icon } from "./feed";
-import { grants, granted } from "./grants";
+import { grants, granted, commentsGranted } from "./grants";
 import { Pagination } from "./search-page";
 import {
     csrfToken,
@@ -20,6 +20,9 @@ import {
     freshToken,
     recoveryHash,
     sessionHash,
+    stagedSession,
+    reclaim,
+    participationSeed,
 } from "./session";
 import { Page } from "./view";
 
@@ -469,7 +472,7 @@ comments.get("/:locale/confession/:id/comment", async (c) => {
 comments.post("/:locale/confession/:id/comments", async (c) => {
     const l = lang(c.req.param("locale")),
         story = c.req.param("id");
-    if (!l) return c.notFound();
+    if (!l || !uuid.test(story)) return c.notFound();
     const form = await fields(c),
         body = form?.body?.trim(),
         parent = form?.parent_public_id || null;
@@ -490,16 +493,18 @@ comments.post("/:locale/confession/:id/comments", async (c) => {
             </a>,
             422,
         );
-    const session = await sessionHash(c, true),
-        device = form.remember_device ? await deviceHash(c, true) : null;
+    const session = await sessionHash(c, false);
+    if (!session) return c.body(null, 403);
+    const device = form.remember_device ? await deviceHash(c, true) : null;
+    const seed = participationSeed(c, session);
     const key = await recoveryHash(
         c,
-        "comment:" + session + ":" + story + ":" + form.idempotency_key,
+        "comment:" + seed + ":" + story + ":" + form.idempotency_key,
     );
     const alias =
         catalog.site +
         " #" +
-        (await recoveryHash(c, "alias:" + session + ":" + story))
+        (await recoveryHash(c, "alias:" + seed + ":" + story))
             .slice(0, l.detail.aliasLength)
             .toUpperCase();
     const id = crypto.randomUUID(),
@@ -540,7 +545,7 @@ comments.post("/:locale/confession/:id/comments", async (c) => {
     if (result) return receipt(c, l, id, code, story);
     const existing = await db
         .prepare(
-            "SELECT m.body,m.public_id,p.public_id parent FROM reader_comments m LEFT JOIN reader_comments p ON p.id=m.parent WHERE m.submission_key=? AND m.owner_hash=? AND m.story IN (SELECT id FROM stories WHERE public_id=? AND locale=? AND " +
+            "SELECT m.body,m.public_id,p.public_id parent FROM reader_comments m LEFT JOIN reader_comments p ON p.id=m.parent WHERE m.submission_key=? AND m.owner_hash=? AND m.legacy_owner IS NULL AND m.status!='deleted' AND m.story IN (SELECT id FROM stories WHERE public_id=? AND locale=? AND " +
                 visible +
                 ")",
         )
@@ -578,7 +583,8 @@ comments.post(
             id = c.req.param("id"),
             comment = c.req.param("comment");
         const page = pages(new URL(c.req.url).searchParams);
-        if (!l || !uuid.test(comment) || !page) return c.notFound();
+        if (!l || !uuid.test(id) || !uuid.test(comment) || !page)
+            return c.notFound();
         const f = await fields(c);
         if (
             !f ||
@@ -586,13 +592,19 @@ comments.post(
             !["react", "unreact"].includes(f.action ?? "")
         )
             return c.body(null, 422);
-        const participant = await sessionHash(c, true),
-            active = Number(f.action === "react"),
+        const participant = await sessionHash(c, false);
+        if (!participant) return c.body(null, 403);
+        const active = Number(f.action === "react"),
             now = c.get("now"),
             db = c.env.DB;
         const command = await recoveryHash(
             c,
-            "reaction:" + participant + ":" + id + ":" + f.idempotency_key,
+            "reaction:" +
+                participationSeed(c, participant) +
+                ":" +
+                id +
+                ":" +
+                f.idempotency_key,
         );
         const created = await db
             .prepare(
@@ -652,21 +664,26 @@ comments.get("/:locale/comment/:id", async (c) => {
         id = c.req.param("id");
     if (!l || !uuid.test(id)) return c.notFound();
     const row = await c.env.DB.prepare(
-        "SELECT m.status,m.body,m.author_alias,(SELECT public_id FROM stories WHERE id=m.story AND " +
+        "SELECT m.status,m.body,m.author_alias,(m.parent IS NULL OR EXISTS(SELECT 1 FROM reader_comments p WHERE p.id=m.parent AND p.story=m.story AND p.parent IS NULL AND " +
+            liveComment("p") +
+            ")) AS thread_live,(SELECT public_id FROM stories WHERE id=m.story AND " +
             visible +
-            ") story FROM reader_comments m WHERE m.public_id=? AND (m.owner_hash=? OR m.device_hash=?) AND m.story IN (SELECT id FROM stories WHERE locale=?)",
+            ") story FROM reader_comments m WHERE m.public_id=? AND " +
+            commentsGranted +
+            " AND m.status!='deleted' AND m.story IN (SELECT id FROM stories WHERE locale=? AND status!='deleted' AND deleted_at IS NULL)",
     )
         .bind(
             c.get("now"),
+            c.get("now"),
             id,
-            (await sessionHash(c, false)) ?? null,
-            (await deviceHash(c, false)) ?? null,
+            ...(await grants(c)).comments,
             l.code,
         )
         .first<{
             status: string;
             body: string;
             author_alias: string;
+            thread_live: number;
             story: string | null;
         }>();
     if (!row) return c.notFound();
@@ -691,6 +708,11 @@ comments.get("/:locale/comment/:id", async (c) => {
                 <p lang={l.code}>{row.body}</p>
             </article>
             <a href={url + "/recover"}>{d.recover_comment}</a>
+            {row.story && !!row.thread_live && row.status === "hidden" && (
+                <a href={base + "/appeal/comment/" + id}>
+                    {l.report.appeal_title}
+                </a>
+            )}
             {["unpublished", "public", "hidden"].includes(row.status) && (
                 <form method="post" action={url + "/withdraw"}>
                     <Proof csrf={csrfToken(c)} />
@@ -741,7 +763,7 @@ comments.get("/:locale/comment/:id/recover", (c) => {
                 <input
                     id="recovery_code"
                     name="recovery_code"
-                    type="text"
+                    type="password"
                     autocomplete="off"
                     autocapitalize="none"
                     spellcheck={false}
@@ -781,21 +803,25 @@ export async function recoverComment(
         code.length > l.detail.codeMax
     )
         return c.body(null, 422);
-    const session = await sessionHash(c, true),
-        device = remember ? await deviceHash(c, true) : null;
-    const next = freshToken();
-    const updated = await c.env.DB.prepare(
-        "UPDATE reader_comments SET owner_hash=?,device_hash=?,recovery_hash=? WHERE public_id=? AND recovery_hash=? AND story IN (SELECT id FROM stories WHERE locale=?) RETURNING id",
-    )
-        .bind(
-            session,
-            device,
-            await recoveryHash(c, next),
+    const rotation = await stagedSession(c, remember);
+    const next = freshToken(),
+        replacement = await recoveryHash(c, next);
+    const updated = await reclaim(
+        c,
+        "comment",
+        rotation,
+        replacement,
+        c.env.DB.prepare(
+            "UPDATE reader_comments SET owner_hash=?,owner_cookie_hash=NULL,device_hash=?,recovery_hash=?,credential_version=credential_version+1 WHERE public_id=? AND recovery_hash=? AND legacy_owner IS NULL AND status!='deleted' AND story IN (SELECT id FROM stories WHERE locale=? AND status!='deleted' AND deleted_at IS NULL) RETURNING id",
+        ).bind(
+            rotation.hash,
+            rotation.device,
+            replacement,
             id,
             await recoveryHash(c, code),
             l.code,
-        )
-        .first();
+        ),
+    );
     if (!updated) return c.notFound();
     return receipt(c, l, id, next);
 }
@@ -815,16 +841,11 @@ comments.post("/:locale/comment/:id/withdraw", async (c) => {
         "withdraw-comment:" + id + ":" + form.idempotency_key,
     );
     const updated = await c.env.DB.prepare(
-        "UPDATE reader_comments SET status='withdrawn',approved=0,withdraw_key=? WHERE public_id=? AND (owner_hash=? OR device_hash=?) AND story IN (SELECT id FROM stories WHERE locale=?) AND (status IN ('unpublished','public','hidden') OR (status='withdrawn' AND withdraw_key=?)) RETURNING id",
+        "UPDATE reader_comments AS m SET status='withdrawn',approved=0,withdraw_key=? WHERE public_id=? AND " +
+            commentsGranted +
+            " AND story IN (SELECT id FROM stories WHERE locale=? AND status!='deleted' AND deleted_at IS NULL) AND (status IN ('unpublished','public','hidden') OR (status='withdrawn' AND withdraw_key=?)) RETURNING id",
     )
-        .bind(
-            key,
-            id,
-            (await sessionHash(c, false)) ?? null,
-            (await deviceHash(c, false)) ?? null,
-            l.code,
-            key,
-        )
+        .bind(key, id, ...(await grants(c)).comments, l.code, key)
         .first();
     if (!updated) return c.notFound();
     return c.redirect(baseURL(c, l) + "/my/device?section=comments");

@@ -94,8 +94,11 @@ supportRoutes.post("/:locale/confession/:id/support", async (c) => {
         !(form.action === "support" || form.action === "unsupport")
     )
         return c.body(null, 422);
+    // A form must use the session established on the detail GET. Generating a
+    // session per retry would turn parallel submits into independent supporters.
+    const sid = await sessionHash(c, false);
+    if (!sid) return c.body(null, 403);
     const id = c.req.param("id"),
-        sid = await sessionHash(c, true),
         want = Number(form.action === "support");
     const result = await c.env.DB.prepare(
         "INSERT INTO support_requests(device_hash,request_key,story,desired) SELECT ?,?,id,? FROM stories WHERE public_id=? AND locale=? AND " +
@@ -104,7 +107,16 @@ supportRoutes.post("/:locale/confession/:id/support", async (c) => {
     )
         .bind(sid, form.idempotency_key, want, id, l.code, c.get("now"))
         .first();
-    if (!result) return c.notFound();
+    if (!result) {
+        // Return a conflict only for a still-public target in this language.
+        const publicTarget = await c.env.DB.prepare(
+            "SELECT 1 FROM stories WHERE public_id=? AND locale=? AND " +
+                visible,
+        )
+            .bind(id, l.code, c.get("now"))
+            .first();
+        return publicTarget ? c.body(null, 409) : c.notFound();
+    }
     return c.redirect(
         new URL(c.req.url).origin + "/" + l.segment + "/confession/" + id,
         302,

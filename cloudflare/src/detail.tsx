@@ -18,7 +18,8 @@ import { Icon } from "./feed";
 import { Page, type Metadata } from "./view";
 import { Support, supportState } from "./support";
 import { Pagination } from "./search-page";
-import { csrfToken, sessionHash, deviceHash, digest } from "./session";
+import { grants } from "./grants";
+import { csrfToken, sessionHash, digest } from "./session";
 import {
     comments,
     Discussion,
@@ -316,14 +317,12 @@ detail.get("/:locale/confession/:id", async (c) => {
             />,
             410,
         );
-    const [session, device] = await Promise.all([
-        sessionHash(c, c.req.method === "GET"),
-        deviceHash(c, false),
-    ]);
+    const session = await sessionHash(c, c.req.method === "GET");
+    const credentials = await grants(c);
     const batch = await db.batch(
         detailQueries(db, now, l, story.id, story.category_key, page, {
             session: session ?? null,
-            device: device ?? null,
+            comments: credentials.comments,
         }),
     );
     const d = l.detail,

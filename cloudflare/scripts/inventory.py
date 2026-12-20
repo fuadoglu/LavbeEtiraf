@@ -60,6 +60,8 @@ reader_routes = {
     'device.tsx': 'my.index confessions.device confessions.device.forget confessions.status confessions.recovery.lookup confessions.recovery.form confessions.recovery confessions.withdraw confessions.republish confessions.reviews',
     'write.tsx': 'confessions.create confessions.store confessions.revise',
     'legal.tsx': 'legal.page',
+    'appeal.tsx': 'appeals.create appeals.store',
+    'transfer.tsx': 'legacy.start legacy.verify legacy.select legacy.confirm legacy.exit',
     'report.tsx': 'reports.create reports.legal.create reports.store',
     'consent.tsx': 'reader-consent.update external-consent.update external-consent.check',
     'comment.tsx': 'confessions.comments.create confessions.comments.store confessions.comments.reaction confessions.comment.response confessions.continuations.store participation.comment.status participation.comment.recovery.form participation.comment.recovery participation.comment.withdraw',

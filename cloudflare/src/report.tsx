@@ -3,7 +3,12 @@ import type { Child } from "hono/jsx";
 import { lang, visible, type Bindings, type Language } from "./data";
 import { liveComment, pages } from "./detail-data";
 import { Icon } from "./feed";
-import { csrfToken, recoveryHash, sessionHash } from "./session";
+import {
+    csrfToken,
+    recoveryHash,
+    sessionHash,
+    participationSeed,
+} from "./session";
 import { requestKey, validKey } from "./support";
 import { Page } from "./view";
 
@@ -46,8 +51,13 @@ function targetQuery(
 
 // A sealed message is the 12-byte nonce followed by AES-GCM ciphertext and
 // authentication tag. Bind the payload fingerprint so records cannot be swapped.
-async function seal(c: Context<App>, details: string, fingerprint: string) {
-    const raw = await recoveryHash(c, "reader-report-details:v1");
+export async function seal(
+    c: Context<App>,
+    details: string,
+    fingerprint: string,
+    domain: "report" | "appeal" = "report",
+) {
+    const raw = await recoveryHash(c, "reader-" + domain + "-details:v1");
     const key = await crypto.subtle.importKey(
         "raw",
         Uint8Array.from(raw.match(/../g)!, (v) => parseInt(v, 16)),
@@ -355,7 +365,7 @@ async function handle(c: Context<App>, channel: Channel) {
         }
         if (!Object.keys(errors).length && validKey(key)) {
             const result = await submit(c, target, type, id, channel, {
-                session,
+                session: participationSeed(c, session),
                 reason,
                 details,
                 key,

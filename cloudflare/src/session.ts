@@ -70,27 +70,80 @@ export async function sessionHash(c: C, create: boolean) {
         (create ? issue(c, session, freshToken()) : undefined);
     return token ? digest("session:" + token) : undefined;
 }
+async function newDeviceToken(c: C, seed: string) {
+    const h = await recoveryHash(c, "device:" + seed);
+    return btoa(
+        String.fromCharCode(...h.match(/../g)!.map((v) => parseInt(v, 16))),
+    )
+        .replaceAll("+", "-")
+        .replaceAll("/", "_")
+        .slice(0, 43);
+}
 export function deviceHash(c: C, create: true): Promise<string>;
 export function deviceHash(c: C, create: boolean): Promise<string | undefined>;
 export async function deviceHash(c: C, create: boolean) {
     let token = read(c, device);
-    if (!token && create) {
-        const seed = await sessionHash(c, true);
-        const h = await recoveryHash(c, "device:" + seed);
+    if (!token && create)
         token = issue(
             c,
             device,
-            btoa(
-                String.fromCharCode(
-                    ...h.match(/../g)!.map((s) => parseInt(s, 16)),
-                ),
-            )
-                .replaceAll("+", "-")
-                .replaceAll("/", "_")
-                .slice(0, 43),
+            await newDeviceToken(c, await sessionHash(c, true)),
         );
-    }
     return token ? digest("device:" + token) : undefined;
+}
+
+// Only the transaction proving a credential may activate a new session. A failed
+// or racing claim must not overwrite a successful Set-Cookie from another tab.
+export async function stagedSession(c: C, remember = false) {
+    const old = (await sessionHash(c, false)) ?? null;
+    const token = freshToken(),
+        hash = await digest("session:" + token);
+    const remembered = read(c, device);
+    const durable = remember
+        ? (remembered ?? (await newDeviceToken(c, hash)))
+        : undefined;
+    return {
+        old,
+        hash,
+        device: durable ? await digest("device:" + durable) : null,
+        commit() {
+            issue(c, session, token);
+            if (durable && !remembered) issue(c, device, durable);
+        },
+    };
+}
+
+// Rotation preserves the per-session alias and idempotency namespace. This
+// seed is never used to authorize a read or a change of ownership.
+const participants = new WeakMap<object, string>();
+export function participationSeed(c: C, hash: string) {
+    return participants.get(c) ?? hash;
+}
+
+// The new hashes are unguessable and freshly generated per attempt. The
+// rotation runs only if this exact credential update succeeded in this batch.
+export async function reclaim<T>(
+    c: C,
+    kind: "story" | "comment",
+    rotation: Awaited<ReturnType<typeof stagedSession>>,
+    proof: string,
+    mutation: D1PreparedStatement,
+) {
+    const updated =
+        kind === "story"
+            ? "SELECT 1 FROM ownership WHERE session_hash=? AND recovery_hash=?"
+            : "SELECT 1 FROM reader_comments WHERE owner_hash=? AND recovery_hash=?";
+    const [claim] = await c.env.DB.batch<T>([
+        mutation,
+        c.env.DB.prepare(
+            "INSERT INTO session_rotations(old,hash) SELECT ?,? WHERE ? IS NOT NULL AND EXISTS(" +
+                updated +
+                ")",
+        ).bind(rotation.old, rotation.hash, rotation.old, rotation.hash, proof),
+    ]);
+    const result = claim?.results[0];
+    if (result) rotation.commit();
+    return result;
 }
 export function forgetSession(c: C) {
     issued.delete(c);
@@ -110,6 +163,10 @@ export function forgetSession(c: C) {
 }
 
 function scope(path: string) {
+    if (path.endsWith("/my/transfer")) return "legacy_verify";
+    if (/\/my\/transfer\/(select|confirm)$/.test(path))
+        return "legacy_transfer";
+    if (path.includes("/appeal/")) return "appeal";
     if (path.endsWith("/search")) return "reader_search";
     if (path.endsWith("/write")) return "guest_submission";
     if (path.endsWith("/recover"))
@@ -125,34 +182,53 @@ function scope(path: string) {
         return path.includes("/report/legal/") ? "legal_notice" : "report";
     return "guest_owner_transition";
 }
+export const readerLimitSql =
+    "INSERT INTO reader_limits(bucket,n,expires) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET n=CASE WHEN expires<=? THEN 1 ELSE n+1 END, expires=CASE WHEN expires<=? THEN excluded.expires ELSE expires END WHERE expires<=? OR n<? RETURNING n," +
+    "EXISTS(SELECT 1 FROM reader_participants WHERE seed=? OR previous=?) AS retired," +
+    "(SELECT seed FROM reader_participants WHERE session_hash=?) AS seed";
+
 async function allowed(c: C) {
     const action = scope(c.req.path);
     const domain = c.req.path.endsWith("-consent")
         ? "preferences"
         : c.req.path.endsWith("/language")
           ? "language"
-          : action;
+          : c.req.path.endsWith("/revision")
+            ? "owner-revision"
+            : c.req.path.includes("/comment/") &&
+                c.req.path.endsWith("/withdraw")
+              ? "comment-withdraw"
+              : action;
     const { attempts, decay_seconds } =
-        action === "reader_search"
+        action === "reader_search" ||
+        action === "legacy_verify" ||
+        action === "legacy_transfer"
             ? {
-                  attempts: Math.max(
-                      1,
-                      catalog.limits.routes.reader_search.attempts,
-                  ),
-                  decay_seconds: 60,
+                  attempts: Math.max(1, catalog.limits.routes[action].attempts),
+                  decay_seconds:
+                      action === "reader_search"
+                          ? 60
+                          : catalog.limits.routes[action].decay_minutes * 60,
               }
-            : catalog.limits.actions[action];
+            : catalog.limits.actions[action === "appeal" ? "report" : action];
     const now = Math.floor(Date.now() / 1000);
     // This laboratory accepts loopback requests only. A real deployment must use the trusted edge address.
     const address = c.req.header("CF-Connecting-IP") ?? "loopback";
     const key = await recoveryHash(c, "rate:" + domain + ":" + address);
-    const result = await c.env.DB.prepare(
-        "INSERT INTO reader_limits(bucket,n,expires) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET n=CASE WHEN expires<=? THEN 1 ELSE n+1 END, expires=CASE WHEN expires<=? THEN excluded.expires ELSE expires END WHERE expires<=? OR n<? RETURNING n",
-    )
-        .bind(key, now + decay_seconds, now, now, now, attempts)
-        .first();
-    if (!result) c.header("Retry-After", String(decay_seconds));
-    return !!result;
+    // Check rotation in the existing limit statement. A previous session may
+    // not post under the original alias. Keep one row per rotated participant,
+    // even after multiple recoveries, with no recursive lookup or extra call.
+    const sid = (await sessionHash(c, false)) ?? null;
+    const result = await c.env.DB.prepare(readerLimitSql)
+        .bind(key, now + decay_seconds, now, now, now, attempts, sid, sid, sid)
+        .first<{ retired: number; seed: string | null }>();
+    if (!result) {
+        c.header("Retry-After", String(decay_seconds));
+        return 429;
+    }
+    if (result.retired) return 404;
+    if (result.seed) participants.set(c, result.seed);
+    return 200;
 }
 export const protect: MiddlewareHandler<AppEnv> = async (c, next) => {
     if (c.req.method !== "POST") return next();
@@ -187,6 +263,7 @@ export const protect: MiddlewareHandler<AppEnv> = async (c, next) => {
     )
         return c.body(null, 403);
     if (!c.env.TEST_KEY) return c.body(null, 503);
-    if (!(await allowed(c))) return c.body(null, 429);
+    const status = await allowed(c);
+    if (status !== 200) return c.body(null, status);
     await next();
 };

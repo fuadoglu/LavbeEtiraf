@@ -421,7 +421,13 @@ describe("Public confession detail", () => {
             expect((await recover(owner)).status).toBe(404);
             expect((await read(owner)).status).toBe(404);
             expect((await read(device)).status).toBe(404);
-            expect((await read(stranger)).status).toBe(200);
+            const rotatedCookie = recovered.headers
+                .getSetCookie()
+                .find((s) => s.startsWith("__Host-lavbe-session="))!
+                .split(";")[0]!;
+            const rotated = "__Host-lavbe-csrf=" + csrf + "; " + rotatedCookie;
+            expect((await read(stranger)).status).toBe(404);
+            expect((await read(rotated)).status).toBe(200);
             const withdraw = { idempotency_key: key(), confirm_withdraw: "1" };
             const submit = (Cookie: string) =>
                 mf.dispatchFetch(
@@ -429,8 +435,9 @@ describe("Public confession detail", () => {
                     request(Cookie, withdraw),
                 );
             expect((await submit(owner)).status).toBe(404);
-            expect((await submit(stranger)).status).toBe(302);
-            expect((await submit(stranger)).status).toBe(302);
+            expect((await submit(stranger)).status).toBe(404);
+            expect((await submit(rotated)).status).toBe(302);
+            expect((await submit(rotated)).status).toBe(302);
             expect(
                 await db
                     .prepare("SELECT status,approved FROM reader_comments")

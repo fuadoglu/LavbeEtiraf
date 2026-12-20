@@ -61,7 +61,7 @@ if (($argv[1] ?? '') === 'catalog') {
             ];
         }
         $ui = [];
-        foreach (['lavbe' => ['categories', 'all_categories', 'topics_button', 'sort_label', 'sort_popular_short', 'feed_subtitle', 'feed_empty', 'category_empty', 'feed_weekly_empty', 'feed_empty_description', 'breadcrumb', 'pagination'], 'topics' => ['all', 'browse'], 'navigation' => ['theme_night', 'theme_day', 'read']] as $group => $names) {
+        foreach (['lavbe' => ['categories', 'all_categories', 'topics_button', 'sort_label', 'sort_popular_short', 'feed_subtitle', 'feed_empty', 'category_empty', 'feed_weekly_empty', 'feed_empty_description', 'breadcrumb', 'pagination'], 'topics' => ['all', 'browse'], 'ui' => ['back'], 'navigation' => ['theme_night', 'theme_day', 'read']] as $group => $names) {
             foreach ($names as $name) {
                 $path = $group.'.'.$name;
                 if (! app('translator')->hasForLocale($path, $locale)) {
@@ -78,7 +78,9 @@ if (($argv[1] ?? '') === 'catalog') {
             'write' => require __DIR__.'/write.php',
             'names' => mb_strtolower(implode(' ', $registry->searchableNames($language))),
             'nav' => trans('navigation', [], $locale),
-            'account' => array_intersect_key(trans('account', [], $locale), array_flip(['my_confessions', 'my_comments'])),
+            'account' => array_intersect_key(trans('account', [], $locale), array_flip(['my_confessions', 'my_comments', 'email', 'logout'])),
+            'transition' => trans('transition', [], $locale),
+            'transferPassword' => trans('moderation.password', [], $locale),
             'states' => trans('state', [], $locale),
             'failure' => trans('ui.request_failed', [], $locale),
             'guest' => trans('guest', [], $locale),
@@ -106,6 +108,9 @@ if (($argv[1] ?? '') === 'catalog') {
         'theme' => config('theme'), 'manifestTtl' => config('pwa.manifest_cache_seconds'),
         'weekZone' => config('feed.week_timezone'), 'weights' => ['support' => config('feed.support_weight'), 'commenter' => config('feed.commenter_weight')],
         'reader' => ['pageSize' => config('lavbe.pagination.supported'), 'maxSupported' => config('lavbe.limits.supported_session_items'), 'keyLength' => config('lavbe.limits.idempotency_key'), 'minRecovery' => config('lavbe.limits.recovery_code_min'), 'maxRecovery' => config('lavbe.limits.recovery_code')],
+        'transfer' => ['rounds' => (int) config('hashing.bcrypt.rounds', 12), 'minutes' => config('lavbe.legacy_transfer_minutes'), 'pageSize' => config('lavbe.pagination.account'),
+            'email' => config('lavbe.limits.account_email'), 'password' => config('lavbe.limits.account_password'),
+            'timeboxMs' => intdiv(config('auth.timebox_duration', 200000), 1000)],
         'routing' => $registry->catalog()['first_visit'],
         'cookies' => config('lavbe.cookies'),
         'limits' => config('lavbe.rate_limits'),

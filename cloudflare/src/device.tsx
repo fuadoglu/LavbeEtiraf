@@ -1,3 +1,4 @@
+import { consumeTransferStatus, transferAvailable } from "./transfer";
 import { WriteRevision } from "./write";
 import { recoverComment } from "./comment";
 import { Hono } from "hono";
@@ -19,8 +20,8 @@ import { Pagination } from "./search-page";
 import { requestKey, validKey } from "./support";
 import {
     csrfToken,
-    deviceHash,
-    sessionHash,
+    stagedSession,
+    reclaim,
     forgetSession,
     recoveryHash,
     freshToken,
@@ -113,7 +114,7 @@ deviceRoutes.on("GET", ["/:locale/my", "/:locale/my/device"], async (c) => {
     const sql = comments
         ? "SELECT m.public_id,s.locale,m.status,NULL AS review,substr(m.body,1,160) title FROM reader_comments m JOIN stories s ON s.id=m.story WHERE " +
           commentsGranted +
-          " AND m.status!='deleted' AND s.deleted_at IS NULL ORDER BY m.id DESC"
+          " AND m.status!='deleted' AND s.deleted_at IS NULL AND s.status!='deleted' ORDER BY m.id DESC"
         : privateStory + " ORDER BY s.id DESC";
     const items = (
         await c.env.DB.prepare(
@@ -139,6 +140,9 @@ deviceRoutes.on("GET", ["/:locale/my", "/:locale/my/device"], async (c) => {
                 <h1 id="device-title">{copy.device_title}</h1>
                 <p>{copy.device_intro}</p>
             </header>
+            {consumeTransferStatus(c) === "success" && (
+                <p role="status">{copy.write_recovery_success}</p>
+            )}
             <nav class="device-tabs" aria-label={copy.device_title}>
                 {(["confessions", "comments"] as const).map((s) => {
                     const selected = (s === "comments") === comments;
@@ -220,6 +224,14 @@ deviceRoutes.on("GET", ["/:locale/my", "/:locale/my/device"], async (c) => {
                 </>
             )}
             <div class="device-page-actions">
+                {(await transferAvailable(c.env.DB)) && (
+                    <a
+                        class="button button-secondary"
+                        href={base + "/my/transfer"}
+                    >
+                        {l.transition.transfer}
+                    </a>
+                )}
                 {!!items.length && (
                     <a class="button" href={base + "/write"}>
                         <Icon name="pen-line" />
@@ -235,9 +247,10 @@ deviceRoutes.on("GET", ["/:locale/my", "/:locale/my/device"], async (c) => {
                 !!creds.stories[1] ||
                 !!creds.stories[2] ||
                 creds.stories[3] !== "[]" ||
+                creds.comments[3] !== "[]" ||
                 (!!creds.stories[0] &&
                     !!(await c.env.DB.prepare(
-                        "SELECT 1 FROM ownership WHERE session_hash=? UNION ALL SELECT 1 FROM reader_comments WHERE owner_hash=? LIMIT 1",
+                        "SELECT 1 FROM ownership WHERE session_hash=? AND legacy_owner IS NULL UNION ALL SELECT 1 FROM reader_comments WHERE owner_hash=? AND legacy_owner IS NULL LIMIT 1",
                     )
                         .bind(creds.stories[0], creds.stories[0])
                         .first()))) && (
@@ -275,9 +288,15 @@ deviceRoutes.post("/:locale/my/device/forget", async (c) => {
                 ")",
         ).bind(...creds.stories),
         c.env.DB.prepare(
-            "UPDATE reader_comments AS m SET owner_hash=NULL,device_hash=NULL WHERE " +
+            "UPDATE reader_comments AS m SET owner_hash=NULL,owner_cookie_hash=NULL,device_hash=NULL WHERE " +
                 commentsGranted,
         ).bind(...creds.comments),
+        c.env.DB.prepare(
+            "DELETE FROM transfer_proofs WHERE session_hash=?",
+        ).bind(creds.stories[0]),
+        c.env.DB.prepare(
+            "DELETE FROM reader_participants WHERE session_hash=?",
+        ).bind(creds.stories[0]),
     ]);
     forgetSession(c);
     return c.redirect("/" + c.req.param("locale") + "/my/device", 302);
@@ -306,6 +325,7 @@ deviceRoutes.on(
             code = f.recovery_code;
         if (
             (id && !safeId(id)) ||
+            (f.remember_device !== undefined && f.remember_device !== "1") ||
             typeof code !== "string" ||
             !/^[\w-]+$/.test(code) ||
             code.length < catalog.reader.minRecovery ||
@@ -314,23 +334,29 @@ deviceRoutes.on(
             return c.notFound();
         const proof = await recoveryHash(c, code),
             next = freshToken(),
-            remember = f.remember_device === "1";
-        const found = await c.env.DB.prepare(
-            "UPDATE ownership SET session_hash=?,owner_hash=NULL,device_hash=?,recovery_hash=?,credential_version=credential_version+1 WHERE recovery_hash=? AND EXISTS(SELECT 1 FROM stories WHERE id=ownership.story AND (? IS NULL OR public_id=?) AND deleted_at IS NULL AND status!='deleted') RETURNING (SELECT public_id FROM stories WHERE id=ownership.story) AS public_id",
-        )
-            .bind(
-                await sessionHash(c, true),
-                remember ? await deviceHash(c, true) : null,
-                await recoveryHash(c, next),
+            remember = f.remember_device === "1",
+            rotation = await stagedSession(c, remember),
+            replacement = await recoveryHash(c, next);
+        const found = await reclaim<{ public_id: string }>(
+            c,
+            "story",
+            rotation,
+            replacement,
+            c.env.DB.prepare(
+                "UPDATE ownership SET session_hash=?,owner_hash=NULL,device_hash=?,recovery_hash=?,credential_version=credential_version+1 WHERE recovery_hash=? AND legacy_owner IS NULL AND EXISTS(SELECT 1 FROM stories WHERE id=ownership.story AND (? IS NULL OR public_id=?) AND deleted_at IS NULL AND status!='deleted') RETURNING (SELECT public_id FROM stories WHERE id=ownership.story) AS public_id",
+            ).bind(
+                rotation.hash,
+                rotation.device,
+                replacement,
                 proof,
                 id ?? null,
                 id ?? null,
-            )
-            .first<{ public_id: string }>();
+            ),
+        );
         if (!found) {
             if (!id) {
                 const comment = await c.env.DB.prepare(
-                    "SELECT m.public_id,s.locale FROM reader_comments m JOIN stories s ON s.id=m.story WHERE m.recovery_hash=? AND m.status!='deleted' AND s.deleted_at IS NULL",
+                    "SELECT m.public_id,s.locale FROM reader_comments m JOIN stories s ON s.id=m.story WHERE m.recovery_hash=? AND m.legacy_owner IS NULL AND m.status!='deleted' AND s.status!='deleted' AND s.deleted_at IS NULL",
                 )
                     .bind(proof)
                     .first<{ public_id: string; locale: string }>();
@@ -430,6 +456,18 @@ deviceRoutes.get("/:locale/my/:id", async (c) => {
                         : l.states[story.review as keyof Language["states"]]}
                 </p>
             )}
+            {story.status === "hidden" && (
+                <a
+                    href={
+                        "/" +
+                        localized(story.locale).segment +
+                        "/appeal/confession/" +
+                        id
+                    }
+                >
+                    {l.report.appeal_title}
+                </a>
+            )}
             <WriteRevision {...{ l, story, csrf, base }} />
             {canWithdraw && (
                 <form method="post" action={c.req.path + "/reviews"}>
@@ -489,7 +527,9 @@ deviceRoutes.post(
         if (
             !validKey(key) ||
             (!reviews &&
-                (!Number.isSafeInteger(expected) ||
+                (typeof data.expected_lock_version !== "string" ||
+                    !/^[1-9]\d*$/.test(data.expected_lock_version) ||
+                    !Number.isSafeInteger(expected) ||
                     expected < 1 ||
                     data["confirm_" + op] !== "1")) ||
             (reviews && data.open !== "0" && data.open !== "1")

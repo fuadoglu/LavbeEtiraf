@@ -27,7 +27,7 @@ SELECT substr('00000000000000000000' || c.id,-20) AS id,
        c.public_id, c.status, c.author_alias, c.origin, c.published_at, c.reaction_count,
        r.body, CASE WHEN r.id IS NULL THEN 0 ELSE 1 END AS approved,
        answer.body AS response, CASE WHEN answer.id IS NULL THEN 0 ELSE 1 END AS response_approved,
-       NULL AS owner_hash, NULL AS device_hash, NULL AS recovery_hash, NULL AS submission_key, NULL AS withdraw_key, c.created_at
+       NULL AS owner_hash, NULL AS device_hash, NULL AS legacy_owner, NULL AS owner_cookie_hash, NULL AS recovery_hash, NULL AS submission_key, NULL AS withdraw_key, c.created_at
 FROM lv_confession_comments c
 LEFT JOIN lv_confession_comment_revisions r ON r.id=c.public_revision_id AND r.comment_id=c.id AND r.status='approved'
 LEFT JOIN lv_comment_responses a ON a.comment_id=c.id AND a.status='public'
@@ -41,3 +41,6 @@ LEFT JOIN lv_confession_continuation_revisions r ON r.id=c.public_revision_id AN
 CREATE VIEW reader_comment_reactions AS
 SELECT substr('00000000000000000000' || comment_id,-20) AS comment, NULL AS participant, is_active AS active
 FROM lv_confession_comment_reactions;
+
+CREATE VIEW reader_participants AS
+SELECT NULL AS session_hash, NULL AS seed, NULL AS previous WHERE 0;

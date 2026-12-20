@@ -14,7 +14,7 @@
 | Cloudflare staging, real CPU və disk | BLOCKED | Resurs yaratmağa ayrıca icazə verilməyib |
 | Tam keçid | NOT RUN | Real məlumat, DNS, yayımlama, xarici xidmət və ödəniş dəyişdirilməyib |
 
-[Paritet matrisi](parity.csv) 116 metod və yol göstərir. GET üçün HEAD ayrıca sayılmır. Status, yönləndirmə, cookie adları, keş və DB təsiri Laravel-də boş qonaq sorğusunun müşahidəsidir. Rol sütunu tələb olunan girişi bildirir. 20 HTTP və 28 istifadəçi axını sətrinin yalnız göstərilən hissəsi sınaqdan keçib. Manifestin 17 cavabı tam müqayisə edilib. 49/116 sətirdə yoxlama var. 67 sətirdə NOT RUN qalır. Bu nisbət məhsulun tamamlanma faizi deyil.
+[Paritet matrisi](parity.csv) 116 metod və yol göstərir. GET üçün HEAD ayrıca sayılmır. Status, yönləndirmə, cookie adları, keş və DB təsiri Laravel-də boş qonaq sorğusunun müşahidəsidir. Rol sütunu tələb olunan girişi bildirir. 20 HTTP və 35 istifadəçi axını sətrinin yalnız göstərilən hissəsi sınaqdan keçib. Manifestin 17 cavabı tam müqayisə edilib. 56/116 sətirdə yoxlama var. 60 sətirdə NOT RUN qalır. Bu nisbət məhsulun tamamlanma faizi deyil.
 
 Əsas müqayisə sintetik kataloqla aparılıb. LAV-140 çoxhissəli XML üçün ayrıca 50 100 mətn və 85 açılış ünvanı işlədir. Uzun mətn, real MFA və sessiya keçidi ayrıca sınaq tələb edir. Staging və production bağlıdır.
 
@@ -57,9 +57,18 @@
 
 - CF-04 üçün fiziki Safari və Android, uzun mətnlər, bütün vəziyyətlərin vizual yoxlaması və ilkin Laravel sessiyasının tam daşınması açıqdır.
 - CF-05 üçün canlı tarixi ünvanlar, fərdi domen qaydaları, real CPU və disk sərfiyyatı, paylaşılmış keş və paralel yayım vaxtı uzun XML cavablarının yoxlanması açıqdır.
-- CF-06 üzrə etirazlar, keçmiş hesabın ötürülməsi, dil və cihazlar arasında bütün şikayət və sahiblik keçidləri, xətalarda 422 cavabının Laravel yönləndirməsi ilə uyğunluğu və real miqrasiya sxemində yazma yoxlanmalıdır.
+- CF-06 üzrə köhnə sistemin bütün sessiyalarının, əlaqəli rəy və etirafların real köçürülməsi, bütün xəta cavablarının Laravel yönləndirmələri ilə müqayisəsi açıqdır.
 - CF-07–CF-09 üzrə heyət, moderasiya, planlayıcı, inteqrasiyalar, reklam və Lighthouse sınaqları bağlanmayıb. CF-10 və CF-11 üzrə xərc modeli və məşq var. Xidmət hesablarında real ölçü, staging və canlı keçid ayrıca səlahiyyət tələb edir.
 
 ## CF-05 · Yerli yoxlama nəticəsi
 
 [LAV-140](https://github.com/fuadoglu/LavbeEtiraf/issues/290) lokal texniki müqayisədən keçib. 18 fayl üzrə 1 996 test, əlavə geniş müqayisədə 3 129 HTTP cavabı və mühitin giriş nəzarəti yoxlanıb. Eyni buraxılış yoxlayıcısı tam və bir dili boş sintetik kataloqda işlədilib. [Çoxhissəli xəritə və xərc](seo-performance.md) ayrıca ölçülüb. 59 cədvəl, 589 sütun, 194 DDL əmri və 136 sintetik sətrin MariaDB məşqi bərpa və geriyə sinxronlaşma ilə keçib. Axtarış xidmətlərində canlı indekslənmə və xarici hesablar bu sınağa daxil deyil.
+
+## CF-06 · Qonaq, etiraz və əvvəlki hesab
+
+[LAV-142](https://github.com/fuadoglu/LavbeEtiraf/issues/293) üçün əsas dəst 20 faylda 2 021 sınaqdan keçib. Ayrı diferensial sınaq Laravel → D1 → Laravel istiqamətində seçilən etirafı və rəyi qaytarır. Üçüncü yazı və keçmiş moderator köçürülmür. Böyük tam ədəd identifikatorları onluq sətir kimi saxlanılır. Uyğunsuzluq bütün dəyişikliyi geri alır. Eyni nəticənin təkrar tətbiqi vəziyyəti dəyişmir. PHP-yə qayıdışda keçid üçün saxlanmış kodlar lazımdır.
+
+- 17 dildə etiraz formasında son gizlətmə qərarı, hazırkı versiya, sahiblik, ana mətnin vəziyyəti və dil serverdə yenidən yoxlanır. Səbəb şifrəli saxlanır. Eyni açar və fərqli məzmun rədd edilir. İkinci gizlətmə əvvəlki müraciətlə qarışmır.
+- Köhnə oxucu hesabı üçün yalnız uyğun yazı seçildikdə və kod təsdiqləndikdə sahiblik köçürülür. Dəyişmiş parol, keçmiş heyət səlahiyyəti, vaxtı bitmiş sübut və paralel təsdiqlər ayrıca sınaqdan keçir. Real Worker CPU-da parol yoxlamasının tutumu təsdiqlənməyib.
+- Bərpa uğurla bitəndə sessiya dəyişir. Digər etibarlı sahibliyi, dəstək və reaksiyaları eyni tranzaksiyada daşıyır. Köhnə sessiyanın müəllif adı ilə yeni əməliyyat qəbul olunmur. Uğursuz bərpada yeni kuki verilmir. Eyni brauzerin iki tabı və ayrı cihazlar yoxlanıb.
+- Sınaqda 0012–0014 lokal sxemi və sintetik qərarlar var. Real qərar tarixçəsi, şəxsi məlumatların tam miqrasiyası, paylaşılmış autentifikasiya və istehsalda ehtiyat nüsxədən qayıdış ayrıca təsdiq tələb edir. Əsas köçürmə məşqindəki ictimai görünüşlərdən sessiya və şəxsi bərpa məlumatı alınmır.

@@ -1,3 +1,4 @@
+import { commentsGranted } from "./grants";
 import { visible, type Language, type Story } from "./data";
 export type ReaderStory = Story & {
     status: string;
@@ -60,7 +61,7 @@ export type Candidate = Pick<Story, "public_id" | "title" | "category_key"> & {
     active_supports: number;
     unique_read_count: number | string;
 };
-export type Identity = { session: string | null; device: string | null };
+export type Identity = { session: string | null; comments: (string | null)[] };
 export const liveComment = (alias: string) =>
     alias +
     ".status='public' AND " +
@@ -69,7 +70,9 @@ export const liveComment = (alias: string) =>
     alias +
     ".published_at<=?";
 const commentFields =
-    "m.public_id, m.author_alias, m.origin, m.published_at, m.body, m.reaction_count, CASE WHEN m.response_approved=1 THEN m.response END AS response, COALESCE(m.owner_hash=? OR m.device_hash=?,0) AS owned, EXISTS(SELECT 1 FROM reader_comment_reactions a WHERE a.comment=m.id AND a.participant=? AND a.active=1) AS reacted";
+    "m.public_id, m.author_alias, m.origin, m.published_at, m.body, m.reaction_count, CASE WHEN m.response_approved=1 THEN m.response END AS response, COALESCE(" +
+    commentsGranted +
+    ",0) AS owned, EXISTS(SELECT 1 FROM reader_comment_reactions a WHERE a.comment=m.id AND a.participant=? AND a.active=1) AS reacted";
 const previewColumns = [
     "public_id",
     "author_alias",
@@ -94,10 +97,10 @@ export function detailQueries(
         continuations_page: 1,
         reply_page: 1,
     },
-    identity: Identity = { session: null, device: null },
+    identity: Identity = { session: null, comments: [null, null, null, "[]"] },
 ): D1PreparedStatement[] {
     const l = language.detail;
-    const ids = [identity.session, identity.device, identity.session];
+    const ids = [...identity.comments, identity.session];
     const statements = [
         db
             .prepare(

@@ -22,27 +22,42 @@ export async function grants(c: ReaderContext) {
         deviceHash(c, false),
         digest("lavbe_device"),
     ]);
-    const owners = await Promise.all(
-        Object.keys(cookies)
-            .filter((k) => k.startsWith("lavbe_owner_") && safeId(k.slice(12)))
-            .map(async (name) => ({
-                id: name.slice(12),
-                hash: await digest(name),
-            })),
-    );
+    const cookiesFor = async (prefix: string) =>
+        JSON.stringify(
+            (
+                await Promise.all(
+                    Object.keys(cookies)
+                        .filter(
+                            (k) =>
+                                k.startsWith(prefix) &&
+                                safeId(k.slice(prefix.length)),
+                        )
+                        .map(async (name) => ({
+                            id: name.slice(prefix.length),
+                            hash: await digest(name),
+                        })),
+                )
+            ).filter((x) => x.hash),
+        );
     return {
         stories: [
             session ?? null,
             device ?? null,
             old,
-            JSON.stringify(owners.filter((x) => x.hash)),
+            await cookiesFor("lavbe_owner_"),
         ],
-        comments: [session ?? null, device ?? null, old],
+        comments: [
+            session ?? null,
+            device ?? null,
+            old,
+            await cookiesFor("lavbe_comment_"),
+        ],
     };
 }
 export const granted =
-    "SELECT story FROM ownership WHERE session_hash=? OR device_hash IN (?,?) UNION ALL SELECT o.story FROM json_each(?) j JOIN stories t ON t.public_id=json_extract(j.value,'$.id') JOIN ownership o ON o.story=t.id AND o.owner_hash=json_extract(j.value,'$.hash')";
-export const commentsGranted = "(m.owner_hash=? OR m.device_hash IN (?,?))";
+    "SELECT story FROM ownership WHERE legacy_owner IS NULL AND (session_hash=? OR device_hash IN (?,?)) UNION ALL SELECT o.story FROM json_each(?) j JOIN stories t ON t.public_id=json_extract(j.value,'$.id') JOIN ownership o ON o.story=t.id AND o.legacy_owner IS NULL AND o.owner_hash=json_extract(j.value,'$.hash')";
+export const commentsGranted =
+    "(m.legacy_owner IS NULL AND (m.owner_hash=? OR m.device_hash IN (?,?) OR m.id IN (SELECT r.id FROM json_each(?) j JOIN reader_comments r ON r.public_id=json_extract(j.value,'$.id') AND r.owner_cookie_hash=json_extract(j.value,'$.hash'))))";
 export const latest =
     " LEFT JOIN write_revisions r ON r.story=s.id AND r.revision=(SELECT MAX(v.revision) FROM write_revisions v WHERE v.story=s.id) ";
 export const privateStory =

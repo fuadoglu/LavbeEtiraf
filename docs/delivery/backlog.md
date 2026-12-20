@@ -832,3 +832,9 @@ Dil seçimi və axtarışda yazılan mətni qoru. Təsdiqlənməmiş versiyalar�
 **Issue:** [#290](https://github.com/fuadoglu/LavbeEtiraf/issues/290). **Asılılıq:** LAV-139. **Qəbul:** CF-05, SEO-01, SEO-06, SEO-08, SEO-09, SEO-12, SEO-19, ADV-04.
 
 17 dilin sabit ünvanlarını, əvvəlki yönləndirmələri, texniki faylları və səhifə başlıqlarını eyni sintetik kataloqda tutuşdur. Son təsdiq, geri çəkmə və silinmə zamanı HTML, axtarış və XML uyğun qalsın. 50 min URL həddində səhifələməni yoxla. Standart sınaq rejimində kənar indekslənməni bağla. [Sınaq nəticələrini](cloudflare/seo-performance.md) qeyd et.
+
+## LAV-142 · Qonaq etirazı və seçilmiş yazının köçürülməsi
+
+**Issue:** [#293](https://github.com/fuadoglu/LavbeEtiraf/issues/293). **Asılılıq:** LAV-140. **Qəbul:** CF-06, MOD-02, OWN-02, OWN-06, OWN-10.
+
+Etirazı son gizlətmə qərarı və təsdiqlənmiş sahib ilə bağla. Köhnə hesabdan yalnız seçilən yazını köçür. Bərpa zamanı əvvəlki sessiyanı, təkrarı və paralel təsdiqləri sına. [Məhdudiyyətlər](cloudflare/status.md) yerli sınaqla istehsal qərarını ayırır.

@@ -19,7 +19,7 @@ Təklif edilən istisna yalnız `cloudflare/` qovluğunda TypeScript strict, Hon
 
 Gündə 100 yeni yazı üçün hər göndərişə iki sorğu və hər axtarışa bir əlavə forma GET-i daxildir. 100 minlik bazada axtarışın dəqiq sayı və sırası üçün ilk səhifədə orta hesabla 7 336,55 sətir, sürət yoxlaması ilə 7 337,55 sətir oxunur. Hər axtarış üçün üç əlavə yazma da modelə daxildir.
 
-Ayda 100 min baxışda əsas ssenari gündə 1 617 284 oxunuş, müzakirəsi sıx detal ssenarisi 5 013 806 oxunuş tələb edir. Ayda 500 min baxışda hətta əsas ssenari 8 041 919 oxunuşla pulsuz həddi keçir. Qərar **CONDITIONAL** olaraq qalır. İlk növbədə tam sayın və başlıq sıralamasının oxuma xərcini azaltmaq lazımdır. 100 minlik yükdə yalnız ID-ləri qaytaran sınağın xərci bu səhifə üçün yetərli ölçü deyil.
+Ayda 100 min baxışda əsas ssenari gündə 1 617 284 oxunuş, müzakirəsi sıx detal ssenarisi 5 208 821 oxunuş tələb edir. Ayda 500 min baxışda hətta əsas ssenari 8 041 919 oxunuşla pulsuz həddi keçir. Qərar **CONDITIONAL** olaraq qalır. İlk növbədə tam sayın və başlıq sıralamasının oxuma xərcini azaltmaq lazımdır. 100 minlik yükdə yalnız ID-ləri qaytaran sınağın xərci bu səhifə üçün yetərli ölçü deyil.
 
 Ən böyük istifadə faizi və ona qalan ehtiyat cədvəldədir. Aylıq 1 milyon baxışda pik gündə 86 840 çağırış gözlənilir. 5 milyonda 426 840 çağırış və təxminən 80,32 milyon oxuma pulsuz həddi aşır. Həmin nöqtədə ödənişli alternativ aylıq təxminən 5,04 USD edir. Mövcud MochaHost müqaviləsinin məbləği məlum deyil. Faktiki müqayisə üçün faktura lazımdır. Gəlir hesabında baxışların yarısı monetizasiya olunur, RPM 0, 0,30, 0,80 və 2,50 USD-dir. Alternativ hosting çıxıldıqdan sonra qalan məbləğə domen, AI, e-poçt, xarici ehtiyat saxlama və əmək daxil deyil.
 
@@ -32,3 +32,5 @@ Lokal mühitdə təhlükəsizlik yoxlaması üçün statik fayllar da Worker-də
 Bu halda aylıq 500 min baxışda pik gün 111 007 çağırışa çatır. Statik faylların hamısı Worker-dən kənarda verilsə aylıq bir milyon baxışda pik gün 86 840 çağırışdır. Beş milyon baxışda iki variantın təxmini aylıq qiyməti 7,17 və 5,04 USD-dir. İlkin yerləşdirmədən əvvəl public fayllar üçün ayrı statik xidmətin giriş nəzarətini, keşinin versiyasını və faktiki çağırışlarını təsdiqləmək lazımdır. Heç bir ssenari avtomatik ödənişə keçmir.
 
 CF-05 üzrə indeks əlavə olunandan sonra 100 min mətn və gündə 100 yeni yazı üçün 30 günlük proqnoz 268 118 262 baytdır. Bir göndəriş üçün hesablanan orta yazma sayı 21,97-dir. Qısa mətnlə aparılmış ölçü faktiki saxlanma həcmindən aşağı ola bilər. Pik oxuma həddi ilə bağlı qərar dəyişmir.
+
+CF-06-dan sonra bərpa və rəy sahibliyi üçün əlavə cədvəl və indekslərlə eyni ssenaridə disk proqnozu 268 658 279 baytdır. Müzakirəsi sıx bir səhifədə 670 əvəzinə 706 sətir oxunur. Standart səhifədə 43 sətir qalır. 500 sintetik sessiya ilə limit və əvvəlki sessiyanın yoxlanması eyni D1 sorğusunda 1–3 oxunuş və 2–3 yazma tələb etdi. Hesab, rəy, etiraz və girişlərin real miqyası hələ məlum deyil.

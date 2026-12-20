@@ -16,6 +16,7 @@
     "prerehearse": "npm run build"
   },
   "dependencies": {
+    "bcryptjs": "3.0.3",
     "hono": "5.0.3"
   },
   "devDependencies": {

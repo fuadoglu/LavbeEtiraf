@@ -2,6 +2,8 @@ import { scheduled } from "./housekeeping";
 import { bodyLimit } from "hono/body-limit";
 import { consent } from "./consent";
 import { contextStorage } from "hono/context-storage";
+import { appeal } from "./appeal";
+import { transfer } from "./transfer";
 import { report } from "./report";
 import { deviceRoutes } from "./device";
 import { legal } from "./legal";
@@ -29,7 +31,8 @@ import { sitemapRoutes } from "./sitemap";
 import { discoveryRoutes } from "./discovery";
 import { Page } from "./view";
 
-const app = new Hono<{ Bindings: Bindings; Variables: { now: string } }>();
+type App = { Bindings: Bindings; Variables: { now: string } };
+const app = new Hono<App>();
 // Production response headers are an internal comparison fixture only. A query
 // parameter, locale, cookie or inbound header must never switch the default.
 app.use("*", async (c, next) => {
@@ -93,6 +96,11 @@ app.get("/:locale/manifest.webmanifest", (c) => {
         "Cache-Control": "max-age=" + catalog.manifestTtl + ", public",
     });
 });
+const privateForm: import("hono").MiddlewareHandler<App> = async (c, next) => {
+    c.header("Cache-Control", "private, no-store");
+    c.header("X-Robots-Tag", "noindex, nofollow, noarchive");
+    await next();
+};
 app.route("/", sitemapRoutes);
 app.route("/", discoveryRoutes);
 app.use("*", contextStorage());
@@ -100,6 +108,11 @@ app.use("*", bodyLimit({ maxSize: 131072, onError: (c) => c.body(null, 413) }));
 app.use("*", protect);
 app.route("/", searchPage);
 app.route("/", write);
+app.use("/:locale/appeal/*", privateForm);
+app.use("/:locale/my/transfer", privateForm);
+app.use("/:locale/my/transfer/*", privateForm);
+app.route("/", appeal);
+app.route("/", transfer);
 app.route("/", report);
 app.route("/", consent);
 app.route("/", deviceRoutes);

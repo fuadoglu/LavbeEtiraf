@@ -16,7 +16,7 @@
     "added": 1000,
     "n": 357,
     "fragments": 3927,
-    "bytes": 831488,
+    "bytes": 962560,
     "written": 8967,
     "reads": [
       10516,
@@ -26,11 +26,11 @@
       187,
       170
     ],
-    "buildMs": 140,
-    "referenceBuildMs": 277,
+    "buildMs": 101,
+    "referenceBuildMs": 634,
     "referenceBytes": 2945024,
-    "localQueryMs": 7595,
-    "referenceQueryMs": 407
+    "localQueryMs": 8608,
+    "referenceQueryMs": 619
   },
   {
     "rankedPageReads": 269899,
@@ -49,7 +49,7 @@
     "added": 9000,
     "n": 357,
     "fragments": 3927,
-    "bytes": 6189056,
+    "bytes": 6320128,
     "written": 80710,
     "reads": [
       103741,
@@ -59,11 +59,11 @@
       187,
       170
     ],
-    "buildMs": 1167,
-    "referenceBuildMs": 4993,
+    "buildMs": 1368,
+    "referenceBuildMs": 4532,
     "referenceBytes": 22495232,
-    "localQueryMs": 7734,
-    "referenceQueryMs": 1570
+    "localQueryMs": 11311,
+    "referenceQueryMs": 2213
   },
   {
     "rankedPageReads": 2619148,
@@ -82,7 +82,7 @@
     "added": 90000,
     "n": 357,
     "fragments": 3927,
-    "bytes": 65077248,
+    "bytes": 65208320,
     "written": 807097,
     "reads": [
       1035925,
@@ -92,10 +92,10 @@
       187,
       170
     ],
-    "buildMs": 23227,
-    "referenceBuildMs": 121587,
+    "buildMs": 21449,
+    "referenceBuildMs": 53573,
     "referenceBytes": 228343808,
-    "localQueryMs": 18049,
-    "referenceQueryMs": 12926
+    "localQueryMs": 15999,
+    "referenceQueryMs": 5268
   }
 ]

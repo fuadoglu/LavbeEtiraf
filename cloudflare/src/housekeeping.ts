@@ -24,6 +24,9 @@ export async function scheduled(
     const batch = catalog.languages[0]!.consent.batch;
     await env.DB.batch([
         env.DB.prepare(
+            "DELETE FROM transfer_proofs WHERE rowid IN (SELECT rowid FROM transfer_proofs WHERE expires<=? ORDER BY expires LIMIT ?)",
+        ).bind(Math.floor(event.scheduledTime / 1000), batch),
+        env.DB.prepare(
             "DELETE FROM reader_limits WHERE rowid IN (SELECT rowid FROM reader_limits WHERE expires<=? ORDER BY expires LIMIT ?)",
         ).bind(Math.floor(event.scheduledTime / 1000), batch),
         env.DB.prepare(

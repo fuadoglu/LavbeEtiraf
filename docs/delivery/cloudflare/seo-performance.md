@@ -12,23 +12,23 @@ Chromium, 390×844, JavaScript söndürülmüş halda 85 görünüşdə mətn, b
 
 | Sətir | Lokal D1 bayt | Laravel SQLite bayt | Dil uyğunluğu əvvəl → sonra | Yalnız ID əvvəl → sonra | Tam axtarışın ilk səhifəsi |
 |---:|---:|---:|---:|---:|---:|
-| 1 000 | 831 488 | 2 945 024 | 1 000 → 17 | 33 989 → 20 066 | 31 032 |
-| 10 000 | 6 189 056 | 22 495 232 | 10 000 → 17 | 186 690 → 47 596 | 269 899 |
-| 100 000 | 65 077 248 | 228 343 808 | 100 000 → 17 | 1 523 317 → 132 394 | 2 619 148 |
+| 1 000 | 962 560 | 2 945 024 | 1 000 → 17 | 33 989 → 20 066 | 31 032 |
+| 10 000 | 6 320 128 | 22 495 232 | 10 000 → 17 | 186 690 → 47 596 | 269 899 |
+| 100 000 | 65 208 320 | 228 343 808 | 100 000 → 17 | 1 523 317 → 132 394 | 2 619 148 |
 
 Hər ölçüdə 17 dil üzrə 357 sorğu var. Son sütun ilk səhifənin tam sayı, başlıq üstünlüyü, ardıcıllığı və mətnlərini qaytaran SQL-in cəmi oxunuşudur. 100 min yazıda bu sorğunun p95 dəyəri 8 590, maksimumu 8 592 sətirdir. POST sorğusunda sürət həddi üçün əlavə oxuma ayrıca ölçülür. Qısa sintetik mətnlər real disk sərfini müəyyənləşdirmir. İndekslərlə 896 774 lokal yazma ölçülüb. Gündə 70 min yazma ayrılsa, bu hissə üçün ən azı 13 gün lazımdır.
 
-[421 HTTP sorğusunda](load.json) ilk cavab 35,84 ms olub. Hər səthə 40 ardıcıl və 20 paralel sorğu düşür. Əlavə yeddi sorğu eyni Hono marşrutları üzrə D1 sayğaclarını ölçür. Host proseslərinin CPU vaxtı 7 906 ms olub. Bu ölçüyə Node, workerd, məlumatın hazırlanması və test sürücüsü daxildir. Cloudflare hesabında faktiki CPU ölçülməyib.
+[421 HTTP sorğusunda](load.json) ilk cavab 22,7 ms olub. Hər səthə 40 ardıcıl və 20 paralel sorğu düşür. Əlavə yeddi sorğu eyni Hono marşrutları üzrə D1 sayğaclarını ölçür. Host proseslərinin CPU vaxtı 6 593 ms olub. Bu ölçüyə Node, workerd, məlumatın hazırlanması və test sürücüsü daxildir. Cloudflare hesabında faktiki CPU ölçülməyib.
 
 | Səth | SQL | Oxuma | Yazma | Median ms | p95 ms | Pik p95 ms |
 |---|---:|---:|---:|---:|---:|---:|
-| Lent | 2 | 30 | 0 | 6,69 | 8,34 | 86,54 |
-| Kateqoriya | 3 | 104 | 0 | 6,45 | 10,12 | 68,13 |
-| Detal | 7 | 43 | 0 | 4,29 | 5,73 | 49,85 |
-| Axtarış POST | 2 | 79 | 3 | 4,06 | 5,54 | 47,61 |
-| Axtarış GET | 0 | 0 | 0 | 1,78 | 2,43 | 21,26 |
-| Yazı GET | 0 | 0 | 0 | 2,4 | 3,73 | 49,42 |
-| Müzakirəli detal | 7 | 670 | 0 | 7,83 | 14,62 | 92,01 |
+| Lent | 2 | 30 | 0 | 4,22 | 5,77 | 47,79 |
+| Kateqoriya | 3 | 104 | 0 | 4,55 | 6 | 66,03 |
+| Detal | 7 | 43 | 0 | 6,37 | 13,36 | 99,29 |
+| Axtarış POST | 2 | 79 | 3 | 4,79 | 8,08 | 99,39 |
+| Axtarış GET | 0 | 0 | 0 | 2,46 | 3,64 | 32,93 |
+| Yazı GET | 0 | 0 | 0 | 2,88 | 4,1 | 29,78 |
+| Müzakirəli detal | 7 | 706 | 0 | 6,57 | 8,4 | 115,15 |
 
 Müzakirəli nümunədə 88 namizəd, 12 əsas rəy, hərəsinə iki cavab və 10 davam var. Kiçik yük sınağı ilə böyük kataloq ayrı ölçülüb. [Xərc hesabı](decision.md) axtarış üçün 100 minlik kataloqdan istifadə edir.
 
