@@ -9,7 +9,7 @@
     <h2 id="external-consent-title">{{ __('placements.choices') }}</h2>
     <p>{{ __('consent.external_body') }}</p>
     @if(app(\App\Support\Analytics\ExternalTags::class)->enabled())
-        <p>{{ __('placements.cmp') }}</p>
+        <p>{{ __(config('external_tags.provider') === 'google' ? 'placements.google_cmp' : 'placements.cmp') }}</p>
     @endif
     @foreach($purposes as $purpose => $cookieName)
         @php($status = in_array(request()->cookie($cookieName), ['accepted', 'declined'], true) ? request()->cookie($cookieName) : 'unset')

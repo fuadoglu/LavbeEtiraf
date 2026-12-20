@@ -734,3 +734,9 @@ Toplu planı, CSV-ni, qərar ekranını və növbə filtrini ortaq alt mövzu ka
 İlkin admin və moderator girişində MFA üçün [yerli QR kod](../moderation-privacy.md) göstər. Google Authenticator ilə skanı, əl ilə girişi və səhifə yeniləndikdə eyni açarın işləməsini yoxla. UI-31 və MOD-01 üzrə yalnız sintetik nümunədən istifadə et.
 
 PWA-02 üzrə domen keçidində köhnə tətbiqin service worker və ikon keşlərini yenilə. CDN üzərindən versiyalı ünvanların buraxılış paketi ilə eyniliyini yoxla.
+
+## LAV-124 · Google Analytics və AdSense üçün ayrı razılıq
+
+**Issue:** [#258](https://github.com/fuadoglu/LavbeEtiraf/issues/258). **Asılılıq:** LAV-123. **Qəbul:** ADV-02, ADV-07, ADV-08, ADV-09, OPS-10.
+
+Cookiebot seçimini saxla. Google rejimində GA4-ü oxucunun ayrıca analitika seçiminə, reklamı isə həm Lavbe-dəki icazəyə, həm də Google-un razılıq nəticəsinə bağla. [İnteqrasiyaları](../seo-ads-analytics.md) ayrı-ayrılıqda işə salmağı və dayandırmağı yoxla. Hesab və domen təsdiqini, real şəbəkə sınağını və reklam göstərimini avtomatik testlərdən ayrı sənədləşdir.
