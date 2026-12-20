@@ -202,6 +202,15 @@ async function handle(req: Request, env: Production, ctx: ExecutionContext) {
             headers.set(name, value);
     if (headers.has("Set-Cookie"))
         headers.set("Cache-Control", "private, no-store");
+    // Preserve the page's cache policy and tell intermediaries not to
+    // inject additional scripts into HTML outside the consent flow.
+    if (
+        /^text\/html(?:\s*;|$)/i.test(headers.get("Content-Type") ?? "") &&
+        !/(?:^|,)\s*no-transform\s*(?:,|$)/i.test(
+            headers.get("Cache-Control") ?? "",
+        )
+    )
+        headers.append("Cache-Control", "no-transform");
     if (readonly) headers.delete("Set-Cookie");
     return result;
 }

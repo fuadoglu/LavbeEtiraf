@@ -23,7 +23,13 @@ Sahib əsas bazadan köçürməni və pulsuz Cloudflare keçidini təsdiqləyib.
 
 ## Sınaqlar
 
-`cloudflare/` daxilində `npm run typecheck` və `npm run test:evidence` əmrlərini işlə. İctimai giriş sınaqları yerli workerd və təcrid olunmuş D1 üzərində aparılır. Xarici şəbəkə bağlıdır. Həqiqi domen və sahib hesabı üzrə sınaqlar ayrıca qeyd edilir.
+`cloudflare/` daxilində `npm run typecheck` və `npm run test:evidence` əmrlərini işlə. Geniş HTTP müqayisəsi üçün `LAVBE_FULL_CRAWL=1 npm run test:evidence` istifadə et. İctimai giriş sınaqları yerli workerd və təcrid olunmuş D1 üzərində aparılır. Xarici şəbəkə bağlıdır. Həqiqi domen və sahib hesabı üzrə sınaqlar ayrıca qeyd edilir.
+
+### HTML və ölçmə razılığı
+
+- Worker yalnız `text/html` cavablarında `Cache-Control` başlığına bir dəfə `no-transform` əlavə edir. Bu göstəriş vasitəçilərdən cavabı dəyişməməyi tələb edir. Mövcud keş qaydaları, o cümlədən `private` və `no-store` saxlanılır.
+- `tests/production-runtime.test.ts` bu davranışı `/up`, `/az` və `/az/moderation/login` ünvanlarında yoxlayır. `/ready`, `/robots.txt` və `/sitemap.xml` üçün əvvəlki keş qaydaları dəyişməməlidir.
+- Yayımdan sonra razılıq verilməmiş təmiz brauzer profilində həmin üç HTML səhifəsinin cavabını və şəbəkə sorğularını ayrıca yoxla. Cloudflare-in avtomatik ölçmə skripti (`static.cloudflareinsights.com/beacon.min.js`), `/cdn-cgi/rum` sorğusu və Google Analytics çağırışı görünməməlidir. Hesabatda yalnız yoxlanan yol və nəticəni qeyd et.
 
 ## Xarici xidmətlər
 

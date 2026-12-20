@@ -1,10 +1,12 @@
 import { randomBytes, randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { Context } from "hono";
 import { parseHTML } from "linkedom";
 import { beforeAll, afterAll, expect, test } from "vitest";
 import { hash as bcrypt } from "bcryptjs";
 import catalog from "../.generated/catalog.json";
 import app from "../src/index";
+import production from "../src/production";
 import { enabledRuntime, isProduction, type Bindings } from "../src/data";
 import type { ReaderApp } from "../src/grants";
 import {
@@ -186,4 +188,45 @@ test("all localized privacy, data request and operator pages render the public c
         await app.request(origin + "/az/legal/privacy", {}, invalid)
     ).text();
     expect(text.includes(operator) || text.includes("mailto:")).toBe(false);
+});
+
+test("production HTML opts out of intermediary transforms without changing the cache policy of technical files", async () => {
+    const seal = randomBytes(32).toString("hex");
+    const host = new URL(origin).hostname;
+    await site.db
+        .prepare(readFileSync("scripts/workspace-identity.sql", "utf8"))
+        .run();
+    await site.db
+        .prepare("INSERT INTO workspace_identity VALUES(?,?,1)")
+        .bind(host, seal)
+        .run();
+    const env: Parameters<typeof production.fetch>[1] = {
+        PRODUCTION_MODE: "public-v1",
+        PRODUCTION_HOST: host,
+        DB: site.db,
+        ASSETS: {} as Fetcher,
+        APP_KEY: key(),
+        MFA_KEY: key(),
+        OPERATOR_EMAIL: operator,
+        DATABASE_SEAL: seal,
+    };
+    for (const [path, policy] of [
+        ["/up", "private, no-store, no-transform"],
+        ["/az", "private, no-store, no-transform"],
+        ["/az/moderation/login", "private, no-store, no-transform"],
+        ["/ready", "private, no-store"],
+        [
+            "/robots.txt",
+            "max-age=" + catalog.discovery.robotsSeconds + ", public",
+        ],
+        ["/sitemap.xml", "must-revalidate, no-cache, public"],
+    ] as const) {
+        const result = await production.fetch(
+            new Request(origin + path),
+            env,
+            {} as ExecutionContext,
+        );
+        expect(result.status, path).toBe(200);
+        expect(result.headers.get("Cache-Control"), path).toBe(policy);
+    }
 });
