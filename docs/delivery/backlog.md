@@ -705,6 +705,12 @@ Heyət panelinin naviqasiyası, başlıqları, formaları və bütün cihaz enl�
 
 Əvvəl boş dillərin axtarışa çıxmasını, xarici mühitə çıxışı, razılığın geri alınmasını, yayım məlumatlarını və bərpanı yoxla. Sonra idarəetmə, büdcə, ölçmə və reklamı, ardınca planlı nəşr, axtarış, tövsiyə və hesabatı inkişaf etdir. Canlı xidmətlər və hostinq ayrıca qərar tələb edir.
 
+## LAV-127 · Heyətin giriş xətalarından sonra düzgün səhifəyə qayıdış
+
+**Issue:** [#264](https://github.com/fuadoglu/LavbeEtiraf/issues/264). **Asılılıq:** LAV-119. **Qəbul:** MOD-19, PWA-02, UI-31.
+
+Manifest sorğusunu sessiyadan ayır. Yanlış şifrə və koddan sonra [giriş formasını](../moderation-privacy.md) dil və xəta mesajı ilə birlikdə qoru. Hər dilin manifestini yoxla.
+
 ## LAV-121 · Çoxdilli axtarış ifadələri və alt mövzular
 
 **Issue:** [#252](https://github.com/fuadoglu/LavbeEtiraf/issues/252). **Asılılıq:** LAV-120. **Qəbul:** LOC-08, DISC-04, SEO-16, AI-08.

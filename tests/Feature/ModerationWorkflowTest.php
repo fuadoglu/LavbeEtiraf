@@ -54,6 +54,45 @@ class ModerationWorkflowTest extends TestCase
         }
     }
 
+    public function test_manifest_cannot_replace_the_login_page_or_consume_its_error(): void
+    {
+        $login = '/az/moderation/login';
+        $manifest = '/az/manifest.webmanifest';
+        $first = $this->get($login)->assertOk()->assertHeader('Referrer-Policy', 'no-referrer');
+        $session = config('session.cookie');
+        $this->withCookie($session, $first->getCookie($session)->getValue());
+        $this->get($manifest)->assertOk();
+        $this->post($login, ['email' => 'staff@example.test', 'password' => 'incorrect'])
+            ->assertRedirect($login);
+        $this->get($manifest)->assertOk()->assertHeaderMissing('Set-Cookie');
+        $this->get($login)->assertOk()->assertSee(__('moderation.login_failed'))->assertSee('staff@example.test');
+    }
+
+    public function test_login_form_validation_and_rate_limits_ignore_unrelated_previous_urls(): void
+    {
+        $login = '/de/moderation/login';
+        $this->from('/az/manifest.webmanifest')->post($login, ['email' => 'invalid', 'password' => ''])
+            ->assertRedirect($login)->assertSessionHasErrors(['email', 'password'])->assertSessionMissing('_old_input.password');
+        $this->from('/az/manifest.webmanifest')->post('/de/moderation/setup', ['confirmation_code' => 'invalid'])
+            ->assertRedirect('/de/moderation/setup')->assertSessionHasErrors('email')->assertSessionMissing('_old_input.confirmation_code');
+
+        config(['lavbe.rate_limits.actions.moderator_login.attempts' => 1]);
+        $input = ['email' => 'rate@example.test', 'password' => 'incorrect'];
+        $this->from('/az/manifest.webmanifest')->post($login, $input)->assertRedirect($login);
+        $this->from('/en')->post($login, $input)->assertRedirect($login)
+            ->assertSessionHasErrors(['email' => __('moderation.too_many')])->assertSessionMissing('_old_input.password');
+    }
+
+    public function test_mfa_errors_return_to_the_correct_step_without_flashing_codes(): void
+    {
+        foreach (['confirm' => 'enroll', 'verify' => 'challenge'] as $submit => $page) {
+            $this->actingAs($this->moderator('az', $submit === 'verify'));
+            $this->from('/az/manifest.webmanifest')->post('/az/moderation/mfa/'.$submit, ['code' => 'bad input'])
+                ->assertRedirect('/az/moderation/mfa/'.$page)->assertSessionHasErrors('code')
+                ->assertSessionMissing('_old_input.code');
+        }
+    }
+
     public function test_login_requires_verified_active_moderator_and_redirects_to_mfa_enrollment(): void
     {
         $ordinary = User::factory()->create(['password' => Hash::make('secret-password')]);
