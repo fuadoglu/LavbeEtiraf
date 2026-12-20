@@ -1,3 +1,4 @@
+import { redact } from "../src/retention";
 import { randomBytes, randomUUID } from "node:crypto";
 import { parseHTML } from "linkedom";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
@@ -198,6 +199,58 @@ describe("staff story decisions", () => {
         await env?.mf.dispose();
     });
 
+    test("reject permits only expired, unheld redaction and retains the audit chain", async () => {
+        const staff = await staffFixture(env);
+        const db = env.db;
+        const rewrite = () =>
+            db
+                .prepare(
+                    "UPDATE write_revisions SET body='different' WHERE story=1",
+                )
+                .run();
+        await expect(rewrite()).rejects.toThrow();
+        expect(
+            (
+                await staff.request(decision, {
+                    ...command("reject"),
+                    author_message: feedback,
+                })
+            ).status,
+        ).toBe(303);
+        await expect(rewrite()).rejects.toThrow();
+        const e = {
+            DB: db,
+            LAB: "synthetic",
+            TEST_RETENTION: { rejected: 30 },
+        };
+        const future = "2027-02-01 00:00:00";
+        const state = () =>
+            db
+                .prepare(
+                    "SELECT title,body,status,moderator_message FROM write_revisions WHERE story=1",
+                )
+                .first();
+        expect(await redact(e, now)).toBe(0);
+        await db.prepare("INSERT INTO retention_hold VALUES(1,1)").run();
+        expect(await redact(e, future)).toBe(0);
+        expect(await state()).toMatchObject({
+            title,
+            body,
+            status: "rejected",
+            moderator_message: feedback,
+        });
+        await db.prepare("DELETE FROM retention_hold").run();
+        expect(await redact(e, future)).toBeGreaterThan(0);
+        expect(await state()).toEqual({
+            title: "…",
+            body: "…",
+            status: "rejected",
+            moderator_message: null,
+        });
+        expect(await redact(e, future)).toBe(0);
+        await expect(rewrite()).rejects.toThrow();
+        expect(await rows("staff_story_commands")).toBe(1);
+    });
     test("pending content stays private and an approval is atomic across parallel submissions and languages", async () => {
         const staff = await staffFixture(env);
         const doc = await review(staff);

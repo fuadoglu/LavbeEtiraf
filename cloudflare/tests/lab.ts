@@ -82,7 +82,7 @@ export async function lab(
             const sql = readFileSync("migrations/" + file, "utf8").trim();
             for (const s of sql
                 .split(
-                    /;\s*(?=CREATE |ALTER |INSERT INTO staff_report_keys|INSERT INTO automation_controls|$)/,
+                    /;\s*(?=CREATE |ALTER |DROP TRIGGER |INSERT INTO staff_report_keys|INSERT INTO automation_controls|$)/,
                 )
                 .filter(Boolean))
                 await db.prepare(s + ";").run();
