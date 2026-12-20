@@ -55,13 +55,18 @@ final class InspectionBudget
         return intdiv(self::limit() * 9, 10 * count(InspectionWindows::hours()));
     }
 
-    public static function outcome(string $site, ?string $issue): void
+    public static function outcome(string $site, ?string $issue, ?string $day = null): void
     {
         $values = ['last_issue' => $issue];
         if ($issue === null) {
             $values['completed_at'] = now();
         }
         $query = DB::table('search_sync_state')->where(['site_key' => $site, 'task' => 'inspect']);
+        // A slow response can finish after a different worker has opened the
+        // next provider day. Only amend the row for the original reservation.
+        if ($day !== null) {
+            $query->where('work_day', $day);
+        }
         if ($issue !== 'quota') {
             $query->where(fn ($q) => $q->whereNull('last_issue')->orWhere('last_issue', '!=', 'quota')->orWhere('work_day', '!=', self::day()));
         }

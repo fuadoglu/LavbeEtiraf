@@ -31,6 +31,11 @@
     @stack('head')
     <script>
         (() => {
+            // Keep the SSR notice inline without JS. A missing or failed module
+            // releases the form at load, even when browser storage is blocked.
+            const root = document.documentElement;
+            root.dataset.noticePending = '';
+            window.addEventListener('load', () => delete root.dataset.noticePending, { once: true });
             try {
                 const saved = localStorage.getItem('lavbe-theme');
                 const system = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day';

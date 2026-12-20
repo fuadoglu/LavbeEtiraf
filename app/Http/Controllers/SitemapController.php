@@ -18,9 +18,9 @@ class SitemapController extends Controller
     public function index(LocaleRegistry $locales, DiscoveryUrls $discovery): StreamedResponse
     {
         $localesList = $locales->all();
-        $stats = $this->localeStats($discovery);
 
-        return response()->stream(function () use ($localesList, $stats): void {
+        return response()->stream(function () use ($localesList, $discovery): void {
+            $stats = $this->localeStats($discovery);
             echo '<?xml version="1.0" encoding="UTF-8"?>';
             echo '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
             foreach ($localesList as $locale) {
@@ -38,25 +38,34 @@ class SitemapController extends Controller
         $localeRecord = $locales->bySegment($locale);
         abort_unless($localeRecord && filter_var($page, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false, 404);
         $page = (int) $page;
-        $stats = $this->localeStats($discovery);
         $code = $localeRecord['code'];
-        $parts = $this->pageCount($code, $stats);
-        // Preserve old /{locale}/sitemap*.xml links after the last withdrawal.
-        abort_unless($page <= $parts || ($page === 1 && ! request()->routeIs('sitemap.part')), 404);
-        // Story slices retain their fixed offsets. Landing URLs use the spare
-        // space in each part, including the unused tail of the last story page.
-        $storyCount = $stats['totals'][$code] ?? 0;
-        $offset = min(($page - 1) * $this->confessionPageSize(), $storyCount);
-        $perPage = min($this->confessionPageSize(), $storyCount - $offset);
-        $landingOffset = ($page - 1) * $this->limit() - $offset;
-        $landings = array_slice($stats['landings'][$code] ?? [], $landingOffset, $this->limit() - $perPage);
-        $base = rtrim((string) config('app.url'), '/');
+        abort_if($page - 1 > intdiv(PHP_INT_MAX, $this->limit()), 404);
+        $start = ($page - 1) * $this->confessionPageSize();
 
-        return response()->stream(function () use ($locale, $localeRecord, $landings, $base, $offset, $perPage): void {
+        // Resolve status before headers. Legacy first parts may be empty. A
+        // bounded existence probe suffices except for a landing-only tail.
+        if ($page > 1 || request()->routeIs('sitemap.part')) {
+            $hasStory = $this->publicQuery($locale)->offset($start)->limit(1)->exists();
+            if (! $hasStory) {
+                abort_unless($page > 1 && $page <= $this->pageCount($code, $this->localeStats($discovery)), 404);
+            }
+        }
+
+        // A queued response may start streaming after a publish or withdrawal.
+        // Derive offsets, landings and alternates from the same fresh counts.
+        return response()->stream(function () use ($locale, $code, $page, $start, $discovery): void {
+            $stats = $this->localeStats($discovery);
+            $storyCount = $stats['totals'][$code] ?? 0;
+            $offset = min($start, $storyCount);
+            $perPage = min($this->confessionPageSize(), $storyCount - $offset);
+            $landingOffset = ($page - 1) * $this->limit() - $offset;
+            $landings = array_slice($stats['landings'][$code] ?? [], $landingOffset, $this->limit() - $perPage);
+            $base = rtrim((string) config('app.url'), '/');
+
             echo '<?xml version="1.0" encoding="UTF-8"?>';
             echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">';
             foreach ($landings as $links) {
-                $this->writeAlternateUrl($links[$localeRecord['code']], $links);
+                $this->writeAlternateUrl($links[$code], $links);
             }
             foreach ($this->confessionRows($locale, $offset, $perPage) as $row) {
                 $path = '/'.$locale.'/confession/'.$row->public_id;

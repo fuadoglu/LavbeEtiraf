@@ -5,7 +5,6 @@ namespace App\Support\Search;
 use App\Models\Confession;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Lavbe\Subtopics;
-use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -26,7 +25,7 @@ final readonly class DiscoveryHealth
         private IndexNowDispatcher $indexNow,
     ) {}
 
-    public function summary(?string $locale = null, ?string $category = null, ?string $month = null): array
+    public function summary(?string $locale = null, ?string $category = null, ?string $month = null, ?array $knownCategories = null): array
     {
         $month ??= now('America/Los_Angeles')->format('Y-m');
         $languages = array_filter($this->locales->all(), static fn ($lang) => $locale === null
@@ -39,7 +38,7 @@ final readonly class DiscoveryHealth
         $segments = array_column($languages, 'segment', 'code');
         $code = $locale === null ? null : array_key_first($segments);
         $categories = $subtopics = [];
-        $counts = $this->categoryCounts($code, $category);
+        $counts = $knownCategories ?? $this->topics->categoryCounts($category, $code);
         $topics = $this->topics->published($category, $code);
         $minimum = max(1, (int) config('seo.category_min_public_items'));
         $issues = $category === null ? $this->auditIssues($segments) : [];
@@ -81,35 +80,6 @@ final readonly class DiscoveryHealth
             'category_gap' => array_sum(array_column($categories, 'gap')),
             'subtopic_gap' => array_sum(array_column($subtopics, 'gap')),
         ] + $this->performance($month, array_keys($segments), $category === null);
-    }
-
-    /** Count distinct approved bodies, including indexed revisions with no assigned subtopic. */
-    private function categoryCounts(?string $locale, ?string $category): array
-    {
-        $groups = Confession::query()->published()
-            ->join('confession_revisions as revision', static function (JoinClause $join) {
-                $join->on('revision.id', 'confessions.public_revision_id')
-                    ->on('revision.confession_id', 'confessions.id')
-                    ->on('revision.category_key', 'confessions.category_key')
-                    ->where('revision.status', 'approved');
-            })
-            ->join('confession_subtopics as st', static function (JoinClause $join) {
-                $join->on('st.confession_id', 'confessions.id')
-                    ->on('st.revision_id', 'confessions.public_revision_id')
-                    ->on('st.locale', 'confessions.locale')
-                    ->on('st.category_key', 'confessions.category_key');
-            })
-            ->when($locale !== null, fn ($q) => $q->where('st.locale', $locale))
-            ->when($category !== null, fn ($q) => $q->where('st.category_key', $category))
-            ->select('st.locale', 'st.category_key')->selectRaw('COUNT(DISTINCT st.content_hash) AS items')
-            ->groupBy('st.locale', 'st.category_key')->toBase()->get();
-
-        $counts = [];
-        foreach ($groups as $group) {
-            $counts[$group->locale][$group->category_key] = (int) $group->items;
-        }
-
-        return $counts;
     }
 
     private function coverage(string $locale, string $category, ?string $subtopic, int $count, int $threshold, string $url): array

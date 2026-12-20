@@ -1,0 +1,76 @@
+{
+  "chrome": "Chrome/159.0.8154.108",
+  "lighthouse": "13.6.0",
+  "form_factor": "mobile",
+  "throttling": "simulate",
+  "runs": 3,
+  "targets": {
+    "performance": 90,
+    "accessibility": 95,
+    "seo": 100
+  },
+  "pages": {
+    "feed": {
+      "median_scores": {
+        "performance": 91,
+        "accessibility": 100,
+        "seo": 100
+      },
+      "median_metrics": {
+        "fcp_ms": 966.089,
+        "lcp_ms": 966.089,
+        "tbt_ms": 259,
+        "cls": 0.123,
+        "speed_index_ms": 1195.54
+      },
+      "below_target": [],
+      "failed_scored_audits": {
+        "total-blocking-time": 2,
+        "cumulative-layout-shift": 2,
+        "first-contentful-paint": 1,
+        "largest-contentful-paint": 1
+      }
+    },
+    "category": {
+      "median_scores": {
+        "performance": 94,
+        "accessibility": 100,
+        "seo": 100
+      },
+      "median_metrics": {
+        "fcp_ms": 1026.926,
+        "lcp_ms": 1268.33,
+        "tbt_ms": 106,
+        "cls": 0.026,
+        "speed_index_ms": 1026.926
+      },
+      "below_target": [],
+      "failed_scored_audits": {
+        "largest-contentful-paint": 1,
+        "total-blocking-time": 2,
+        "first-contentful-paint": 1
+      }
+    },
+    "story": {
+      "median_scores": {
+        "performance": 98,
+        "accessibility": 100,
+        "seo": 100
+      },
+      "median_metrics": {
+        "fcp_ms": 942.06,
+        "lcp_ms": 942.06,
+        "tbt_ms": 170,
+        "cls": 0.006,
+        "speed_index_ms": 1069.608
+      },
+      "below_target": [],
+      "failed_scored_audits": {
+        "first-contentful-paint": 1,
+        "largest-contentful-paint": 1,
+        "total-blocking-time": 2,
+        "speed-index": 1
+      }
+    }
+  }
+}

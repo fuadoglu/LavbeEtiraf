@@ -3,6 +3,8 @@
 namespace App\Support\Search;
 
 use App\Support\Http\CanonicalOrigin;
+use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Lavbe\RoutePatterns;
 use App\Support\Operations\ReleaseChecks;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Carbon;
@@ -63,7 +65,7 @@ final class SearchConsoleClient
     }
 
     // Only request a token once work is due. Never write provider credentials to a queue or log.
-    public function accessToken(): string
+    public function accessToken(bool $write = false): string
     {
         if (! $this->configured()) {
             throw new RuntimeException('Search Console configuration is incomplete.');
@@ -79,19 +81,44 @@ final class SearchConsoleClient
             'client_secret' => config('services.search_console.client_secret'),
             'refresh_token' => config('services.search_console.refresh_token'),
         ]);
-        $token = $response->json('access_token');
-        if (! $response->ok() || ! is_string($token) || ! preg_match('/^[!-~]+$/D', $token)) {
+        $grant = $response->json();
+        $token = $grant['access_token'] ?? null;
+        if (! $response->ok() || ! is_string($token) || ! preg_match('/^[!-~]+$/D', $token) || ! $this->usableGrant($grant, $write)) {
             throw new RuntimeException('Search Console authorization failed.');
         }
 
         return $token;
     }
 
+    // A refresh response may omit unchanged scopes. Reject an explicit
+    // mismatch or expired grant before sending a bearer token downstream.
+    private function usableGrant(array $grant, bool $write): bool
+    {
+        if (array_key_exists('token_type', $grant) &&
+            (! is_string($grant['token_type']) || strcasecmp($grant['token_type'], 'Bearer') !== 0)) {
+            return false;
+        }
+        if (array_key_exists('expires_in', $grant) &&
+            (! is_int($grant['expires_in']) || $grant['expires_in'] <= 0)) {
+            return false;
+        }
+        if (! array_key_exists('scope', $grant)) {
+            return true;
+        }
+        $scopes = is_string($grant['scope']) ? explode(' ', $grant['scope']) : [];
+        $scope = 'https://www.googleapis.com/auth/webmasters';
+
+        return in_array($scope, $scopes, true) || (! $write && in_array($scope.'.readonly', $scopes, true));
+    }
+
     public function submitSitemap(): void
     {
+        if (! self::enabled('search_sitemap')) {
+            throw new RuntimeException('Search Console sitemap submission is disabled.');
+        }
         $url = config('services.search_console.analytics_url').rawurlencode($this->property())
             .'/sitemaps/'.rawurlencode($this->origin().'/sitemap.xml');
-        if (! $this->request()->withToken($this->accessToken())->send('PUT', $url)->successful()) {
+        if (! $this->request()->withToken($this->accessToken(true))->send('PUT', $url)->successful()) {
             throw new RuntimeException('Search Console sitemap submission failed.');
         }
     }
@@ -127,6 +154,12 @@ final class SearchConsoleClient
     /** @return array{indexed: bool, reason: ?string, last_crawled_at: ?string} */
     public function inspect(string $url, #[\SensitiveParameter] string $token): array
     {
+        $pattern = '~^'.preg_quote($this->origin(), '~').'/([^/]+)/confession/'.RoutePatterns::UUID_V4.'$~D';
+        if (! preg_match($pattern, $url, $parts) || (app(LocaleRegistry::class)->bySegment($parts[1])['segment'] ?? null) !== $parts[1]) {
+            throw new RuntimeException('Invalid inspection target.');
+        }
+        $day = InspectionBudget::day();
+        $site = $this->siteKey();
         $response = $this->request()->withToken($token)->post(config('services.search_console.inspection_url'), [
             'inspectionUrl' => $url,
             'siteUrl' => $this->property(),
@@ -134,13 +167,13 @@ final class SearchConsoleClient
         $result = $response->json('inspectionResult.indexStatusResult');
         $verdict = $result['verdict'] ?? null;
         if (! $response->ok() || ! in_array($verdict, ['PASS', 'NEUTRAL', 'FAIL'], true)) {
-            InspectionBudget::outcome($this->siteKey(), match ($response->status()) {
+            InspectionBudget::outcome($site, match ($response->status()) {
                 401,403 => 'denied',429 => 'quota', default => 'failed',
-            });
+            }, $day);
             throw new RuntimeException('Search Console inspection unavailable.');
         }
 
-        InspectionBudget::outcome($this->siteKey(), null);
+        InspectionBudget::outcome($site, null, $day);
         // Never persist free-form coverageState, referring URLs or a provider-selected URL.
         $fetch = $result['pageFetchState'] ?? null;
         $reason = match (true) {

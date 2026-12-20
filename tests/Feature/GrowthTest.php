@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Support\Analytics\ExternalTags;
 use App\Support\Analytics\JobStatus;
 use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Lavbe\SubtopicIndex;
 use App\Support\Search\SearchConsoleClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -38,7 +39,10 @@ final class GrowthTest extends TestCase
         $this->staff();
         $this->get('/en/moderation/growth?month[]=bad')->assertNotFound();
         $story = Confession::factory()->create(['locale' => 'en', 'reviews_open' => false]);
-        Confession::factory()->create(['locale' => 'en', 'reviews_open' => true]);
+        $duplicate = Confession::factory()->create(['locale' => 'en', 'reviews_open' => true]);
+        foreach ([$story, $duplicate] as $item) {
+            app(SubtopicIndex::class)->override($item->id, $item->public_revision_id, null);
+        }
         Confession::factory()->create(['locale' => 'en', 'status' => 'hidden']);
         Confession::factory()->create(['locale' => 'az', 'reviews_open' => false]);
         Http::fake();
@@ -57,6 +61,7 @@ final class GrowthTest extends TestCase
             $this->assertEquals(1, $coverage['en']['titles']);
             $this->assertEquals(1, $coverage['en']['bodies']);
             $this->assertEquals(2, $coverage['en']['topics']['family']);
+            $this->assertSame(1, $coverage['en']['distinctTopics']['family']);
             $this->assertSame(1, $coverage['en']['ads']['pending']);
             $this->assertSame(1, $coverage['en']['ads']['form']);
             $this->assertSame(1, $coverage['az']['ads']['language']);

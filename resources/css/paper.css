@@ -350,3 +350,9 @@ body .dialog {
 .report-choice-actions .icon { color: var(--action); }
 .dialog .dialog-content .form-field textarea { min-block-size: clamp(6rem, 24dvh, 11rem); }
 .dialog .dialog-content > :last-child { margin-bottom: 0; }
+
+/* Keep the paper washes and ink strokes. Repainting SVG fractal noise on
+   every card competes with the first text paint on small screens. */
+@media (max-width: 760px) {
+    :root { --grain: none; }
+}
