@@ -101,7 +101,7 @@ return [
     'recovery_title' => 'Gem dine gendannelseskoder',
     'recovery_body' => 'Hver kode virker én gang. Gem dem sikkert. De vises ikke igen.',
     'challenge_title' => 'Bekræft din session',
-    'challenge_body' => 'Indtast en aktuel appkode eller en ubrugt gendannelseskode. Bekræftelsen gælder i fem minutter.',
+    'challenge_body' => 'Indtast den aktuelle kode fra din godkendelsesapp eller en ubrugt gendannelseskode. Ved almindeligt arbejde gælder godkendelsen i op til :hours timer, mens sessionen er aktiv. Ved følsomme ændringer kan du blive bedt om en ny kode tidligere.',
     'mfa_retry_action' => 'Handlingen blev ikke sendt. Start den igen på den relevante side efter bekræftelsen.',
     'verify' => 'Bekræft',
     'logout' => 'Log ud',

@@ -233,6 +233,6 @@ class ModeratorProfileTest extends TestCase
 
     private function staffSession(User $member): void
     {
-        $this->actingAs($member)->withSession(['moderator.mfa_verified_at' => time(), 'moderator.mfa_user_id' => $member->id]);
+        $this->actingAs($member)->withSession($this->verifiedStaffSession($member));
     }
 }

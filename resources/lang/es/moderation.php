@@ -101,7 +101,7 @@ return [
     'recovery_title' => 'Guarda tus códigos de recuperación',
     'recovery_body' => 'Cada código sirve una vez. Guárdalos en un lugar seguro. No volverán a mostrarse.',
     'challenge_title' => 'Verificar tu sesión',
-    'challenge_body' => 'Introduce un código actual de la aplicación o uno de recuperación sin usar. La verificación dura cinco minutos.',
+    'challenge_body' => 'Introduce el código actual de tu aplicación de autenticación o un código de recuperación sin usar. Mientras la sesión siga activa, la verificación dura hasta :hours horas para las tareas habituales. Para cambios delicados, es posible que te pidamos otro código antes.',
     'mfa_retry_action' => 'La acción no se ha enviado. Después de verificar tu identidad, vuelve a iniciarla en la pantalla correspondiente.',
     'verify' => 'Verificar',
     'logout' => 'Cerrar sesión',

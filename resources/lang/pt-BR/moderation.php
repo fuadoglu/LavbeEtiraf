@@ -101,7 +101,7 @@ return [
     'recovery_title' => 'Guarde seus códigos de recuperação',
     'recovery_body' => 'Cada código funciona uma vez. Guarde-os com segurança. Eles não serão exibidos novamente.',
     'challenge_title' => 'Verificar sua sessão',
-    'challenge_body' => 'Digite o código atual do aplicativo ou um código de recuperação ainda não usado. A verificação vale por cinco minutos.',
+    'challenge_body' => 'Digite o código atual do aplicativo de autenticação ou um código de recuperação que você ainda não usou. Enquanto a sessão estiver ativa, a verificação vale por até :hours horas para tarefas de rotina. Para alterações sensíveis, podemos pedir outro código antes disso.',
     'mfa_retry_action' => 'A ação não foi enviada. Após a verificação, inicie-a novamente na tela correspondente.',
     'verify' => 'Verificar',
     'logout' => 'Sair',

@@ -101,7 +101,7 @@ return [
     'recovery_title' => 'Wiederherstellungscodes sichern',
     'recovery_body' => 'Jeder Code gilt einmal. Bewahre die Codes sicher auf. Sie werden nicht erneut angezeigt.',
     'challenge_title' => 'Identität bestätigen',
-    'challenge_body' => 'Gib einen aktuellen App-Code oder einen unbenutzten Wiederherstellungscode ein. Die Bestätigung gilt fünf Minuten.',
+    'challenge_body' => 'Gib den aktuellen Code aus deiner Authenticator-App oder einen unbenutzten Wiederherstellungscode ein. Bei aktiver Sitzung gilt die Bestätigung für normale Aufgaben bis zu :hours Stunden. Bei sensiblen Änderungen kann schon früher ein neuer Code nötig sein.',
     'mfa_retry_action' => 'Die Aktion wurde nicht ausgeführt. Starten Sie sie nach der Bestätigung auf der entsprechenden Seite erneut.',
     'verify' => 'Bestätigen',
     'logout' => 'Abmelden',
