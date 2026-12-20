@@ -54,8 +54,11 @@ class DocsTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         for name in ("docs", "spec"):
             shutil.copytree(ROOT / name, self.root / name)
-        (self.root / "cloudflare").mkdir()
-        for name in ("cloudflare/README.md", "README.md", "AGENTS.md", "SECURITY.md"):
+        for name in (
+            "cloudflare/README.md", "cloudflare/src/scheduler.ts", "routes/console.php",
+            "README.md", "AGENTS.md", "SECURITY.md",
+        ):
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, self.root / name)
         if (ROOT / "resources/lang").is_dir():
             shutil.copytree(ROOT / "resources/lang", self.root / "resources/lang")
