@@ -14,5 +14,6 @@ return [
     'declined' => 'İmtina edilib',
     'unset' => 'Seçilməyib',
     'cmp' => 'Reklam və analitika üçün Cookiebot seçimini də təsdiqlə.',
+    'google_cmp' => 'Google Analytics yalnız sənin razılığınla işləyir. Google reklam seçimlərini ayrıca təsdiqləməyini də istəyə bilər.',
     'position' => 'Yalnız bütün kartlar yoxlanıldıqda :count yazıdan sonra bir reklam yeri ayrılır.',
 ];

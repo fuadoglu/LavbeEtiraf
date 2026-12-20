@@ -46,7 +46,7 @@ class ModeratorAuthController extends Controller
         $user = $request->user();
         RateLimiter::clear($rateKey);
         $request->session()->forget([
-            'moderator.mfa_verified_at', 'moderator.mfa_user_id',
+            'moderator.mfa_verified_at', 'moderator.mfa_user_id', 'moderator.mfa_expires_at',
             'moderator.profile_email_change', 'legacy_transfer', StaffDestination::SESSION_KEY, StaffDestination::SEARCH_SCOPE,
         ]);
         AccountSessions::bind($request);
@@ -101,7 +101,6 @@ class ModeratorAuthController extends Controller
             return back()->withErrors(['code' => __('moderation.invalid_code')]);
         }
         RateLimiter::clear($rateKey);
-        $request->session()->regenerate();
         $this->markMfaFresh($request);
 
         return $this->privateView('moderation.recovery-codes', ['codes' => $codes]);
@@ -140,7 +139,6 @@ class ModeratorAuthController extends Controller
             return back()->withErrors(['code' => __('moderation.invalid_code')]);
         }
         RateLimiter::clear($rateKey);
-        $request->session()->regenerate();
         $this->markMfaFresh($request);
 
         $destination = $request->session()->pull(StaffDestination::SESSION_KEY);
@@ -187,8 +185,11 @@ class ModeratorAuthController extends Controller
 
     private function markMfaFresh(Request $request): void
     {
+        $request->session()->regenerate(true);
+        $verifiedAt = now()->timestamp;
         $request->session()->put([
-            'moderator.mfa_verified_at' => time(),
+            'moderator.mfa_verified_at' => $verifiedAt,
+            'moderator.mfa_expires_at' => $verifiedAt + (int) config('moderation.mfa_session_hours') * 3600,
             'moderator.mfa_user_id' => (int) $request->user()->id,
         ]);
     }

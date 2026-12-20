@@ -10,8 +10,8 @@ Cari texniki tapıntılar, məsul şəxslər və buraxılışa hazırlıq ardıc
 | Hosting | Development və operator | PHP CLI, MySQL/MariaDB, unikal açarlar, cron, HTTPS, SMTP, URL rewrite, açıq qovluq, izolə edilmiş backup/restore sınağı |
 | 17 dil | Codex və məhsul sahibi | Tərcümə baxışı 22 noyabr 2026-da təsdiqlənib; hər dil üçün real moderasiya, ilkin məzmun və cihaz sınağı ayrıca yoxlanır |
 | Axtarış | Operator və development | Search Console, Bing, XML/dil auditləri və IndexNow sınaq hadisəsi |
-| Ölçüm | Operator və development | İstehsal GA4 və CMP doğrulaması, şəbəkə məxfilik testi, consent rəddində davranış |
-| AdSense aktivləşdirmə | Operator | Verified domen, uyğun consent, ads.txt və mobil yerləşim, Policy Center yoxlaması |
+| Ölçmə | Operator və development | GA4 veb axını, seçilmiş razılıq rejimi, şəbəkədə məxfilik, imtina və geri götürmə sınaqları |
+| AdSense aktivləşdirmə | Operator | Təsdiqlənmiş sayt, reklam icazəsi, CMP nəticəsi, ads.txt, mobil yerləşim və Policy Center yoxlaması |
 | AI xidmətinin ayrıca aktivləşdirilməsi | Operator və moderasiya rəhbəri | [İş qaydası](staff-automation.md) üzrə məlumat axını, hüquqi əsas və lazım olan razılıq, bildirişin UTC vaxtı, model və qiymət yoxlaması, büdcə, sınaq qrupu üzrə sübut və dayandırma məşqi. Bunlar yoxdursa xidmət bağlı qalır. |
 | Tam buraxılış | Məhsul sahibi | İşlədilmiş qəbul matrisi, real shared hosting smoke/yük, restore və rollback sübutu |
 
@@ -34,8 +34,9 @@ Avtomatik yoxlama APP_KEY formatını, MFA açarının ondan fərqliliyini, sess
 ### Birbaşa Google bağlantıları
 
 - [Search Console-un HTML teqi](https://support.google.com/webmasters/answer/9008080?hl=en) ilə URL prefiksini təsdiqləmək üçün yalnız `content` dəyərini `GOOGLE_SITE_VERIFICATION` dəyişəninə yaz. Google kodu əsas HTTPS domenində standart dil lentinin ilkin HTML-ində görünür. Domen mülkiyyəti üçün DNS təsdiqi ayrıca aparılır. Təsdiq teqi OAuth icazəsi vermir. [API yoxlamaları](search-automation.md) ayrıca konfiqurasiya olunur.
-- GA4 veb axınının ünvanını `APP_URL` ilə tutuşdur. Adminin sayt ayarlarında uyğun ölçmə ID-sini seç. CMP sazlanana, ölçmədən imtina və razılığın geri alınması şəbəkədə yoxlanana qədər xarici etiketləri bağlı saxla.
-- [AdMob-dan veb reklamına keçid](https://support.google.com/admob/answer/6023158?hl=en-GB) üçün AdSense for Content və sayt təsdiqi yoxlanılır. Reklam açarını aktiv etməzdən əvvəl [razılıq tələblərini](https://support.google.com/adsense/answer/13554116?hl=en), `ads.txt`, yuva kodlarını və məzmun qərarını yoxla. [Gəlir hesabatı](adsense-reports.md) ayrıca oxu icazəsi tələb edir.
+- GA4 veb axınının ünvanını `APP_URL` ilə tutuşdur. Enhanced Measurement seçimini söndür. Təzə MFA ilə sayt ayarlarında ölçmə ID-sini saxla. [Razılıq rejimini](../seo-ads-analytics.md) yoxla. Google rejimində `LAVBE_CONSENT_PROVIDER=google` və `LAVBE_EXTERNAL_TAGS_READY=true` ilə yalnız GA4-ü aktivləşdirmək olar. Analitika icazəsi verilmədən və geri götürüldükdən sonra yeni hadisə göndərilmədiyini yoxla.
+- [AdSense for Content](https://support.google.com/admob/answer/6023158?hl=en-GB) üçün nəşriyyatçı ID-sini yoxla və `/ads.txt` qeydini ayrıca aç. AdSense-də saytın təsdiqini gözlə. Reklam yerlərinin kodlarını, mobil görünüşü, məzmun qərarını və [razılıq tələblərini](https://support.google.com/adsense/answer/13554116?hl=en) yoxla. Google rejimində Auto ads bağlı, European regulations mesajı həmin sayt üçün dərc edilmiş olmalıdır. Yalnız bu şərtlər ödənəndə `LAVBE_GOOGLE_CMP_READY=true` təyin et. Admin panelində qlobal reklamı və uyğun yerləri ayrıca aç. [Gəlir hesabatı](adsense-reports.md) ayrıca oxu icazəsi tələb edir.
+- Mühit dəyişəndə `php artisan config:cache`, sonra `php artisan lavbe:release-check` işlə. Şəbəkə sınağında analitika ilə reklam icazələrini ayrı dəyiş. CMP cavabı olmadıqda reklam bloku başlamamalıdır. Problem yaranarsa müvafiq xidməti paneldə dayandır. Hər ikisini dayandırmaq üçün `LAVBE_EXTERNAL_TAGS_READY=false` təyin et və konfiqurasiya keşini yenilə. Satıcı qeydi ayrıca idarə olunur.
 
 ### Mühit və giriş
 

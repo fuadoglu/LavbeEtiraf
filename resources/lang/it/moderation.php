@@ -101,7 +101,7 @@ return [
     'recovery_title' => 'Conserva i codici di recupero',
     'recovery_body' => 'Ogni codice funziona una volta sola. Conservali al sicuro. Non verranno mostrati di nuovo.',
     'challenge_title' => 'Verifica la sessione',
-    'challenge_body' => 'Inserisci un codice attuale dell’app o un codice di recupero inutilizzato. La verifica dura cinque minuti.',
+    'challenge_body' => 'Inserisci il codice attuale dell’app di autenticazione o un codice di recupero inutilizzato. Finché la sessione è attiva, la verifica vale fino a :hours ore per le attività abituali. Per le modifiche sensibili potremmo chiederti un nuovo codice prima della scadenza.',
     'mfa_retry_action' => 'L’operazione non è stata inviata. Dopo la verifica, avviala di nuovo nella schermata corrispondente.',
     'verify' => 'Verifica',
     'logout' => 'Esci',

@@ -14,5 +14,6 @@ return [
     'declined' => 'Hylätty',
     'unset' => 'Ei valintaa',
     'cmp' => 'Vahvista mainos- ja analytiikkavalintasi myös Cookiebotissa.',
+    'google_cmp' => 'Google Analytics toimii vain suostumuksellasi. Google voi myös pyytää sinua vahvistamaan mainoksia koskevat valintasi.',
     'position' => 'Kun kaikki kortit on tarkistettu, yksi mainospaikka varataan :count tarinan jälkeen.',
 ];

@@ -58,6 +58,9 @@ final class StaffDestination
     {
         $name = $source->getName();
         if ($action) {
+            if ($name === 'moderation.automation.settings') {
+                $query['section'] = 'settings';
+            }
             $name = self::ACTION_DESTINATIONS[$name] ?? 'moderation.queue';
         } elseif (! in_array($name, self::GET_ROUTES, true)) {
             return null;

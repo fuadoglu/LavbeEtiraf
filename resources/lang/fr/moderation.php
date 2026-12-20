@@ -101,7 +101,7 @@ return [
     'recovery_title' => 'Conservez vos codes de secours',
     'recovery_body' => 'Chaque code est à usage unique. Gardez-les en lieu sûr. Ils ne seront plus affichés.',
     'challenge_title' => 'Vérifier votre session',
-    'challenge_body' => 'Saisissez un code de l’application ou un code de secours inutilisé. La vérification est valable cinq minutes.',
+    'challenge_body' => 'Saisissez le code actuel de votre application d’authentification ou un code de secours inutilisé. Tant que votre session reste active, la vérification reste valable jusqu’à :hours heures pour les tâches courantes. Pour les modifications sensibles, un nouveau code peut être demandé plus tôt.',
     'mfa_retry_action' => 'L’action n’a pas été envoyée. Après la vérification, relancez-la sur la page correspondante.',
     'verify' => 'Vérifier',
     'logout' => 'Se déconnecter',

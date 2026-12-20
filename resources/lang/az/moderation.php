@@ -101,7 +101,7 @@ return [
     'recovery_title' => 'Bərpa kodlarını saxla',
     'recovery_body' => 'Hər kodu yalnız bir dəfə işlədə bilərsən. Kodları təhlükəsiz yerdə saxla. Bir daha göstərilməyəcək.',
     'challenge_title' => 'Moderator girişini təsdiqlə',
-    'challenge_body' => 'Tətbiqdəki cari kodu və ya işlədilməmiş bərpa kodunu yaz. Təsdiq beş dəqiqə qüvvədə qalır.',
+    'challenge_body' => 'Tətbiqdə göstərilən cari kodu və ya hələ istifadə etmədiyin bərpa kodunu yaz. Sessiya aktiv qaldıqca gündəlik işlər üçün təsdiq :hours saata qədər qüvvədədir. Həssas dəyişikliklər zamanı bu müddət bitmədən də kod istəyə bilərik.',
     'mfa_retry_action' => 'Əməliyyat göndərilmədi. Təsdiqdən sonra müvafiq ekranda əməliyyatı yenidən başladın.',
     'verify' => 'Təsdiqlə',
     'logout' => 'Çıxış',

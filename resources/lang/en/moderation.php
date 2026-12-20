@@ -101,7 +101,7 @@ return [
     'recovery_title' => 'Save your recovery codes',
     'recovery_body' => 'Each code works once. Store them privately. They will not be shown again.',
     'challenge_title' => 'Verify your moderator session',
-    'challenge_body' => 'Enter a current authenticator code or one unused recovery code. Verification lasts five minutes.',
+    'challenge_body' => 'Enter the current code from your authenticator app or an unused recovery code. While your session is active, verification lasts up to :hours hours for routine tasks. Sensitive changes may require another code sooner.',
     'mfa_retry_action' => 'The action was not submitted. After verification, start it again on the corresponding screen.',
     'verify' => 'Verify',
     'logout' => 'Sign out',

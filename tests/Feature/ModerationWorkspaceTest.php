@@ -439,7 +439,7 @@ class ModerationWorkspaceTest extends TestCase
 
     private function accessAs(User $user): void
     {
-        $this->actingAs($user)->withSession(['moderator.mfa_user_id' => $user->id, 'moderator.mfa_verified_at' => time()]);
+        $this->actingAs($user)->withSession($this->verifiedStaffSession($user));
     }
 
     private function pending(string $locale, string $title): Confession
