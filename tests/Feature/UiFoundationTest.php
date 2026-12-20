@@ -104,7 +104,9 @@ class UiFoundationTest extends TestCase
                 '<link rel="icon" type="image/svg+xml" href="http://localhost/icons/lavbe-feather.svg" sizes="any">',
             ], false)->assertDontSee('icons/page-favicons/', false);
 
-            foreach (['new' => 'sparkles', 'weekly' => 'calendar-days', 'popular' => 'flame'] as $sort => $icon) {
+            $this->post('/az/language', ['locale' => $locale, 'return_to' => '/az?sort=new'])->assertRedirect('/'.$locale);
+            $this->get('/'.$locale.'?sort=new')->assertStatus(301)->assertRedirect('/'.$locale);
+            foreach (['weekly' => 'calendar-days', 'popular' => 'flame'] as $sort => $icon) {
                 $this->post('/az/language', ['locale' => $locale, 'return_to' => '/az?sort='.$sort])
                     ->assertRedirect('/'.$locale.'?sort='.$sort);
                 $this->assertPageFavicon($this->get('/'.$locale.'?sort='.$sort)->assertOk(), $icon);

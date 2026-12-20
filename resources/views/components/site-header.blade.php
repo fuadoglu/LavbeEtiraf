@@ -9,7 +9,7 @@
     @else
         <x-site-navigation />
     @endif
-    <div class="header-actions">
+    <div class="header-actions" data-nosnippet>
         <details class="language-menu">
             <summary class="icon-button language-button" aria-label="{{ $lavbeLocale['native'] }}">
                 <img class="language-flag" src="{{ asset('icons/flags/'.strtolower($lavbeLocale['flag']).'.svg') }}" alt="" width="24" height="24">
@@ -21,7 +21,7 @@
                 <input type="hidden" name="return_to" value="{{ request()->getRequestUri() }}">
                 <label for="locale-search">{{ __('navigation.language_search') }}</label>
                 <input id="locale-search" type="search" data-language-search autocomplete="off">
-                <div class="language-options" data-language-options>
+                <div class="language-options" data-language-options data-nosnippet>
                     @foreach(app(App\Support\Lavbe\LocaleRegistry::class)->all() as $language)
                         <button type="submit" name="locale" value="{{ $language['segment'] }}" lang="{{ $language['code'] }}" dir="{{ $language['dir'] }}" data-language-option data-search="{{ mb_strtolower(implode(' ', app(App\Support\Lavbe\LocaleRegistry::class)->searchableNames($language))) }}" @if(app()->getLocale() === $language['code']) aria-current="true" @endif>
                             <img class="language-flag" src="{{ asset('icons/flags/'.strtolower($language['flag']).'.svg') }}" alt="" width="32" height="32">

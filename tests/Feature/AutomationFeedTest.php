@@ -23,7 +23,7 @@ final class AutomationFeedTest extends TestCase
             foreach (['new', 'popular', 'weekly'] as $order) {
                 $seen = collect();
                 foreach ([1, 2, 3] as $page) {
-                    $response = $this->get($path.'?sort='.$order.($page > 1 ? '&page='.$page : ''))->assertOk()
+                    $response = $this->get($path.($order === 'new' ? ($page > 1 ? '?page='.$page : '') : '?sort='.$order.($page > 1 ? '&page='.$page : '')))->assertOk()
                         ->assertDontSee('/fiction')->assertDontSee(__('automation.story_label'));
                     $items = $response->viewData('confessions');
                     $this->assertSame(27, $items->total());

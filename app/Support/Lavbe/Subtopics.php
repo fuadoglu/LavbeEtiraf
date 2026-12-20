@@ -102,7 +102,7 @@ final class Subtopics
     }
 
     /** Join against the currently approved revision even if the index is being rebuilt. */
-    private function visible(): Builder
+    private function visible(bool $requireSubtopic = true): Builder
     {
         return Confession::query()->published()
             ->whereHas('publicRevision', static fn (Builder $revision) => $revision
@@ -114,7 +114,23 @@ final class Subtopics
                     ->on('st.revision_id', 'confessions.public_revision_id')
                     ->on('st.locale', 'confessions.locale')
                     ->on('st.category_key', 'confessions.category_key');
-            })->whereNotNull('st.subtopic_key');
+            })->when($requireSubtopic, fn (Builder $query) => $query->whereNotNull('st.subtopic_key'));
+    }
+
+    /** Editorial eligibility uses distinct texts. The feed and XML still list every story. */
+    public function categoryCounts(?string $category = null, ?string $locale = null): array
+    {
+        $counts = [];
+        $groups = $this->visible(false)
+            ->when($category !== null, fn (Builder $q) => $q->where('st.category_key', $category))
+            ->when($locale !== null, fn (Builder $q) => $q->where('st.locale', $locale))
+            ->select('st.locale', 'st.category_key')->selectRaw('COUNT(DISTINCT st.content_hash) AS stories')
+            ->groupBy('st.locale', 'st.category_key')->toBase()->get();
+        foreach ($groups as $group) {
+            $counts[$group->locale][$group->category_key] = (int) $group->stories;
+        }
+
+        return $counts;
     }
 
     public function indexingMinimum(): int

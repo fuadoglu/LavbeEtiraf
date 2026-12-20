@@ -95,7 +95,8 @@ class SubtopicDiscoveryTest extends TestCase
             foreach ($catalogue->catalog()['categories'] as $category) {
                 $key = $category['key'];
                 $path = $root.'/topics/'.$key;
-                $page = $this->get($path.'?sort=new')->assertOk()->assertSee('noindex,follow')
+                $this->get($path.'?sort=new')->assertStatus(301)->assertRedirect($path);
+                $page = $this->get($path)->assertOk()->assertSee('noindex,follow')
                     ->assertSee('data-category-art="'.$key.'"', false)
                     ->assertSee($root.'/write?category='.$key)->assertDontSee($path.'/')
                     ->assertSee(trans('topics.ideas', [], $language['code']));
