@@ -10,6 +10,18 @@ class PwaManifestTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_background_manifests_in_every_language_leave_session_history_untouched(): void
+    {
+        $this->get('/az/moderation/login')->assertOk();
+        foreach (app(LocaleRegistry::class)->all() as $locale) {
+            $path = '/'.$locale['segment'];
+            $this->get($path.'/manifest.webmanifest')
+                ->assertOk()->assertHeaderMissing('Set-Cookie')
+                ->assertJsonPath('lang', $locale['code'])->assertJsonPath('start_url', $path);
+            $this->assertSame(url('/az/moderation/login'), session()->previousUrl());
+        }
+    }
+
     public function test_manifest_is_localized_and_referenced_by_the_app_shell(): void
     {
         $this->get('/pt-br/manifest.webmanifest')

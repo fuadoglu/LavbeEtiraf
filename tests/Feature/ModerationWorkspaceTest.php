@@ -10,6 +10,7 @@ use App\Models\ModeratorMfa;
 use App\Models\ReportGroup;
 use App\Models\User;
 use App\Support\Automation\Engine;
+use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -18,6 +19,73 @@ use Tests\TestCase;
 class ModerationWorkspaceTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_published_list_matches_live_revisions_in_granted_languages_in_feed_order(): void
+    {
+        $published = now()->subDay()->startOfMinute();
+        $story = Confession::factory()->create(['title' => 'Synthetic public version', 'published_at' => $published]);
+        $story->revisions()->create(['revision' => 2, 'status' => 'pending', 'title' => 'Synthetic pending edit', 'body' => 'Synthetic draft']);
+        $older = Confession::factory()->create(['title' => 'Synthetic older publication', 'published_at' => $published->copy()->subDay()]);
+        $tie = Confession::factory()->create(['title' => 'Synthetic simultaneous publication', 'published_at' => $published]);
+        $other = Confession::factory()->create(['locale' => 'pt-BR', 'title' => 'Synthetic other language']);
+        Confession::factory()->create(['published_at' => now()->addDay()]);
+        Confession::factory()->create(['deleted_at' => now()]);
+        Confession::factory()->create()->update(['status' => 'hidden']);
+        Confession::factory()->create()->update(['status' => 'withdrawn']);
+        Confession::factory()->create()->publicRevision()->update(['status' => 'pending']);
+        Confession::factory()->create()->update(['public_revision_id' => $other->public_revision_id]);
+
+        $this->accessAs($this->staff('az'));
+        $path = '/az/moderation?state=public';
+        $page = $this->get($path)->assertOk()->assertDontSee('Synthetic pending edit')->assertDontSee('Synthetic other language')
+            ->assertSee('datetime="'.$published->toAtomString().'"', false)->assertSee('/az/confession/'.$story->public_id, false)
+            ->assertSee('revision_id='.$story->public_revision_id.'&amp;', false);
+        $this->assertSame([$tie->id, $story->id, $older->id], $page->viewData('items')->pluck('id')->all());
+        $this->get($path.'&language=pt-BR')->assertNotFound();
+        $this->get($path.'&q=private')->assertNotFound();
+        $this->get('/az/moderation')->assertOk()->assertSee('Synthetic pending edit')->assertDontSee('Synthetic public version');
+
+        $this->accessAs($this->staff('*'));
+        $this->get($path.'&language=pt-BR')->assertOk()->assertSee('/pt-br/confession/'.$other->public_id, false)
+            ->assertSee('Synthetic other language')->assertDontSee('Synthetic public version');
+    }
+
+    public function test_published_private_search_preserves_page_filters_and_active_menu_on_return(): void
+    {
+        config(['lavbe.pagination.moderation' => 1]);
+        $actor = $this->staff('az');
+        $this->accessAs($actor);
+        $selected = Confession::factory()->create(['title' => 'Synthetic matched older', 'published_at' => now()->subDay()]);
+        Confession::factory()->create(['title' => 'Synthetic matched recent']);
+        Confession::factory()->create(['title' => 'Synthetic unrelated']);
+        Confession::factory()->create(['title' => 'Synthetic matched other topic', 'category_key' => 'work']);
+        Confession::factory()->create(['title' => 'Synthetic matched assigned'])->forceFill(['staff_assignee_id' => $actor->id])->save();
+
+        $filters = ['state' => 'public', 'language' => 'az', 'topic' => 'family', 'assignment' => 'unassigned', 'queue_page' => '2'];
+        $result = $this->post('/az/moderation/search', $filters + ['q' => 'matched'])->assertOk()
+            ->assertSee($selected->title)->assertDontSee('Synthetic matched recent');
+        $this->assertSame(2, $result->viewData('items')->total());
+        $this->withCookie(config('session.cookie'), session()->getId());
+        $document = HTMLDocument::createFromString($result->getContent(), LIBXML_NOERROR, 'UTF-8');
+        $menu = '.moderation-navigation a[aria-current="page"]';
+        $publishedUrl = route('moderation.queue', ['locale' => 'az', 'state' => 'public']);
+        $this->assertSame($publishedUrl, $document->querySelector($menu)->getAttribute('href'));
+        $form = $document->querySelector('.pagination form[method="post"]');
+        foreach (['queue_page' => '1', 'q' => 'matched'] + $filters as $name => $value) {
+            $this->assertSame($value, $form->querySelector('input[name="'.$name.'"]')->getAttribute('value'));
+        }
+        $detailUrl = $document->querySelector('.moderation-open')->getAttribute('href');
+        $this->assertStringNotContainsString('matched', $detailUrl);
+        $detail = $this->get($detailUrl)->assertOk();
+        $document = HTMLDocument::createFromString($detail->getContent(), LIBXML_NOERROR, 'UTF-8');
+        $this->assertSame($publishedUrl, $document->querySelector($menu)->getAttribute('href'));
+        $back = $document->querySelector('.moderation-back')->getAttribute('href');
+        $this->assertStringContainsString('lookup=', $back);
+        $this->assertStringNotContainsString('matched', $back);
+        $this->assertStringEndsWith('#row-1', $back);
+        $returned = $this->get($back)->assertOk()->assertSee($selected->title)->assertSee('data-queue-focus', false);
+        $this->assertEquals($filters, array_intersect_key($returned->viewData('context'), $filters));
+    }
 
     public function test_workspace_counts_only_permitted_work_and_keeps_search_private(): void
     {
@@ -371,7 +439,7 @@ class ModerationWorkspaceTest extends TestCase
 
     private function accessAs(User $user): void
     {
-        $this->actingAs($user)->withSession(['moderator.mfa_user_id' => $user->id, 'moderator.mfa_verified_at' => time()]);
+        $this->actingAs($user)->withSession($this->verifiedStaffSession($user));
     }
 
     private function pending(string $locale, string $title): Confession

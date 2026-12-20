@@ -79,7 +79,9 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
     })->middleware(NormalizeFeedPage::class)->name('fiction');
 
     Route::get('/supported', [ParticipationController::class, 'supported'])->middleware(PrivateResponseHeaders::class)->name('confessions.supported');
-    Route::get('/manifest.webmanifest', [PwaManifestController::class, 'show'])->name('pwa.manifest');
+    // A background manifest fetch must not replace the previous page or consume flash data.
+    Route::get('/manifest.webmanifest', [PwaManifestController::class, 'show'])
+        ->withoutMiddleware('web')->name('pwa.manifest');
     Route::post('/reader-consent', [ReaderConsentController::class, 'update'])->middleware(PrivateResponseHeaders::class)->name('reader-consent.update');
     Route::get('/external-consent/check', [ExternalConsentController::class, 'check'])->middleware(PrivateResponseHeaders::class)->name('external-consent.check');
     Route::get('/feed/ad-check', [ExternalConsentController::class, 'feedCheck'])

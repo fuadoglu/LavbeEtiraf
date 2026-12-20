@@ -14,5 +14,6 @@ return [
     'declined' => 'Odmówiono',
     'unset' => 'Brak wyboru',
     'cmp' => 'Potwierdź również w Cookiebot swoje wybory dotyczące reklam i analityki.',
+    'google_cmp' => 'Google Analytics działa tylko za Twoją zgodą. Google może też poprosić Cię o potwierdzenie ustawień dotyczących reklam.',
     'position' => 'Jeśli sprawdzono wszystkie karty, po pierwszych :count wpisach pojawi się jedno miejsce na reklamę.',
 ];

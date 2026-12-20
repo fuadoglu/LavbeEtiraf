@@ -20,16 +20,18 @@
         $state = $isPublicRevision ? $confession->status : $revision->status;
         $action = $canReview ? 'approve' : ($canHide ? 'hide' : 'restore');
         $canDelete = $isAdmin && in_array($confession->status, ['unpublished', 'public', 'withdrawn', 'hidden'], true);
+        $published = ($back['state'] ?? null) === 'public';
+        $queueTitle = __($published ? 'moderation.published_title' : 'moderation.queue_title');
     @endphp
-    <x-moderation-shell :title="__('moderation.revision_title')">
-        <x-slot:back :href="route('moderation.queue', ['locale' => request()->route('locale')] + $back).(isset($back['position']) ? '#row-'.$back['position'] : '')">{{ __('moderation.back_to_queue') }}</x-slot:back>
+    <x-moderation-shell :title="__('moderation.revision_title')" :published="$published">
+        <x-slot:back :href="route('moderation.queue', ['locale' => request()->route('locale')] + $back).(isset($back['position']) ? '#row-'.$back['position'] : '')">{{ $published ? $queueTitle : __('moderation.back_to_queue') }}</x-slot:back>
         @if($canReview)
             <x-moderation-assignment :case="$confession" kind="confession" />
         @endif
         @if($relatedCases->count() > 1)
             <div class="review-context">
-                <nav class="review-neighbours" aria-label="{{ __('moderation.queue_title') }}">
-                    <strong>{{ __('moderation.queue_title') }}</strong>
+                <nav class="review-neighbours" aria-label="{{ $queueTitle }}">
+                    <strong>{{ $queueTitle }}</strong>
                     @foreach($relatedCases as $index => $neighbour)
                         <a href="{{ route('moderation.show', ['locale' => request()->route('locale'), 'confessionId' => $neighbour->id, 'revision_id' => $neighbour->revision_id, 'back' => ['position' => $index + 1] + $back]) }}"
                            @if($neighbour->id === $confession->id) aria-current="page" @endif>
