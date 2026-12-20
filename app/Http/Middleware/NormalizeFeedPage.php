@@ -10,15 +10,21 @@ class NormalizeFeedPage
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->query->has('page')) {
-            $page = $request->query('page');
-            abort_unless(is_string($page) && preg_match('/^[1-9][0-9]*$/D', $page) === 1
-                && filter_var($page, FILTER_VALIDATE_INT) !== false, 404);
-
-            if ($page === '1') {
-                return redirect()->to($request->fullUrlWithoutQuery('page'), 301);
+        // PHP merges duplicate query keys. Reject ambiguous navigation before redirecting.
+        $seen = [];
+        foreach (explode('&', (string) $request->server->get('QUERY_STRING')) as $pair) {
+            [$key, $value] = array_pad(explode('=', $pair, 2), 2, '');
+            $key = urldecode($key);
+            if (! preg_match('/^(page|sort|category)(?:\[|$)/D', $key, $matches)) {
+                continue;
             }
+            abort_if($key !== $matches[1] || isset($seen[$key]) || urldecode($value) !== $request->query($key), 404);
+            $seen[$key] = true;
         }
+
+        $sort = $request->query('sort', 'new');
+        abort_unless(is_string($sort) && array_key_exists($sort, config('lavbe.feed_orders')), 404);
+        abort_if($request->query->has('category') && ! $request->routeIs('home'), 404);
 
         return $next($request);
     }

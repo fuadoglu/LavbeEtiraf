@@ -33,8 +33,10 @@ use App\Http\Middleware\RequireModeratorAdmin;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\ValidatePaginationParameters;
 use App\Support\Http\ResponseHeaders;
+use App\Support\Lavbe\FeedQuery;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Lavbe\RoutePatterns;
+use App\Support\Search\FeedUrl;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -248,12 +250,18 @@ Route::get('/topic/{category}', function (string $category, Request $request, Lo
         ?? $locales->fromAcceptLanguage([(string) $request->header('Accept-Language', '')])
         ?? $locales->fallback();
 
-    return response('', 301)->header('Location', route('topic.show', [
-        'locale' => $locale['segment'],
-        'category' => $category,
-        'sort' => $request->query('sort', 'new'),
-    ]));
-})->name('topic.legacy');
+    $page = (int) $request->query('page', 1);
+    if ($page > 1) {
+        $perPage = (int) config('feed.page_size');
+        abort_if($page > intdiv(PHP_INT_MAX, $perPage), 404);
+        $total = app(FeedQuery::class)
+            ->build($locale['code'], $category, $request->query('sort', 'new'))->count();
+        abort_if(($page - 1) * $perPage >= $total, 404);
+    }
+
+    return redirect()->to(FeedUrl::destination($request, $locale['segment'], $category, null), 301)
+        ->header('Cache-Control', 'private, no-store')->header('Vary', 'Cookie, Accept-Language');
+})->middleware([ValidatePaginationParameters::class, NormalizeFeedPage::class])->name('topic.legacy');
 
 Route::get('/_ui/admin-preview', function () {
     abort_unless(app()->environment(['local', 'testing']), 404);
