@@ -97,7 +97,7 @@ function detailParams(
 }
 // This guard is part of each read or mutation. Never trust a list of languages
 // captured before a concurrent grant change or MFA session replacement.
-function guard(staff: Staff) {
+export function guard(staff: Staff) {
     const sql = staff.admin
         ? activeAdminSql
         : activeStaffSql +
@@ -390,7 +390,7 @@ function overviewSql(admin: boolean) {
     );
 }
 
-const format = (l: Language, stamp: string, full = true) => {
+export const format = (l: Language, stamp: string, full = true) => {
     const date = new Date(stamp.replace(" ", "T") + "Z");
     if (!Number.isFinite(date.getTime())) return null;
     return (
@@ -936,7 +936,7 @@ const cookie = {
     sameSite: "Strict",
     path: "/",
 } as const;
-function preserved(l: Language, kind: Kind, url: string) {
+export function preserved(l: Language, kind: Kind, url: string) {
     const query = new URL(url).searchParams;
     if (kind === "confession") {
         const requested = query.get("revision_id") ?? "";

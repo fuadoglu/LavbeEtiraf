@@ -88,3 +88,11 @@ LAV-145, [#298](https://github.com/fuadoglu/LavbeEtiraf/issues/298), baza [efddf
 - PASS · Lokal D1-də növbə, şifrəli axtarış, təyinat, redaktə və yayım versiyaları, reklam qərarının ayrıca qüvvədən düşməsi, müəllif cavabının məxfiliyi, audit filtrləri və geri qaytarılmayan qərarın təkrar təsdiqi. Üç Vitest faylında 20 sınaq keçdi.
 - Sınaqda çoxsaylı UNION operatorlarını birləşdirən sorğu yerli D1 həddini aşdı. Göstəricilər bir atomik paketdə iki kiçik sorğu ilə alınır. Qərarın təsdiqlənməsi hələ real indeksləmə və reklam sorğusu yaratmır.
 - 0019–0020 yalnız laboratoriya üçündür. Əvvəlki Worker üçün əvvəlki sintetik nüsxəni saxla. Əlaqəli şikayət, etiraz, iştirak qərarları, redaksiya alətləri, yeni sütunların tam ixracı və staging yoxlaması açıq qalır.
+
+## CF-07 · Müzakirə və etiraz axını
+
+LAV-146, [#301](https://github.com/fuadoglu/LavbeEtiraf/issues/301), baza [c0862d9](https://github.com/fuadoglu/LavbeEtiraf/commit/c0862d9). 116 marşrutdan 90-da ən azı bir sınaq var (77,6%). 26 marşrut NOT RUN.
+
+- PASS · İştirak üzrə səkkiz və şikayət üzrə altı lokal sınaq. Qonağın məxfi müraciəti, gizlədilmə, sahibin etirazı və ilk qərarı verməyən moderatorun bərpası birlikdə yoxlanır. Paralel qərar, dəyişmiş əsas yazı, eyni şikayətin yenidən açılması, əvvəlki təsdiqli cavab və səhifələmə ayrılıqda sınaqdan keçir.
+- Qaytarılma üçün əvvəlki sintetik nüsxəni əvvəlki Worker ilə işə sal. 0021–0022 miqrasiyalarının real hesablarda və ya köhnə PHP bazasında işlədilməsi nəzərdə tutulmur.
+- NOT RUN · Redaksiya, kütləvi idxal, inteqrasiya və nəticə hesabatları, faktiki istehsal məlumatı ilə uyğunluq. Bunlar ayrıca yoxlamalardır.

@@ -28,6 +28,9 @@ export function StaffPage({
             [
                 ["", t.queue_title, "book-open"],
                 ["?state=public", t.published_title, "shield-check"],
+                ["/participation", t.participation_queue, "message-circle"],
+                ["/reports", t.reports_queue, "triangle-alert"],
+                ["/appeals", t.appeals_queue, "route"],
             ],
         ],
     ];
@@ -41,7 +44,10 @@ export function StaffPage({
             ],
         ]);
     const current =
-        c.req.path.slice(home.length) +
+        c.req.path
+            .slice(home.length)
+            .replace(/^\/(reports|appeals)\/\d+$/, "/$1")
+            .replace(/^\/confessions\/\d+$/, "") +
         (c.req.query("state") === "public" && c.req.path === home
             ? "?state=public"
             : "");

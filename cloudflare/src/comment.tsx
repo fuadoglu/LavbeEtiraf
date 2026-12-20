@@ -879,7 +879,7 @@ export async function authorState(
         "SELECT m.public_id,r.id,r.body FROM stories s LEFT JOIN reader_comments m ON m.story=s.id AND m.public_id IN (SELECT value FROM json_each(?)) " +
             "AND " +
             liveComment("m") +
-            " AND m.response IS NULL AND m.response_approved=0 " +
+            " AND m.response IS NULL AND m.response_approved=0 AND m.response_snapshot IS NULL " +
             "AND NOT EXISTS (SELECT 1 FROM reader_response_revisions x WHERE x.comment=m.id AND x.status IN ('approved','hidden')) " +
             "LEFT JOIN reader_response_revisions r ON r.comment=m.id AND r.status='pending' " +
             "WHERE s.id=? AND s.id IN (" +
@@ -1104,7 +1104,7 @@ comments.post(
             "INSERT INTO reader_response_revisions(comment,command,revision,body,submitted_at) " +
                 "SELECT m.id,?,COALESCE((SELECT MAX(revision) FROM reader_response_revisions WHERE comment=m.id),0)+1,?,? FROM reader_comments m WHERE " +
                 target +
-                " AND m.response IS NULL AND m.response_approved=0 AND NOT EXISTS(SELECT 1 FROM reader_response_revisions WHERE comment=m.id AND status IN ('approved','hidden')) " +
+                " AND m.response IS NULL AND m.response_approved=0 AND m.response_snapshot IS NULL AND NOT EXISTS(SELECT 1 FROM reader_response_revisions WHERE comment=m.id AND status IN ('approved','hidden')) " +
                 " AND (SELECT id FROM reader_response_revisions WHERE comment=m.id AND status='pending') IS ? ON CONFLICT(command) DO NOTHING RETURNING id",
         )
             .bind(command, body, now, ...args, prior ? +prior : null)

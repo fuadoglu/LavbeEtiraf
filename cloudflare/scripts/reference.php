@@ -126,6 +126,7 @@ if (($argv[1] ?? '') === 'catalog') {
             'rounds' => (int) config('hashing.bcrypt.rounds', 12), 'timeboxMs' => intdiv(config('auth.timebox_duration', 200000), 1000), 'issuer' => config('app.name'),
         ],
         'staff' => [
+            'historySize' => config('lavbe.pagination.moderation_history'),
             'reviewHours' => config('moderation.review_hours'), 'queueTitle' => config('lavbe.limits.confession_title'),
             'excludedAds' => config('external_tags.excluded_ad_locales'), 'authorMessage' => config('lavbe.limits.moderation_author_message'),
             'internalNote' => config('lavbe.limits.moderation_internal_note'), 'sanitizedMessage' => config('lavbe.limits.sanitized_message'),

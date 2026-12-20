@@ -1,3 +1,5 @@
+import { staffCases } from "./staff-cases";
+import { staffParticipation } from "./staff-participation";
 import { staffQueue } from "./staff-queue";
 import { staffStories } from "./staff-stories";
 import { Hono } from "hono";
@@ -58,6 +60,8 @@ staffRoutes.route("/", staffGrants);
 staffRoutes.route("/", staffProfile);
 staffRoutes.route("/", staffQueue);
 staffRoutes.route("/", staffStories);
+staffRoutes.route("/", staffCases);
+staffRoutes.route("/", staffParticipation);
 
 const calendarDay = (value: string) => {
     if (!/^\d{4}-\d\d-\d\d$/.test(value)) return false;
@@ -92,6 +96,12 @@ staffRoutes.get(base + "/audit", async (c) => {
         ads_ineligible: t.ads_mark_ineligible,
         staff_invitation_accepted: t.grant_user,
         staff_password_reset: t.profile_password,
+        dismiss_report: t.dismiss_report,
+        close_report: t.state_closed,
+        hide_report: t.hide_reported_content,
+        uphold_appeal: t.uphold_appeal,
+        close_appeal: t.state_closed,
+        restore_appeal: t.restore_appealed_content,
     };
     const types: Record<string, string> = {
         moderator_grant: t.grant_title,
@@ -99,9 +109,17 @@ staffRoutes.get(base + "/audit", async (c) => {
         confession: t.queue_title,
         report_group: t.reports_queue,
         appeal: t.appeals_queue,
+        comment: l.panel.comment,
+        response: l.panel.response,
+        continuation: l.panel.continuation,
     };
+    for (const kind of ["comment", "response", "continuation"]) {
+        for (const operation of ["approve", "reject", "hide", "restore"])
+            labels[operation + "_" + kind] =
+                labels[operation] + " · " + types[kind];
+    }
     const typeSql =
-        "CASE WHEN action IN ('grant','revoke') THEN 'moderator_grant' WHEN action LIKE 'mfa_%' OR action LIKE 'change_profile_%' OR action LIKE 'staff_%' THEN 'staff_profile' WHEN target LIKE 'report_group:%' THEN 'report_group' WHEN target LIKE 'appeal:%' THEN 'appeal' ELSE 'confession' END";
+        "CASE WHEN action IN ('grant','revoke') THEN 'moderator_grant' WHEN action LIKE 'mfa_%' OR action LIKE 'change_profile_%' OR action LIKE 'staff_%' THEN 'staff_profile' WHEN target LIKE 'comment:%' THEN 'comment' WHEN target LIKE 'response:%' THEN 'response' WHEN target LIKE 'continuation:%' THEN 'continuation' WHEN target LIKE 'report_group:%' THEN 'report_group' WHEN target LIKE 'appeal:%' THEN 'appeal' ELSE 'confession' END";
     const params = new URL(c.req.url).searchParams;
     const selected = (key: string) => params.get(key) ?? "";
     const limit = catalog.staff.pageSize,

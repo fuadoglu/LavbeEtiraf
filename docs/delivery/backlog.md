@@ -850,3 +850,9 @@ Yerli sintetik mühitdə heyət sessiyasını oxucu brauzerinə bağla. Dəvət 
 **Issue:** [#298](https://github.com/fuadoglu/LavbeEtiraf/issues/298). **Asılılıq:** LAV-144. **Qəbul:** CF-07, MOD-01, MOD-11, ADV-05.
 
 Moderatorun dil sərhədini, məxfi axtarışı, təyinatı, açıq və gözləyən versiyaları, müəllifə özəl cavabı və məzmunun geri götürülməsini yoxla. Yayımla reklam icazəsi ayrı qərarlardır. Geri qaytarılmayan əməliyyatda aktual MFA və admin rolu tələb olunur.
+
+## LAV-146 · İştirak, şikayət və etiraz üzrə moderasiya
+
+**Issue:** [#301](https://github.com/fuadoglu/LavbeEtiraf/issues/301). **Asılılıq:** LAV-145. **Qəbul:** CF-07, MOD-01, MOD-02, MOD-11.
+
+Rəy, cavab və davamı ayrıca təsdiqlə. Məhdud giriş, sahibliyin yoxlanması, eyni işə ikinci moderator baxışı və gizlədilən məzmunun bərpası lokal sınaqda sübut olunmalıdır.
