@@ -6,7 +6,25 @@ Sabit UTC saatı, 221 açıq və altı qeyri-ictimai sintetik nümunə. 17 dild�
 
 Chromium, 390×844, JavaScript söndürülmüş halda 85 görünüşdə mətn, başlıq, kart sayı və əsas URL yoxlanır. Qərar vizual uyğunluq iddiası daşımır. Klaviatura və toxunma yoxlamaları aşağıdadır. Lighthouse ayrıca mərhələdədir. 0, 1, 4, 5, 6 sərhədləri, təkrar mətnli alt mövzu, silinmədən sonrakı görünmə ayrıca sınaqdan keçir. LAV-132 qaydasına əsasən təkrar mətnlər həm kateqoriya, həm də alt mövzu həddində bir dəfə sayılır. Bakı vaxtı ilə bazar ertəsi sərhədi və fərqli dəstək və rəy sayları ilə sıralama ayrıca yoxlanır.
 
-## Lokal ölçülər
+## Cari yük sınağı
+
+[CF-10 üzrə yeni profil](load.json) və [miqyas ölçməsi](scale.json) daha sonrakı sxem və ictimai versiya yoxlamalarını əhatə edir. 100 min qısa sintetik mətn üçün yerli D1 həcmi 77 660 160 baytdır. [Versiyaların əlavə olunduğu ayrıca sınaq](index-options.json) və [xərc qərarı](decision.md) indeks, fon işləri və disk ehtiyatını da nəzərə alır.
+
+| Səth | SQL | Oxuma | Yazma | Median ms | p95 ms | Pik p95 ms |
+|---|---:|---:|---:|---:|---:|---:|
+| Lent | 2 | 30 | 0 | 4,43 | 6,17 | 52,98 |
+| Kateqoriya | 3 | 104 | 0 | 4,84 | 7,1 | 89,25 |
+| Detal | 7 | 43 | 0 | 5,1 | 7,11 | 63,47 |
+| Axtarış POST | 2 | 79 | 3 | 6,06 | 11,07 | 153,77 |
+| Axtarış GET | 0 | 0 | 0 | 1,83 | 4,03 | 26,21 |
+| Yazı GET | 0 | 0 | 0 | 2,11 | 4,03 | 26,45 |
+| Müzakirəli detal | 7 | 706 | 0 | 7,43 | 9,8 | 96,43 |
+
+İcra müddətləri lokal maşının yükündən asılıdır. Real şəbəkə, hesab və CPU hədləri ayrıca ölçülməlidir.
+
+## İlkin lokal ölçülər
+
+Aşağıdakı tarixi [miqyas nəticəsi](https://github.com/fuadoglu/LavbeEtiraf/blob/d54838a3963faad6998514ea0245d2b32980cfd1/docs/delivery/cloudflare/scale.json) ilk məlumat bazası müqayisəsini sənədləşdirir. Hazırkı xərc qərarı yuxarıdakı CF-10 sınağına əsaslanır.
 
 17 dil və 21 sorğu ilə hər həcmdə 357 tam sıralama, 357 ilk səhifə və 3 927 önizləmə uyğunluğu yoxlanır. PHP eyni dil və mətn üçün bir dəfə həqiqi ConfessionSearch indeksini qurur, təkrarlanan sintetik sənədlərə həmin qramları köçürür. Hər sorğu həqiqi Laravel sorğu qurucusundan keçir. İki simvola qədər fraqmentlərdə literal axtarış, uzunda FTS5 trigram namizədləri və dəqiq yoxlama tətbiq olunur. İlk 12 nəticə üçün dil üzrə zaman indeksi sınaqdan keçirilib.
 
@@ -18,7 +36,7 @@ Chromium, 390×844, JavaScript söndürülmüş halda 85 görünüşdə mətn, b
 
 Hər ölçüdə 17 dil üzrə 357 sorğu var. Son sütun ilk səhifənin tam sayı, başlıq üstünlüyü, ardıcıllığı və mətnlərini qaytaran SQL-in cəmi oxunuşudur. 100 min yazıda bu sorğunun p95 dəyəri 8 590, maksimumu 8 592 sətirdir. POST sorğusunda sürət həddi üçün əlavə oxuma ayrıca ölçülür. Qısa sintetik mətnlər real disk sərfini müəyyənləşdirmir. İndekslərlə 896 774 lokal yazma ölçülüb. Gündə 70 min yazma ayrılsa, bu hissə üçün ən azı 13 gün lazımdır.
 
-[421 HTTP sorğusunda](load.json) ilk cavab 22,7 ms olub. Hər səthə 40 ardıcıl və 20 paralel sorğu düşür. Əlavə yeddi sorğu eyni Hono marşrutları üzrə D1 sayğaclarını ölçür. Host proseslərinin CPU vaxtı 6 593 ms olub. Bu ölçüyə Node, workerd, məlumatın hazırlanması və test sürücüsü daxildir. Cloudflare hesabında faktiki CPU ölçülməyib.
+[421 HTTP sorğusunda](https://github.com/fuadoglu/LavbeEtiraf/blob/d54838a3963faad6998514ea0245d2b32980cfd1/docs/delivery/cloudflare/load.json) ilk cavab 22,7 ms olub. Hər səthə 40 ardıcıl və 20 paralel sorğu düşür. Əlavə yeddi sorğu eyni Hono marşrutları üzrə D1 sayğaclarını ölçür. Host proseslərinin CPU vaxtı 6 593 ms olub. Bu ölçüyə Node, workerd, məlumatın hazırlanması və test sürücüsü daxildir. Cloudflare hesabında faktiki CPU ölçülməyib.
 
 | Səth | SQL | Oxuma | Yazma | Median ms | p95 ms | Pik p95 ms |
 |---|---:|---:|---:|---:|---:|---:|
