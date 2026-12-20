@@ -6,6 +6,9 @@ use App\Models\Confession;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Operations\ReleaseChecks;
 use App\Support\Search\DiscoveryUrls;
+use App\Support\Search\InspectionBudget;
+use App\Support\Search\InspectionWindows;
+use App\Support\Search\SearchConsoleClient;
 use DOMDocument;
 use DOMXPath;
 use Illuminate\Console\Command;
@@ -17,7 +20,7 @@ use XMLReader;
 
 final class AuditSeo extends Command
 {
-    protected $signature = 'lavbe:seo-audit {--locale= : Limit checks to a catalog language code}';
+    protected $signature = 'lavbe:seo-audit {--locale= : Limit checks to a catalog language code} {--observations : Print private aggregate URL measurements without fetching any URLs}';
 
     protected $description = 'Check published stories against canonical HTML, feed links and sitemaps. Store counts only.';
 
@@ -35,6 +38,15 @@ final class AuditSeo extends Command
             $this->error('Use a catalog locale and a non-debug production HTTPS origin or local loopback origin.');
 
             return self::FAILURE;
+        }
+
+        if ($this->option('observations')) {
+            $site = app(SearchConsoleClient::class)->siteKey();
+            foreach ($languages as $language) {
+                $this->line(json_encode(['locale' => $language['code'], 'remaining' => InspectionBudget::remaining($site)] + InspectionWindows::report($site, $language['code']), JSON_THROW_ON_ERROR));
+            }
+
+            return self::SUCCESS;
         }
 
         $index = $this->locations($origin.'/sitemap.xml', 'sitemapindex');

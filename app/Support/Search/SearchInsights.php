@@ -54,7 +54,19 @@ final readonly class SearchInsights
                         $seconds = $observed->timestamp - $date->timestamp;
                     }
                 }
+                $age = $checked->timestamp - $date->timestamp;
+                if ($age < 0) {
+                    return false;
+                }
+                $crawl = $result['last_crawled_at'] ?? null;
+                $fresh = $old?->first_fresh_pass_seconds;
+                if ($fresh === null && $result['indexed'] && $crawl !== null && $crawl >= $date->toDateTimeString() && $crawl <= $checked->toDateTimeString()) {
+                    $fresh = $age;
+                }
                 $rows[] = [
+                    'observed_windows' => json_encode(InspectionWindows::capture($old, $age, $result['indexed']), JSON_THROW_ON_ERROR),
+                    'last_crawled_at' => $crawl,
+                    'first_fresh_pass_seconds' => $fresh,
                     'confession_id' => $story->id, 'site_key' => $site, 'visibility_version' => $version,
                     'indexed' => $result['indexed'], 'reason' => $result['reason'],
                     'first_pass_seconds' => $seconds, 'checked_at' => $checked,
@@ -93,6 +105,9 @@ final readonly class SearchInsights
 
         $topics = $month && $coverage !== null ? $this->demand->plan($locale, $month, $country, $coverage) : collect();
 
-        return compact('locale', 'windows', 'reasons', 'topics');
+        return compact('locale', 'windows', 'reasons', 'topics') + [
+            'observations' => InspectionWindows::report($site, $locale),
+            'status' => InspectionBudget::status($this->client),
+        ];
     }
 }

@@ -16,6 +16,39 @@
         @endif
     </x-moderation-filters>
     <p class="field-description">{{ __('insights.note') }}</p>
+    @php($measure = $searchInsights['observations'])
+    @php($provider = $searchInsights['status'])
+    <dl class="growth-stats">
+        <div><dt>{{ __('growth.health') }}</dt>
+            <dd>{{ match ($provider['code']) {
+                'ok' => __('moderation.workspace_enabled'),
+                'off' => __('insights.off'),
+                'unconfigured' => __('insights.unconfigured'),
+                'denied' => __('insights.denied'),
+                'quota' => __('insights.quota'),
+                'late' => __('growth.late'),
+                'failed' => __('growth.failed'),
+                default => $unknown,
+            } }}</dd>
+        </div>
+        <div><dt>{{ __('growth.updated') }}</dt><dd>{{ $provider['last'] ?? $unknown }}</dd></div>
+        <div><dt>{{ __('insights.remaining') }}</dt><dd>{{ $provider['remaining'] ?? $unknown }}</dd></div>
+    </dl>
+    @foreach($measure['hours'] as $hours => $counts)
+        <h3>{{ __('insights.within', ['n' => $hours]) }}</h3>
+        <dl class="growth-stats">
+            <div><dt>{{ __('insights.eligible') }}</dt><dd>{{ $counts['eligible'] }}</dd></div>
+            <div><dt>{{ __('insights.measured') }}</dt><dd>{{ $counts['measured'] }}</dd></div>
+            <div><dt>{{ __('insights.coverage') }}</dt><dd>{{ $counts['coverage'] === null ? $unknown : round($counts['coverage'] * 100, 1).'%' }}</dd></div>
+            <div><dt>{{ __('insights.share') }}</dt><dd>{{ $counts['observed_share'] === null ? $unknown : $counts['passed'].' / '.$counts['measured'].' · '.round($counts['observed_share'] * 100, 1).'%' }}</dd></div>
+            <div><dt>{{ __('insights.unmeasured') }}</dt><dd>{{ $counts['unknown'] }}</dd></div>
+            <div><dt>{{ __('insights.fresh') }}</dt><dd>{{ $counts['measured'] ? $counts['fresh'] : $unknown }}</dd></div>
+        </dl>
+    @endforeach
+    <p class="field-description">{{ __('insights.first_pass') }} · n = {{ $measure['samples'] }}
+        · p50 {{ $measure['median'] === null ? $unknown : round($measure['median'] / 3600, 1) }}
+        · p90 {{ $measure['p90'] === null ? $unknown : round($measure['p90'] / 3600, 1) }}
+    </p>
     @foreach($searchInsights['windows'] as $days => $window)
         <h3>{{ __('insights.published', ['days' => $days]) }} · {{ $window->published }}</h3>
         <dl class="growth-stats">
