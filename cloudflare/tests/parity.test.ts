@@ -1,14 +1,88 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { afterAll, beforeAll, describe, test, expect } from "vitest";
 import { parseHTML } from "linkedom";
 import { lab, origin } from "./lab";
 
-const { rows, requests } = JSON.parse(
-    execFileSync("python3", ["-B", "scripts/oracle.py"], {
-        maxBuffer: 48 * 1024 * 1024,
+const full = process.env.LAVBE_FULL_CRAWL === "1";
+const args = ["-B", "scripts/oracle.py", ...(full ? ["--full"] : [])];
+const { rows, requests, index } = JSON.parse(
+    execFileSync("python3", args, {
+        maxBuffer: 2 * 1024 * 1024,
         encoding: "utf8",
     }),
 );
+// Keep only the current response in memory, without writing rendered HTML,
+// sessions or form credentials to disk or retaining them in Vitest cases.
+type Expected = {
+    id: string;
+    status: number;
+    location: string | null;
+    robots: string | null;
+    cache: string;
+    response: string;
+    body: string;
+};
+async function* reference() {
+    const proc = spawn("python3", [...args, "--stream"], {
+        stdio: ["ignore", "pipe", "ignore"],
+    });
+    const exit = new Promise((resolve) => {
+        proc.on("close", resolve);
+        proc.on("error", () => resolve(-1));
+    });
+    try {
+        let buffer = "";
+        proc.stdout.setEncoding("utf8");
+        for await (const part of proc.stdout) {
+            buffer += part;
+            if (buffer.length > 4 * 1024 * 1024)
+                throw new Error("Oversized Laravel comparison frame");
+            let split;
+            while ((split = buffer.indexOf("\n")) >= 0) {
+                let frame: Expected;
+                try {
+                    frame = JSON.parse(buffer.slice(0, split));
+                } catch {
+                    throw new Error("Malformed Laravel comparison frame");
+                }
+                buffer = buffer.slice(split + 1);
+                yield frame;
+            }
+        }
+        if (buffer || (await exit) !== 0)
+            throw new Error("Laravel comparison did not complete");
+    } finally {
+        proc.stdout.destroy();
+        if (proc.exitCode === null) proc.kill();
+    }
+}
+
+const oracleFrames = reference();
+let cursor = 0;
+async function expectedFor(id: string) {
+    // Filtering cases with Vitest -t skips their frames too.
+    while (cursor < requests.length) {
+        const next = await oracleFrames.next();
+        if (next.done || next.value.id !== requests[cursor++].id)
+            throw new Error("Out-of-order Laravel comparison");
+        if (id === next.value.id) return next.value;
+    }
+    throw new Error("Missing Laravel comparison");
+}
+function verifySitemap(body: string, shard?: string) {
+    const listed = Array.from(
+        body.matchAll(/<loc>([^<]+)<\/loc>/g),
+        (m) => m[1],
+    );
+    const expected = shard
+        ? index[shard]
+        : Object.keys(index).map((seg) => "/sitemap-" + seg + "-1.xml");
+    expect(listed.length).toBeLessThanOrEqual(50000);
+    expect(new Set(listed).size).toBe(listed.length);
+    expect(listed.sort()).toEqual(
+        expected.map((path: string) => origin + path).sort(),
+    );
+}
 function project(body: string) {
     const { document: d } = parseHTML(body);
     const tags = [
@@ -75,6 +149,15 @@ function project(body: string) {
             a.getAttribute("aria-current"),
             a.textContent.replace(/\s+/g, ""),
         ]),
+        pageLinks: [
+            ...new Set(
+                [
+                    ...d.querySelectorAll(
+                        '.pagination a[href],main a[rel="prev"],main a[rel="next"]',
+                    ),
+                ].map((a) => new URL(a.getAttribute("href")!, origin).href),
+            ),
+        ].sort(),
         art: [...d.querySelectorAll("img.category-sketch")].map(
             (a) => new URL(a.getAttribute("src")!, origin).pathname,
         ),
@@ -197,17 +280,32 @@ function readerSurface(html: string, route: string) {
     };
 }
 
-describe("Laravel and workerd", () => {
+describe("Laravel and workerd", { concurrent: false, shuffle: false }, () => {
     let running: Awaited<ReturnType<typeof lab>>;
     beforeAll(async () => {
+        expect(requests.length).toBe(full ? 3129 : 1939);
+        expect(Object.keys(index).length).toBe(17);
+        const planned = new Set(
+            requests.filter((r) => r.required === 200).map((r) => r.path),
+        );
+        for (const path of Object.values(index).flat())
+            expect(planned.has(path)).toBe(true);
         running = await lab(rows);
     });
     afterAll(async () => {
-        await running?.mf.dispose();
+        try {
+            if (cursor === requests.length)
+                expect((await oracleFrames.next()).done).toBe(true);
+        } finally {
+            await oracleFrames.return(undefined);
+            await running?.mf.dispose();
+        }
     });
     test.each(requests)(
         "$method $path",
-        async ({ path, expected, fields, method, reader }) => {
+        async ({ id, path, required, fields, method, reader, shard }) => {
+            const expected = await expectedFor(id);
+            if (required) expect(expected.status).toBe(required);
             const res = await running.mf.dispatchFetch(origin + path, {
                 method,
                 redirect: "manual",
@@ -238,8 +336,11 @@ describe("Laravel and workerd", () => {
                 expect(JSON.parse(html)).toEqual(JSON.parse(expected.body));
                 return;
             }
-            expect(res.headers.get("Cache-Control")).toContain("no-store");
-            expect(html).not.toContain("Private fixture");
+            if (expected.response === "application/xml")
+                expect(res.headers.get("Cache-Control")).toBe(expected.cache);
+            else expect(res.headers.get("Cache-Control")).toContain("no-store");
+            expect(html.includes("Private fixture")).toBe(false);
+            expect(expected.body.includes("Private fixture")).toBe(false);
             if (reader)
                 expect(res.status).toBe(
                     reader.startsWith("fiction") ? 301 : 200,
@@ -248,9 +349,10 @@ describe("Laravel and workerd", () => {
             expect(res.headers.get("Content-Type")?.split(";")[0]).toBe(
                 expected.response,
             );
-            if (expected.response === "application/xml")
-                expect(html).toBe(expected.body);
-            else {
+            if (expected.response === "application/xml") {
+                verifySitemap(html, shard);
+                expect(html === expected.body).toBe(true);
+            } else {
                 const oracle = project(expected.body);
                 // Blade relies on the exact X-Robots-Tag alone on these three pages.
                 // Require workerd to emit the additional explicit privacy meta tag.
@@ -272,9 +374,10 @@ describe("Laravel and workerd", () => {
                     ).body;
                     for (const page of [html, expected.body])
                         expect(
-                            parseHTML(page).document.querySelector("main")
-                                ?.textContent,
-                        ).toContain(text);
+                            parseHTML(page)
+                                .document.querySelector("main")
+                                ?.textContent.includes(text),
+                        ).toBe(true);
                 }
             }
         },

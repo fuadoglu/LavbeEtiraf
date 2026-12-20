@@ -109,6 +109,8 @@ if (($argv[1] ?? '') === 'catalog') {
         'routing' => $registry->catalog()['first_visit'],
         'cookies' => config('lavbe.cookies'),
         'limits' => config('lavbe.rate_limits'),
+        'sitemap' => ['limit' => config('seo.sitemap_max_urls'), 'reserved' => config('seo.sitemap_reserved_urls'), 'batch' => config('seo.sitemap_read_batch'), 'maxBatch' => config('seo.sitemap_read_batch_max')],
+        'discovery' => require __DIR__.'/discovery.php',
         'readCleanup' => config('analytics.unique_read_cleanup_schedule'),
         'retention' => config('analytics.unique_read_retention_days'),
         'queryLimit' => config('lavbe.limits.search_query')], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
@@ -157,6 +159,7 @@ DB::listen(function ($query) use (&$changes) {
     }
 });
 $results = [];
+$stream = ($argv[1] ?? '') === 'stream';
 foreach ($fixture['requests'] as $probe) {
     $changes = [];
     $request = Request::create('http://localhost'.$probe['path'], $probe['method'], $probe['fields'] ?? []);
@@ -186,13 +189,30 @@ foreach ($fixture['requests'] as $probe) {
     if ($probe['compare'] ?? false) {
         // Guest comparisons never accept credentials, owner ids, or a mutating route.
         $name = $request->route()?->getName();
-        $public = in_array($name, ['home', 'topic.show', 'subtopic.show', 'confessions.public', 'search', 'sitemap.part', 'sitemap.index', 'pwa.manifest'], true);
+        $public = in_array($name, ['home', 'topic.show', 'subtopic.show', 'confessions.public', 'search', 'sitemap.part', 'sitemap.index', 'sitemap.locale', 'sitemap.locale.page', 'pwa.manifest', 'robots', 'ads.txt', 'indexnow.key', 'topic.legacy'], true);
         $guest = $request->isMethod('GET') && $request->query->count() === 0 && $request->cookies->count() === 0
             && in_array($name, ['my.index', 'confessions.device', 'confessions.create', 'confessions.supported', 'legal.page', 'fiction'], true);
         if (! $public && ! $guest) {
             throw new RuntimeException('Unexpected comparison surface.');
         }
+        if ($stream) {
+            // Preserve whether a hidden credential was present without ever
+            // handing its random value to a test reporter or saving it to disk.
+            $body = preg_replace_callback('/<input\b[^>]*>/i', static function (array $match): string {
+                if (! preg_match('/\bname="(?:_token|idempotency_key)"/i', $match[0])) {
+                    return $match[0];
+                }
+
+                return preg_replace('/\bvalue="[^"]+"/i', 'value="present"', $match[0]);
+            }, $body);
+        }
         $results[$probe['id']]['body'] = $body;
     }
+    if ($stream) {
+        echo json_encode(['id' => $probe['id']] + $results[$probe['id']], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)."\n";
+        unset($results[$probe['id']]);
+    }
 }
-echo json_encode($results, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+if (! $stream) {
+    echo json_encode($results, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+}

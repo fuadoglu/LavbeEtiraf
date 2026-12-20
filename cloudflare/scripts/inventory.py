@@ -51,7 +51,8 @@ def scope(route):
 reader_routes = {
     'index.tsx': 'home topic.show subtopic.show',
     'locale.ts': 'root locale.select fiction',
-    'sitemap.ts': 'sitemap.index sitemap.part',
+    'sitemap.ts': 'sitemap.index sitemap.part sitemap.locale sitemap.locale.page',
+    'discovery.ts': 'topic.legacy robots ads.txt indexnow.key',
     'pwa.ts': 'pwa.manifest',
     'detail.tsx': 'confessions.public',
     'search-page.tsx': 'search',
@@ -64,7 +65,7 @@ reader_routes = {
     'comment.tsx': 'confessions.comments.create confessions.comments.store confessions.comments.reaction confessions.comment.response confessions.continuations.store participation.comment.status participation.comment.recovery.form participation.comment.recovery participation.comment.withdraw',
 }
 handlers = {name:src for src, names in reader_routes.items() for name in names.split()}
-http_routes = set('home topic.show subtopic.show confessions.public search pwa.manifest sitemap.index sitemap.part fiction my.index confessions.device confessions.create confessions.supported legal.page'.split())
+http_routes = set('home topic.show subtopic.show confessions.public search pwa.manifest sitemap.index sitemap.part sitemap.locale.page sitemap.locale topic.legacy robots ads.txt indexnow.key fiction my.index confessions.device confessions.create confessions.supported legal.page'.split())
 
 
 def entries():

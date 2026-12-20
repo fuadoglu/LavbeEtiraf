@@ -32,38 +32,50 @@ export type Bindings = {
     DB: D1Database;
     ASSETS?: Fetcher;
     LAB?: string;
+    INDEX_HEADER_MODE?: string;
+    DISCOVERY_SAMPLE?: "ads" | "key" | "both";
     CLOCK?: string;
     TEST_KEY?: string;
 };
 export async function counts(db: D1Database, now: string) {
     const base = " FROM stories WHERE " + visible;
-    const q = [
-        "SELECT locale,null cat,null sub,count(*) n" +
-            base +
-            " GROUP BY locale",
-        "SELECT locale,category_key cat,null sub,count(DISTINCT content_hash) n" +
+    // Total visible stories, including repetitions, define the fixed story slices.
+    // Eligibility for an individual landing uses distinct normalized texts only.
+    const queries = [
+        "SELECT locale, category_key AS cat, NULL AS sub, count(*) AS total, count(DISTINCT content_hash) AS n" +
             base +
             " GROUP BY locale,category_key",
-        "SELECT locale,category_key cat,subtopic sub,count(DISTINCT content_hash) n" +
+        "SELECT locale, category_key AS cat, subtopic AS sub, 0 AS total, count(DISTINCT content_hash) AS n" +
             base +
             " AND subtopic IS NOT NULL GROUP BY locale,category_key,subtopic",
     ];
-    const rows = await db.batch<{
+    const [category, subtopic] = await db.batch<{
         locale: string;
-        cat: string | null;
+        cat: string;
         sub: string | null;
+        total: number;
         n: number;
-    }>(q.map((sql) => db.prepare(sql).bind(now)));
-    return rows
-        .flatMap((r) => r.results)
-        .map((r) => ({
-            code: r.locale,
-            path: r.cat ? "/topics/" + r.cat + (r.sub ? "/" + r.sub : "") : "",
-            n: r.n,
-            indexable:
-                r.n >=
-                (r.sub ? catalog.subMin : r.cat ? catalog.categoryMin : 1),
-        }));
+    }>(queries.map((sql) => db.prepare(sql).bind(now)));
+    const totals = new Map<string, number>();
+    for (const r of category!.results)
+        totals.set(r.locale, (totals.get(r.locale) ?? 0) + r.total);
+    return [
+        ...Array.from(totals, ([code, n]) => ({
+            code,
+            n,
+            path: "",
+            indexable: n > 0,
+        })),
+        ...[...category!.results, ...subtopic!.results]
+            .filter((r) => !!r.cat)
+            .map((r) => ({
+                code: r.locale,
+                path: "/topics/" + r.cat + (r.sub ? "/" + r.sub : ""),
+                n: r.n,
+                indexable:
+                    r.n >= (r.sub ? catalog.subMin : catalog.categoryMin),
+            })),
+    ];
 }
 export type Stats = Awaited<ReturnType<typeof counts>>;
 export function alternates(stats: Stats, path: string) {

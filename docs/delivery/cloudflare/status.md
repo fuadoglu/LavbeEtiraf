@@ -6,7 +6,7 @@
 |---|---|---|
 | CF-01 | PASS | [İnventar](inventory.json) 54 GET, 55 POST, bir qarışıq tərif, 115 Artisan marşrutu, 117 Blade, 62 miqrasiya, 12 planlı iş və heartbeat |
 | İstinad tətbiqi | PASS | composer test ilə SQLite 486 test, 90 666 təsdiq. python3 scripts/check_local_release.py ilə MariaDB 12 test, 138 təsdiq, paralel 36 GET, iki göndəriş, cron, bərpa və yenidən tətbiq |
-| CF-02 lokal funksiyalar | PASS | 664 Vitest testi, o cümlədən 620 HTTP müqayisəsi, giriş sərhədi, 131 JS-siz görünüş, hədd, müəlliflik və paralellik |
+| CF-02 lokal funksiyalar | PASS | 1 996 Vitest testi, o cümlədən 1 939 HTTP müqayisəsi, giriş sərhədi, 131 JS-siz görünüş, hədd, müəlliflik və paralellik |
 | Axtarış | PASS | npm run bench ilə 1 071 sorğu və 11 781 fraqment, tam sıra və ilk səhifə |
 | Müəlliflik | PASS | Laravel formatlı sintetik cihaz və müəllif kukiləri, iki sessiya, Origin, CSRF, beş rəqabətli bərpa, köhnə icazələrin ləğvi, geri çəkmə |
 | Paralellik | PASS | Lokal D1 üzərində 10 dövr, 6 qrup, hərəsində 20 çağırış. Təsdiq, planlı yayım, reaksiya, eyni və fərqli rezervlər, təkrar hadisə. Uğursuz batch bütöv geri qaytarılır |
@@ -14,9 +14,9 @@
 | Cloudflare staging, real CPU və disk | BLOCKED | Resurs yaratmağa ayrıca icazə verilməyib |
 | Tam keçid | NOT RUN | Real məlumat, DNS, yayımlama, xarici xidmət və ödəniş dəyişdirilməyib |
 
-[Paritet matrisi](parity.csv) 116 metod və yol göstərir. GET üçün HEAD ayrıca sayılmır. Status, yönləndirmə, cookie adları, keş və DB təsiri Laravel-də boş qonaq sorğusunun müşahidəsidir. Rol sütunu tələb olunan girişi bildirir. 14 HTTP və 28 istifadəçi axını sətrinin yalnız göstərilən hissəsi sınaqdan keçib. Manifestin 17 cavabı tam müqayisə edilib. 43/116 sətirdə yoxlama var. 73 sətirdə NOT RUN qalır. Bu nisbət məhsulun tamamlanma faizi deyil.
+[Paritet matrisi](parity.csv) 116 metod və yol göstərir. GET üçün HEAD ayrıca sayılmır. Status, yönləndirmə, cookie adları, keş və DB təsiri Laravel-də boş qonaq sorğusunun müşahidəsidir. Rol sütunu tələb olunan girişi bildirir. 20 HTTP və 28 istifadəçi axını sətrinin yalnız göstərilən hissəsi sınaqdan keçib. Manifestin 17 cavabı tam müqayisə edilib. 49/116 sətirdə yoxlama var. 67 sətirdə NOT RUN qalır. Bu nisbət məhsulun tamamlanma faizi deyil.
 
-Test sxeminin məhdudiyyətlərinə bir XML hissəsi, dil başına 1 000 yazı, qısa mətnlər, məhdud yazma davranışı daxildir. Bütün açıq ünvanlar, uzun mətn, düzəliş və davam, real MFA və sessiya keçidi ayrıca sınaq tələb edir. Staging və production bağlıdır.
+Əsas müqayisə sintetik kataloqla aparılıb. LAV-140 çoxhissəli XML üçün ayrıca 50 100 mətn və 85 açılış ünvanı işlədir. Uzun mətn, real MFA və sessiya keçidi ayrıca sınaq tələb edir. Staging və production bağlıdır.
 
 ## SEO ilə birlikdə yoxlama
 
@@ -56,6 +56,10 @@ Test sxeminin məhdudiyyətlərinə bir XML hissəsi, dil başına 1 000 yazı, 
 ### Qalan iş
 
 - CF-04 üçün fiziki Safari və Android, uzun mətnlər, bütün vəziyyətlərin vizual yoxlaması və ilkin Laravel sessiyasının tam daşınması açıqdır.
-- CF-05 üçün çoxhissəli XML, köhnə ünvanlar, robots, ads.txt, açar yolu və bütün ictimai ünvanlar üzrə ikinci müqayisə tələb olunur.
+- CF-05 üçün canlı tarixi ünvanlar, fərdi domen qaydaları, real CPU və disk sərfiyyatı, paylaşılmış keş və paralel yayım vaxtı uzun XML cavablarının yoxlanması açıqdır.
 - CF-06 üzrə etirazlar, keçmiş hesabın ötürülməsi, dil və cihazlar arasında bütün şikayət və sahiblik keçidləri, xətalarda 422 cavabının Laravel yönləndirməsi ilə uyğunluğu və real miqrasiya sxemində yazma yoxlanmalıdır.
 - CF-07–CF-09 üzrə heyət, moderasiya, planlayıcı, inteqrasiyalar, reklam və Lighthouse sınaqları bağlanmayıb. CF-10 və CF-11 üzrə xərc modeli və məşq var. Xidmət hesablarında real ölçü, staging və canlı keçid ayrıca səlahiyyət tələb edir.
+
+## CF-05 · Yerli yoxlama nəticəsi
+
+[LAV-140](https://github.com/fuadoglu/LavbeEtiraf/issues/290) lokal texniki müqayisədən keçib. 18 fayl üzrə 1 996 test, əlavə geniş müqayisədə 3 129 HTTP cavabı və mühitin giriş nəzarəti yoxlanıb. Eyni buraxılış yoxlayıcısı tam və bir dili boş sintetik kataloqda işlədilib. [Çoxhissəli xəritə və xərc](seo-performance.md) ayrıca ölçülüb. 59 cədvəl, 589 sütun, 194 DDL əmri və 136 sintetik sətrin MariaDB məşqi bərpa və geriyə sinxronlaşma ilə keçib. Axtarış xidmətlərində canlı indekslənmə və xarici hesablar bu sınağa daxil deyil.

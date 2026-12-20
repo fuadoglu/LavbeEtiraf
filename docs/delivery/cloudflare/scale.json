@@ -7,7 +7,7 @@
     ],
     "rankedPageP95Reads": 112,
     "rankedPageMaxReads": 118,
-    "cumulativeWritten": 8000,
+    "cumulativeWritten": 8967,
     "previousPageReads": 33989,
     "pageReads": 20066,
     "old": 1000,
@@ -16,8 +16,8 @@
     "added": 1000,
     "n": 357,
     "fragments": 3927,
-    "bytes": 811008,
-    "written": 8000,
+    "bytes": 831488,
+    "written": 8967,
     "reads": [
       10516,
       23483
@@ -26,11 +26,11 @@
       187,
       170
     ],
-    "buildMs": 151,
-    "referenceBuildMs": 489,
+    "buildMs": 140,
+    "referenceBuildMs": 277,
     "referenceBytes": 2945024,
-    "localQueryMs": 10309,
-    "referenceQueryMs": 568
+    "localQueryMs": 7595,
+    "referenceQueryMs": 407
   },
   {
     "rankedPageReads": 269899,
@@ -40,7 +40,7 @@
     ],
     "rankedPageP95Reads": 885,
     "rankedPageMaxReads": 889,
-    "cumulativeWritten": 80000,
+    "cumulativeWritten": 89677,
     "previousPageReads": 186690,
     "pageReads": 47596,
     "old": 10000,
@@ -49,8 +49,8 @@
     "added": 9000,
     "n": 357,
     "fragments": 3927,
-    "bytes": 6041600,
-    "written": 72000,
+    "bytes": 6189056,
+    "written": 80710,
     "reads": [
       103741,
       233404
@@ -59,11 +59,11 @@
       187,
       170
     ],
-    "buildMs": 1081,
-    "referenceBuildMs": 3060,
+    "buildMs": 1167,
+    "referenceBuildMs": 4993,
     "referenceBytes": 22495232,
-    "localQueryMs": 6828,
-    "referenceQueryMs": 794
+    "localQueryMs": 7734,
+    "referenceQueryMs": 1570
   },
   {
     "rankedPageReads": 2619148,
@@ -73,7 +73,7 @@
     ],
     "rankedPageP95Reads": 8590,
     "rankedPageMaxReads": 8592,
-    "cumulativeWritten": 800000,
+    "cumulativeWritten": 896774,
     "previousPageReads": 1523317,
     "pageReads": 132394,
     "old": 100000,
@@ -82,8 +82,8 @@
     "added": 90000,
     "n": 357,
     "fragments": 3927,
-    "bytes": 63475712,
-    "written": 720000,
+    "bytes": 65077248,
+    "written": 807097,
     "reads": [
       1035925,
       2332673
@@ -92,10 +92,10 @@
       187,
       170
     ],
-    "buildMs": 21980,
-    "referenceBuildMs": 133739,
+    "buildMs": 23227,
+    "referenceBuildMs": 121587,
     "referenceBytes": 228343808,
-    "localQueryMs": 22736,
-    "referenceQueryMs": 11362
+    "localQueryMs": 18049,
+    "referenceQueryMs": 12926
   }
 ]

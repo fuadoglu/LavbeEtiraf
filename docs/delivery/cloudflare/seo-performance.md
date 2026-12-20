@@ -12,23 +12,23 @@ Chromium, 390×844, JavaScript söndürülmüş halda 85 görünüşdə mətn, b
 
 | Sətir | Lokal D1 bayt | Laravel SQLite bayt | Dil uyğunluğu əvvəl → sonra | Yalnız ID əvvəl → sonra | Tam axtarışın ilk səhifəsi |
 |---:|---:|---:|---:|---:|---:|
-| 1 000 | 811 008 | 2 945 024 | 1 000 → 17 | 33 989 → 20 066 | 31 032 |
-| 10 000 | 6 041 600 | 22 495 232 | 10 000 → 17 | 186 690 → 47 596 | 269 899 |
-| 100 000 | 63 475 712 | 228 343 808 | 100 000 → 17 | 1 523 317 → 132 394 | 2 619 148 |
+| 1 000 | 831 488 | 2 945 024 | 1 000 → 17 | 33 989 → 20 066 | 31 032 |
+| 10 000 | 6 189 056 | 22 495 232 | 10 000 → 17 | 186 690 → 47 596 | 269 899 |
+| 100 000 | 65 077 248 | 228 343 808 | 100 000 → 17 | 1 523 317 → 132 394 | 2 619 148 |
 
-Hər ölçüdə 17 dil üzrə 357 sorğu var. Son sütun ilk səhifənin tam sayı, başlıq üstünlüyü, ardıcıllığı və mətnlərini qaytaran SQL-in cəmi oxunuşudur. 100 min yazıda bu sorğunun p95 dəyəri 8 590, maksimumu 8 592 sətirdir. POST sorğusunda sürət həddi üçün əlavə oxuma ayrıca ölçülür. Qısa sintetik mətnlər real disk sərfini müəyyənləşdirmir. İndekslərlə 800 min lokal yazma ölçülüb. Gündə 70 min yazma ayrılsa, bu hissə üçün ən azı 12 gün lazımdır.
+Hər ölçüdə 17 dil üzrə 357 sorğu var. Son sütun ilk səhifənin tam sayı, başlıq üstünlüyü, ardıcıllığı və mətnlərini qaytaran SQL-in cəmi oxunuşudur. 100 min yazıda bu sorğunun p95 dəyəri 8 590, maksimumu 8 592 sətirdir. POST sorğusunda sürət həddi üçün əlavə oxuma ayrıca ölçülür. Qısa sintetik mətnlər real disk sərfini müəyyənləşdirmir. İndekslərlə 896 774 lokal yazma ölçülüb. Gündə 70 min yazma ayrılsa, bu hissə üçün ən azı 13 gün lazımdır.
 
-[421 HTTP sorğusunda](load.json) ilk cavab 13,10 ms olub. Hər səthə 40 ardıcıl və 20 paralel sorğu düşür. Əlavə yeddi sorğu eyni Hono marşrutları üzrə D1 sayğaclarını ölçür. Host proseslərinin CPU vaxtı 4 071 ms olub. Bu ölçüyə Node, workerd, məlumatın hazırlanması və test sürücüsü daxildir. Cloudflare hesabında faktiki CPU ölçülməyib.
+[421 HTTP sorğusunda](load.json) ilk cavab 35,84 ms olub. Hər səthə 40 ardıcıl və 20 paralel sorğu düşür. Əlavə yeddi sorğu eyni Hono marşrutları üzrə D1 sayğaclarını ölçür. Host proseslərinin CPU vaxtı 7 906 ms olub. Bu ölçüyə Node, workerd, məlumatın hazırlanması və test sürücüsü daxildir. Cloudflare hesabında faktiki CPU ölçülməyib.
 
 | Səth | SQL | Oxuma | Yazma | Median ms | p95 ms | Pik p95 ms |
 |---|---:|---:|---:|---:|---:|---:|
-| Lent | 2 | 30 | 0 | 3,09 | 4,16 | 43,21 |
-| Kateqoriya | 3 | 104 | 0 | 3,26 | 3,93 | 42,06 |
-| Detal | 7 | 43 | 0 | 3,13 | 4,29 | 41,89 |
-| Axtarış POST | 2 | 79 | 3 | 2,91 | 4,7 | 38,24 |
-| Axtarış GET | 0 | 0 | 0 | 1,24 | 1,93 | 15,95 |
-| Yazı GET | 0 | 0 | 0 | 1,82 | 2,51 | 22,21 |
-| Müzakirəli detal | 7 | 670 | 0 | 5,45 | 6,83 | 83,27 |
+| Lent | 2 | 30 | 0 | 6,69 | 8,34 | 86,54 |
+| Kateqoriya | 3 | 104 | 0 | 6,45 | 10,12 | 68,13 |
+| Detal | 7 | 43 | 0 | 4,29 | 5,73 | 49,85 |
+| Axtarış POST | 2 | 79 | 3 | 4,06 | 5,54 | 47,61 |
+| Axtarış GET | 0 | 0 | 0 | 1,78 | 2,43 | 21,26 |
+| Yazı GET | 0 | 0 | 0 | 2,4 | 3,73 | 49,42 |
+| Müzakirəli detal | 7 | 670 | 0 | 7,83 | 14,62 | 92,01 |
 
 Müzakirəli nümunədə 88 namizəd, 12 əsas rəy, hərəsinə iki cavab və 10 davam var. Kiçik yük sınağı ilə böyük kataloq ayrı ölçülüb. [Xərc hesabı](decision.md) axtarış üçün 100 minlik kataloqdan istifadə edir.
 
@@ -54,3 +54,11 @@ Tam səhifə vizual uyğunluğu açıqdır. Mövzu üzrə yazı təklifləri, di
 Eyni statik fayllar və boş sintetik baza ilə Azərbaycan dilində 12 GET səhifəsi yanaşı açıldı. Sınağa /my, /my/device, /supported, /write, /search və yeddi hüquqi səhifə daxildir. Chromium 320 və 1440 px, WebKit 390 px, gündüz rejimi və söndürülmüş JavaScript istifadə olundu. "Mənim" səhifəsində bərpa bölməsindən əvvəl 17,6 px boşluq və dəstək səhifəsində iki ikonun ölçüsü düzəldildi.
 
 36 cütdə üfüqi daşma, başlıq mövqeyi və sənəd hündürlüyü fərqi qalmadı. 28 cüt piksellər üzrə eyni oldu. 12/255 kanal fərqi həddini bir cütdə 144 piksel keçdi. Bu, WebKit-də kuki səhifəsinin başlığına və görüntünün 0,016 faizinə uyğun gəlir. Şəkillər yalnız başlanğıc vəziyyəti göstərir. Sonradan açılan bərpa sahəsinin hündürlüyü ayrıca brauzer sınağında ölçülür.
+
+## CF-05 · İctimai ünvanların tam müqayisəsi
+
+[LAV-140](https://github.com/fuadoglu/LavbeEtiraf/issues/290) üçün əsas dəstdə 1 939, genişləndirilmiş dəstdə 3 129 Laravel cavabı lokal Worker ilə müqayisə olunur. Geniş dəst əsas dəstin yerini tutur. İki nəticə toplanmır. 17 dil, 204 kateqoriya, 1 224 alt mövzu, 221 ictimai etiraf və 102 bağlı vəziyyət yoxlanıb. Sabit kataloqdakı 51 açılış və 221 mətn ünvanı, XML və lent keçidləri tutuşdurulub. Sınaq sürücüsü yalnız bir cavabı yaddaşda saxlayır.
+
+Köhnə keçidlər, həqiqi 404 və 410, robots.txt, ads.txt, IndexNow açar yolu, XML aliasları, başlıqlar və gizli sınaq rejimi ayrıca yoxlanıb. Real istehsal açarı və domeni sınaqda istifadə edilmir. Təsdiqdən və geri çəkilmədən sonra axtarış, HTML və XML eyni ictimai mətni göstərməlidir. Tarix yalnız ictimai məzmun yenilənəndə dəyişir.
+
+50 100 mətn və 85 açılış ünvanında birinci XML 50 000, ikinci 185 fərqli ünvan qaytardı. Hər ikisi sıxılmadan 50 MiB həddindən kiçikdir. İtki və təkrar sıfırdır. Ölçü və say sınağı sabit kataloqda aparılıb. Ayrı zamanlarda oxunan XML hissələri üçün paralel istehsal yenilənməsi barədə zəmanət vermir. Qismən indeks 100 min qısa mətnli nümunədə lokal D1 həcmini 63 475 712 baytdan 65 077 248 bayta, indeksli yazma sayını 800 000-dən 896 774-ə qaldırdı. Real CPU, tam mətnli disk və səlahiyyətli staging sınağı açıqdır.

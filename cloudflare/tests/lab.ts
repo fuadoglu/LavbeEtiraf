@@ -37,6 +37,7 @@ export async function lab(
     rows: Record<string, any>[] = [],
     enabled = true,
     key?: string,
+    mode: "compare" | "private" = "compare",
 ) {
     const mf = new Miniflare(
         convertV4MiniflareOptions({
@@ -49,6 +50,7 @@ export async function lab(
             bindings: enabled
                 ? {
                       LAB: "synthetic",
+                      INDEX_HEADER_MODE: mode,
                       CLOCK: now,
                       TEST_KEY:
                           key ?? "base64:" + randomBytes(32).toString("base64"),

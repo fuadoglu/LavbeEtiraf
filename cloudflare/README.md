@@ -36,3 +36,13 @@ Yığım zamanı kataloq 17 dil üzrə açarları, parametr yerlərini, cəm for
 - `tests/parity.test.ts` Laravel və Worker cavablarını tutuşdurur. `tests/browser.test.ts` JavaScript söndürülmüş 131 görünüşü, `tests/interaction.test.ts` klaviaturanı, gecə rejimini, fokusun qaytarılmasını və paylaşmanı sınayır.
 - `tests/reader.test.ts` iki cihazı, göndərişin təkrarını, gizlədilməni və gündəlik təmizləməni sınayır. Qalan qəbul sübutları və məhdudiyyətlər [hesabatdadır](../docs/delivery/cloudflare/status.md).
 - `30 3 * * *` yalnız lokal sınağın UTC təmizləmə cədvəlidir. Laravel konfiqurasiyası ilə uyğunluğu yığımda yoxlanır. Sınaq vaxtı keçmiş oxucu heşlərini, sürət həddi qeydlərini və formaların müvəqqəti şifrəli məlumatını məhdud sayda silir. Aktiv Cloudflare işi yaradılmır.
+
+## CF-05 · Texniki SEO
+
+`npm test` 1 939 Laravel sorğusunu müqayisə edir. Tam sintetik kataloq üçün yığımdan sonra bu əmri işə sal.
+
+```sh
+LAVBE_FULL_CRAWL=1 ./node_modules/.bin/vitest run tests/parity.test.ts --maxWorkers=1 --testTimeout=90000 --hookTimeout=90000
+```
+
+`tests/release-seo.test.ts` mövcud PHP buraxılış yoxlayıcısını lokal Worker qarşısında işlədir. 50 100 açıq ünvanlı ssenari ayrıca lokal D1 bazasında yaradılır. Sınaqda `0011_sitemap.sql` qismən indeksini də tətbiq et. Köhnə vəziyyətə qayıtmaq üçün yalnız sintetik bazanı əvvəlki commit-in miqrasiyaları ilə yenidən qur. Lövbər kimi real domen və ya hesab istifadə etmə. `INDEX_HEADER_MODE=compare` yalnız test sürücüsünün yerli sorğularına aiddir. Yayımlama, DNS, IndexNow göndərişi və kənar xidmətlər bağlıdır.

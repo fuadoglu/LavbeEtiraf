@@ -25,10 +25,20 @@ import {
 import { csrfToken, protect } from "./session";
 import { searchPage } from "./search-page";
 import { write } from "./write";
-import { sitemap } from "./sitemap";
+import { sitemapRoutes } from "./sitemap";
+import { discoveryRoutes } from "./discovery";
 import { Page } from "./view";
 
 const app = new Hono<{ Bindings: Bindings; Variables: { now: string } }>();
+// Production response headers are an internal comparison fixture only. A query
+// parameter, locale, cookie or inbound header must never switch the default.
+app.use("*", async (c, next) => {
+    await next();
+    if (c.env.INDEX_HEADER_MODE !== "compare") {
+        c.header("X-Robots-Tag", "noindex, nofollow, noarchive");
+        c.header("Cache-Control", "private, no-store");
+    }
+});
 app.use("*", async (c, next) => {
     const url = new URL(c.req.url);
     if (
@@ -83,17 +93,8 @@ app.get("/:locale/manifest.webmanifest", (c) => {
         "Cache-Control": "max-age=" + catalog.manifestTtl + ", public",
     });
 });
-app.get("/sitemap.xml", (c) =>
-    sitemap(c.env.DB, c.get("now"), new URL(c.req.url).origin),
-);
-app.get("/:part{sitemap-[a-z-]+-1[.]xml}", (c) =>
-    sitemap(
-        c.env.DB,
-        c.get("now"),
-        new URL(c.req.url).origin,
-        c.req.param("part").slice(8, -6),
-    ),
-);
+app.route("/", sitemapRoutes);
+app.route("/", discoveryRoutes);
 app.use("*", contextStorage());
 app.use("*", bodyLimit({ maxSize: 131072, onError: (c) => c.body(null, 413) }));
 app.use("*", protect);

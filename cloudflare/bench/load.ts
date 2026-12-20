@@ -108,6 +108,7 @@ async function counters(path: string, search: boolean) {
     const response = await app.request(origin + path, request(search), {
         DB: binding,
         LAB: "synthetic",
+        INDEX_HEADER_MODE: "compare",
         CLOCK: now,
         TEST_KEY: "base64:" + randomBytes(32).toString("base64"),
     });

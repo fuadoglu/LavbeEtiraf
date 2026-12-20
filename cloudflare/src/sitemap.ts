@@ -1,3 +1,5 @@
+import { Hono } from "hono";
+import catalog from "../.generated/catalog.json";
 import {
     alternates,
     counts,
@@ -5,98 +7,276 @@ import {
     lang,
     languages,
     visible,
-    type Story,
+    type Bindings,
+    type Language,
+    type Stats,
 } from "./data";
+
+type App = { Bindings: Bindings; Variables: { now: string } };
+type Config = {
+    limit: number;
+    reserved: number;
+    batch: number;
+    maxBatch: number;
+};
+type StoryRow = { id: number | string; public_id: string; lastmod: string };
+const protocolMax = 50_000;
+// Allow the two grouped eligibility queries and room for request middleware
+// within D1's free-tier ceiling of 50 statements per Worker invocation.
+const storyReadBudget = 44;
+
+export function sitemapPlan(
+    stories: number,
+    landings: number,
+    config: Config = catalog.sitemap,
+) {
+    const limit = Math.max(1, Math.min(protocolMax, Math.trunc(config.limit)));
+    const perPage = Math.max(
+        1,
+        limit - Math.max(1, Math.trunc(config.reserved)),
+    );
+    const batch = Math.max(
+        1,
+        Math.min(Math.trunc(config.maxBatch), Math.trunc(config.batch)),
+    );
+    const parts = Math.max(
+        Math.ceil(stories / perPage),
+        Math.ceil((stories + landings) / limit),
+    );
+    function slice(page: number) {
+        // Story boundaries stay fixed when topics gain or lose eligibility.
+        // Spill landing pages into the unused tail of the final story part.
+        const offset = Math.min(stories, (page - 1) * perPage);
+        const size = Math.min(perPage, stories - offset);
+        const landingOffset = (page - 1) * limit - offset;
+        const landingSize = Math.max(
+            0,
+            Math.min(limit - size, landings - landingOffset),
+        );
+        // For full-size shards one D1 read can feed several XML chunks.
+        const readSize =
+            batch * Math.max(1, Math.ceil(size / (batch * storyReadBudget)));
+        return { offset, size, landingOffset, landingSize, batch, readSize };
+    }
+    return { parts, slice };
+}
+
 const prefix = '<?xml version="1.0" encoding="UTF-8"?>';
 const ns = 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"';
-const xml = (body: string) =>
-    new Response(prefix + body, {
-        headers: {
-            "Content-Type": "application/xml",
-            "Cache-Control": "no-store",
-        },
-    });
-export async function sitemap(
-    db: D1Database,
-    now: string,
-    origin: string,
-    part?: string,
-) {
-    const stats = await counts(db, now);
-    if (!part)
-        return xml(
-            "<sitemapindex " +
-                ns +
-                ">" +
-                languages
-                    .filter((l) =>
-                        stats.some((r) => !r.path && r.code === l.code),
-                    )
-                    .map(
-                        (l) =>
-                            "<sitemap><loc>" +
-                            origin +
-                            "/sitemap-" +
-                            l.segment +
-                            "-1.xml</loc></sitemap>",
-                    )
-                    .join("") +
-                "</sitemapindex>",
+const urlset = "<urlset " + ns + ' xmlns:xhtml="http://www.w3.org/1999/xhtml">';
+const headers = {
+    "Content-Type": "application/xml; charset=UTF-8",
+    "Cache-Control": "must-revalidate, no-cache, public",
+};
+const entities: Record<string, string> = {
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&apos;",
+};
+const xml = (v: string) => v.replace(/[&<>"']/g, (ch) => entities[ch]!);
+
+function planLanguage(language: Language, stats: Stats, config: Config) {
+    const local = stats.filter((row) => row.code === language.code);
+    const stories = local.find((row) => row.path === "")?.n ?? 0;
+    const eligible = new Set(
+        local.filter((row) => row.indexable).map((row) => row.path),
+    );
+    const paths = [""];
+    for (const [key, category] of Object.entries(language.categories)) {
+        const path = "/topics/" + key;
+        paths.push(
+            path,
+            ...Object.keys(category.subtopics).map((sub) => path + "/" + sub),
         );
-    const l = lang(part);
-    if (!l || !stats.some((r) => r.code === l.code && !r.path))
-        return new Response(null, { status: 404 });
-    // The trial supports one shard. Refuse truncation on datasets outside the test envelope.
-    if (stats.some((r) => r.code === l.code && !r.path && r.n > 1000))
-        return new Response(null, { status: 503 });
-    const urls = stats
-        .filter((r) => r.code === l.code && r.indexable)
-        .map(
-            ({ path }) =>
+    }
+    const landings = paths.filter((path) => eligible.has(path));
+    return { landings, ...sitemapPlan(stories, landings.length, config) };
+}
+
+function landingXML(
+    origin: string,
+    language: Language,
+    stats: Stats,
+    paths: string[],
+) {
+    const groups = new Map<string, Stats>();
+    for (const row of stats) {
+        if (!groups.has(row.path)) groups.set(row.path, []);
+        groups.get(row.path)!.push(row);
+    }
+    return paths
+        .map((path) => {
+            const links = alternates(groups.get(path)!, path);
+            return (
                 "<url><loc>" +
-                origin +
-                "/" +
-                part +
-                path +
+                xml(origin + "/" + language.segment + path) +
                 "</loc>" +
-                alternates(stats, path)
+                links
                     .map(
-                        (a) =>
+                        (link) =>
                             '<xhtml:link rel="alternate" hreflang="' +
-                            a.code +
+                            xml(link.code) +
                             '" href="' +
-                            origin +
-                            a.path +
+                            xml(origin + link.path) +
                             '"/>',
                     )
                     .join("") +
-                "</url>",
-        );
-    const rows = await db
-        .prepare(
-            "SELECT public_id,published_at FROM stories WHERE locale=? AND " +
-                visible +
-                " ORDER BY id",
-        )
-        .bind(l.code, now)
-        .all<Story>();
-    for (const r of rows.results)
-        urls.push(
-            "<url><loc>" +
-                origin +
-                "/" +
-                part +
-                "/confession/" +
-                encodeURIComponent(r.public_id) +
-                "</loc><lastmod>" +
-                iso(r.published_at) +
-                "</lastmod></url>",
-        );
-    return xml(
-        "<urlset " +
-            ns +
-            ' xmlns:xhtml="http://www.w3.org/1999/xhtml">' +
-            urls.join("") +
-            "</urlset>",
+                "</url>"
+            );
+        })
+        .join("");
+}
+
+function storyXML(base: string, row: StoryRow) {
+    return (
+        "<url><loc>" +
+        xml(base + row.public_id) +
+        "</loc><lastmod>" +
+        xml(iso(row.lastmod)) +
+        "</lastmod></url>"
     );
 }
+
+type Slice = ReturnType<ReturnType<typeof sitemapPlan>["slice"]>;
+function streamPart(
+    db: D1Database,
+    now: string,
+    origin: string,
+    language: Language,
+    landing: string,
+    slice: Slice,
+) {
+    const encode = new TextEncoder();
+    const base = origin + "/" + language.segment + "/confession/";
+    let remaining = slice.size;
+    let cursor: number | string = 0;
+    let first = true;
+    let pending: StoryRow[] = [];
+    let next = 0;
+    return new ReadableStream<Uint8Array>({
+        start(controller) {
+            controller.enqueue(encode.encode(prefix + urlset + landing));
+        },
+        async pull(controller) {
+            if (next === pending.length && remaining > 0) {
+                const take = Math.min(remaining, slice.readSize);
+                // Apply OFFSET only to the initial seek. Preserve text keys on
+                // imported BIGINT views, including values beyond JS's safe range.
+                const rows = await db
+                    .prepare(
+                        "SELECT id,public_id,COALESCE(NULLIF(public_updated_at,''),published_at) AS lastmod " +
+                            "FROM stories WHERE locale=? AND " +
+                            visible +
+                            " AND id" +
+                            (first ? ">=" : ">") +
+                            "? ORDER BY id LIMIT ?" +
+                            (first ? " OFFSET ?" : ""),
+                    )
+                    .bind(
+                        language.code,
+                        now,
+                        cursor,
+                        take,
+                        ...(first ? [slice.offset] : []),
+                    )
+                    .all<StoryRow>();
+                first = false;
+                pending = rows.results;
+                next = 0;
+                remaining =
+                    pending.length < take ? 0 : remaining - pending.length;
+                if (pending.length) cursor = pending.at(-1)!.id;
+            }
+            if (next === pending.length) {
+                controller.enqueue(encode.encode("</urlset>"));
+                controller.close();
+                return;
+            }
+            const end = Math.min(pending.length, next + slice.batch);
+            const chunk = pending
+                .slice(next, end)
+                .map((row) => storyXML(base, row))
+                .join("");
+            next = end;
+            controller.enqueue(encode.encode(chunk));
+        },
+    });
+}
+
+export function createSitemapRoutes(config: Config) {
+    const routes = new Hono<App>();
+    routes.get("/sitemap.xml", async (c) => {
+        const stats = await counts(c.env.DB, c.get("now"));
+        const { origin } = new URL(c.req.url);
+        const parts: string[] = [];
+        for (const language of languages) {
+            const plan = planLanguage(language, stats, config);
+            if (parts.length + plan.parts > protocolMax)
+                return c.body(null, 503);
+            for (let page = 1; page <= plan.parts; page++) {
+                const url =
+                    origin +
+                    "/sitemap-" +
+                    language.segment +
+                    "-" +
+                    page +
+                    ".xml";
+                parts.push("<sitemap><loc>" + xml(url) + "</loc></sitemap>");
+            }
+        }
+        return new Response(
+            prefix +
+                "<sitemapindex " +
+                ns +
+                ">" +
+                parts.join("") +
+                "</sitemapindex>",
+            { headers },
+        );
+    });
+    routes.on(
+        "GET",
+        [
+            "/:part{sitemap-[a-z0-9-]+-[1-9][0-9]*[.]xml}",
+            "/:locale/sitemap.xml",
+            "/:locale/:part{sitemap-[1-9][0-9]*[.]xml}",
+        ],
+        async (c) => {
+            const legacy = c.req.param("locale");
+            const part = c.req.param("part");
+            const match = part?.match(
+                /^sitemap-(?:([a-z0-9-]+)-)?([1-9]\d*)\.xml$/,
+            );
+            const language = lang(legacy ?? match?.[1] ?? "");
+            const page = Number(match?.[2] ?? "1");
+            if (!language || (part && !match) || !Number.isSafeInteger(page))
+                return c.notFound();
+            const now = c.get("now"),
+                db = c.env.DB;
+            const stats = await counts(db, now);
+            const plan = planLanguage(language, stats, config);
+            // Laravel keeps the two historical page-one URLs valid even after
+            // the final withdrawal, but never advertises an empty canonical shard.
+            if (page > plan.parts && !(legacy && page === 1))
+                return c.notFound();
+            const { origin } = new URL(c.req.url),
+                slice = plan.slice(page);
+            const paths = plan.landings.slice(
+                slice.landingOffset,
+                slice.landingOffset + slice.landingSize,
+            );
+            const landing = landingXML(origin, language, stats, paths);
+            return new Response(
+                c.req.method === "HEAD"
+                    ? null
+                    : streamPart(db, now, origin, language, landing, slice),
+                { headers },
+            );
+        },
+    );
+    return routes;
+}
+
+export const sitemapRoutes = createSitemapRoutes(catalog.sitemap);

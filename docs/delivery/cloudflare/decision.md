@@ -30,3 +30,5 @@ Ayda 100 min baxışda əsas ssenari gündə 1 617 284 oxunuş, müzakirəsi sı
 Lokal mühitdə təhlükəsizlik yoxlaması üçün statik fayllar da Worker-dən keçir. Xərc cədvəlində worker_first sütunları bu rejim saxlanarsa ayrıca həssaslıq hesabıdır. Hər insan baxışında 10 statik fayl, 80% brauzer keşi, əlavə qalan iki sorğu üçün hərəsinə 1 ms CPU və sıfır D1 fərz olunur. Botların statik fayl çağırışı daxil edilməyib. Bunlar sınaq fərziyyələridir.
 
 Bu halda aylıq 500 min baxışda pik gün 111 007 çağırışa çatır. Statik faylların hamısı Worker-dən kənarda verilsə aylıq bir milyon baxışda pik gün 86 840 çağırışdır. Beş milyon baxışda iki variantın təxmini aylıq qiyməti 7,17 və 5,04 USD-dir. İlkin yerləşdirmədən əvvəl public fayllar üçün ayrı statik xidmətin giriş nəzarətini, keşinin versiyasını və faktiki çağırışlarını təsdiqləmək lazımdır. Heç bir ssenari avtomatik ödənişə keçmir.
+
+CF-05 üzrə indeks əlavə olunandan sonra 100 min mətn və gündə 100 yeni yazı üçün 30 günlük proqnoz 268 118 262 baytdır. Bir göndəriş üçün hesablanan orta yazma sayı 21,97-dir. Qısa mətnlə aparılmış ölçü faktiki saxlanma həcmindən aşağı ola bilər. Pik oxuma həddi ilə bağlı qərar dəyişmir.

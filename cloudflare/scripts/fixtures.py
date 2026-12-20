@@ -33,6 +33,18 @@ def stories():
     return rows
 
 
+def discovery_stories():
+    """Use the original stable IDs and exercise all non-public states in every locale."""
+    rows = stories()
+    statuses = rows[-6:]
+    for lang in LOCALES[1:]:
+        for row in statuses:
+            n = len(rows) + 1
+            rows.append(dict(row, locale=lang['code'], public_id=uid(n),
+                             author_alias=f'Lavbe #{n:08X}'))
+    return rows
+
+
 def samples(routes):
     az = next(row for row in stories() if row['locale']=='az')
     for r in routes:
@@ -48,10 +60,16 @@ def samples(routes):
                 yield dict(id=method+'-'+name,path='/'+path.lstrip('/'),method=method)
 
 
-def reference(requests, rows=None):
+def reference(requests, rows=None, *, stream=False):
     if (ROOT/'.env').exists() or (ROOT/'.env.testing').exists():
         raise RuntimeError('Use a clean checkout')
     data=json.dumps(dict(stories=stories() if rows is None else rows,requests=list(requests)))
+    if stream:
+        # The runner reads one redacted UTF-8 JSON line at a time. Do not collect
+        # responses in a pipe here or include PHP diagnostics in the CI report.
+        subprocess.run(['php', 'cloudflare/scripts/reference.php', 'stream'], env=ENV, cwd=ROOT,
+                       text=True, input=data, stderr=subprocess.DEVNULL, timeout=420, check=True)
+        return
     result=subprocess.run(['php','cloudflare/scripts/reference.php'],env=ENV,cwd=ROOT,
                           text=True,input=data,stdout=subprocess.PIPE,timeout=180,check=True)
     return json.loads(result.stdout)

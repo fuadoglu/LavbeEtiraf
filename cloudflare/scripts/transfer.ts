@@ -26,6 +26,7 @@ const mf = new Miniflare(
         bindings: {
             TEST_KEY: "base64:" + randomBytes(32).toString("base64"),
             LAB: "synthetic",
+            INDEX_HEADER_MODE: "compare",
             CLOCK: "2026-12-17 00:00:00",
         },
         outboundService: () => new Response(null, { status: 403 }),

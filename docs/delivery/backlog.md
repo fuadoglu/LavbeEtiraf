@@ -826,3 +826,9 @@ Mövzu siyahısını, illüstrasiyaları, dərc olunmuş alt mövzulara keçidl�
 **Issue:** [#288](https://github.com/fuadoglu/LavbeEtiraf/issues/288). **Asılılıq:** LAV-138. **Qəbul:** CF-04, CF-06, PWA-03, SEO-19, LOC-01, SEARCH-01, OWN-06, OWN-07, OWN-09, OWN-10, UI-10, MOD-03, ADV-10, READ-04.
 
 Dil seçimi və axtarışda yazılan mətni qoru. Təsdiqlənməmiş versiyaları açıq səthlərdən ayır. İki cihaz, təkrar sorğu, bərpa kodunun rotasiyası, şikayət, rəylər və razılıqla sayılan unikal baxışı sintetik məlumatla sına. [Ölçmələri](cloudflare/seo-performance.md) və [qalan işi](cloudflare/status.md) sənədləşdir.
+
+## LAV-140 · Axtarış xidmətləri və çoxhissəli XML
+
+**Issue:** [#290](https://github.com/fuadoglu/LavbeEtiraf/issues/290). **Asılılıq:** LAV-139. **Qəbul:** CF-05, SEO-01, SEO-06, SEO-08, SEO-09, SEO-12, SEO-19, ADV-04.
+
+17 dilin sabit ünvanlarını, əvvəlki yönləndirmələri, texniki faylları və səhifə başlıqlarını eyni sintetik kataloqda tutuşdur. Son təsdiq, geri çəkmə və silinmə zamanı HTML, axtarış və XML uyğun qalsın. 50 min URL həddində səhifələməni yoxla. Standart sınaq rejimində kənar indekslənməni bağla. [Sınaq nəticələrini](cloudflare/seo-performance.md) qeyd et.
