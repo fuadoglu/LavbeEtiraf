@@ -96,3 +96,11 @@ LAV-146, [#301](https://github.com/fuadoglu/LavbeEtiraf/issues/301), baza [c0862
 - PASS · İştirak üzrə səkkiz və şikayət üzrə altı lokal sınaq. Qonağın məxfi müraciəti, gizlədilmə, sahibin etirazı və ilk qərarı verməyən moderatorun bərpası birlikdə yoxlanır. Paralel qərar, dəyişmiş əsas yazı, eyni şikayətin yenidən açılması, əvvəlki təsdiqli cavab və səhifələmə ayrılıqda sınaqdan keçir.
 - Qaytarılma üçün əvvəlki sintetik nüsxəni əvvəlki Worker ilə işə sal. 0021–0022 miqrasiyalarının real hesablarda və ya köhnə PHP bazasında işlədilməsi nəzərdə tutulmur.
 - NOT RUN · Redaksiya, kütləvi idxal, inteqrasiya və nəticə hesabatları, faktiki istehsal məlumatı ilə uyğunluq. Bunlar ayrıca yoxlamalardır.
+
+### CF-07 · Yayım
+
+LAV-147, [#303](https://github.com/fuadoglu/LavbeEtiraf/issues/303). Baza [1642b35](https://github.com/fuadoglu/LavbeEtiraf/commit/1642b35). 116 marşrutdan 98-də sınaq var (84,5%). 18 marşrut NOT RUN.
+
+- PASS · Lokal sintetik mühitdə birbaşa yazı və təqvim üzrə 4, toplu idxal üzrə 12 sınaq. 25 sətirlik dərc üçün tranzaksiyada 29 SQL əmri. 17 dil, alt mövzu, şifrəli önbaxış, təkrar məzmun, MFA və dil icazəsi yoxlanır. Vitest faylları staff-write.test.ts və staff-bulk.test.ts.
+- [#300](https://github.com/fuadoglu/LavbeEtiraf/pull/300) və [#302](https://github.com/fuadoglu/LavbeEtiraf/pull/302) üçün əvvəlki FAIL aradan qaldırıldı. Silinmiş materialın sahiblik icazəsi də silinir. Köçürmə yoxlamasına müstəqil material ayrıldı. Vitest transfer.test.ts və staff-stories.test.ts üzrə 19 sınaq və Pint PASS.
+- Geri dönüş üçün 0023–0024 tətbiqindən əvvəlki sintetik DB nüsxəsi və əvvəlki Worker birlikdə bərpa edilir. Yeni qeydlər olduqda əvvəlcə yazıları dondurub fərqi çıxarmaq lazımdır. Real keçid BLOCKED. Təqvim funksiyası birbaşa çağırılıb, planlayıcı ilə yoxlama CF-08-dədir.

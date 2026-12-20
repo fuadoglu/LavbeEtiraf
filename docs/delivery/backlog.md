@@ -856,3 +856,9 @@ Moderatorun dil sərhədini, məxfi axtarışı, təyinatı, açıq və gözləy
 **Issue:** [#301](https://github.com/fuadoglu/LavbeEtiraf/issues/301). **Asılılıq:** LAV-145. **Qəbul:** CF-07, MOD-01, MOD-02, MOD-11.
 
 Rəy, cavab və davamı ayrıca təsdiqlə. Məhdud giriş, sahibliyin yoxlanması, eyni işə ikinci moderator baxışı və gizlədilən məzmunun bərpası lokal sınaqda sübut olunmalıdır.
+
+## LAV-147 · Birbaşa və planlı yayım, toplu idxal
+
+**Issue:** [#303](https://github.com/fuadoglu/LavbeEtiraf/issues/303). **Asılılıq:** LAV-146. **Qəbul:** CF-07, MOD-07, MOD-09.
+
+Dil icazəsini və MFA-nı göndəriş anında təkrar yoxla. Tək və toplu yayım üçün təkrar göndərişdən qorunma, təqvim, vaxtı çatmış yazının dərc edilməsi və ləğv, şifrəli CSV önbaxışı və atomik dərc sınaqları tələb olunur.
