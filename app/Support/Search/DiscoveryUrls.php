@@ -5,6 +5,8 @@ namespace App\Support\Search;
 use App\Models\Confession;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Lavbe\Subtopics;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
 
 final readonly class DiscoveryUrls
 {
@@ -27,7 +29,7 @@ final readonly class DiscoveryUrls
         $minimum = $category === null ? 1 : max(1, (int) config('seo.category_min_public_items'));
         if ($category === null) {
             $eligible = $knownCounts === null
-                ? Confession::query()->public()->distinct()->pluck('locale')->flip()->all()
+                ? $this->publishedLocales()
                 : array_filter($knownCounts, static fn (array $counts): bool => $counts !== []);
         } else {
             $eligible = array_filter($knownCounts ?? $this->topics->categoryCounts($category),
@@ -35,6 +37,28 @@ final readonly class DiscoveryUrls
         }
 
         return $this->links($category, $eligible);
+    }
+
+    /** The configured locale set is small. Probe each index prefix once in one query. */
+    private function markets(): Builder
+    {
+        $markets = null;
+        foreach ($this->locales->all() as $language) {
+            $row = DB::query()->selectRaw('? AS code', [$language['code']]);
+            $markets = $markets ? $markets->unionAll($row) : $row;
+        }
+
+        // Prevent SQLite from duplicating the topic cross join into each
+        // UNION branch when it flattens a derived table.
+        return $markets->limit(count($this->locales->all()));
+    }
+
+    private function publishedLocales(): array
+    {
+        $story = Confession::query()->public()->whereColumn('confessions.locale', 'markets.code')->selectRaw('1');
+
+        return DB::query()->fromSub($this->markets(), 'markets')
+            ->whereExists($story->toBase())->pluck('code')->flip()->all();
     }
 
     /** @param array<string, array<string, array<string, int>>> $counts */
@@ -53,7 +77,7 @@ final readonly class DiscoveryUrls
      */
     public function sitemapLandings(array $counts): array
     {
-        $eligible = $this->topics->eligible();
+        $eligible = $this->topics->sitemapEligible($this->markets(), $counts);
         $groups = [$this->alternates(null, $counts)];
         foreach ($this->locales->catalog()['categories'] as $category) {
             $key = $category['key'];

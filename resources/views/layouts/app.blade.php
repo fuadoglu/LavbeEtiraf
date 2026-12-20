@@ -15,6 +15,10 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    @if(! $staffPage && ! in_array(app()->getLocale(), ['ja', 'ko'], true))
+        @php($scriptSubset = app()->getLocale() === 'ru' ? 'cyrillic' : 'latin')
+        <link rel="preload" href="{{ Vite::asset('resources/fonts/caveat-'.$scriptSubset.'.woff2') }}" as="font" type="font/woff2" crossorigin="anonymous">
+    @endif
     <meta name="color-scheme" content="light dark">
     <meta name="theme-color" content="{{ $palette['day']['page'] }}" data-day="{{ $palette['day']['page'] }}" data-night="{{ $palette['night']['page'] }}">
     <link rel="manifest" href="{{ route('pwa.manifest', ['locale' => $lavbeLocale['segment'] ?? request()->route('locale', 'en')]) }}">
@@ -31,6 +35,11 @@
     @stack('head')
     <script>
         (() => {
+            // Keep the SSR notice inline without JS. A missing or failed module
+            // releases the form at load, even when browser storage is blocked.
+            const root = document.documentElement;
+            root.dataset.noticePending = '';
+            window.addEventListener('load', () => delete root.dataset.noticePending, { once: true });
             try {
                 const saved = localStorage.getItem('lavbe-theme');
                 const system = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day';

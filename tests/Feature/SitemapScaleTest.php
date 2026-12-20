@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Confession;
+use App\Support\Lavbe\SubtopicIndex;
+use App\Support\Search\DiscoveryUrls;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -10,6 +12,74 @@ use Tests\TestCase;
 class SitemapScaleTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_feed_alternates_probe_only_live_approved_languages_in_one_query(): void
+    {
+        $active = Confession::factory()->create(['locale' => 'pt-BR']);
+        $scheduled = Confession::factory()->create(['locale' => 'az', 'published_at' => now()->addHour()]);
+        $unapproved = Confession::factory()->create(['locale' => 'fr']);
+        DB::table('confession_revisions')->where('id', $unapproved->public_revision_id)->update(['status' => 'pending']);
+        $foreign = Confession::factory()->create(['locale' => 'de']);
+        DB::table('confessions')->where('id', $foreign->id)->update(['public_revision_id' => $active->public_revision_id]);
+        $urls = app(DiscoveryUrls::class);
+
+        DB::enableQueryLog();
+        $links = $urls->alternates();
+        $queries = DB::getQueryLog();
+        DB::disableQueryLog();
+        $this->assertCount(1, $queries);
+        $this->assertStringContainsString('exists', strtolower($queries[0]['query']));
+        $this->assertSame(['pt-BR' => 'http://localhost/pt-br'], $links);
+
+        $active->update(['status' => 'withdrawn']);
+        $scheduled->update(['published_at' => now()->subMinute()]);
+        $this->assertSame(['az' => 'http://localhost/az'], $urls->alternates());
+    }
+
+    public function test_sitemap_threshold_stops_at_distinct_approved_texts_and_rechecks_the_current_revision(): void
+    {
+        config(['seo.subtopic_min_public_items' => 2]);
+        $index = app(SubtopicIndex::class);
+        // Exercise the large-catalogue plan without inserting a production-sized fixture.
+        $dense = ['en' => ['family' => 100_000], 'pt-BR' => ['family' => 100_000]];
+        $qualified = function () use ($dense): array {
+            DB::enableQueryLog();
+            $landings = app(DiscoveryUrls::class)->sitemapLandings($dense);
+            $queries = DB::getQueryLog();
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+            $this->assertCount(1, $queries);
+            $plan = DB::connection()->getDriverName() === 'sqlite' ? 'offset 1' : 'count(distinct st.content_hash)';
+            $this->assertStringContainsString($plan, strtolower($queries[0]['query']));
+
+            return array_values(array_filter($landings['pt-BR'], fn ($links) => str_ends_with($links['pt-BR'], '/family/mother')));
+        };
+        foreach (['Other first', 'Other second'] as $body) {
+            $other = Confession::factory()->create(['locale' => 'pt-BR', 'body' => $body]);
+            $index->override($other->id, $other->public_revision_id, 'mother');
+        }
+        foreach (['First', 'First', 'Second'] as $body) {
+            $story = Confession::factory()->create(['locale' => 'en', 'body' => $body]);
+            $index->override($story->id, $story->public_revision_id, 'mother');
+        }
+
+        $entry = '<loc>http://localhost/en/topics/family/mother</loc>';
+        $xml = fn () => $this->get('/sitemap-en-1.xml')->assertOk()->streamedContent();
+        $this->assertStringContainsString($entry, $xml());
+        $this->assertSame(['en', 'pt-BR', 'x-default'], array_keys($qualified()[0]));
+
+        // Bypass the model hook so the projection still points to the old text.
+        $queued = $this->get('/sitemap-en-1.xml')->assertOk();
+        DB::table('confession_revisions')->where('id', $story->public_revision_id)->update(['category_key' => 'work']);
+        $this->assertStringNotContainsString($entry, $queued->streamedContent());
+        $this->assertSame(['pt-BR'], array_keys($qualified()[0]));
+        DB::table('confession_revisions')->where('id', $story->public_revision_id)->update(['category_key' => 'family']);
+        $this->assertStringContainsString($entry, $xml());
+        $this->assertSame(['en', 'pt-BR', 'x-default'], array_keys($qualified()[0]));
+        DB::table('confessions')->where('id', $story->id)->update(['deleted_at' => now()]);
+        $this->assertStringNotContainsString($entry, $xml());
+        $this->assertSame(['pt-BR'], array_keys($qualified()[0]));
+    }
 
     public function test_category_counts_are_grouped_and_story_reads_are_bounded(): void
     {

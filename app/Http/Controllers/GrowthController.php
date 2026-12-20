@@ -8,6 +8,7 @@ use App\Support\Analytics\ExternalTags;
 use App\Support\Analytics\JobStatus;
 use App\Support\Analytics\MonthlyReports;
 use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Lavbe\Subtopics;
 use App\Support\Search\DiscoveryHealth;
 use App\Support\Search\EvidenceReport;
 use App\Support\Search\IndexNowDispatcher;
@@ -46,6 +47,8 @@ final class GrowthController extends Controller
         $duplicates = $this->duplicates('title');
         $sameText = $this->duplicates('body');
         $ads = $this->advertising();
+        // Coverage for sitemap eligibility must use the same distinct, approved bodies as public XML.
+        $eligibleBodies = app(Subtopics::class)->categoryCounts();
         $coverage = [];
         foreach ($locales->all() as $language) {
             $code = $language['code'];
@@ -56,6 +59,7 @@ final class GrowthController extends Controller
                 'total' => $byTopic->sum('items'),
                 'ai' => $byTopic->sum('fiction'),
                 'topics' => $topics,
+                'distinctTopics' => collect($eligibleBodies[$code] ?? []),
                 'titles' => $duplicates[$code] ?? 0,
                 'bodies' => $sameText[$code] ?? 0,
                 'ads' => $ads[$code] ?? [],
@@ -66,7 +70,7 @@ final class GrowthController extends Controller
         }
 
         $insightLocale = $countryReport['language'] ?? app()->getLocale();
-        $searchInsights = app(SearchInsights::class)->report($insightLocale, $month, $countryReport['country'], $coverage[$insightLocale]['topics']);
+        $searchInsights = app(SearchInsights::class)->report($insightLocale, $month, $countryReport['country'], $coverage[$insightLocale]['distinctTopics']);
         $indexNowReady = $dispatcher->configurationIsValid();
         $delivery = $dispatcher->reportingEvents()
             ->selectRaw('MAX(d.delivered_at) AS last_delivery, COUNT(d.failed_at) AS failed,
@@ -100,7 +104,7 @@ final class GrowthController extends Controller
         $filters = $report->filters($request);
         $observations = $report->dashboard($filters);
         $observations['details']?->appends(array_filter(['month' => $month, 'country' => $countryReport['country']]));
-        $health = app(DiscoveryHealth::class)->summary($filters['language'] ?? null, $filters['category'] ?? null, $month);
+        $health = app(DiscoveryHealth::class)->summary($filters['language'] ?? null, $filters['category'] ?? null, $month, $eligibleBodies);
         if (isset($filters['problem'])) {
             $health['issues'] = array_values(array_filter($health['issues'], static fn (array $issue) => $issue['type'] === $filters['problem']));
         }

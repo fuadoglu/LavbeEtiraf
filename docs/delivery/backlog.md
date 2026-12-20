@@ -796,3 +796,9 @@ Standart səhifə və sıralama ünvanlarını birləşdir. 17 dildə məzmunun 
 **Issue:** [#291](https://github.com/fuadoglu/LavbeEtiraf/issues/291). **Asılılıq:** LAV-135. **Qəbul:** SEO-21, SEO-20, SEO-10, SEO-12, MOD-09, LOC-02.
 
 Bing, Yandex və operatorun yoxladığı CSV qeydlərini mənbə, tarix, sayt və cari açıq versiya ilə bağla. Google və IndexNow nəticələrini ayrı göstər. Admin üçün təzə MFA, təhlükəsiz ixrac, kliklərin və göstərimlərin çəkili cəmi, gündəlik keyfiyyət, prioritet yoxlamalar və 17 dildə kateqoriya əhatəsi tələb olunur. [İş qaydası](search-providers.md).
+
+## LAV-143 · Axtarış buraxılışının ikinci auditi və performans
+
+**Issue:** [#294](https://github.com/fuadoglu/LavbeEtiraf/issues/294). **Asılılıq:** LAV-132, LAV-135, LAV-141. **Qəbul:** SEO-22, SEO-19, SEO-20, SEO-21.
+
+A8 üzrə gecikmiş sitemap cavabı, əhatə hesabı, host, təkrar təqdimat və OAuth səlahiyyətlərini yenidən sına. Sintetik kataloqun ölçüsünü dəyişərək SQL sayını, p50, p95, yaddaş və paralel işi müqayisə et. Mobil ölçməni canlı istifadəçi nəticələrindən ayrı saxla. [Sübut və geri dönüş](seo-verification.md).

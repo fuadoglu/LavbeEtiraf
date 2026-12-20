@@ -160,11 +160,11 @@
                     <summary>
                         <strong lang="{{ $code }}">{{ $data['name'] }}</strong> · {{ $data['total'] }} ·
                         @if($data['ai']){{ __('automation.ai') }} {{ $data['ai'] }} · @endif
-                        {{ __('moderation.topic') }} {{ $data['topics']->filter(fn ($n, $key) => $key && $n >= $minimum)->count() }}/{{ count($categories) }}
+                        {{ __('moderation.topic') }} {{ $data['distinctTopics']->filter(fn ($n, $key) => $key && $n >= $minimum)->count() }}/{{ count($categories) }}
                     </summary>
                     <dl class="growth-stats">
                         @foreach($categories as $category)
-                            @php($number = $data['topics'][$category['key']] ?? 0)
+                            @php($number = $data['distinctTopics'][$category['key']] ?? 0)
                             <div><dt>{{ $category['labels'][app()->getLocale()] }}</dt><dd @class(['growth-alert' => $number < $minimum])>{{ $number }}</dd></div>
                         @endforeach
                         @foreach(['titles', 'bodies'] as $field)
