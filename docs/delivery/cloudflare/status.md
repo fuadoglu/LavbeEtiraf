@@ -7,7 +7,7 @@
 | Nə yoxlandı | Nəticə |
 |---|---|
 | Təmiz lokal nüsxədə asılılıqlar və mövcud tətbiq | PASS · Composer install, npm ci, Vite, Pint, schedule:list, 545 PHP sınağı və 100 782 yoxlama, 61 JS sınağı. |
-| İzolyasiya, mobil və SEO | PASS · Worker lock faylından npm ci, Wrangler dry-run, TypeScript, Chromium, WebKit. Geniş dəstdə 3 404 Vitest sınağı və ayrıca 4 paralellik sınağı keçdi. İmzalar, rəyin bərpası və mühit nümunələri üzrə 22 hədəf sınağı da həmin geniş dəstdədir. |
+| İzolyasiya, mobil və SEO | PASS · Worker lock faylından npm ci, Wrangler dry-run, TypeScript, Chromium, WebKit. Geniş dəstdə 43 fayl üzrə 3 408 Vitest sınağı keçdi. Buraya 4 əlavə paralellik sınağı daxildir. İmzalar, rəyin bərpası və mühit nümunələri üzrə 22 hədəf sınağı da həmin geniş dəstdədir. |
 | Marşrutların sübutu | PASS · [119 marşrut üçün seçilmiş ssenarilər](scenarios.json). 21 HTTP müqayisəsi olan marşrut, 98 Worker axını. Kodun mövcudluğundan avtomatik PASS çıxarılmır. Ssenari hesabatının üç mənfi və müsbət sınağı keçdi. |
 | Əsas bərpa məşqi | PASS · 61 cədvəl, 614 sütun, 200 DDL əmri, 140 sintetik qeyd. Kəsilmiş idxal, davam, təkrar, FK, MFA və dəyişikliklər. Lokal geri dönüş 39,0 ms, əks sinxronizasiya və yoxlama 202,4 ms. |
 | HTTP ilə qəbul edilmiş dəyişikliklər | PASS · Üç müstəqil məşqdə yazı itkisi və təkrar idxalda yeni sətir sayı 0. İxrac, idxal və ayrıca cihaz sınağı ms ilə 446/112/3903, 464/110/3187, 476/109/3190. Bu müddətə infrastrukturun tam bərpası daxil deyil. |
@@ -15,6 +15,8 @@
 | İstehsalda eynilik | NOT RUN · Canlı məlumat, bütün rolların hər dəyişiklik üzrə eyniliyi, real adapterlər, faktiki indeks və sahə p75-i. Canlı yayım, köhnə origin-in dayandırılması və DNS dəyişikliyi yoxdur. |
 
 İlk genişləndirilmiş cihaz sınağı saxlanmış rəy mərhələsində imtina etdi. Həmin cəhddə dəqiq səbəb qeydə alınmadı. Qəbzlər indi növbəti sorğudan əvvəl dərhal oxunur və xətanın hansı yoxlamadan gəldiyi şəxsi dəyər çıxarmadan ayrılır. Üç təmiz təkrarda problem baş vermədi. Laravel-də tanınan cihaz qorunur. Yeni cihaz yalnız ilkin bərpa kodu ilə ayrıca təsdiqlənə bilir. Kod yoxdursa ümumi idxal bu ssenaridə bloklanır.
+
+Yerli HTTP-də 17 dil üzrə check_seo_release.py və lavbe:seo-audit keçdi. İzolyasiya olunmuş MariaDB-də 14 sınaq, 147 yoxlama, 36 GET, 2 göndəriş, cron, nüsxədən bərpa və miqrasiyanın yenidən tətbiqi keçdi. [#319](https://github.com/fuadoglu/LavbeEtiraf/pull/319) üzrə ilkin 35cec35 commit-ində CI sonradan əlavə edilmiş cihaz sınağının bir sətrində Pint boşluq xətası aşkarladı. Sətir düzəldildi və tam yerli Pint yoxlaması keçdi.
 
 D1 sxeminə bu mərhələdə əlavə yoxdur. Mühit nümunəsi marşrut açmır. İki planlayıcı eyni işi paralel icra etmir. Yeganə real yazı sistemi Laravel olaraq qalır. Sınaq versiyasından imtina edilərsə lokal eksperiment ayrılıqda dayandırılır. Gələcək keçidə qədər aktiv xidmət dəyişmir.
 

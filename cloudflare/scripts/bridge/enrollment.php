@@ -112,7 +112,7 @@ function enrollRemembered(HttpKernel $kernel, string $parent, array $test): void
         $stage = 'new cookie revoked';
         claimRequest($kernel, '/en/my/device', '/en/my/device/forget', 302, $sealed, []);
         foreach ($paths as $path) {
-            devicePage($kernel,'GET',$path,404,$sealed);
+            devicePage($kernel, 'GET', $path, 404, $sealed);
         }
     } finally {
         DB::rollBack();
