@@ -1,3 +1,8 @@
+import {
+    draftSimilarity,
+    normalizeDraft as normalize,
+    similarityDistance,
+} from "./automation-similarity";
 import { encodeBase64, decodeBase64 } from "hono/utils/encode";
 import catalog from "../.generated/catalog.json";
 import { languages, type Bindings } from "./data";
@@ -1271,11 +1276,6 @@ async function runReview(
 }
 
 type Draft = { title: string; body: string };
-const normalize = (s: string) =>
-    s
-        .normalize("NFKC")
-        .toLowerCase()
-        .replace(/[^\p{L}\p{N}]+/gu, "");
 function validate(t: Task, out: Partial<Draft> | null): Draft | null {
     const l = language(t.locale),
         story = t.kind === "confession";
@@ -1460,19 +1460,7 @@ async function signatures(env: Bindings, t: Task, d: Draft, premise?: string) {
             .first();
         if (collision) return null;
     }
-    // Synthetic comparison signatures live only in this lab. Never mix them
-    // with signatures from PHP's different shingle hash.
-    const grams = new Set(chars.map((_, i) => chars.slice(i, i + 4).join("")));
-    const sums = Array(64).fill(0);
-    for (const gram of grams) {
-        const hash = await digest(gram);
-        for (let i = 0; i < 64; i++)
-            sums[i] +=
-                parseInt(hash[Math.floor(i / 4)]!, 16) & (1 << (i % 4))
-                    ? 1
-                    : -1;
-    }
-    const similarity = sums.map((n) => (n > 0 ? "1" : "0")).join("");
+    const similarity = draftSimilarity(text);
     const recent = await env.DB.prepare(
         "SELECT opening,ending,similarity FROM ai_production_tasks WHERE locale=? AND kind=? AND similarity IS NOT NULL ORDER BY id DESC LIMIT ?",
     )
@@ -1483,8 +1471,7 @@ async function signatures(env: Bindings, t: Task, d: Draft, premise?: string) {
             (r) =>
                 r.opening === opening ||
                 r.ending === ending ||
-                [...similarity].filter((ch, i) => r.similarity[i] !== ch)
-                    .length <= 5,
+                similarityDistance(similarity, r.similarity) <= 5,
         )
     )
         return null;
@@ -1512,7 +1499,7 @@ const guards =
 async function purge(env: Bindings, now: string) {
     return (
         await env.DB.prepare(
-            "UPDATE ai_production_tasks SET status='expired',ciphertext=NULL,lease_until=NULL,updated_at=? WHERE status IN ('reserved','draft') AND (day<>? OR lease_until<=?) RETURNING id",
+            "UPDATE ai_production_tasks SET status='expired',ciphertext=NULL,lease_until=NULL,updated_at=? WHERE status IN ('reserved','draft') AND (day<? OR lease_until<=?) RETURNING id",
         )
             .bind(now, dates(now).day, now)
             .all()

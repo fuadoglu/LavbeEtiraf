@@ -245,6 +245,7 @@ test("job slots, ciphertext, manual publication, one-use consent and withdrawal"
         .first<{ status: string; ciphertext: string; id: number }>();
     expect(task?.status).toBe("draft");
     expect(task?.ciphertext).toBeTruthy();
+    expect(task).toMatchObject({ similarity: "57ab086173372503" });
     expect(JSON.stringify(task)).not.toContain(body);
     expect(await count("stories")).toBe(0);
     expect(
