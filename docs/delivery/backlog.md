@@ -898,3 +898,9 @@ On iki iş, bir ürək döyüntüsü, icazəsiz icranın rəddi, təkrar çatdı
 **Issue:** [#312](https://github.com/fuadoglu/LavbeEtiraf/issues/312). **Asılılıq:** LAV-143, LAV-150. **Qəbul:** CF-09, SEO-22.
 
 Şrift gecikəndə mətnin hərəkətini azalt, dəftər üslubunu saxla. Beş dil, üç səhifə növü, beş təkrar üzrə dəyişiklikdən əvvəl və sonra median və ən zəif nəticəni bildiriş və sınaq reklam yerləri ilə birlikdə müqayisə et.
+
+## LAV-152 · Açıq versiya və unudulmuş cihaz
+
+**Issue:** [#314](https://github.com/fuadoglu/LavbeEtiraf/issues/314). **Asılılıq:** LAV-151. **Qəbul:** CF-05, CF-06, SEO-19.
+
+Təsdiqlənmiş versiyanın yazısı, mətni və görünən müəllif adı ictimai nüsxəyə uyğun gəlməlidir. Gözləyən və ya rədd edilmiş dəyişiklik açıq nəticələrə düşmür. Cihazı unutduqdan sonra əvvəlki brauzer sessiyası ilə şəxsi siyahı, reaksiyalar, saxlanmış sahələr və sahiblik bərpa olunmur.

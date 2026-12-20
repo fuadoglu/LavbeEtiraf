@@ -1,7 +1,14 @@
 import { Hono, type Context } from "hono";
 import type { Child } from "hono/jsx";
 import catalog from "../.generated/catalog.json";
-import { iso, lang, visible, type Bindings, type Language } from "./data";
+import {
+    iso,
+    lang,
+    visible,
+    visibleAs,
+    type Bindings,
+    type Language,
+} from "./data";
 import {
     discussionQuery,
     liveComment,
@@ -884,7 +891,8 @@ export async function authorState(
             "LEFT JOIN reader_response_revisions r ON r.comment=m.id AND r.status='pending' " +
             "WHERE s.id=? AND s.id IN (" +
             granted +
-            ") AND s.status='public' AND s.approved=1 AND s.deleted_at IS NULL AND s.published_at<=?",
+            ") AND " +
+            visibleAs("s"),
     )
         .bind(
             JSON.stringify(ids),

@@ -7,6 +7,7 @@ import {
     type Bindings,
     type Story,
     visible,
+    visibleAs,
 } from "./data";
 import { sessionHash, csrfToken } from "./session";
 import { Page, Cards } from "./view";
@@ -141,7 +142,7 @@ supportRoutes.get("/:locale/supported", async (c) => {
         ? (
               await c.env.DB.prepare(
                   "SELECT s.*,count(*) OVER() total FROM (SELECT story,changed_at FROM support WHERE device_hash=? AND active=1 ORDER BY changed_at DESC,story DESC LIMIT ?) p JOIN stories s ON s.id=p.story WHERE " +
-                      visible +
+                      visibleAs("s") +
                       " ORDER BY p.changed_at DESC,s.id DESC LIMIT ? OFFSET ?",
               )
                   .bind(

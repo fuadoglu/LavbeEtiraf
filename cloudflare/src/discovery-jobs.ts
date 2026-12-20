@@ -1,7 +1,7 @@
 // Offline contracts only. No tokens, request objects, transport or arbitrary URL
 // inputs. An opted-in local fixture can supply aggregates and bounded outcomes.
 import catalog from "../.generated/catalog.json";
-import { languages, type Bindings } from "./data";
+import { languages, visibleAs, type Bindings } from "./data";
 import { digest } from "./session";
 
 export type DiscoveryJob =
@@ -60,8 +60,8 @@ const valid = (id: string, code: string) =>
         id,
     );
 const current =
-    "s.status='public' AND s.approved=1 AND s.ever_public=1 AND s.deleted_at IS NULL AND s.published_at<=? AND coalesce(s.public_updated_at,s.published_at)<=? " +
-    "AND (s.public_revision IS NULL OR EXISTS (SELECT 1 FROM write_revisions r WHERE r.story=s.id AND r.revision=s.public_revision AND r.status='approved'))";
+    visibleAs("s") +
+    " AND s.ever_public=1 AND coalesce(s.public_updated_at,s.published_at)<=?";
 const temporary = (fault: Fault | null) =>
     fault === "timeout" || fault === "quota";
 function result(count: number, fault: Fault | null) {

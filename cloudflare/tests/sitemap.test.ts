@@ -329,12 +329,12 @@ describe("Local D1 sitemap HTTP responses", () => {
                 .run();
             await db
                 .prepare(
-                    "CREATE VIEW stories AS SELECT substr('00000000000000000000' || (9007199254740992+id),-20) AS id,public_id,locale,category_key,subtopic,content_hash,status,approved,deleted_at,published_at,public_updated_at FROM synthetic_stories",
+                    "CREATE VIEW stories AS SELECT substr('00000000000000000000' || (9007199254740992+id),-20) AS id,public_id,locale,category_key,subtopic,content_hash,status,approved,ever_public,public_revision,title,body,author_display_name,deleted_at,published_at,public_updated_at FROM synthetic_stories",
                 )
                 .run();
             await db
                 .prepare(
-                    "WITH RECURSIVE sequence(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM sequence WHERE n<1003) INSERT INTO synthetic_stories(public_id,locale,category_key,status,approved,published_at,title,body,folded_title,folded_body,content_hash) SELECT 'test-'||n,'az','family','public',1,'2026-12-01 00:00:00','x','x','x','x','same' FROM sequence",
+                    "WITH RECURSIVE sequence(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM sequence WHERE n<1003) INSERT INTO synthetic_stories(public_id,locale,category_key,status,approved,ever_public,published_at,title,body,folded_title,folded_body,content_hash) SELECT 'test-'||n,'az','family','public',1,1,'2026-12-01 00:00:00','x','x','x','x','same' FROM sequence",
                 )
                 .run();
             const res = await mf.dispatchFetch(loc("/sitemap-az-1.xml"));

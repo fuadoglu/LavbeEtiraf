@@ -2,7 +2,7 @@
 CREATE VIEW stories AS
 SELECT substr('00000000000000000000' || c.id,-20) AS id,
        c.public_id, c.author_alias, c.locale, c.status, c.ever_public, c.deleted_at, c.published_at,
-       c.public_updated_at, c.unique_read_count, c.reviews_open, r.author_display_name, r.response_expectation, r.title, r.body, r.category_key, st.subtopic_key AS subtopic,
+       c.public_updated_at, c.public_revision_id AS public_revision, c.unique_read_count, c.reviews_open, r.author_display_name, r.response_expectation, r.title, r.body, r.category_key, st.subtopic_key AS subtopic,
        (SELECT COUNT(*) FROM lv_confession_support_reactions sr WHERE sr.confession_id=c.id AND sr.is_active=1) AS active_supports,
        (SELECT COUNT(DISTINCT cm.author_alias) FROM lv_confession_comments cm
          JOIN lv_confession_comment_revisions cr ON cr.id=cm.public_revision_id AND cr.comment_id=cm.id AND cr.status='approved'
@@ -16,6 +16,10 @@ LEFT JOIN lv_confession_subtopics st ON st.confession_id=c.id AND st.revision_id
     AND st.locale=c.locale AND st.category_key=r.category_key
 LEFT JOIN lv_confession_search_documents d ON d.confession_id=c.id AND r.id IS NOT NULL
 WHERE c.public_id IS NOT NULL;
+CREATE VIEW write_revisions AS
+SELECT substr('00000000000000000000' || r.confession_id,-20) AS story,
+       r.id AS revision, r.status, r.title, r.body, r.author_display_name
+FROM lv_confession_revisions r WHERE r.status='approved';
 CREATE VIEW support AS
 SELECT substr('00000000000000000000' || confession_id,-20) AS story,
        NULL AS device_hash, is_active AS active, updated_at AS changed_at

@@ -173,10 +173,6 @@ async function selection(c: C, l: Language): Promise<Feed | undefined> {
         return;
     return fields;
 }
-// Older synthetic fixtures have only the public projection. When a revision
-// pointer exists, require its own approved edition as well as the visible flag.
-const edition =
-    " AND (public_revision IS NULL OR EXISTS(SELECT 1 FROM write_revisions r WHERE r.story=stories.id AND r.revision=stories.public_revision AND r.status='approved'))";
 async function feedVersion(
     c: C,
     l: Language,
@@ -201,7 +197,6 @@ async function feedVersion(
     const matches = await c.env.DB.prepare(
         "SELECT count(*) AS n FROM stories WHERE id IN (SELECT value FROM json_each(?)) AND " +
             visible +
-            edition +
             " AND locale=? AND origin!='ai' AND ad_decision='approved' AND id NOT IN (" +
             granted +
             ")",
@@ -231,7 +226,6 @@ async function storyCandidate(c: C, l: Language, id: string) {
     return c.env.DB.prepare(
         "SELECT visibility_version,ad_decision,reviews_open FROM stories WHERE locale=? AND public_id=? AND " +
             visible +
-            edition +
             " AND id NOT IN (" +
             granted +
             ")",

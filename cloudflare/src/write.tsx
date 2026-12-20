@@ -210,9 +210,9 @@ async function takeErrors(
     if (!session) return;
     const { lookup, key } = await flashMaterial(c, l, token, session);
     const row = await c.env.DB.prepare(
-        "DELETE FROM write_form_flash WHERE token_hash=? RETURNING nonce,ciphertext,expires_at",
+        "DELETE FROM write_form_flash WHERE token_hash=? AND NOT EXISTS(SELECT 1 FROM reader_participants WHERE seed=? OR previous=?) RETURNING nonce,ciphertext,expires_at",
     )
-        .bind(lookup)
+        .bind(lookup, session, session)
         .first<{ nonce: number[]; ciphertext: number[]; expires_at: number }>();
     if (!row) return;
     deleteCookie(c, flashCookie, cookieOptions);

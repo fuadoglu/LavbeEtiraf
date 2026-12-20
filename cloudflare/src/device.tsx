@@ -281,25 +281,30 @@ deviceRoutes.on("GET", ["/:locale/my", "/:locale/my/device"], async (c) => {
 });
 deviceRoutes.post("/:locale/my/device/forget", async (c) => {
     const creds = await grants(c);
+    // Preserve aggregate support and reaction counts without leaving the old
+    // cookie in control of them. The rotation trigger also retires that browser,
+    // revokes transfer/MFA sessions and keeps all changes in this transaction.
+    // This random replacement is intentionally never issued to a browser.
+    const retired = await stagedSession(c);
     await c.env.DB.batch([
         c.env.DB.prepare(
-            "UPDATE ownership SET session_hash=NULL,owner_hash=NULL,device_hash=NULL WHERE story IN (" +
+            "UPDATE ownership SET session_hash=NULL,owner_hash=NULL,device_hash=NULL,credential_version=credential_version+1 WHERE story IN (" +
                 granted +
                 ")",
         ).bind(...creds.stories),
         c.env.DB.prepare(
-            "UPDATE reader_comments AS m SET owner_hash=NULL,owner_cookie_hash=NULL,device_hash=NULL WHERE " +
+            "UPDATE reader_comments AS m SET owner_hash=NULL,owner_cookie_hash=NULL,device_hash=NULL,credential_version=credential_version+1 WHERE " +
                 commentsGranted,
         ).bind(...creds.comments),
         c.env.DB.prepare(
-            "DELETE FROM transfer_proofs WHERE session_hash=?",
-        ).bind(creds.stories[0]),
-        c.env.DB.prepare(
-            "DELETE FROM staff_sessions WHERE browser_hash=?",
-        ).bind(creds.stories[0]),
-        c.env.DB.prepare(
-            "DELETE FROM reader_participants WHERE session_hash=?",
-        ).bind(creds.stories[0]),
+            "INSERT INTO session_rotations(old,hash) SELECT ?,? WHERE ? IS NOT NULL AND NOT EXISTS(SELECT 1 FROM reader_participants WHERE seed=? OR previous=?)",
+        ).bind(
+            retired.old,
+            retired.hash,
+            retired.old,
+            retired.old,
+            retired.old,
+        ),
     ]);
     forgetSession(c);
     return c.redirect("/" + c.req.param("locale") + "/my/device", 302);

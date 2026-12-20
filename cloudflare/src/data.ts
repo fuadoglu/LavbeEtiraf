@@ -25,8 +25,27 @@ export type Story = {
     body: string;
     published_at: string;
 };
-export const visible =
-    "status='public' AND approved=1 AND deleted_at IS NULL AND published_at<=?";
+// Historical fixtures can have a public snapshot without revision history.
+// A subsequent edit may retain the title or the body. Never treat its entire
+// unapproved text, or a missing pointer after approval, as a legacy snapshot.
+// In the normal linked path the composite primary key gives a single lookup.
+export function approvedEdition(table: "stories" | "s") {
+    return `(CASE WHEN ${table}.public_revision IS NULL THEN
+        ${table}.ever_public=1 AND NOT EXISTS (
+            SELECT 1 FROM write_revisions draft WHERE draft.story=${table}.id
+            AND (draft.status='approved' OR (draft.title=${table}.title AND draft.body=${table}.body))
+        )
+    ELSE EXISTS (
+        SELECT 1 FROM write_revisions edition
+        WHERE edition.story=${table}.id AND edition.revision=${table}.public_revision
+        AND edition.status='approved' AND edition.title=${table}.title AND edition.body=${table}.body
+        AND (${table}.author_display_name IS NULL OR edition.author_display_name=${table}.author_display_name)
+    ) END)`;
+}
+export const visibleAs = (table: "stories" | "s") =>
+    `${table}.status='public' AND ${table}.approved=1 AND ${table}.deleted_at IS NULL AND ${table}.published_at<=? AND ` +
+    approvedEdition(table);
+export const visible = visibleAs("stories");
 export const iso = (v: string) => v.replace(" ", "T") + "+00:00";
 export const byNewest = " ORDER BY published_at DESC,id DESC LIMIT ? OFFSET ?";
 export type Bindings = {

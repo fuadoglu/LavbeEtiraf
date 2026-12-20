@@ -144,3 +144,11 @@ LAV-147, [#303](https://github.com/fuadoglu/LavbeEtiraf/issues/303). Baza [1642b
 - PASS · 15 qrupun hər birində median performans, əlçatanlıq və SEO 100, median CLS 0. Vite və Wrangler dry-run, TypeScript, PWA və şrift sınaqları, inteqrasiya olunmuş quruluşda 180 sintetik material ilə 15 səhifə.
 - FAIL · Ən zəif ayrı ölçmələrdə 4 qrupda hədd pozuldu. Bu qrupların əlavə 12 sınağında problem təkrarlanmadı. Fiziki cihazlar və real reklamla sahə ölçmələri NOT RUN.
 - LAV-150 üzrə əlavə düzəliş · Wrangler üçün yoxlama bir dəqiqəlik ümumi trigger ilə daxili təmizlik saatını ayrı tutmalıdır. Kataloq yoxlamasında bu fərq aradan qaldırıldı. Saxlama müddəti bitən rədd mətninin şərti təmizlənməsinə 0030 icazə verir. İcazəsiz mətn dəyişikliyi yenə bloklanır. Son yığım, TypeScript, staff-stories, scheduler və write üzrə 31 sınaq PASS.
+
+### CF-05 və CF-06 · İctimai versiya və cihazın unudulması
+
+[LAV-152](https://github.com/fuadoglu/LavbeEtiraf/issues/314) · [#313](https://github.com/fuadoglu/LavbeEtiraf/pull/313) əsasında. LAV-150 sənəd sınağında istinad verilən iki fayl müvəqqəti qovluğa köçürülmürdü. Sınaq bazası düzəldildi, 17 sınaq keçdi. LAV-150 son commit 726e26b, LAV-151 son commit c21afd6.
+
+- PASS · npm run build və npm run typecheck. Vitest ilə public-visibility, sitemap və eligibility üzrə 9, device-privacy və reader üzrə 13 sınaq. Sintetik SQLite idxalında böyük mətn ID-ləri, səhv, itmiş və gözləyən versiyalar yoxlanıb. Hazırkı yoxlama açıq etirafı müvafiq təsdiqlənmiş versiyanın aidiyyəti, mətn və görünən adla tutuşdurur. Əvvəlki tarixçəsiz açıq nüsxələr üçün məhdud uyğunluq saxlanılır. Sonradan təsdiqli versiyanın göstəricisi itibsə geri keçid bağlanır.
+- PASS · Köhnə sessiyanın təkrar istifadəsi şəxsi siyahı, rəy və yazı əməliyyatlarını, eləcə də səhv formanın mətnini qaytarmır. İkinci cihazın hüququ və ümumi say qalır. Süni tranzaksiya xətası qismən çıxış yaratmır. Təkrar girişə mane olmaq üçün sessiyanın ləğvi üzrə heş saxlanılır.
+- NOT RUN · Real bazanın uyğunluq hesabatı və fiziki cihazlar. Bu dəyişikliklər köhnə tətbiqi və canlı məlumatı dəyişmir. Yeni cədvəl tələb edilmir. Səhv uyğunsuzluqda yayımı dayandırıb etibarlı mənbə ilə tutuşdurmaq lazımdır.
