@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { randomBytes, randomUUID } from "node:crypto";
 import { parseHTML } from "linkedom";
 import { afterEach, beforeEach, expect, test } from "vitest";
@@ -69,6 +70,17 @@ test("private audit pages have one heading, localized navigation and bounded row
         expect(r.headers.get("X-Robots-Tag")).toContain("noindex");
         const html = await r.text(),
             doc = parseHTML(html).document;
+        const images = Array.from(
+            doc.querySelectorAll(".moderation-navigation img"),
+        );
+        expect(images.length).toBeGreaterThan(5);
+        for (const image of images) {
+            const path = image.getAttribute("src");
+            expect(path).toMatch(/^\/icons\/lucide\/[a-z0-9-]+\.svg$/);
+            expect(existsSync(".generated/static" + path), path ?? "").toBe(
+                true,
+            );
+        }
         expect(doc.querySelectorAll("h1").length).toBe(1);
         expect(doc.querySelector("h1")?.textContent).toBe(
             l.moderation.audit_title,

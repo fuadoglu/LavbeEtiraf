@@ -75,6 +75,7 @@ if (($argv[1] ?? '') === 'catalog') {
         }
         $languages[] = $language + [
             'searchPage' => require __DIR__.'/search-page.php',
+            'demo' => array_intersect_key(trans('ui', [], $locale), array_flip(['preview', 'preview_hint', 'sample_title', 'sample_text'])),
             'report' => require __DIR__.'/report.php',
             'consent' => require __DIR__.'/consent.php',
             'detail' => require __DIR__.'/detail.php',
@@ -130,6 +131,15 @@ if (($argv[1] ?? '') === 'catalog') {
         'theme' => config('theme'), 'manifestTtl' => config('pwa.manifest_cache_seconds'),
         'weekZone' => config('feed.week_timezone'), 'weights' => ['support' => config('feed.support_weight'), 'commenter' => config('feed.commenter_weight')],
         'reader' => ['pageSize' => config('lavbe.pagination.supported'), 'maxSupported' => config('lavbe.limits.supported_session_items'), 'keyLength' => config('lavbe.limits.idempotency_key'), 'minRecovery' => config('lavbe.limits.recovery_code_min'), 'maxRecovery' => config('lavbe.limits.recovery_code')],
+        'operations' => ['heartbeatMinutes' => config('operations.heartbeat_minutes'), 'retentionBatch' => config('retention.batch_size')],
+        'discoveryJobs' => [
+            'inspectionLimit' => config('services.search_console.inspection_limit'),
+            'hours' => array_map('intval', config('seo.observation_hours')), 'grace' => config('seo.observation_grace_hours'),
+            'batchSize' => config('delivery.indexnow.batch_size'), 'updateSeconds' => config('delivery.indexnow.update_interval_seconds'),
+            'retryInitial' => config('delivery.indexnow.retry_initial_seconds'), 'retryMax' => config('delivery.indexnow.retry_max_seconds'),
+            'retryExponent' => config('delivery.indexnow.retry_exponent_max'), 'maxAttempts' => config('services.indexnow.max_attempts'),
+            'webmasterLimit' => config('search_providers.bing.max_stories'),
+        ],
         'mfa' => [
             'lifetimeMinutes' => (int) config('session.lifetime'), 'emailLimit' => config('lavbe.limits.moderator_email'), 'passwordLimit' => config('lavbe.limits.moderator_password'),
             'period' => config('moderation.totp_period_seconds'), 'window' => config('moderation.totp_window'),

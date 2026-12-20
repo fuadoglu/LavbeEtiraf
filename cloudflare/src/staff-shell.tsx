@@ -40,14 +40,19 @@ export function StaffPage({
     ];
     if (staff?.admin)
         publish.push(["/calendar", l.calendar.title, "calendar-days"]);
+    publish.push([
+        staff?.admin ? "/automation" : "/automation?section=review",
+        staff?.admin ? l.automation.title : l.automation.review,
+        "sparkles",
+    ]);
     groups.push([t.workspace_publish, publish]);
     if (staff?.admin)
         groups.push([
             t.workspace_admin,
             [
                 ["/grants", t.grant_title, "users-round"],
-                ["/settings", t.settings_title, "settings"],
-                ["/growth", l.growth.title, "chart-no-axes-combined"],
+                ["/settings", t.settings_title, "settings-2"],
+                ["/growth", l.growth.title, "search"],
                 ["/audit", t.audit_title, "calendar-days"],
                 ["/profile", t.profile_title, "user-round"],
             ],
@@ -71,7 +76,7 @@ export function StaffPage({
     );
     const active = groups
         .flatMap(([, items]) => items)
-        .find(([uri]) => uri === current);
+        .find(([uri]) => uri.split("?section=")[0] === current);
     return (
         <html lang={l.code}>
             <head>
@@ -232,7 +237,9 @@ export function StaffPage({
                                                                             uri
                                                                         }
                                                                         aria-current={
-                                                                            uri ===
+                                                                            uri.split(
+                                                                                "?section=",
+                                                                            )[0] ===
                                                                             current
                                                                                 ? "page"
                                                                                 : undefined

@@ -58,6 +58,7 @@ reader_routes = {
     'staff-cases.tsx': 'moderation.reports moderation.reports.show moderation.reports.decide moderation.appeals moderation.appeals.show moderation.appeals.decide',
     'staff-write.tsx': 'moderation.confessions.create moderation.confessions.store moderation.calendar moderation.calendar.store moderation.calendar.cancel',
     'staff-bulk.tsx': 'moderation.bulk.create moderation.bulk.preview moderation.bulk.publish',
+    'staff-automation.tsx': 'moderation.automation moderation.automation.rule moderation.automation.settings moderation.automation.draft moderation.automation.sample',
     'staff-settings.tsx': 'moderation.settings moderation.settings.update',
     'ads-check.tsx': 'confessions.ad-check feed.ad-check',
     'staff-growth.tsx': 'moderation.growth moderation.growth.import moderation.growth.evidence.export moderation.growth.evidence.preview moderation.growth.evidence.confirm',

@@ -34,6 +34,12 @@ export type Bindings = {
     ASSETS?: Fetcher;
     LAB?: string;
     INDEX_HEADER_MODE?: string;
+    DISCOVERY_JOBS?: "synthetic";
+    DISCOVERY_FAULT?: "timeout" | "quota" | "denied" | "redirect" | "invalid";
+    DISCOVERY_PASS?: "indexed" | "excluded";
+    SCHEDULER_OWNER?: "worker-lab" | "legacy";
+    ALERT_SINK?: "local";
+    TEST_RETENTION?: { rejected?: number; resolved?: number; deleted?: number };
     DISCOVERY_SAMPLE?: "ads" | "key" | "both";
     CLOCK?: string;
     TEST_MFA_KEY?: string;

@@ -112,3 +112,11 @@ LAV-147, [#303](https://github.com/fuadoglu/LavbeEtiraf/issues/303). Baza [1642b
 - PASS · Lokal Wrangler dry-run, TypeScript, Vitest staff-growth.test.ts (12), staff-settings, staff-stories, staff-queue, consent, reader və detail (51). 17 dil, 250 sətirlik hədd, atomik idxal, rədd edilmiş razılıq, reklam yeri, ləğv edilmiş icazə, versiya dəyişikliyi, bot və sahib istisnaları yoxlanıb. Hesabatdakı naməlum statusun əvəzinə sıfır qəbul edilmir.
 - PASS · Sxem məlumat çıxarmadan müvəqqəti bazada yenidən yaradıldı. 61 cədvəl, 614 sütun, 200 DDL əmri. 66 tranzaksiya, 118 sətir kilidi və 2 keş kilidinin inventarı var. Ayrı çağırışların tam ekvivalentlik yoxlaması açıqdır.
 - BLOCKED · Real xidmət hesabları, statistik müşahidələr, provayderin reklam göstərməsi, xarici sorğu və ödəniş. Lokal işdə reklam skripti yoxdur. 0025–0026 üçün geri dönüş yalnız uyğun sınaq nüsxəsi və əvvəlki Worker birlikdə bərpa ediləndə tətbiq olunur. Yeni yazıları köçürmədən ictimai sistem dəyişdirilə bilməz.
+
+### CF-07 və CF-08 · Avtomatlaşdırma
+
+[LAV-149](https://github.com/fuadoglu/LavbeEtiraf/issues/308), baza [#307](https://github.com/fuadoglu/LavbeEtiraf/pull/307). 119 marşrutdan 112-də sınaq var (94,1%). Qalan 7 marşrut NOT RUN.
+
+- PASS · Wrangler dry-run, TypeScript, 10 avtomatlaşdırma və 4 heyət interfeysi sınağı. İdarəetmə və təsdiqləmə səlahiyyətləri ayrıdır. 17 dildə 12 kateqoriya, 72 alt mövzunun növbələşməsi, insan paylaşımlarına uyğun gündəlik limit, ehtiyat büdcə, uğursuz cavab, təkrar sorğu, şifrəli qaralama, geri götürmə və dərhal dayandırma yoxlanıb. Uyğun olmayan sınaq mətninin və versiyası artırılmamış materialın aşkarlanmasından sonra test nümunələri düzəldildi.
+- İkonların hamısı yerli asset siyahısı ilə yoxlanır. İdarəetmə və hesabat üçün çatışmayan iki keçid Laravel-dəki ikonlara düzəldildi.
+- Standart sınaq büdcəsi sıfırdır. Testdə ayrıca verilən rəqəmlər saxta hesablamadır. Real API, model və xarici göndəriş yoxdur. Keçid və yeni yazmalar BLOCKED. 0027 üçün bərpa yalnız əvəz edilə bilən sınaq nüsxəsində mümkündür. Xüsusilə yaxın mətnləri tutuşduran imza PHP-dən fərqlənir. Eyni sahəyə qarışıq idxal etmək olmaz. Fon işlərinin vaxtla işə salınması ayrıca sınaqdır.
