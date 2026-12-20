@@ -9,6 +9,7 @@ from isolated import ROOT
 
 out = ROOT / "docs/delivery/cloudflare"
 classes = {
+    "InspectionBudget": "Property və gün üzrə atomik kvota rezervi. Pəncərə limitini eyni tranzaksiyada yoxla",
     "AzerbaijaniDemoConfessionSeeder 2026_11_20_000001_reclassify_legacy_grief_confessions": "Yalnız hazırlıq. İstehsalda təkrar icra etmə",
     "AutomateSearch SyncSearchConsole": "UNIQUE(provider,scope) müddətli icarə və sahib versiyası. Müddət bitdikdə köhnə işi rədd et",
     "SearchInsights AdSenseReport MonthlyReports": "UNIQUE(mənbə,dövr,ölçü) və yalnız daha yeni müşahidəni yaz",

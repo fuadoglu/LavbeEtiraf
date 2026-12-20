@@ -23,11 +23,11 @@ test("0,1,4,5,6 and removal: visibility and distinct subtopics", async () => {
                     .run();
             for (const [path, threshold] of [
                 ["", 1],
-                ["/topics/family", 5],
+                ["/topics/family", 6],
                 ["/topics/family/mother", 6],
             ] as const) {
                 const r = await mf.dispatchFetch(origin + "/az" + path);
-                if (!i && threshold === 6) {
+                if (!i && path.endsWith("/mother")) {
                     expect(r.status).toBe(404);
                     continue;
                 }

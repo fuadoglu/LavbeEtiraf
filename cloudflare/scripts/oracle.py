@@ -12,7 +12,9 @@ add('/sitemap.xml')
 for i,lang in enumerate(LOCALES):
     seg = lang['segment']
     base = '/'+seg
-    for suffix in ['', '?page=1','?page=0','?page=2','?page=3','/topics/family',
+    for suffix in ['', '?page=1','?page=0','?page=2','?page=3','?sort=new','?sort=new&page=1&utm_source=test',
+                   '?sort=weekly','?sort=popular','?sort=bad','?category=family&page=2',
+                   '?page=1&page=2','?page=01','?page%5B%5D=1','/topics/family',
                    '/topics/family/mother','/topics/work','/confession/'+uid(i*13+1),'/search?q=private']:
         add(base+suffix)
     add(base+'/search', {'q':'cafe'})

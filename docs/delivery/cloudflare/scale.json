@@ -18,11 +18,11 @@
       187,
       170
     ],
-    "buildMs": 94,
-    "referenceBuildMs": 194,
+    "buildMs": 102,
+    "referenceBuildMs": 171,
     "referenceBytes": 2945024,
-    "localQueryMs": 4457,
-    "referenceQueryMs": 265
+    "localQueryMs": 4838,
+    "referenceQueryMs": 258
   },
   {
     "previousPageReads": 186690,
@@ -33,7 +33,7 @@
     "added": 9000,
     "n": 357,
     "fragments": 3927,
-    "bytes": 4509696,
+    "bytes": 4562944,
     "written": 54000,
     "reads": [
       103741,
@@ -43,11 +43,11 @@
       187,
       170
     ],
-    "buildMs": 821,
-    "referenceBuildMs": 1824,
+    "buildMs": 862,
+    "referenceBuildMs": 1830,
     "referenceBytes": 22495232,
-    "localQueryMs": 4115,
-    "referenceQueryMs": 553
+    "localQueryMs": 4875,
+    "referenceQueryMs": 563
   },
   {
     "previousPageReads": 1523317,
@@ -58,7 +58,7 @@
     "added": 90000,
     "n": 357,
     "fragments": 3927,
-    "bytes": 49205248,
+    "bytes": 49283072,
     "written": 540000,
     "reads": [
       1035925,
@@ -68,10 +68,10 @@
       187,
       170
     ],
-    "buildMs": 12142,
-    "referenceBuildMs": 35088,
+    "buildMs": 22066,
+    "referenceBuildMs": 32855,
     "referenceBytes": 228343808,
-    "localQueryMs": 7194,
-    "referenceQueryMs": 5883
+    "localQueryMs": 6950,
+    "referenceQueryMs": 4799
   }
 ]

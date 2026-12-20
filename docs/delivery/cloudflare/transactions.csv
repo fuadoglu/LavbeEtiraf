@@ -1,10 +1,10 @@
 source,line,method,call,proposed_d1_rule,port
-app/Console/Commands/AutomateSearch.php,37,handle,Cache::lock,"UNIQUE(provider,scope) müddətli icarə və sahib versiyası. Müddət bitdikdə köhnə işi rədd et",NOT RUN
+app/Console/Commands/AutomateSearch.php,40,handle,Cache::lock,"UNIQUE(provider,scope) müddətli icarə və sahib versiyası. Müddət bitdikdə köhnə işi rədd et",NOT RUN
 app/Console/Commands/BootstrapModeratorAdmin.php,36,handle,DB::transaction,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
 app/Console/Commands/BootstrapModeratorAdmin.php,38,handle,lockForUpdate,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
 app/Console/Commands/BootstrapModeratorAdmin.php,39,handle,lockForUpdate,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
 app/Console/Commands/BootstrapModeratorAdmin.php,45,handle,lockForUpdate,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
-app/Console/Commands/SyncSearchConsole.php,113,handle,DB::transaction,"UNIQUE(provider,scope) müddətli icarə və sahib versiyası. Müddət bitdikdə köhnə işi rədd et",NOT RUN
+app/Console/Commands/SyncSearchConsole.php,119,handle,DB::transaction,"UNIQUE(provider,scope) müddətli icarə və sahib versiyası. Müddət bitdikdə köhnə işi rədd et",NOT RUN
 app/Console/Commands/VisibilityJournal.php,109,replay,DB::transaction,Hadisə və versiya üzrə UNIQUE. Şərtli claim RETURNING. ACK yalnız həmin icarəyə,NOT RUN
 app/Console/Commands/VisibilityJournal.php,111,replay,lockForUpdate,Hadisə və versiya üzrə UNIQUE. Şərtli claim RETURNING. ACK yalnız həmin icarəyə,NOT RUN
 app/Http/Controllers/AutomationController.php,145,rule,DB::transaction,Təzə MFA və aktiv adminlə konfiqurasiya versiyasını müqayisə et. Qayda və audit bir batch,NOT RUN
@@ -170,8 +170,10 @@ app/Support/Participation/ParticipationService.php,393,setSupport,DB::transactio
 app/Support/Participation/ParticipationService.php,405,setSupport,lockForUpdate,Təsdiqli cari versiya və iştirakçı açarı. UNIQUE və dəyişiklik sayına bağlı sayğac bir batch,NOT RUN
 app/Support/Participation/ParticipationService.php,436,lockPublicConfession,lockForUpdate,Təsdiqli cari versiya və iştirakçı açarı. UNIQUE və dəyişiklik sayına bağlı sayğac bir batch,NOT RUN
 app/Support/Participation/ParticipationService.php,444,participant,lockForUpdate,Təsdiqli cari versiya və iştirakçı açarı. UNIQUE və dəyişiklik sayına bağlı sayğac bir batch,NOT RUN
-app/Support/Search/IndexNowDispatcher.php,150,claim,DB::transaction,Hadisə və versiya üzrə UNIQUE. Şərtli claim RETURNING. ACK yalnız həmin icarəyə,NOT RUN
-app/Support/Search/IndexNowDispatcher.php,165,claim,lockForUpdate,Hadisə və versiya üzrə UNIQUE. Şərtli claim RETURNING. ACK yalnız həmin icarəyə,NOT RUN
+app/Support/Search/IndexNowDispatcher.php,159,claim,DB::transaction,Hadisə və versiya üzrə UNIQUE. Şərtli claim RETURNING. ACK yalnız həmin icarəyə,NOT RUN
+app/Support/Search/IndexNowDispatcher.php,174,claim,lockForUpdate,Hadisə və versiya üzrə UNIQUE. Şərtli claim RETURNING. ACK yalnız həmin icarəyə,NOT RUN
+app/Support/Search/InspectionBudget.php,30,reserve,DB::transaction,Property və gün üzrə atomik kvota rezervi. Pəncərə limitini eyni tranzaksiyada yoxla,NOT RUN
+app/Support/Search/InspectionBudget.php,33,reserve,lockForUpdate,Property və gün üzrə atomik kvota rezervi. Pəncərə limitini eyni tranzaksiyada yoxla,NOT RUN
 app/Support/Search/SearchInsights.php,26,record,DB::transaction,"UNIQUE(mənbə,dövr,ölçü) və yalnız daha yeni müşahidəni yaz",NOT RUN
 app/Support/Search/SearchInsights.php,28,record,lockForUpdate,"UNIQUE(mənbə,dövr,ölçü) və yalnız daha yeni müşahidəni yaz",NOT RUN
 app/Support/Search/SearchInsights.php,34,record,lockForUpdate,"UNIQUE(mənbə,dövr,ölçü) və yalnız daha yeni müşahidəni yaz",NOT RUN

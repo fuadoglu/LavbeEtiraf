@@ -1,38 +1,38 @@
 {
-  "first": 22.28,
+  "first": 12.81,
   "output": [
     {
       "name": "feed",
       "queries": 2,
       "reads": 30,
-      "p50": 2.48,
-      "p95": 3.61,
-      "peakP95": 30.04
+      "p50": 2.6,
+      "p95": 3.25,
+      "peakP95": 26.31
     },
     {
       "name": "category",
       "queries": 2,
       "reads": 98,
-      "p50": 1.86,
-      "p95": 3.71,
-      "peakP95": 24.58
+      "p50": 1.91,
+      "p95": 2.95,
+      "peakP95": 25.25
     },
     {
       "name": "detail",
       "queries": 1,
       "reads": 1,
-      "p50": 1.2,
-      "p95": 2.18,
-      "peakP95": 17.69
+      "p50": 1.26,
+      "p95": 1.87,
+      "peakP95": 13.39
     },
     {
       "name": "search",
       "queries": 1,
       "reads": 12,
       "p50": 1.97,
-      "p95": 2.75,
-      "peakP95": 24.07
+      "p95": 3.07,
+      "peakP95": 25
     }
   ],
-  "process_cpu_ms": 2807
+  "process_cpu_ms": 2364
 }

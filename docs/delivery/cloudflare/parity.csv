@@ -10,7 +10,7 @@ SEO-06,GET,/sitemap-{locale}-{page}.xml,sitemap.part,guest,guest/no fields,web,2
 SEO-06,GET,/sitemap.xml,sitemap.index,guest,guest/no fields,web,200,-,application/xml,XSRF-TOKEN|laravel-session,"must-revalidate, no-cache, public",-,-,index.tsx,GET-sitemap.index,PASS (HTTP subset)
 BAS-01,GET,/storage/{path},storage.local,framework/guarded,guest/no fields,,403,-,text/html,-,"no-cache, private","noindex,nofollow",-,pending,GET-storage.local,NOT RUN
 BAS-01,PUT,/storage/{path},storage.local.upload,framework/guarded,guest/no fields,,403,-,text/html,-,"no-cache, private","noindex,nofollow",-,pending,PUT-storage.local.upload,NOT RUN
-SEO-08,GET,/topic/{category},topic.legacy,guest,guest/no fields,web,301,/en/topics/family,text/html,XSRF-TOKEN|laravel-session,"no-cache, private",-,-,pending,GET-topic.legacy,NOT RUN
+SEO-08,GET,/topic/{category},topic.legacy,guest,guest/no fields,web|ValidatePaginationParameters|NormalizeFeedPage,301,/en/topics/family,text/html,XSRF-TOKEN|laravel-session,"no-store, private",-,-,pending,GET-topic.legacy,NOT RUN
 OPS-01,GET,/up,up,guest,guest/no fields,,200,-,text/html,-,"no-cache, private",-,-,pending,GET-up,NOT RUN
 SEO-12,GET,/{key}.txt,indexnow.key,guest,guest/no fields,web,404,-,text/html,XSRF-TOKEN|laravel-session,"no-cache, private","noindex,nofollow",-,pending,GET-indexnow.key,NOT RUN
 UI-02,GET,/{locale},home,guest,guest/no fields,web|SetLocale|ValidatePaginationParameters|NormalizeFeedPage,200,-,text/html,XSRF-TOKEN|laravel-session,"no-cache, private",-,-,index.tsx,GET-home,PASS (HTTP subset)

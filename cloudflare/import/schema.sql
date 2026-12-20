@@ -730,6 +730,7 @@ CREATE TABLE "lv_search_sync_state" (
   "attempts" INTEGER NOT NULL CHECK(substr("attempts",1,1)<>'-'),
   "attempted_at" TEXT,
   "completed_at" TEXT,
+  "last_issue" TEXT,
   PRIMARY KEY("site_key","task")
 );
 CREATE TABLE "lv_search_url_checks" (
@@ -740,7 +741,11 @@ CREATE TABLE "lv_search_url_checks" (
   "checked_at" TEXT NOT NULL,
   "reason" TEXT,
   "first_pass_seconds" TEXT CHECK(typeof("first_pass_seconds") IN ('text','null')) CHECK(substr("first_pass_seconds",1,1)<>'-'),
+  "last_crawled_at" TEXT,
+  "first_fresh_pass_seconds" TEXT CHECK(typeof("first_fresh_pass_seconds") IN ('text','null')) CHECK(substr("first_fresh_pass_seconds",1,1)<>'-'),
+  "observed_windows" TEXT,
   PRIMARY KEY("confession_id","site_key"),
+  CHECK("observed_windows" IS NULL OR json_valid("observed_windows")),
   FOREIGN KEY("confession_id") REFERENCES "lv_confessions"("id") ON UPDATE RESTRICT ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED
 );
 CREATE TABLE "lv_seo_check_results" (

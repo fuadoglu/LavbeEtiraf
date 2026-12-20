@@ -72,6 +72,7 @@ if (($argv[1] ?? '') === 'catalog') {
         'excerpt' => config('lavbe.seo_description_excerpt'),
         'size' => config('feed.page_size'), 'image' => config('seo.share_image'),
         'categoryMin' => config('seo.category_min_public_items'), 'subMin' => config('seo.subtopic_min_public_items'),
+        'weekZone' => config('feed.week_timezone'), 'weights' => ['support' => config('feed.support_weight'), 'commenter' => config('feed.commenter_weight')],
         'queryLimit' => config('lavbe.limits.search_query')], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
     exit;
 }

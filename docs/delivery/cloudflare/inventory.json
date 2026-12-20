@@ -15,7 +15,7 @@
       "middleware": [
         "web"
       ],
-      "path": "routes/web.php:51",
+      "path": "routes/web.php:53",
       "dynamic": false,
       "environment": "web"
     },
@@ -28,7 +28,7 @@
       "middleware": [
         "web"
       ],
-      "path": "routes/web.php:258",
+      "path": "routes/web.php:266",
       "dynamic": false,
       "environment": "local/testing"
     },
@@ -41,7 +41,7 @@
       "middleware": [
         "web"
       ],
-      "path": "routes/web.php:264",
+      "path": "routes/web.php:272",
       "dynamic": false,
       "environment": "web"
     },
@@ -148,9 +148,11 @@
       "name": "topic.legacy",
       "action": "Closure",
       "middleware": [
-        "web"
+        "web",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\NormalizeFeedPage"
       ],
-      "path": "routes/web.php:245",
+      "path": "routes/web.php:247",
       "dynamic": true,
       "environment": "web"
     },
@@ -477,7 +479,7 @@
         "App\\Http\\Middleware\\SetLocale",
         "App\\Http\\Middleware\\ValidatePaginationParameters"
       ],
-      "path": "routes/web.php:70",
+      "path": "routes/web.php:72",
       "dynamic": true,
       "environment": "web"
     },
@@ -523,7 +525,7 @@
         "App\\Http\\Middleware\\SetLocale",
         "App\\Http\\Middleware\\ValidatePaginationParameters"
       ],
-      "path": "routes/web.php:87",
+      "path": "routes/web.php:89",
       "dynamic": true,
       "environment": "web"
     },
@@ -2031,7 +2033,8 @@
       "database/migrations/2026_12_23_003000_index_origin_feed.php",
       "database/migrations/2026_12_23_004000_add_model_profile_to_automation_controls.php",
       "database/migrations/2026_12_23_005000_add_story_plan_to_automation_controls.php",
-      "database/migrations/2026_12_24_000001_track_ai_quality_and_latency.php"
+      "database/migrations/2026_12_24_000001_track_ai_quality_and_latency.php",
+      "database/migrations/2026_12_25_000001_measure_inspection_windows.php"
     ],
     "app/Http/**/*.php": [
       "app/Http/Controllers/AppealController.php",
@@ -2847,7 +2850,7 @@
   "transactions": [
     [
       "app/Console/Commands/AutomateSearch.php",
-      37,
+      40,
       "Cache::lock"
     ],
     [
@@ -2872,7 +2875,7 @@
     ],
     [
       "app/Console/Commands/SyncSearchConsole.php",
-      113,
+      119,
       "DB::transaction"
     ],
     [
@@ -3702,12 +3705,22 @@
     ],
     [
       "app/Support/Search/IndexNowDispatcher.php",
-      150,
+      159,
       "DB::transaction"
     ],
     [
       "app/Support/Search/IndexNowDispatcher.php",
-      165,
+      174,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Search/InspectionBudget.php",
+      30,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Search/InspectionBudget.php",
+      33,
       "lockForUpdate"
     ],
     [

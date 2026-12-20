@@ -9,6 +9,8 @@ CREATE TABLE stories (
  title TEXT NOT NULL, body TEXT NOT NULL,
  folded_title TEXT NOT NULL, folded_body TEXT NOT NULL,
  content_hash TEXT NOT NULL,
+ active_supports INTEGER NOT NULL DEFAULT 0,
+ commenters INTEGER NOT NULL DEFAULT 0,
  version INTEGER NOT NULL DEFAULT 1
 );
 CREATE INDEX by_language ON stories(locale,status,approved,published_at DESC,id DESC);

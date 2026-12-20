@@ -34,7 +34,7 @@ export async function counts(db: D1Database, now: string) {
         "SELECT locale,null cat,null sub,count(*) n" +
             base +
             " GROUP BY locale",
-        "SELECT locale,category_key cat,null sub,count(*) n" +
+        "SELECT locale,category_key cat,null sub,count(DISTINCT content_hash) n" +
             base +
             " GROUP BY locale,category_key",
         "SELECT locale,category_key cat,subtopic sub,count(DISTINCT content_hash) n" +
@@ -83,10 +83,10 @@ export function thresholdQuery(
         "WITH locales(code) AS (VALUES " +
         languages.map(() => "(?)").join(",") +
         ") SELECT code,(SELECT count(*) FROM (SELECT " +
-        (sub ? "DISTINCT content_hash" : "1") +
+        (cat ? "DISTINCT content_hash" : "1") +
         " FROM stories WHERE locale=code AND " +
         visible +
-        (cat ? " AND category_key=?" : "") +
+        (cat ? " AND category_key=? AND content_hash IS NOT NULL" : "") +
         (sub ? " AND subtopic=?" : "") +
         " LIMIT ?)) n FROM locales";
     return db

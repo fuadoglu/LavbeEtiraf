@@ -6210,6 +6210,14 @@
         "default": "NULL",
         "extra": "",
         "collation": null
+      },
+      "last_issue": {
+        "source": "varchar(24)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
       }
     },
     "keys": {
@@ -6281,6 +6289,30 @@
         "default": "NULL",
         "extra": "",
         "collation": null
+      },
+      "last_crawled_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "first_fresh_pass_seconds": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "observed_windows": {
+        "source": "longtext",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_bin"
       }
     },
     "keys": {
@@ -6309,7 +6341,9 @@
         "delete": "CASCADE"
       }
     ],
-    "checks": []
+    "checks": [
+      "json_valid(\"observed_windows\")"
+    ]
   },
   "seo_check_results": {
     "columns": {

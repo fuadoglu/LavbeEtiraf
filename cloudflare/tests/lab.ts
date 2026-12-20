@@ -24,7 +24,11 @@ export function values(r: Record<string, any>) {
         r.body,
         title,
         body,
-        hash(body),
+        hash(
+            fold(r.body.normalize("NFKC"), r.locale)
+                .replace(/[^\p{L}\p{N}\p{M}]+/gu, " ")
+                .trim(),
+        ),
     ];
 }
 export async function lab(
