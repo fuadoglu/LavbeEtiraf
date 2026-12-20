@@ -940,3 +940,9 @@ Sahibin ayrıca tapşırığı ilə [boş D1 bazası və dinamik Worker](cloudfl
 **Issue:** [#326](https://github.com/fuadoglu/LavbeEtiraf/issues/326). **Asılılıq:** LAV-157. **Qəbul:** CF-04, CF-05, CF-06, CF-07, CF-08, CF-09, CF-10, CF-11, CF-12.
 
 [İctimai keçid](cloudflare/production.md) üçün ayrıca Worker qur. Əsas məzmunu, sonrakı dəyişiklikləri, tarixçəni və sayğacları qoru. Şəxsi giriş və administrator səlahiyyəti ayrılır. Pulsuz tarifdən kənara çıxma. Köhnə arxivə toxunma.
+
+## LAV-160 · Cloudflare paketinin bərpası və şəxsi brauzerdə MFA
+
+**Issue:** [#330](https://github.com/fuadoglu/LavbeEtiraf/issues/330). **Asılılıq:** LAV-158. **Qəbul:** MOD-17, CF-04, CF-07, CF-12, LOC-01.
+
+[İctimai Worker paketini](cloudflare/production.md) repodan bərpa et və yayım nüsxəsi ilə müqayisə et. Canlı verilənlər və giriş sirləri Git-dən kənarda qalır. Heyətə şəxsi brauzer seçimi ver. Müddətin dəyişməməsini, ləğvi, həssas əməliyyatları, fərqli hesabı və 17 dilin mətnlərini yoxla.

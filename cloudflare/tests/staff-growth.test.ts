@@ -198,10 +198,45 @@ test("monthly imports, observations, detail and export require administration an
         catalog.mfa.freshSeconds + 10,
         actor.id,
     );
-    expect((await actor.request(download, {})).status).not.toBe(200);
-    await actor.request(confirm, fields);
+    const challenge = staffPath + "/mfa/challenge";
+    for (const response of [
+        await actor.request(download, {}),
+        await actor.request(confirm, fields),
+        await upload(actor, heading + "\n" + line()),
+        await upload(
+            actor,
+            "locale,indexed_pages,impressions,clicks\nen,,100,10",
+            month,
+        ),
+    ]) {
+        expect(response.status).toBe(303);
+        expect(response.headers.get("location")).toBe(challenge);
+    }
     expect(await count("growth_observations")).toBe(0);
-    expect(await count("staff_growth_previews")).toBeLessThanOrEqual(1);
+    expect(await count("growth_months")).toBe(0);
+    expect(await count("staff_growth_previews")).toBe(1);
+
+    await observation(1, "indexed");
+    const summary = await doc(actor, scope);
+    expect(summary.querySelector("[data-eligible]")?.textContent).toBe("2");
+    expect(summary.querySelector('[data-signal="indexed"]')).toBeTruthy();
+    expect(summary.querySelector("#visibility-details")).toBeNull();
+    expect(summary.toString().includes(a.public_id)).toBe(false);
+
+    const path = base + "?details=1&observations_page=1";
+    const detail = await actor.request(path);
+    expect(detail.status).toBe(302);
+    expect(detail.headers.get("location")).toBe(challenge);
+    const resumed = await actor.request(staffPath + "/mfa/verify", {
+        code: actor.recovery[0]!,
+    });
+    expect(resumed.headers.get("location")).toBe(path);
+    const page = await doc(actor, "?details=1&observations_page=1");
+    expect(page.querySelectorAll("#visibility-details article")).toHaveLength(
+        1,
+    );
+    await run("UPDATE staff_grants SET active=0 WHERE user_id=?", actor.id);
+    expect((await actor.request(base)).status).not.toBe(200);
 });
 
 test("rejects wrong host, private or future path, untrusted field, invalid time and conflicting rows without echoing the input", async () => {

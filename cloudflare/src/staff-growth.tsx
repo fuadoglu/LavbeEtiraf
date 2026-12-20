@@ -8,7 +8,13 @@ import catalog from "../.generated/catalog.json";
 import { lang, languages, iso, type Language } from "./data";
 import type { ReaderApp, ReaderContext } from "./grants";
 import { csrfToken, digest, recoveryHash } from "./session";
-import { freshAdminSql, currentStaff, type Staff } from "./staff-auth";
+import {
+    activeAdminSql,
+    freshAdminSql,
+    currentStaff,
+    staffChallenge,
+    type Staff,
+} from "./staff-auth";
 import { StaffPage } from "./staff-shell";
 import { Pagination } from "./search-page";
 import { readSettings, adBlock, analyticsBlock } from "./ads-check";
@@ -113,7 +119,7 @@ function endpoint(path: string, handle: Upload) {
             !/^https:\/\/[a-z0-9.-]+\.invalid$/.test(settings.growthOrigin)
         )
             return c.notFound();
-        if (!staff.fresh) return c.notFound();
+        if (path !== "GET" && !staff.fresh) return c.notFound();
         return handle({
             c,
             l,
@@ -632,9 +638,9 @@ type Group = {
     amount: number;
     latest: string;
 };
-function publicScope(ctx: Screen, q: Fields) {
+function publicScope(ctx: Screen, q: Fields, guard: string) {
     const args = [ctx.now, ...auth(ctx)];
-    let where = evidenceScope + " AND EXISTS(" + freshAdminSql + ")";
+    let where = evidenceScope + " AND EXISTS(" + guard + ")";
     for (const [k, field] of [
         ["language", "locale"],
         ["category", "category_key"],
@@ -648,8 +654,8 @@ function publicScope(ctx: Screen, q: Fields) {
     return { where, args };
 }
 
-function evidence(ctx: Screen, q: Fields) {
-    const { where, args } = publicScope(ctx, q),
+function evidence(ctx: Screen, q: Fields, guard = freshAdminSql) {
+    const { where, args } = publicScope(ctx, q, guard),
         db = ctx.c.env.DB;
     const catalogue =
         "WITH catalogue AS (SELECT s.id,s.locale,s.category_key category,s.public_id,s.visibility_version version," +
@@ -914,23 +920,27 @@ function coverage(ctx: Screen, q: Fields, rows: Coverage[], issues: Issue[]) {
 async function dashboard(ctx: Screen, q: Fields) {
     const { c, now, site } = ctx,
         db = c.env.DB;
+    // Only aggregate reports use the ordinary admin session. The URL-level
+    // detail view and exports retain a fresh MFA check in the D1 transaction.
+    const guard = q.details ? freshAdminSql : activeAdminSql;
     const latest = await db
         .prepare(
             "SELECT max(month) month FROM growth_months WHERE month<=? AND EXISTS(" +
-                freshAdminSql +
+                guard +
                 ")",
         )
         .bind(now.slice(0, 7), ...auth(ctx))
         .first<string>("month");
     const period = q.month ?? latest ?? now.slice(0, 7);
-    const report = evidence(ctx, q),
+    const report = evidence(ctx, q, guard),
         page = Number(q.observations_page || 1),
         countriesPage = Number(q.countries_page || 1);
     // Catalogue coverage and health are independent of the evidence window.
-    const scope = publicScope(ctx, {
-        language: q.language ?? "",
-        category: q.category ?? "",
-    });
+    const scope = publicScope(
+        ctx,
+        { language: q.language ?? "", category: q.category ?? "" },
+        guard,
+    );
     const base = " FROM stories s WHERE " + scope.where;
     const coverageQuery =
         "WITH items AS (SELECT s.locale,s.category_key category,s.subtopic sub,s.content_hash" +
@@ -989,7 +999,7 @@ async function dashboard(ctx: Screen, q: Fields) {
     ];
     const staffPage = Number(q.staff_page || 1);
     const queries = [
-        db.prepare(freshAdminSql).bind(...auth(ctx)),
+        db.prepare(guard).bind(...auth(ctx)),
         report.eligible,
         report.groups,
         db.prepare(coverageQuery).bind(...scope.args),
@@ -2160,6 +2170,7 @@ endpoint("GET", async (ctx) => {
     const { l, c, staff } = ctx,
         q = filters(ctx);
     if (!q) return c.notFound();
+    if (q.details && !staff.fresh) return staffChallenge(c);
     const data = await dashboard(ctx, q);
     if (!data) return c.notFound();
     const panel = { ctx, q, data },

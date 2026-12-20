@@ -42,3 +42,26 @@ Sahib əsas bazadan köçürməni və pulsuz Cloudflare keçidini təsdiqləyib.
 - `ads.txt` paneldə yadda saxlanmış açarı və nəşriyyatçı kodunu yoxlayır. Söndürülmüş seçim üstün tutulur. Faylın dərc edilməsi reklamı açmır.
 - IndexNow üçün əvvəlcə `INDEXNOW_KEY` ilə eyni məzmunun ictimai HTTPS ünvanında təsdiq faylından oxunduğunu yoxla. Yalnız bundan sonra yazı rejimində `INDEXNOW_ENABLED=1` ver. Planlayıcı çatdırılmış qeydləri saxlayır. Yeni açıq ünvanları və əvvəllər açıq olub geri çəkilmiş ünvanları birbaşa IndexNow-a təqdim edir. Xəta halında təkrar cəhdlərin sayını və vaxtını məhdudlaşdırır.
 - Canlı Google Analytics qəbulu, reklam təsdiqi və axtarış indeksinin faktiki vəziyyəti ayrı-ayrı provayder yoxlamalarıdır.
+
+## Buraxılış paketinin bərpası · LAV-160
+
+[İş #330](https://github.com/fuadoglu/LavbeEtiraf/issues/330) üçün ilkin canlı versiya [lavbe-cf-158-live](https://github.com/fuadoglu/LavbeEtiraf/tree/lavbe-cf-158-live) etiketi ilə qorunur. Tətbiqin giriş modulu, planlayıcı, 17 dildə təsdiqlənmiş ictimai bildiriş, statik faylların mənbələri və D1 miqrasiyaları Git-dədir. Hesab və baza identifikatorları, giriş açarları, D1 yazıları, e-poçt və DNS idarəetməsi ayrıca qorunur. Etiketi təkbaşına yerləşdirmək həmin xidmətləri yaratmır.
+
+Təmiz iş ağacında versiyaları kilidlənmiş asılılıqları quraşdır. [Nümunəni](../../../cloudflare/release/wrangler.example.json) repodan kənar şəxsi qovluğa köçür. Mövcud Worker, hesab, D1 və ictimai operator sahələrini təsdiqlənmiş dəyərlərlə doldur. İctimai əlaqə ünvanı bildirişlərdə yığılarkən əvəzlənir. Konfiqurasiyaya heç bir sirr yazma. Nümunədə IndexNow bağlıdır. Aktiv versiyanı təkrarlayanda faktiki dəyişənləri, cədvəli, modul və bağlama adlarını müqayisə et.
+
+Aşağıdakı addımlarda `PRIVATE_CONFIG` mövcud konfiqurasiyanın tam yoludur. `NEW_PACKAGE` əvvəlcədən yaradılmamış, repodan kənar şəxsi qovluğun yoludur.
+
+~~~sh
+composer install --no-interaction --prefer-dist
+npm ci --ignore-scripts --no-audit
+npm run build
+cd cloudflare
+npm ci --ignore-scripts --no-audit
+npm run catalog
+python3 -B -m unittest discover -s scripts -p 'test_package_production.py'
+python3 -B scripts/package_production.py --config "$PRIVATE_CONFIG" --notices release/notices.json --output "$NEW_PACKAGE" --dry-run
+~~~
+
+Yığım skripti şəbəkəyə yayım etmir. O, `dist/entry.js` faylını və ayrıca statik faylları yaradır. Tək aktiv versiya, onun faktiki JS modulu, statik fayllar, bağlama adları, D1 hədəfi və dəqiqəlik planlayıcı yoxlanılır. Əvvəlki versiyaya qayıtmaq tələb olunarsa, yalnız uyğun kod və aktivlər bərpa olunur. Məlumat bazası köhnə vəziyyətə qaytarılmır.
+
+[Şəxsi brauzer qaydası](../../moderation-privacy.md) paneldə tətbiq kodundan sonra 30 günlük təsdiq seçimi verir. Server mövcud sessiya cədvəlindən istifadə edir. Bu dəyişiklik üçün D1 miqrasiyası və ya canlı hesabların dəyişdirilməsi tələb olunmur.

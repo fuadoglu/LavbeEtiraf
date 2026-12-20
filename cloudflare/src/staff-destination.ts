@@ -65,6 +65,14 @@ export function destination(l: Language, raw: string | null) {
         )
             safe.set(key, value);
         if (
+            path === "/growth" &&
+            params.getAll("details").length === 1 &&
+            params.get("details") === "1" &&
+            (key === "details" ||
+                (key === "observations_page" && filters.page!.test(value)))
+        )
+            safe.set(key, value);
+        if (
             path === "/participation" &&
             key === "type" &&
             /^(comment|continuation|response)$/.test(value)

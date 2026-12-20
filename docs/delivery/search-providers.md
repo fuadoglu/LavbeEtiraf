@@ -38,7 +38,7 @@ Paneldə rəsmi API ölçmələri və operatorun təsdiqlədiyi CSV qeydləri ay
 
 ## Admin paneli
 
-`/{locale}/moderation/growth` üçün aktiv admin qrantı və son MFA təsdiqi lazımdır. Müddət `moderation.mfa_fresh_seconds` ilə tənzimlənir. Gecikmiş POST zamanı yalnız təhlükəsiz GET ünvanına qayıdılır. Yükləmə, təsdiq və ixrac özbaşına təkrarlanmır. Panel, əvvəlcədən baxış və ixrac şəxsi cavablardır.
+`/{locale}/moderation/growth` icmalı üçün Cloudflare panelində aktiv admin səlahiyyəti və təsdiqlənmiş sessiya kifayətdir. URL üzrə təfərrüatlar, şəxsi idxal nümunələri, fayl yükləməsi, təsdiq və ixrac üçün təzə MFA lazımdır. Laravel istinad versiyasında icmala da həmin tələb tətbiq edilir. Müddət `moderation.mfa_fresh_seconds` ilə tənzimlənir. Gecikmiş POST zamanı yalnız təhlükəsiz GET ünvanına qayıdılır. Yükləmə, təsdiq və ixrac özbaşına təkrarlanmır. Panel, əvvəlcədən baxış və ixrac şəxsi cavablardır.
 
 Cari açıq versiyalar üzrə seçilən tarix aralığının ən son müşahidələri göstərilir. Başlanğıc və son gün UTC ilə daxildir. Eyni mühərrik, mənbə, versiya və ünvan üçün son indeks qərarı əvvəlkini əvəz edir. Klik və skan ayrıca ölçülür. Eyni ünvan bir neçə qrupda ola bilər. Sətri və ya mənbələri toplamaq saytın indeks sayını vermir. Həssas mətn, ləqəb və daxili hesab nömrəsi çıxarılmır. Yalnız detal görünüşü və ixracda cari ünvanlar var.
 

@@ -23,6 +23,7 @@ import {
     stagedSession,
     reclaim,
     forgetSession,
+    trustedSession,
     recoveryHash,
     freshToken,
 } from "./session";
@@ -314,7 +315,16 @@ deviceRoutes.post("/:locale/my/device/forget", async (c) => {
     // revokes transfer/MFA sessions and keeps all changes in this transaction.
     // This random replacement is intentionally never issued to a browser.
     const retired = await stagedSession(c);
+    // The reader session cookie may have expired since the browser was trusted.
+    const remembered = await trustedSession(c);
     await c.env.DB.batch([
+        ...(remembered
+            ? [
+                  c.env.DB.prepare(
+                      "DELETE FROM staff_sessions WHERE hash=?",
+                  ).bind(remembered),
+              ]
+            : []),
         c.env.DB.prepare(
             "UPDATE ownership SET session_hash=NULL,owner_hash=NULL,device_hash=NULL,credential_version=credential_version+1 WHERE story IN (" +
                 granted +

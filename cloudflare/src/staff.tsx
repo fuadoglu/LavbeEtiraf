@@ -61,7 +61,7 @@ staffRoutes.use(base + "/*", async (c, next) => {
         }
         if (
             admin &&
-            (c.req.method === "POST" || admin[1] === "growth") &&
+            c.req.method === "POST" &&
             !actor.fresh &&
             suffix !== "/grants/search"
         )

@@ -496,3 +496,200 @@ test("an altered MFA payload fails closed without granting a session or consumin
             .first("n"),
     ).toBe(1);
 });
+
+const trust = "__Host-lavbe-staff-trust";
+const trustedSeconds = catalog.mfa.trustedDays * 86400;
+const resume = async (
+    actor: { email: string; password: string },
+    value: string,
+) => {
+    const browser = staffBrowser(env, { [trust]: value });
+    await browser.request(login);
+    const reply = await browser.request(login, {
+        email: actor.email,
+        password: actor.password,
+    });
+    expect(reply.status).toBe(302);
+    return { ...browser, to: reply.headers.get("location") };
+};
+async function trusted() {
+    const actor = await staffFixture(env);
+    const browser = await enter(actor);
+    const answer = await browser.request(verify, {
+        code: codeFor(actor.secret, 1),
+        trust_browser: "1",
+    });
+    expect(answer.headers.get("location")).toBe(staffPath);
+    const token = browser.jar[trust];
+    if (!token) throw Error("Missing remembered browser");
+    const proof = await env.db
+        .prepare(
+            "SELECT hash, mfa_at, mfa_until FROM staff_sessions WHERE user_id=? AND mfa_until-mfa_at=?",
+        )
+        .bind(actor.id, trustedSeconds)
+        .first<{ hash: string; mfa_at: number; mfa_until: number }>();
+    if (!proof) throw Error("Missing trusted server-side grant");
+    return { actor, browser, answer, token, proof };
+}
+
+test("30-day browser trust survives a restart only after password, rotates once, and never restamps fresh MFA", async () => {
+    const { actor, browser, token, answer, proof } = await trusted();
+    expect(catalog.mfa.trustedDays).toBe(30);
+    const lines = answer.headers.getSetCookie();
+    const line = lines.find((v) => v.startsWith(trust + "="));
+    for (const flag of [
+        "Max-Age=" + trustedSeconds,
+        "Secure",
+        "HttpOnly",
+        "SameSite=Strict",
+        "Path=/",
+    ])
+        expect(line?.includes(flag)).toBe(true);
+    expect(
+        lines.some(
+            (v) =>
+                !v.startsWith(trust + "=") &&
+                v.includes("Max-Age=" + trustedSeconds),
+        ),
+    ).toBe(false);
+    expect((await browser.request(login)).headers.get("location")).toBe(
+        staffPath,
+    );
+    expect(
+        (
+            await staffBrowser(env, { [trust]: token }).request(staffPath)
+        ).headers.get("location"),
+    ).toBe(login);
+    expect(
+        await permission(activeStaffSql, proof.hash, proof.mfa_until - 1),
+    ).toBe(true);
+    expect(await permission(activeStaffSql, proof.hash, proof.mfa_until)).toBe(
+        false,
+    );
+    const days = 29 * 86400;
+    await env.db
+        .prepare(
+            "UPDATE staff_sessions SET mfa_at=mfa_at-?,mfa_until=mfa_until-?,expires_at=expires_at-? WHERE hash=?",
+        )
+        .bind(days, days, days, proof.hash)
+        .run();
+    const recovered = await resume(actor, token);
+    expect(recovered.to).toBe(staffPath);
+    expect(!!recovered.jar[trust] && recovered.jar[trust] !== token).toBe(true);
+    expect(await permission(activeStaffSql, proof.hash)).toBe(false);
+    expect((await recovered.request(staffPath)).status).toBe(200);
+    expect(
+        (await recovered.request(staffPath + "/settings", {})).headers.get(
+            "location",
+        ),
+    ).toBe(challenge);
+    const latest = await env.db
+        .prepare(
+            "SELECT mfa_at,mfa_until FROM staff_sessions WHERE user_id=? AND mfa_until-mfa_at=?",
+        )
+        .bind(actor.id, trustedSeconds)
+        .first();
+    expect(latest).toEqual({
+        mfa_at: proof.mfa_at - days,
+        mfa_until: proof.mfa_until - days,
+    });
+    expect((await resume(actor, token)).to).toBe(challenge);
+    const last = recovered.jar[trust]!;
+    await recovered.request(logout, {});
+    expect(!!recovered.jar[trust]).toBe(false);
+    expect((await resume(actor, last)).to).toBe(challenge);
+});
+
+test("trusted MFA cannot move to a different account", async () => {
+    const { actor, browser, token, proof } = await trusted();
+    const other = await staffFixture(env);
+    expect((await resume(other, token)).to).toBe(challenge);
+    expect(await permission(activeStaffSql, proof.hash)).toBe(false);
+    expect((await browser.request(staffPath)).headers.get("location")).toBe(
+        login,
+    );
+    expect((await resume(actor, token)).to).toBe(challenge);
+});
+
+test("forgetting the device revokes browser trust even after a restart", async () => {
+    const fresh = await trusted();
+    const copy = staffBrowser(env, { [trust]: fresh.token });
+    await copy.request(login);
+    expect((await copy.request("/en/my/device/forget", {})).status).toBe(302);
+    expect(!!copy.jar[trust]).toBe(false);
+    expect(await permission(activeStaffSql, fresh.proof.hash)).toBe(false);
+    expect((await resume(fresh.actor, fresh.token)).to).toBe(challenge);
+});
+
+test("only an explicitly selected authenticator challenge can remember the browser across all locales", async () => {
+    const actor = await staffFixture(env);
+    expect(!!actor.jar[trust]).toBe(false);
+    const browser = await enter(actor);
+    for (const l of catalog.languages) {
+        const doc = parseHTML(
+            await (
+                await browser.request(
+                    "/" + l.segment + "/moderation/mfa/challenge",
+                )
+            ).text(),
+        ).document;
+        const checkbox = doc.querySelector("input[name=trust_browser]");
+        expect(checkbox?.hasAttribute("checked")).toBe(false);
+        expect(checkbox?.parentElement?.textContent?.trim()).toBe(
+            l.moderation.trust_browser.replace(
+                ":days",
+                String(catalog.mfa.trustedDays),
+            ),
+        );
+        expect(doc.querySelector("#trust-hint")?.textContent).toBe(
+            l.moderation.trust_browser_hint,
+        );
+    }
+    await browser.request(verify, {
+        code: actor.recovery[0]!,
+        trust_browser: "1",
+    });
+    expect(!!browser.jar[trust]).toBe(false);
+    expect((await browser.request(staffPath)).status).toBe(200);
+    const untrusted = await enter(actor);
+    await untrusted.request(verify, { code: codeFor(actor.secret, 1) });
+    expect(!!untrusted.jar[trust]).toBe(false);
+    expect((await untrusted.request(staffPath)).status).toBe(200);
+});
+
+test("expired browser trust requires MFA", async () => {
+    const first = await trusted();
+    await env.db
+        .prepare(
+            "UPDATE staff_sessions SET mfa_at=unixepoch()-?,mfa_until=unixepoch() WHERE hash=?",
+        )
+        .bind(trustedSeconds, first.proof.hash)
+        .run();
+    expect((await resume(first.actor, first.token)).to).toBe(challenge);
+});
+test("account version changes invalidate trust", async () => {
+    const second = await trusted();
+    await env.db
+        .prepare("UPDATE staff_users SET version=version+1 WHERE id=?")
+        .bind(second.actor.id)
+        .run();
+    expect((await resume(second.actor, second.token)).to).toBe(challenge);
+});
+test("grant removal blocks even trusted browsers", async () => {
+    const third = await trusted();
+    await env.db
+        .prepare("UPDATE staff_grants SET active=0 WHERE user_id=?")
+        .bind(third.actor.id)
+        .run();
+    expect((await resume(third.actor, third.token)).to).toBe(login);
+});
+
+test("incorrect password and modified browser proof never restore a trusted grant", async () => {
+    const { actor, token } = await trusted();
+    expect((await resume({ ...actor, password: "invalid" }, token)).to).toBe(
+        login,
+    );
+    expect(
+        (await resume(actor, token.slice(0, 5) + "x" + token.slice(6))).to,
+    ).toBe(challenge);
+});
