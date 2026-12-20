@@ -25,7 +25,9 @@ PASS · Hər versiyada kataloq böyüyəndə SQL sayı sabit qaldı. 100 minlik 
 
 ## Mobil brauzer
 
-[Üç təkrarın medianı](seo-lighthouse.json). Lokal Chrome, Lighthouse 13.6.0, mobil simulyasiya, təmiz brauzer konteksti, xarici şəbəkə bağlıdır. Lent, kateqoriya və etiraf üçün performans 91, 94, 98, hər üçündə əlçatanlıq və SEO 100. LCP müvafiq olaraq 966, 1 268 və 942 ms. CLS 0,123, 0,026 və 0,006. Lentdə yer dəyişməsi ayrıca araşdırma tələb edir. A8 bal hədləri keçib. Real cihazlarda p75 LCP, INP, CLS və CF-09 hədəfləri ayrıca ölçülməlidir.
+[Üç təkrarın medianı](seo-lighthouse.json). Lokal Chrome, Lighthouse 13.6.0, mobil simulyasiya, təmiz brauzer konteksti, xarici şəbəkə bağlıdır. Lent, kateqoriya və etiraf üçün performans 91, 94, 98, hər üçündə əlçatanlıq və SEO 100. LCP müvafiq olaraq 966, 1 268 və 942 ms. CLS 0,123, 0,026 və 0,006. Lentdə yer dəyişməsinin səbəbi gec yüklənən şrift idi. A8 bal hədləri keçib. Real cihazlarda p75 LCP, INP, CLS və CF-09 hədəfləri ayrıca ölçülməlidir.
+
+[Şrift dəyişikliyindən sonrakı ölçmə](seo-lighthouse-stable.json). Üç lokal şrift ailəsində səkkiz variant üçün font-display optional seçildi. Gec yüklənən şrift artıq ekranda oxunan mətni yenidən sətirlərə bölmür. Zəif bağlantıda ilk ziyarətdə ehtiyat şrift qala bilər. İkinci üçlü ölçmədə hər üç səhifənin median CLS-i 0, LCP-si 961, 1 076 və 752 ms, performans, əlçatanlıq və SEO balları 100 oldu. İlk nəticə də saxlanılıb. Kompüterin yükü, o cümlədən paralel testlər TBT və ümumi bala təsir edir. Buradakı rəqəmlər həmin lokal ölçmələrə aiddir.
 
 ```bash
 work=$(mktemp -d)
