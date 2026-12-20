@@ -69,7 +69,9 @@
             @if($suggested < $row['ceiling'])
                 <p class="studio-notice">{{ __('automation.suggested') }} · {{ $row['ceiling'] }} → {{ $suggested }}</p>
             @endif
-            @include('moderation.automation.brief', ['expanded'=>true])
+            @if(!array_key_exists('subject', $row) || $row['subject'])
+                @include('moderation.automation.brief', ['expanded'=>true])
+            @endif
         </section>
         <section class="moderation-panel">
             <header class="moderation-panel-heading"><h2>{{ __('automation.rules') }}</h2></header>
@@ -103,6 +105,31 @@
         <header class="moderation-panel-heading">
             <h2>{{ $languages[$language] }} · {{ __('automation.'.$kind) }}</h2>
         </header>
+        @isset($calendar)
+            <details class="studio-brief">
+                <summary>{{ __('automation.rotation') }} · {{ count($calendar) }} · {{ $languages[$language] }}</summary>
+                <div>
+                    <p>{{ __('automation.rotation_hint') }}</p>
+                    @unless($controls->story_rotation && $ready && $controls->generate && in_array($language, $controls->languages, true))
+                        <p class="field-description">{{ __('automation.generate') }} · {{ __('moderation.workspace_disabled') }}</p>
+                    @endunless
+                    @foreach(array_chunk($calendar, 7, true) as $days)
+                        <details class="studio-rule" @if($loop->first) open @endif>
+                            <summary>{{ array_key_first($days) }} – {{ array_key_last($days) }}</summary>
+                            @foreach($days as $date => $entries)
+                                <p><time datetime="{{ $date }}">{{ substr($date, 5) }}</time>
+                                    @forelse($entries as $key => $subject)
+                                        <br><a href="{{ $url(['topic' => $key]) }}">{{ $topics[$key] }}</a> · <bdi lang="{{ $language }}">{{ $subject }}</bdi>
+                                    @empty
+                                        · —
+                                    @endforelse
+                                </p>
+                            @endforeach
+                        </details>
+                    @endforeach
+                </div>
+            </details>
+        @endisset
         <table class="studio-matrix">
             <thead>
                 <tr>

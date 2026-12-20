@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'story_label' => 'Kurgu hikâye',
+    'question_label' => 'Tartışma sorusu',
+    'writer' => 'İtiraf yazma modeli',
+    'checker' => 'İnceleme ve tartışma soruları',
+    'shared_model' => 'İnceleme modelini kullan',
+    'rotation' => 'Alt konu takvimi',
+    'rotation_hint' => 'Her dil için günde 0–2 konu. Okur yazıları önceliklidir. Takvim yayını başlatmaz.',
     'title' => 'Yapay zekâ alanı',
     'plan' => 'Günlük plan',
     'drafts' => 'Taslaklar',
@@ -11,8 +18,6 @@ return [
     'approve' => 'Düşük riskli gönderileri otomatik onayla',
     'shadow' => 'Yapay zekâ önerilerini ekip kararlarıyla karşılaştır',
     'notice' => 'OpenAI, kurallara uygunluğu denetlemek için metnini işleyebilir. Düşük riskli gönderiler otomatik onaylanabilir. Diğerlerini moderatör inceler. Onaylanan gönderiler herkese açıktır ve aramada görünebilir.',
-    'story_label' => 'Lavbe AI · Kurgu',
-    'question_label' => 'Lavbe AI · Tartışma sorusu',
     'offline' => 'Harici hizmet kapalı. Plan ve önizleme kullanılabilir.',
     'stop' => 'Otomasyonu durdur',
     'kind' => 'İçerik türü',

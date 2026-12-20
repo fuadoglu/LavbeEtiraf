@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'story_label' => 'Bədii hekayə',
+    'question_label' => 'Müzakirə sualı',
+    'writer' => 'Etiraf yazan model',
+    'checker' => 'Yoxlama və müzakirə sualları',
+    'shared_model' => 'Yoxlama modeli ilə eyni',
+    'rotation' => 'Alt mövzu təqvimi',
+    'rotation_hint' => 'Gündə hər dil üçün 0–2 mövzu. Oxucu yazıları öncəlik daşıyır. Təqvim yayımı açmır.',
     'title' => 'AI iş sahəsi',
     'plan' => 'Gündəlik plan',
     'drafts' => 'Qaralamalar',
@@ -11,8 +18,6 @@ return [
     'approve' => 'Aşağı riskli yazıları avtomatik təsdiqlə',
     'shadow' => 'AI tövsiyələrini heyətin qərarları ilə müqayisə et',
     'notice' => 'Qaydalara uyğunluğu yoxlamaq üçün OpenAI mətnini emal edə bilər. Aşağı riskli yazılar avtomatik təsdiqlənə bilər. Digər yazılara moderator baxır. Təsdiqlənən yazılar hamıya açıq olur və axtarışda görünə bilər.',
-    'story_label' => 'Lavbe AI · Uydurma hekayə',
-    'question_label' => 'Lavbe AI · Müzakirə sualı',
     'offline' => 'Xarici xidmət bağlıdır. Plan qurmaq və nəticəyə əvvəlcədən baxmaq mümkündür.',
     'stop' => 'Avtomatlaşdırmanı dayandır',
     'kind' => 'Məzmun növü',

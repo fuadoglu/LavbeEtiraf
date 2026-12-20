@@ -6,5 +6,5 @@ return [
     'max_runtime_seconds' => 52,
     'pending_grace_minutes' => 30,
     'recent_comparisons' => 120,
-    'question_author' => 'Lavbe AI',
+    'question_author' => 'Lavbe',
 ];

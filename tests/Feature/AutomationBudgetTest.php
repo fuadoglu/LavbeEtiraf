@@ -64,6 +64,26 @@ final class AutomationBudgetTest extends TestCase
         $this->assertDatabaseHas('automation_usage', ['model' => $model, 'estimated_microcents' => 12000, 'failure_code' => 'disabled']);
     }
 
+    public function test_only_story_writing_uses_the_premium_model_and_its_own_rates(): void
+    {
+        config(['automation.max_monthly_cents' => 500, 'automation.auto_publish' => true]);
+        DB::table('automation_controls')->update(['story_model' => 'gpt-6.3-astra', 'model_profile' => 'gpt-5.4-mini-2026-03-17',
+            'pilot' => '["az|confession"]', 'publish' => true, 'generation_budget' => 300]);
+        Http::fake(fn () => Http::response(['status' => 'incomplete', 'usage' => ['input_tokens' => 100, 'output_tokens' => 20]]));
+        $engine = app(Engine::class);
+        $engine->generate('az', 'confession', 'family');
+        $engine->generate('az', 'comment', 'family', 'Synthetic');
+        $engine->assess('az', 'comment', 'Synthetic');
+        $engine->checkDraft('az', 'confession', 'Synthetic');
+        $this->assertSame(['gpt-6.3-astra', ...array_fill(0, 3, 'gpt-5.4-mini-2026-03-17')],
+            Http::recorded()->map(fn ($pair) => $pair[0]['model'])->all());
+        $this->assertSame([160000, 16500, 16500, 16500], DB::table('automation_usage')->orderBy('id')->pluck('estimated_microcents')->all());
+        DB::table('automation_controls')->update(['story_model' => 'retired']);
+        $this->assertFalse(Engine::ready());
+        $engine->generate('az', 'confession', 'family');
+        Http::assertSentCount(4);
+    }
+
     public function test_invalid_prices_and_limits_cannot_enable_or_reserve_operations(): void
     {
         $fields = [

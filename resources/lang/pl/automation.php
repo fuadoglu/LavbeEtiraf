@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'story_label' => 'Opowieść fikcyjna',
+    'question_label' => 'Pytanie do dyskusji',
+    'writer' => 'Model do pisania',
+    'checker' => 'Weryfikacja i pytania do dyskusji',
+    'shared_model' => 'Użyj modelu do weryfikacji',
+    'rotation' => 'Kalendarz podtematów',
+    'rotation_hint' => 'Od 0 do 2 tematów dziennie na język. Wpisy czytelników mają pierwszeństwo. Kalendarz nie włącza publikacji.',
     'title' => 'Panel AI',
     'plan' => 'Plan dnia',
     'drafts' => 'Szkice',
@@ -11,8 +18,6 @@ return [
     'approve' => 'Automatycznie zatwierdzaj treści niskiego ryzyka',
     'shadow' => 'Porównuj zalecenia AI z decyzjami zespołu',
     'notice' => 'OpenAI może przetwarzać Twój tekst, aby sprawdzić jego zgodność z naszymi zasadami. Treści niskiego ryzyka mogą zostać zatwierdzone automatycznie. Pozostałe sprawdza moderator. Zatwierdzone treści są publiczne i mogą pojawić się w wynikach wyszukiwania.',
-    'story_label' => 'Fikcyjna historia autorstwa Lavbe AI',
-    'question_label' => 'Pytanie do dyskusji od Lavbe AI',
     'offline' => 'Przetwarzanie zewnętrzne jest wyłączone. Nadal możesz planować i korzystać z podglądu.',
     'stop' => 'Zatrzymaj automatyzację',
     'kind' => 'Rodzaj treści',

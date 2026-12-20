@@ -18,18 +18,36 @@
     <input type="hidden" name="version" value="{{ $controls->version }}">
     <section class="moderation-panel">
         <header class="moderation-panel-heading"><h2>{{ __('automation.settings') }}</h2></header>
-        <label for="studio-model">{{ __('studio.model') }}</label>
-        <select id="studio-model" name="model_profile" aria-describedby="studio-rates">
-            @if($controls->model_profile !== null && !isset(config('automation.profiles')[$controls->model_profile]))
-                <option selected disabled>{{ __('studio.missing') }}</option>
-            @endif
-            <option value="">{{ __('studio.server') }} · {{ config('automation.model') ? __('automation.available') : __('studio.missing') }}</option>
-            @foreach(config('automation.profiles') as $model => $rates)
-                <option value="{{ $model }}" @selected($controls->model_profile === $model)>{{ $model }} · {{ $rates['input'] }} / {{ $rates['output'] }}</option>
-            @endforeach
-        </select>
+        <div class="studio-fields">
+            <label>{{ __('automation.writer') }}
+                <select name="story_model" aria-describedby="studio-rates">
+                    @if($controls->story_model !== null && !isset(config('automation.story_profiles')[$controls->story_model]))
+                        <option selected disabled>{{ __('studio.missing') }}</option>
+                    @endif
+                    <option value="">{{ __('automation.shared_model') }}</option>
+                    @foreach(config('automation.story_profiles') as $model => $rates)
+                        <option value="{{ $model }}" @selected($controls->story_model === $model)>{{ $model }} · {{ $rates['input'] }} / {{ $rates['output'] }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <label for="studio-model">{{ __('automation.checker') }}
+            <select id="studio-model" name="model_profile" aria-describedby="studio-rates">
+                @if($controls->model_profile !== null && !isset(config('automation.profiles')[$controls->model_profile]))
+                    <option selected disabled>{{ __('studio.missing') }}</option>
+                @endif
+                <option value="">{{ __('studio.server') }} · {{ config('automation.model') ? __('automation.available') : __('studio.missing') }}</option>
+                @foreach(config('automation.profiles') as $model => $rates)
+                    <option value="{{ $model }}" @selected($controls->model_profile === $model)>{{ $model }} · {{ $rates['input'] }} / {{ $rates['output'] }}</option>
+                @endforeach
+            </select>
+            </label>
+        </div>
         <p class="field-description" id="studio-rates">{{ __('studio.pricing') }} · {{ __('studio.input') }} / {{ __('studio.output') }} · {{ __('automation.cents') }} / 1 000 000</p>
         <div class="studio-switches">
+            <input type="hidden" name="story_rotation" value="0">
+            <label><input type="checkbox" name="story_rotation" value="1" @checked($controls->story_rotation)>
+                <span>{{ __('automation.rotation') }}<small>{{ __('automation.rotation_hint') }}</small></span>
+            </label>
             @foreach(['generate','publish','review','approve'] as $purpose)
                 @php($allowed=$ready && match($purpose){'review'=>\App\Support\Automation\Engine::reviewDisclosed(),'approve'=>\App\Support\Automation\Engine::reviewDisclosed() && config('automation.auto_approve'),'publish'=>config('automation.auto_publish'),default=>true})
                 <label><input type="checkbox" name="purposes[]" value="{{ $purpose }}" @checked($controls->$purpose)>

@@ -7,7 +7,7 @@
     <section class="write-page">
         <header class="page-heading">
             <h1>{{ __("reports.{$channel}_title") }}</h1>
-            <p>{{ __('reports.'.($comment ? 'target_comment' : 'target_confession')) }}: <bdi>{{ $comment ? $comment->author_alias : ($confession->title ?: __('lavbe.untitled_confession')) }}</bdi></p>
+            <p>{{ __('reports.'.($comment ? 'target_comment' : 'target_confession')) }}: <bdi>{{ $comment ? ($comment->origin === 'ai' ? __('automation.question_label') : $comment->author_alias) : ($confession->title ?: __('lavbe.untitled_confession')) }}</bdi></p>
         </header>
         @if($channel === 'legal')
             <x-status tone="warning">{{ __('reports.legal_separation') }}</x-status>

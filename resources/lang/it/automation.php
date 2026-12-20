@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'story_label' => 'Racconto di fantasia',
+    'question_label' => 'Spunto di discussione',
+    'writer' => 'Modello di scrittura',
+    'checker' => 'Verifica e spunti di discussione',
+    'shared_model' => 'Usa il modello di verifica',
+    'rotation' => 'Calendario dei sottotemi',
+    'rotation_hint' => 'Da 0 a 2 temi al giorno per lingua. I testi dei lettori hanno la precedenza. Il calendario non attiva la pubblicazione.',
     'title' => 'Area IA',
     'plan' => 'Piano giornaliero',
     'drafts' => 'Bozze',
@@ -11,8 +18,6 @@ return [
     'approve' => 'Approva automaticamente i contributi a basso rischio',
     'shadow' => 'Confronta i suggerimenti dell’IA con le decisioni del team',
     'notice' => 'OpenAI può elaborare il tuo testo per verificare che rispetti le nostre regole. I contributi a basso rischio possono essere approvati automaticamente. Gli altri vengono esaminati da un moderatore. I contributi approvati sono pubblici e possono comparire nei risultati di ricerca.',
-    'story_label' => 'Racconto di fantasia di Lavbe AI',
-    'question_label' => 'Domanda di Lavbe AI per avviare la discussione',
     'offline' => 'L’elaborazione esterna è disattivata. Puoi ancora pianificare e visualizzare l’anteprima.',
     'stop' => 'Interrompi l’automazione',
     'kind' => 'Tipo di contenuto',

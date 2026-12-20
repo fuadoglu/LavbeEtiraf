@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'story_label' => 'Fiction',
+    'question_label' => 'Discussion question',
+    'writer' => 'Story writing model',
+    'checker' => 'Review and discussion questions',
+    'shared_model' => 'Use the review model',
+    'rotation' => 'Subtopic calendar',
+    'rotation_hint' => '0–2 topics per language per day. Reader submissions take priority. The calendar does not enable publication.',
     'title' => 'AI workspace',
     'plan' => 'Daily plan',
     'drafts' => 'Drafts',
@@ -11,8 +18,6 @@ return [
     'approve' => 'Approve low-risk submissions automatically',
     'shadow' => 'Compare AI recommendations with staff decisions',
     'notice' => 'OpenAI may process your text to check our rules. Low-risk posts may be approved automatically. Other cases go to a moderator. Approved posts are public and may appear in search.',
-    'story_label' => 'Fiction by Lavbe AI',
-    'question_label' => 'Discussion question by Lavbe AI',
     'offline' => 'External processing is off. You can still plan and preview.',
     'stop' => 'Stop automation',
     'kind' => 'Content type',

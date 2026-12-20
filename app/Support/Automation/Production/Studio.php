@@ -117,19 +117,24 @@ final class Studio
     {
         $controls = Engine::controls();
 
-        return [$controls->version, Engine::profile($controls)['model'], config('automation.policy')];
+        return [$controls->version, Engine::profile($controls)['model'], Engine::profile($controls, true)['model'], config('automation.policy')];
     }
 
     private function generate(int $id, float $deadline): void
     {
         $ticket = $this->guard($id, 'reserved', null, function ($task, $parent) {
-            return [$task, $parent?->body, $this->scope()];
+            $subject = null;
+            if ($task->kind === 'confession' && Engine::controls()->story_rotation) {
+                $subject = app(StoryCalendar::class)->on($task->locale, $task->day)[$task->category];
+            }
+
+            return [$task, $parent?->body, $this->scope(), $subject];
         });
         if (! $ticket) {
             return;
         }
-        [$task, $parentBody, $scope] = $ticket;
-        $brief = EditorialBrief::for($task->locale, $task->kind, $task->category, $task->day, $task->slot);
+        [$task, $parentBody, $scope, $subject] = $ticket;
+        $brief = EditorialBrief::for($task->locale, $task->kind, $task->category, $task->day, $task->slot, $subject);
         $response = $this->engine->generate($task->locale, $task->kind, $task->category, $parentBody, $brief, $id);
         $draft = Draft::validate($task, $response);
         $auto = $this->guard($id, 'reserved', null, function ($task) use ($draft, $scope, $brief) {

@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'story_label' => 'Fiktive Geschichte',
+    'question_label' => 'Diskussionsfrage',
+    'writer' => 'Modell zum Schreiben',
+    'checker' => 'Prüfung und Diskussionsfragen',
+    'shared_model' => 'Wie bei der Prüfung',
+    'rotation' => 'Unterthemen im Kalender',
+    'rotation_hint' => 'Täglich 0–2 Themen je Sprache. Beiträge der Leserschaft haben Vorrang. Der Kalender aktiviert keine Veröffentlichung.',
     'title' => 'KI-Arbeitsbereich',
     'plan' => 'Tagesplan',
     'drafts' => 'Entwürfe',
@@ -11,8 +18,6 @@ return [
     'approve' => 'Beiträge mit geringem Risiko automatisch freigeben',
     'shadow' => 'KI-Empfehlungen mit den Entscheidungen des Teams vergleichen',
     'notice' => 'OpenAI kann deinen Text verarbeiten, um zu prüfen, ob er unseren Regeln entspricht. Beiträge mit geringem Risiko können automatisch freigegeben werden. In allen anderen Fällen prüft das Moderationsteam den Beitrag. Freigegebene Beiträge sind öffentlich und können in Suchergebnissen erscheinen.',
-    'story_label' => 'Fiktive Geschichte von Lavbe AI',
-    'question_label' => 'Diskussionsfrage von Lavbe AI',
     'offline' => 'Die externe Verarbeitung ist deaktiviert. Du kannst weiterhin planen und die Vorschau nutzen.',
     'stop' => 'Automatisierung stoppen',
     'kind' => 'Art des Inhalts',

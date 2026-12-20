@@ -9,6 +9,7 @@ use App\Support\Automation\Budget;
 use App\Support\Automation\Engine;
 use App\Support\Automation\Production\EditorialBrief;
 use App\Support\Automation\Production\Planner;
+use App\Support\Automation\Production\StoryCalendar;
 use App\Support\Automation\Production\Studio;
 use App\Support\Automation\Review\ReviewMonitor;
 use App\Support\Lavbe\LocaleRegistry;
@@ -69,7 +70,10 @@ class AutomationController extends Controller
             // Suggestions can lower a ceiling. Only a confirmed plan changes it.
             $row = $data['row'];
             $data['week'] = $planner->forecast($row);
-            $data['brief'] = EditorialBrief::for($language, $kind, $topic, $data['day'], $row['attempts'] + 1);
+            $data['brief'] = EditorialBrief::for($language, $kind, $topic, $data['day'], $row['attempts'] + 1, $row['subject'] ?? null);
+            if ($kind === 'confession') {
+                $data['calendar'] = app(StoryCalendar::class)->preview($language, $data['day']);
+            }
             $gap = ($row['minimum'] + $row['maximum']) / 2 - $data['recent']['people'] / 28;
             $data['suggested'] = max(0, min($row['ceiling'], (int) ceil($gap)));
         } elseif ($section === 'drafts') {
@@ -161,6 +165,8 @@ class AutomationController extends Controller
         if (! $stop) {
             $max = (int) config('automation.max_daily_cents');
             $fields = $request->validate([
+                'story_model' => ['sometimes', 'nullable', 'string', Rule::in(array_keys(config('automation.story_profiles')))],
+                'story_rotation' => ['sometimes', 'boolean'],
                 'model_profile' => ['sometimes', 'nullable', 'string', Rule::in(array_keys(config('automation.profiles')))],
                 'languages' => ['array'], 'languages.*' => ['string', 'distinct', Rule::in(array_keys($this->languages()))],
                 'generation_budget' => "required|integer|min:0|max:$max", 'review_budget' => "required|integer|min:0|max:$max",
@@ -169,8 +175,10 @@ class AutomationController extends Controller
                 'pilot' => 'array', 'pilot.*' => 'string|distinct',
             ]);
             $languages = $fields['languages'] ?? [];
-            if (array_key_exists('model_profile', $fields)) {
-                $patch['model_profile'] = $fields['model_profile'];
+            foreach (['model_profile', 'story_model', 'story_rotation'] as $field) {
+                if (array_key_exists($field, $fields)) {
+                    $patch[$field] = $fields[$field];
+                }
             }
             if (isset($fields['monthly_budget'])) {
                 $patch['monthly_budget'] = (int) $fields['monthly_budget'];

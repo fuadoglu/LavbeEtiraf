@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'story_label' => 'História de ficção',
+    'question_label' => 'Pergunta para discussão',
+    'writer' => 'Modelo de escrita',
+    'checker' => 'Revisão e perguntas para discussão',
+    'shared_model' => 'Usar o modelo de revisão',
+    'rotation' => 'Calendário de subtemas',
+    'rotation_hint' => 'De 0 a 2 temas diários por idioma. Os textos dos leitores têm prioridade. O calendário não ativa a publicação.',
     'title' => 'Espaço de IA',
     'plan' => 'Plano diário',
     'drafts' => 'Rascunhos',
@@ -11,8 +18,6 @@ return [
     'approve' => 'Aprovar automaticamente as publicações de baixo risco',
     'shadow' => 'Comparar as recomendações da IA com as decisões da equipe',
     'notice' => 'A OpenAI pode processar seu texto para verificar se ele segue nossas regras. Publicações de baixo risco podem ser aprovadas automaticamente. As demais passam pela equipe de moderação. As publicações aprovadas ficam públicas e podem aparecer nos resultados de busca.',
-    'story_label' => 'História fictícia criada pela Lavbe AI',
-    'question_label' => 'Pergunta da Lavbe AI para iniciar a conversa',
     'offline' => 'O processamento externo está desativado. Você ainda pode planejar e usar a prévia.',
     'stop' => 'Interromper a automação',
     'kind' => 'Tipo de conteúdo',

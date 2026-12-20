@@ -24,10 +24,6 @@
         'dateModified' => $modified,
         'breadcrumb' => ['@type' => 'BreadcrumbList', 'itemListElement' => $items],
     ];
-    if ($story->origin === 'ai') {
-        $page['author'] = ['@type' => 'Organization', 'name' => __('automation.story_label')];
-        $page['genre'] = __('automation.story_label');
-    }
 @endphp
 <meta property="article:published_time" content="{{ $published }}">
 <meta property="article:modified_time" content="{{ $modified }}">

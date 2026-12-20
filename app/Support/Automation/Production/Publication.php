@@ -127,7 +127,7 @@ trait Publication
             'actor_user_id' => $admin?->id, 'target_type' => 'production_task', 'target_key' => (string) $task->id,
             'grant_snapshot' => [
                 'role' => $admin ? 'admin' : 'system', 'locale' => $task->locale, 'kind' => $task->kind,
-                'model' => Engine::profile()['model'], 'policy' => config('automation.policy'),
+                'model' => Engine::profile(story: $task->kind === 'confession')['model'], 'policy' => config('automation.policy'),
                 'editor_assessment' => $attributes['editor_assessment'] ?? null,
                 'category' => $task->category, 'published_id' => $attributes['published_id'] ?? $task->published_id,
             ],
