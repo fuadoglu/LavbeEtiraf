@@ -9,6 +9,7 @@ use App\Support\Lavbe\FeedQuery;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Lavbe\Subtopics;
 use App\Support\Search\DiscoveryUrls;
+use App\Support\Search\FeedUrl;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -26,13 +27,10 @@ final class FeedController extends Controller
     ): Response {
         $language = $locales->contentCode($locale);
         $sort = $request->query('sort', 'new');
-        abort_unless(in_array($sort, array_keys(config('lavbe.feed_orders')), true), 404);
-
-        if ($category === null && $request->query->has('category')) {
-            $legacy = $request->query('category');
-            abort_unless(is_string($legacy) && $locales->category($legacy), 404);
-
-            return redirect()->route('topic.show', ['locale' => $locale, 'category' => $legacy, 'sort' => $sort]);
+        $legacy = $request->query->has('category');
+        if ($legacy) {
+            $category = $request->query('category');
+            abort_unless(is_string($category), 404);
         }
         abort_if($category !== null && ! $locales->category($category), 404);
         abort_if($subtopic !== null && ! in_array($subtopic, $topics->keys($category), true), 404);
@@ -53,24 +51,30 @@ final class FeedController extends Controller
             default => null,
         };
         $confessions = $feed->build($language, $category, $sort, $subtopic)->paginate($pageSize, total: $total)
-            ->appends($sort === 'new' ? [] : ['sort' => $sort]);
+            ->appends(FeedUrl::filters($sort));
         abort_if($confessions->currentPage() > $confessions->lastPage(), 404);
 
-        $canonical = route($request->route()->getName(), $request->route()->parameters(), false);
-        if (! $confessions->onFirstPage()) {
-            $canonical .= '?page='.$confessions->currentPage();
+        if ($legacy || $request->query('page') === '1' || $request->query('sort') === 'new') {
+            return redirect()->to(FeedUrl::destination($request, $locale, $category, $subtopic), 301);
         }
 
-        $indexable = $sort === 'new' && $confessions->total() >= match (true) {
-            $subtopic !== null => $topics->indexingMinimum(),
-            $category !== null => max(1, (int) config('seo.category_min_public_items')),
-            default => 1,
-        };
+        $canonical = FeedUrl::path($locale, $category, $subtopic, page: $confessions->currentPage());
+
         $alternates = [];
-        if ($indexable && $confessions->onFirstPage()) {
-            $alternates = $subtopic === null
-                ? $discovery->alternates($category)
-                : $discovery->subtopicAlternates($category, $subtopic, $counts);
+        $indexable = false;
+        if ($sort === 'new') {
+            $distinct = $category !== null && $subtopic === null
+                ? $topics->categoryCounts($category, $confessions->onFirstPage() ? null : $language) : null;
+            $indexable = match (true) {
+                $subtopic !== null => $confessions->total() >= $topics->indexingMinimum(),
+                $category !== null => ($distinct[$language][$category] ?? 0) >= max(1, (int) config('seo.category_min_public_items')),
+                default => $confessions->total() > 0,
+            };
+            if ($indexable && $confessions->onFirstPage()) {
+                $alternates = $subtopic === null
+                    ? $discovery->alternates($category, $distinct)
+                    : $discovery->subtopicAlternates($category, $subtopic, $counts);
+            }
         }
 
         $labels = $category === null ? [] : $topics->labels($category, $language);
