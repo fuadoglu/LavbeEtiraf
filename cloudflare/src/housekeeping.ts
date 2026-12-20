@@ -1,8 +1,9 @@
+import { enabledRuntime } from "./data";
 import type { Bindings } from "./data";
 import catalog from "../.generated/catalog.json";
 export async function maintenance(env: Bindings, epoch: number) {
     if (
-        env.LAB !== "synthetic" ||
+        !enabledRuntime(env) ||
         !env.CLOCK ||
         !env.TEST_KEY ||
         !Number.isSafeInteger(epoch)

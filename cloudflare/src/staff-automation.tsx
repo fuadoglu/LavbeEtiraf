@@ -1196,7 +1196,7 @@ staffAutomation.post(route + "/settings", async (c) => {
                 {
                     section: "settings",
                     language: l.code,
-                    topic: "",
+                    topic: Object.keys(l.categories)[0]!,
                     kind: "confession",
                     state: "",
                     page: 1,

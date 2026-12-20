@@ -10,6 +10,8 @@
         "tests/jobs.test.ts",
         "tests/profiles.test.ts",
         "tests/private-reader.test.ts",
+        "tests/staff-password.test.ts",
+        "tests/workspace.test.ts",
         "bench/index-options.ts",
         "bench/queue-sample.ts"
     ]

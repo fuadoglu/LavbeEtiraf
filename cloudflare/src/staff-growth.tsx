@@ -1,3 +1,6 @@
+import { enabledRuntime } from "./data";
+import { getContext } from "hono/context-storage";
+import { isWorkspace } from "./data";
 import { Hono } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import catalog from "../.generated/catalog.json";
@@ -95,6 +98,11 @@ type Item = RecordItem & {
 type Batch = { items: Item[]; total: number };
 type Upload = (ctx: Screen) => Promise<Response>;
 
+function reportingOrigin(c: ReaderContext) {
+    return isWorkspace(c.env)
+        ? new URL(c.req.url).origin
+        : settings.growthOrigin;
+}
 function endpoint(path: string, handle: Upload) {
     const execute = async (c: ReaderContext) => {
         const l = lang(c.req.param("locale") ?? ""),
@@ -102,7 +110,7 @@ function endpoint(path: string, handle: Upload) {
         if (
             !l ||
             !staff?.admin ||
-            c.env.LAB !== "synthetic" ||
+            !enabledRuntime(c.env) ||
             !/^https:\/\/[a-z0-9.-]+\.invalid$/.test(settings.growthOrigin)
         )
             return c.notFound();
@@ -111,7 +119,7 @@ function endpoint(path: string, handle: Upload) {
             c,
             l,
             staff,
-            site: await digest(settings.growthOrigin),
+            site: await digest(reportingOrigin(c)),
             base: "/" + l.segment + "/moderation/growth",
             now: c.get("now"),
         });
@@ -120,7 +128,11 @@ function endpoint(path: string, handle: Upload) {
     else staffGrowth.post(route + path, execute);
 }
 const url = (code: string, id: string) =>
-    settings.growthOrigin + "/" + locale(code)!.segment + "/confession/" + id;
+    reportingOrigin(getContext<ReaderApp>()) +
+    "/" +
+    locale(code)!.segment +
+    "/confession/" +
+    id;
 const auth = (ctx: Screen) => [ctx.staff.session, epoch()];
 function redirect(ctx: Screen, message: string, period?: string) {
     setCookie(ctx.c, notice, message, cookies);
@@ -2191,22 +2203,33 @@ endpoint("GET", async (ctx) => {
                     </div>
                     <div>
                         <dt>{m.settings_ads}</dt>
-                        <dd>{ad ? g[ad] : m.workspace_enabled}</dd>
+                        <dd>
+                            {isWorkspace(c.env)
+                                ? m.workspace_disabled
+                                : ad
+                                  ? g[ad]
+                                  : m.workspace_enabled}
+                        </dd>
                     </div>
                     <div>
                         <dt>{m.settings_ga4}</dt>
                         <dd>
-                            {!analytics
-                                ? m.workspace_enabled
-                                : analytics === "workspace_disabled"
-                                  ? m.workspace_disabled
-                                  : g[analytics]}
+                            {isWorkspace(c.env)
+                                ? m.workspace_disabled
+                                : !analytics
+                                  ? m.workspace_enabled
+                                  : analytics === "workspace_disabled"
+                                    ? m.workspace_disabled
+                                    : g[analytics]}
                         </dd>
                     </div>
                 </dl>
                 <p class="field-description">{g.consent}</p>
                 <details open={data.delivery.failed > 0}>
-                    <summary>IndexNow · {g.jobs}</summary>
+                    <summary>
+                        IndexNow ·{" "}
+                        {isWorkspace(c.env) ? m.workspace_disabled : g.jobs}
+                    </summary>
                     <dl class="growth-stats">
                         {(
                             [

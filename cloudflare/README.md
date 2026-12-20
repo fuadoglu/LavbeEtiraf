@@ -1,6 +1,10 @@
-# Lavbe · Lokal Workers sınağı
+# Lavbe · Workers sınaqları
 
-İstehsal tətbiqi Laravel olaraq qalır. Bu qovluq yalnız sintetik məlumatla işləyir. Wrangler konfiqurasiyası real bazaya bağlanmır. Workers.dev və preview URL-ləri bağlıdır. HTTP sınağı loopback ünvanını, sınaq rejimini və sabit saatı birlikdə tələb edir. Miniflare xarici sorğuları rədd edir. Həqiqi sirr və dotenv faylı işlətmə.
+[Qapalı dinamik iş mühiti](../docs/delivery/cloudflare/workspace.md) üçün ayrıca giriş nöqtəsi və yalnız lokal yığım üçün təhlükəsiz şablon var. İstehsal sirri və real sistem ünvanları repoya əlavə edilmir.
+
+## Lokal sınaq
+
+İstehsal tətbiqi Laravel olaraq qalır. Lokal sınaq yalnız sintetik məlumatla işləyir. Wrangler konfiqurasiyası real bazaya bağlanmır. Workers.dev və preview URL-ləri bağlıdır. HTTP sınağı loopback ünvanını, sınaq rejimini və sabit saatı birlikdə tələb edir. Miniflare xarici sorğuları rədd edir. Həqiqi sirr və dotenv faylı işlətmə.
 
 PHP 8.4 və ya 8.5, PDO SQLite, intl, mbstring, Composer, Python 3.10+, Node 24, Chromium və WebKit lazımdır. Təmiz checkout-da kökdən icra et.
 

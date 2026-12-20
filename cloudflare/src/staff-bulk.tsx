@@ -1,3 +1,4 @@
+import { enabledRuntime } from "./data";
 import { Hono } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import { decodeBase64, encodeBase64 } from "hono/utils/encode";
@@ -474,7 +475,7 @@ const canonical = (locale: string, body: string) =>
 // D1 stores only an encrypted short-lived preview. The form carries a signed
 // locator, never the CSV or a server grant. MFA rotates the session FK.
 async function secret(c: C, p: Omit<Preview, "payload">) {
-    if (c.env.LAB !== "synthetic" || !c.env.TEST_KEY)
+    if (!enabledRuntime(c.env) || !c.env.TEST_KEY)
         throw Error("Local preview unavailable");
     const root = await crypto.subtle.importKey(
         "raw",

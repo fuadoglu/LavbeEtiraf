@@ -1,8 +1,8 @@
-import { compare, hash } from "bcryptjs";
+import { hash } from "bcryptjs";
 import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import catalog from "../.generated/catalog.json";
-import { lang, type Language } from "./data";
+import { isWorkspace, lang, type Language } from "./data";
 import type { ReaderApp, ReaderContext } from "./grants";
 import { csrfToken, recoveryHash } from "./session";
 import {
@@ -10,10 +10,12 @@ import {
     clearStaffCookie,
     currentStaff,
     freshAdminSql,
+    staffChallenge,
     syntheticEmail,
     type Staff,
 } from "./staff-auth";
 import { audit, mail } from "./staff-effects";
+import { matchesStaffPassword, workspaceRotation } from "./staff-password";
 import { StaffPage } from "./staff-shell";
 
 export const staffProfile = new Hono<ReaderApp>();
@@ -103,6 +105,7 @@ function profileRenderer(
     l: Language,
     staff: Staff,
     member: Pick<Profile, "name" | "profile_version" | "email" | "pending">,
+    proposedPassword?: string,
 ) {
     const root = profilePath(l);
     const csrf = csrfToken(c);
@@ -198,60 +201,66 @@ function profileRenderer(
                             <p>
                                 <bdi>{member.email}</bdi>
                             </p>
-                            <p>{m.profile_email_hint}</p>
+                            {!proposedPassword && <p>{m.profile_email_hint}</p>}
                         </header>
-                        <div class="moderation-content-column">
-                            <form
-                                class="moderation-decision-form"
-                                method="post"
-                                action={root + "/email"}
-                            >
-                                {proof}
-                                <Field
-                                    id="email"
-                                    type="email"
-                                    dir="ltr"
-                                    autocomplete="email"
-                                    label={m.profile_email_new}
-                                    value={member.pending ?? ""}
-                                    maxlength={limits.emailLimit}
-                                    error={errorFor("email")}
-                                />
-                                {current("email-current-password")}
-                                <button
-                                    class="button button-secondary"
-                                    type="submit"
-                                >
-                                    {m.profile_email_send}
-                                </button>
-                            </form>
-                            {member.pending && (
+                        {!proposedPassword && (
+                            <div class="moderation-content-column">
                                 <form
-                                    class="moderation-decision-form moderation-profile-confirmation"
+                                    class="moderation-decision-form"
                                     method="post"
-                                    action={root + "/email/confirm"}
+                                    action={root + "/email"}
                                 >
                                     {proof}
                                     <Field
-                                        id="confirmation_code"
-                                        label={m.profile_email_code}
-                                        type="text"
-                                        inputmode="numeric"
-                                        autocomplete="one-time-code"
+                                        id="email"
+                                        type="email"
                                         dir="ltr"
-                                        maxlength={digits}
-                                        error={errorFor("confirmation_code")}
+                                        autocomplete="email"
+                                        label={m.profile_email_new}
+                                        value={member.pending ?? ""}
+                                        maxlength={limits.emailLimit}
+                                        error={errorFor("email")}
                                     />
-                                    {current("confirmation-current-password")}
+                                    {current("email-current-password")}
                                     <button
-                                        class="button button-primary"
+                                        class="button button-secondary"
                                         type="submit"
                                     >
-                                        {a.verification_title}
+                                        {m.profile_email_send}
                                     </button>
                                 </form>
-                            )}
-                        </div>
+                                {member.pending && (
+                                    <form
+                                        class="moderation-decision-form moderation-profile-confirmation"
+                                        method="post"
+                                        action={root + "/email/confirm"}
+                                    >
+                                        {proof}
+                                        <Field
+                                            id="confirmation_code"
+                                            label={m.profile_email_code}
+                                            type="text"
+                                            inputmode="numeric"
+                                            autocomplete="one-time-code"
+                                            dir="ltr"
+                                            maxlength={digits}
+                                            error={errorFor(
+                                                "confirmation_code",
+                                            )}
+                                        />
+                                        {current(
+                                            "confirmation-current-password",
+                                        )}
+                                        <button
+                                            class="button button-primary"
+                                            type="submit"
+                                        >
+                                            {a.verification_title}
+                                        </button>
+                                    </form>
+                                )}
+                            </div>
+                        )}
                     </section>
                     <section
                         class="moderation-panel"
@@ -270,15 +279,22 @@ function profileRenderer(
                         >
                             {proof}
                             {current("password-current-password")}
-                            <Field
-                                id="password"
-                                label={a.password}
-                                type="password"
-                                autocomplete="new-password"
-                                minlength={limits.minPassword}
-                                maxlength={limits.maxPassword}
-                                error={errorFor("password")}
-                            />
+                            {proposedPassword ? (
+                                <details class="moderation-setup-manual">
+                                    <summary>{m.password}</summary>
+                                    <code dir="ltr">{proposedPassword}</code>
+                                </details>
+                            ) : (
+                                <Field
+                                    id="password"
+                                    label={a.password}
+                                    type="password"
+                                    autocomplete="new-password"
+                                    minlength={limits.minPassword}
+                                    maxlength={limits.maxPassword}
+                                    error={errorFor("password")}
+                                />
+                            )}
                             <Field
                                 id="password_confirmation"
                                 label={a.password_confirmation}
@@ -303,6 +319,10 @@ async function profile(c: ReaderContext, action?: Action) {
     const l = lang(c.req.param("locale") ?? "");
     const staff = await currentStaff(c);
     if (!l || !staff?.admin) return c.body(null, 404);
+    const workspace = isWorkspace(c.env);
+    if (workspace && (action === "email" || action === "email/confirm"))
+        return c.body(null, 404);
+    if (workspace && !staff.fresh) return staffChallenge(c);
     const root = profilePath(l);
     const db = c.env.DB;
     // Read only this administrator's own pending address in its originating session.
@@ -323,12 +343,21 @@ async function profile(c: ReaderContext, action?: Action) {
         .first<Profile>();
     if (!member) return c.body(null, 404);
 
-    const render = profileRenderer(c, l, staff, {
-        name: member.name,
-        email: member.email,
-        pending: member.pending,
-        profile_version: member.profile_version,
-    });
+    const rotation = workspace
+        ? await workspaceRotation(c, staff, member.profile_version)
+        : undefined;
+    const render = profileRenderer(
+        c,
+        l,
+        staff,
+        {
+            name: member.name,
+            email: member.email,
+            pending: member.pending,
+            profile_version: member.profile_version,
+        },
+        rotation?.password,
+    );
     const m = l.moderation;
     const v = l.validation;
     const success = (key: "name" | "sent" | "email" | "password") => {
@@ -427,7 +456,11 @@ async function profile(c: ReaderContext, action?: Action) {
         )
             return render("confirmation_code", m.profile_email_bad_code);
     }
-    const next = action === "password" ? input("password") : current;
+    if (workspace && "password" in fields) return c.body(null, 422);
+    const next =
+        action === "password"
+            ? (rotation?.password ?? input("password"))
+            : current;
     if (action === "password") {
         if (!next) return render("password", v.required);
         if (input("password_confirmation") !== next)
@@ -446,7 +479,7 @@ async function profile(c: ReaderContext, action?: Action) {
     if (
         !member.password_hash ||
         !currentValid ||
-        !(await compare(current, member.password_hash).catch(() => false))
+        !(await matchesStaffPassword(c, member, current))
     )
         return render(currentField, m.profile_password_wrong);
     if (action === "email") {
@@ -493,7 +526,8 @@ async function profile(c: ReaderContext, action?: Action) {
     }
     if (!isConfirmation && current === next)
         return render("password", m.profile_password_different);
-    const passwordHash = await hash(next, limits.rounds);
+    const passwordHash =
+        rotation?.verifier ?? (await hash(next, limits.rounds));
     // Credential changes always rotate the hash and credential version. The
     // staff_credentials_changed trigger removes all sessions and pending codes.
     const common =

@@ -1,5 +1,5 @@
 import catalog from "../.generated/catalog.json";
-import type { Bindings } from "./data";
+import { enabledRuntime, type Bindings } from "./data";
 import type { ReaderContext } from "./grants";
 
 type Source = ReaderContext | Bindings;
@@ -18,7 +18,7 @@ export function audit(
 ) {
     const env = bindings(source);
     if (
-        env.LAB !== "synthetic" ||
+        !enabledRuntime(env) ||
         ![actor, action, target].every(
             (v) => typeof v === "string" && /^[a-zA-Z0-9_.:-]{1,80}$/.test(v),
         )

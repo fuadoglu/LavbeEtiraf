@@ -1,3 +1,4 @@
+import { enabledRuntime } from "./data";
 import type { Bindings } from "./data";
 import { languages } from "./data";
 import type { ReaderContext } from "./grants";
@@ -58,7 +59,7 @@ export async function preparePublication(
             ? language.categories[row.category_key]
             : undefined;
     if (
-        env.LAB !== "synthetic" ||
+        !enabledRuntime(env) ||
         !language ||
         !category ||
         (row.subtopic_key &&

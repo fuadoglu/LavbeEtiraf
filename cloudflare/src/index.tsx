@@ -1,3 +1,4 @@
+import { admitted } from "./workspace-runtime";
 import { adChecks, recordFeed } from "./ads-check";
 import { staffRoutes } from "./staff";
 import { scheduled, queue } from "./scheduler";
@@ -48,9 +49,11 @@ app.use("*", async (c, next) => {
 app.use("*", async (c, next) => {
     const url = new URL(c.req.url);
     if (
-        c.env.LAB !== "synthetic" ||
-        !["localhost", "127.0.0.1"].includes(url.hostname) ||
-        !c.env.CLOCK
+        !c.env.CLOCK ||
+        (!admitted(c.env, url.origin) &&
+            (c.env.LAB !== "synthetic" ||
+                !!c.env.WORKSPACE ||
+                !["localhost", "127.0.0.1"].includes(url.hostname)))
     )
         return new Response(null, {
             status: 403,

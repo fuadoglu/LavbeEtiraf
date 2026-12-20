@@ -1,5 +1,7 @@
 # Keçid və geri dönüş
 
+[Dinamik mühitin](workspace.md) öz giriş nəzarəti var. Bu sınaq aşağıdakı Access və bərpa tələblərini bağlamır.
+
 Qapalı oxu xidmətinin ayrıca sintetik sınağı ilə canlı buraxılışın nəticələri ayrı qiymətləndirilir. Aşağıdakı keçid addımları canlı sistem üçündür.
 
 1. Mövcud DNS zonası, DNSSEC zənciri, MX, SPF, DKIM, DMARC, TLS sertifikatı və origin qaydalarını qeydə al. Domen qeydiyyatçısı dəyişmir. DNS TTL və köhnə origin üçün qorunan bərpa marşrutunu əvvəlcədən yoxla.

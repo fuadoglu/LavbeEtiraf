@@ -1,10 +1,10 @@
 import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
-import { compare, genSaltSync } from "bcryptjs";
+import { loginAddress, matchesStaffPassword } from "./staff-password";
 import { Secret, TOTP } from "otpauth";
 import { encode } from "uqr";
 import catalog from "../.generated/catalog.json";
-import { lang, languages, type Language } from "./data";
+import { isWorkspace, lang, languages, type Language } from "./data";
 import type { ReaderApp, ReaderContext as C } from "./grants";
 import {
     csrfToken,
@@ -294,8 +294,13 @@ const authenticator = (secret: string, email: string) =>
         period: policy.period,
         secret,
     });
-function qr(totp: TOTP) {
-    const { size, data } = encode(totp.toString(), { border: 4, ecc: "M" });
+function qr(totp: TOTP, workspace: boolean) {
+    // Skip the eight-mask scoring pass on the CPU-limited workspace.
+    const { size, data } = encode(totp.toString(), {
+        border: 4,
+        ecc: "M",
+        maskPattern: workspace ? 0 : -1,
+    });
     const path = data
         .map((row, y) =>
             row
@@ -397,11 +402,14 @@ staffAuth.post(root + "/login", async (c) => {
     const l = language(c);
     if (!l) return c.notFound();
     const data = await c.req.parseBody({ all: true });
-    const email =
-        typeof data.email === "string" ? data.email.trim().toLowerCase() : "";
+    const address = loginAddress(
+        c.env,
+        typeof data.email === "string" ? data.email.trim().toLowerCase() : "",
+    );
+    const email = syntheticEmail(address) ? address : "";
     const password = data.password;
     if (
-        !syntheticEmail(email) ||
+        (!email && !isWorkspace(c.env)) ||
         typeof password !== "string" ||
         !password ||
         password.includes("\0") ||
@@ -415,24 +423,19 @@ staffAuth.post(root + "/login", async (c) => {
     const db = c.env.DB;
     const user = await db
         .prepare(
-            "SELECT u.id,u.version,u.password_hash FROM staff_users u WHERE u.email=? AND " +
+            "SELECT u.id,u.email,u.version,u.password_hash FROM staff_users u WHERE u.email=? AND " +
                 enabled,
         )
         .bind(email)
-        .first<{ id: string; version: number; password_hash: string }>();
-    const valid =
-        user &&
-        /^\$2[aby]\$(0[4-9]|1[0-4])\$[./0-9A-Za-z]{53}$/.test(
-            user.password_hash,
-        );
-    const match = await compare(
-        password,
-        valid
-            ? user.password_hash
-            : genSaltSync(policy.rounds) + "A".repeat(31),
-    ).catch(() => false);
+        .first<{
+            id: string;
+            email: string;
+            version: number;
+            password_hash: string;
+        }>();
+    const match = await matchesStaffPassword(c, user, password);
     await timer;
-    if (!valid || !match) return failed(c, l, "/login");
+    if (!user || !match) return failed(c, l, "/login");
     const browser = await sessionHash(c, true);
     const token = freshToken(),
         key = await binding(c, token);
@@ -505,7 +508,10 @@ async function mfaForm(c: C, enrolling: boolean) {
             .first<string>("pending_secret");
         if (!sealed) return c.notFound();
         const secret = await protectSecret(c, actor.id, sealed);
-        const { size, path } = qr(authenticator(secret, actor.email));
+        const { size, path } = qr(
+            authenticator(secret, actor.email),
+            isWorkspace(c.env),
+        );
         setup = (
             <>
                 <figure class="moderation-setup">

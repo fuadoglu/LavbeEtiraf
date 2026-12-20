@@ -1,6 +1,10 @@
 # Lokal Cloudflare sınağının vəziyyəti
 
-## CF-11 · LAV-154 üzrə cari qərar
+## CF-11 · LAV-156
+
+[Qapalı iş mühitinin nəticələri və hədləri](workspace.md). Oxucu və heyət eyni Worker-də işləyir. Yoxlama məlumatı ayrıdır. İstehsala keçid qərarı dəyişməyib.
+
+## CF-11 · LAV-154 üzrə qərar
 
 [LAV-154](https://github.com/fuadoglu/LavbeEtiraf/issues/318) · [#317](https://github.com/fuadoglu/LavbeEtiraf/pull/317) 8f3768b əsasında. Lokal pilot **CONDITIONAL**. Canlı keçid **NO-GO**. [Əhatə](coverage.md), [mühit və keçid qaydası](runbook.md), [geri dönüş məşqi](bridge.md), [tutum](decision.md).
 

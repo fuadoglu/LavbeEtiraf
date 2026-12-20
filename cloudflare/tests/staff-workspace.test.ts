@@ -100,6 +100,17 @@ test("private audit pages have one heading, localized navigation and bounded row
         return_to: staffPath + "/profile",
     });
     expect(switched.headers.get("location")).toBe("/de/moderation/profile");
+    for (const suffix of ["enroll", "challenge", "invalid", "enroll/other"]) {
+        const mfa = await member.request("/en/language", {
+            locale: "de",
+            return_to: staffPath + "/mfa/" + suffix + "?private=discard",
+        });
+        expect(mfa.headers.get("location")).toBe(
+            ["enroll", "challenge"].includes(suffix)
+                ? "/de/moderation/mfa/" + suffix
+                : "/de",
+        );
+    }
     expect((await member.request(staffPath + "/audit?page=-1")).status).toBe(
         404,
     );

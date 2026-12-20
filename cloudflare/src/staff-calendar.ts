@@ -1,3 +1,4 @@
+import { enabledRuntime, isWorkspace } from "./data";
 import catalog from "../.generated/catalog.json";
 import type { Bindings } from "./data";
 import type { ReaderContext } from "./grants";
@@ -45,7 +46,7 @@ type Entry = {
     available: number;
 };
 async function sealKey(env: Bindings) {
-    if (env.LAB !== "synthetic" || !env.TEST_KEY)
+    if (!enabledRuntime(env) || !env.TEST_KEY)
         throw Error("Local key unavailable");
     const key = await crypto.subtle.importKey(
         "raw",
@@ -150,11 +151,7 @@ const activeGrant =
     "EXISTS(SELECT 1 FROM staff_grants g JOIN staff_users u ON u.id=g.user_id JOIN staff_mfa m ON m.user_id=u.id WHERE g.id=x.grant_id AND g.user_id=x.actor AND g.role='admin' AND g.locale='*' AND g.active=1 AND g.revoked_at IS NULL AND u.activated_at IS NOT NULL AND u.verified_at IS NOT NULL AND u.disabled_at IS NULL AND m.confirmed_at IS NOT NULL)";
 const due = "x.status='scheduled' AND x.publish_at<=?";
 export async function publishCalendar(env: Bindings, now: string) {
-    if (
-        env.LAB !== "synthetic" ||
-        !Number.isFinite(epoch(now)) ||
-        !env.TEST_KEY
-    )
+    if (!enabledRuntime(env) || !Number.isFinite(epoch(now)) || !env.TEST_KEY)
         throw Error("Synthetic clock required");
     const db = env.DB;
     const earliest = sqlTime(epoch(now) - config.grace_minutes * 60000);
@@ -166,7 +163,12 @@ export async function publishCalendar(env: Bindings, now: string) {
                 due +
                 " ORDER BY publish_at,id LIMIT ?",
         )
-        .bind(earliest, now, config.batch)
+        // Leave room for blocked/retried rows, housekeeping and heartbeat on D1 Free.
+        .bind(
+            earliest,
+            now,
+            isWorkspace(env) ? Math.min(config.batch, 10) : config.batch,
+        )
         .all<Entry>();
     const result = { published: 0, blocked: 0, failed: 0 };
     for (const entry of pending.results) {

@@ -1,3 +1,4 @@
+import { enabledRuntime } from "./data";
 import {
     draftSimilarity,
     normalizeDraft as normalize,
@@ -157,8 +158,7 @@ const enabled = (c: Controls, locale: string) =>
 const pilot = (c: Controls, locale: string, kind: Kind) =>
     c.pilot.includes(locale + "|" + kind);
 const hmac = async (env: Bindings) => {
-    if (env.LAB !== "synthetic" || !env.TEST_KEY)
-        throw Error("No local fixture");
+    if (!enabledRuntime(env) || !env.TEST_KEY) throw Error("No local fixture");
     const key = await crypto.subtle.importKey(
         "raw",
         bytes(env.TEST_KEY),

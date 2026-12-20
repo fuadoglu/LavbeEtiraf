@@ -2,7 +2,9 @@
 
 **Lokal qərar — CONDITIONAL.** CF-01 və CF-02 üzrə yoxlanmış nümunələr növbəti lokal model və məlumat sınaqlarına imkan verir. Tam axtarışla aylıq 500 min baxış ssenarisində pulsuz oxuma kvotası aşılır. Real CPU və disk sərfi ölçülməyib. **Canlı keçid — NO-GO.** Tam rol, redaksiya, brauzer və geriyə sinxronizasiya yoxlamaları açıqdır.
 
-Təklif edilən istisna yalnız `cloudflare/` qovluğunda TypeScript strict, Hono, Workers, lokal D1 və Wrangler dry-run sınağına aiddir. İstehsal və mövcud CI üçün PHP, MySQL/MariaDB və Blade qaydaları saxlanır. Təcrübə istifadəçi qeydiyyatını qaytarmır. Faktiki xidmət dəyişmir. Test konfiqurasiyası ilə ictimai sorğuya icazə verilmir.
+[LAV-156](workspace.md) sahibin icazəsi ilə ödənişsiz, qapalı dinamik sınağı əlavə edir. Ona iki yeni D1 və ayrıca Workers ünvanları ayrılır. İstehsalın ünvanı, bazası və hesabları dəyişmir. Bu qərar canlı keçid üçün təsdiq vermir.
+
+İlkin lokal istisna yalnız `cloudflare/` qovluğunda TypeScript strict, Hono, Workers, lokal D1 və Wrangler dry-run sınağına aiddir. İstehsal və mövcud CI üçün PHP, MySQL/MariaDB və Blade qaydaları saxlanır. Təcrübə istifadəçi qeydiyyatını qaytarmır. Faktiki xidmət dəyişmir. Test konfiqurasiyası ilə ictimai sorğuya icazə verilmir.
 
 ## Tariflər və tutum
 

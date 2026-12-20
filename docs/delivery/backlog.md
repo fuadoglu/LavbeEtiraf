@@ -922,3 +922,9 @@ Marşrut müqaviləsini ssenari nəticəsindən ayır. İmzalı reklam yoxlamas�
 **Issue:** [#320](https://github.com/fuadoglu/LavbeEtiraf/issues/320). **Asılılıq:** LAV-154. **Qəbul:** CF-04, CF-05, CF-11.
 
 Sınaq xidmətini yalnız daxili RPC çağırışı ilə aç. 17 dilin lent və etiraf səhifələrini sintetik məlumatla göstər. Yazı, kənar şəbəkə, açıq ünvan, qismən idxal və istifadəçi sessiyalarının ötürülməsini blokla. Lokal ölçmələri və provayderin nəticələrini ayrıca göstər.
+
+## LAV-156 · Qapalı dinamik Cloudflare mühiti
+
+**Issue:** [#322](https://github.com/fuadoglu/LavbeEtiraf/issues/322). **Asılılıq:** LAV-155. **Qəbul:** CF-04, CF-05, CF-06, CF-07, CF-08, CF-10, CF-11.
+
+Sahibin ayrıca tapşırığı ilə [boş D1 bazası və dinamik Worker](cloudflare/workspace.md) qur. İlk admin girişində MFA tələb et. Qonağın yazı, rəy, davam və dəstəyini, moderator təsdiqini, adminin birbaşa, toplu və planlı yayımını ayrıca yoxlama bazasında sına. İstehsal məlumatı, domen dəyişikliyi, ödəniş və xarici göndərişlər həcmin xaricindədir.

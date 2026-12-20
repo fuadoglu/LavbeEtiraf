@@ -104,6 +104,12 @@ localeRoutes.post("/:locale/language", async (c) => {
             child = data.get("subtopic") ?? "";
         if (
             resource === "moderation" &&
+            key === "mfa" &&
+            (sub === "enroll" || sub === "challenge")
+        )
+            return home + "/moderation/mfa/" + sub;
+        if (
+            resource === "moderation" &&
             !sub &&
             !extra &&
             (key === undefined ||

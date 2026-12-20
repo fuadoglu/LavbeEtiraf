@@ -1,3 +1,4 @@
+import { enabledRuntime } from "./data";
 import { feedReviewSql } from "./ads-check";
 import { Hono } from "hono";
 import { getContext } from "hono/context-storage";
@@ -117,7 +118,7 @@ export function guard(staff: Staff) {
 const bytes = (s: string) => new TextEncoder().encode(s);
 async function lookupCipher(c: ReaderContext, staff: Staff, lookup: string) {
     const root = c.env.TEST_KEY;
-    if (c.env.LAB !== "synthetic" || !root?.startsWith("base64:"))
+    if (!enabledRuntime(c.env) || !root?.startsWith("base64:"))
         throw Error("Missing synthetic binding");
     const material = await crypto.subtle.importKey(
         "raw",

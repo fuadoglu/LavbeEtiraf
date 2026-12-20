@@ -52,6 +52,8 @@ export type Bindings = {
     DB: D1Database;
     ASSETS?: Fetcher;
     LAB?: string;
+    WORKSPACE?: true;
+    OPERATOR_EMAIL?: string;
     INDEX_HEADER_MODE?: string;
     DISCOVERY_JOBS?: "synthetic";
     DISCOVERY_FAULT?: "timeout" | "quota" | "denied" | "redirect" | "invalid";
@@ -69,6 +71,10 @@ export type Bindings = {
     AUTOMATION_LAB_NOTICE_SINCE?: string;
     AUTOMATION_LAB_MONTHLY_CENTS?: number;
 };
+export const isWorkspace = (env: Bindings) =>
+    env.WORKSPACE === true && env.LAB === "workspace";
+export const enabledRuntime = (env: Bindings) =>
+    (env.LAB === "synthetic" && !env.WORKSPACE) || isWorkspace(env);
 export async function counts(db: D1Database, now: string) {
     const base = " FROM stories WHERE " + visible;
     // Total visible stories, including repetitions, define the fixed story slices.
