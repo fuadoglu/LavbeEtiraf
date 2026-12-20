@@ -24,6 +24,7 @@ return [
     'workspace_publish' => 'Julkaisu',
     'workspace_admin' => 'Hallinta',
     'workspace_navigation' => 'Tiimin valikko',
+    'workspace_find' => 'Etsi osiota',
     'workspace_urgent' => 'Kiireelliset ilmoitukset',
     'workspace_filters' => 'Haku ja suodattimet',
     'workspace_filter' => 'Suodata',

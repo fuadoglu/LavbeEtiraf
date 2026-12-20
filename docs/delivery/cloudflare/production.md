@@ -42,3 +42,12 @@ Sahib əsas bazadan köçürməni və pulsuz Cloudflare keçidini təsdiqləyib.
 - `ads.txt` paneldə yadda saxlanmış açarı və nəşriyyatçı kodunu yoxlayır. Söndürülmüş seçim üstün tutulur. Faylın dərc edilməsi reklamı açmır.
 - IndexNow üçün əvvəlcə `INDEXNOW_KEY` ilə eyni məzmunun ictimai HTTPS ünvanında təsdiq faylından oxunduğunu yoxla. Yalnız bundan sonra yazı rejimində `INDEXNOW_ENABLED=1` ver. Planlayıcı çatdırılmış qeydləri saxlayır. Yeni açıq ünvanları və əvvəllər açıq olub geri çəkilmiş ünvanları birbaşa IndexNow-a təqdim edir. Xəta halında təkrar cəhdlərin sayını və vaxtını məhdudlaşdırır.
 - Canlı Google Analytics qəbulu, reklam təsdiqi və axtarış indeksinin faktiki vəziyyəti ayrı-ayrı provayder yoxlamalarıdır.
+
+## Heyət paneli · LAV-159
+
+[İş #328](https://github.com/fuadoglu/LavbeEtiraf/issues/328) gündəlik naviqasiyanı və mövcud məlumatların təqdimatını əhatə edir. Server administratora 14, moderatora 8 bölmə verir. Menyu axtarışı yalnız həmin keçidlərin və qrupların adlarını brauzerdə süzür. Sorğu şəbəkəyə göndərilmir və saxlanmır. Enter ilk uyğun keçidi açır. Escape əvvəl süzgəci təmizləyir, sonra mobil menyunu bağlayır. Tab ilə menyudan çıxanda fokus yeni elementdə qalır və mobil menyu bağlanır. JavaScript söndürüləndə bütün icazəli keçidlər açıq menyuda qalır.
+
+- Baxış növbəsində dörd əsas göstərici müvafiq siyahıları açır. Təcili şikayətlər ümumi şikayətlərin bir hissəsidir və cəmdə yalnız bir dəfə sayılır. Əlavə göstəricilər ümumi sayın altındadır. Dil və təyinat seçimi müvafiq növbələrə ötürülür. Axtarış mətni ünvan sətrinə çıxmır.
+- Növbə və yayımlanmış etiraflar səhifələrindən tək və toplu yazıya birbaşa keçmək olur. Axtarış cavabında və etirafın təfərrüatında aid olduğu siyahı aktiv qalır.
+- Sayt ayarlarında hər iki saxlama düyməsi eyni formaya bağlıdır. Versiya, MFA, icazə və CSRF yoxlamaları eyni qalır. SEO və gəlir bölməsində keçidlər yalnız göstərilən hissələrə aparır. IndexNow üçün sınaq mühitində göndəriş bağlıdır. İctimai mühitdə planlı işlərin tarixçəsi göstərilir. Həmin başlıq avtomatik göndərişin vəziyyətini təsdiqləmir.
+- AI planında gündəlik göstəricilər, həftəlik proqnoz və yoxlama nəticələri ayrı qruplaşdırılır. Cədvəl ekran enini aşdıqda yalnız cədvəlin daxilində üfüqi hərəkət edilir. İlk sütun görünür və mövzu keçidi uyğun qaydanın redaktəsinə aparır. AI limitləri, xərclər və xidmətlərin aktivləşmə şərtləri dəyişmir.

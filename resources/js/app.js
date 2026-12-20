@@ -1,4 +1,9 @@
 (() => {
+    // Accept Latin names typed on a keyboard without the native marks.
+    const foldName = (value) => value.trim().toLowerCase().normalize('NFD')
+        .replace(/([a-z])\p{M}+/gu, '$1').replaceAll('ə', 'e').replaceAll('ı', 'i')
+        .replaceAll('ø', 'o').replaceAll('ł', 'l');
+
     const moderationMenu = document.querySelector('[data-moderation-menu]');
     const queueReturn = moderationMenu && document.querySelector('[data-queue-focus]');
     if (queueReturn) {
@@ -19,6 +24,68 @@
         const summary = moderationMenu.querySelector('summary');
         const currentLink = moderationMenu.querySelector('[aria-current="page"]');
 
+        const finder = moderationMenu.querySelector('[data-staff-finder]');
+        if (finder) {
+            const input = finder.querySelector('input');
+            const status = finder.querySelector('[role="status"]');
+            const groups = [...moderationMenu.querySelectorAll('.workspace-navigation-group')].map(group => ({
+                group,
+                items: [...group.querySelectorAll('li')].map(item => ({
+                    item,
+                    name: foldName(group.querySelector('p').textContent + ' ' + item.textContent),
+                })),
+            }));
+            let first;
+            const filter = () => {
+                const query = foldName(input.value);
+                let count = 0;
+                first = null;
+                for (const { group, items } of groups) {
+                    const before = count;
+                    for (const { item, name } of items) {
+                        item.hidden = !name.includes(query);
+                        if (!item.hidden) {
+                            first ??= item.querySelector('a');
+                            count++;
+                        }
+                    }
+                    group.hidden = count === before;
+                }
+                status.textContent = query ? status.dataset.results + ' · ' + count : '';
+            };
+            const reset = () => {
+                input.value = '';
+                filter();
+            };
+            input.addEventListener('input', filter);
+            moderationMenu.addEventListener('toggle', () => {
+                if (!moderationMenu.open && input.value) reset();
+            });
+            moderationMenu.addEventListener('keydown', event => {
+                if (event.isComposing || !input.value) return;
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    reset();
+                    input.focus();
+                } else if (event.key === 'Enter' && event.target === input && input.value.trim()) {
+                    event.preventDefault();
+                    first?.click();
+                }
+            });
+            finder.hidden = false;
+
+            // Scroll the rail only. The queue can have its own return position.
+            const revealSection = () => {
+                if (!currentLink || !moderationMenu.open || input.value) return;
+                const rail = compact.matches ? finder.parentElement : moderationMenu;
+                const bottom = currentLink.getBoundingClientRect().bottom;
+                const edge = rail.getBoundingClientRect().bottom;
+                if (bottom > edge) rail.scrollTop += bottom - edge + 8;
+            };
+            moderationMenu.addEventListener('toggle', revealSection);
+            window.requestAnimationFrame(revealSection);
+        }
+
         compact.addEventListener?.('change', () => {
             const focused = moderationMenu.contains(document.activeElement);
             moderationMenu.open = !compact.matches;
@@ -33,11 +100,13 @@
             summary.focus();
         });
 
-        document.addEventListener('click', (event) => {
+        const closeOutside = event => {
             if (compact.matches && moderationMenu.open && !moderationMenu.contains(event.target)) {
                 moderationMenu.open = false;
             }
-        });
+        };
+        document.addEventListener('click', closeOutside);
+        document.addEventListener('focusin', closeOutside);
     }
 
     const root = document.documentElement;
@@ -396,10 +465,6 @@
         });
         const options = [...document.querySelectorAll('[data-language-option]')];
         const noMatches = menu.querySelector('[data-language-empty]');
-        // Accept Latin names typed on a keyboard without the native marks.
-        const foldName = (value) => value.trim().toLowerCase().normalize('NFD')
-            .replace(/([a-z])\p{M}+/gu, '$1').replaceAll('ə', 'e').replaceAll('ı', 'i')
-            .replaceAll('ø', 'o').replaceAll('ł', 'l');
         const names = options.map((option) => foldName(option.dataset.search));
         function filterLanguages() {
             const query = foldName(languageSearch.value);

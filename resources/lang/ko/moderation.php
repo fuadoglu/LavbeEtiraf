@@ -24,6 +24,7 @@ return [
     'workspace_publish' => '공개',
     'workspace_admin' => '관리',
     'workspace_navigation' => '운영진 메뉴',
+    'workspace_find' => '메뉴 검색',
     'workspace_urgent' => '긴급 신고',
     'workspace_filters' => '검색 및 필터',
     'workspace_filter' => '필터 적용',

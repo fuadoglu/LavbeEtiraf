@@ -24,6 +24,7 @@ return [
     'workspace_publish' => '公開',
     'workspace_admin' => '管理',
     'workspace_navigation' => 'スタッフメニュー',
+    'workspace_find' => 'メニュー内を検索',
     'workspace_urgent' => '緊急の通報',
     'workspace_filters' => '検索と絞り込み',
     'workspace_filter' => '絞り込む',

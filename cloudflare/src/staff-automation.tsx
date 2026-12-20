@@ -265,7 +265,7 @@ function render(p: Props, s: Selection, body: Child, status: 200 | 422 = 200) {
                     <form
                         method="get"
                         action={home(l)}
-                        class="moderation-filters"
+                        class="moderation-filters workspace-toolbar"
                     >
                         <Hidden data={{ section }} />
                         {select(
@@ -365,15 +365,38 @@ async function planPage(p: Props, s: Selection, preview?: Proposal) {
                 <h2>
                     {t.plan} · {daily.d.day}
                 </h2>
-                <p>
-                    {t.limits} {daily.minimum}–{daily.maximum} · {t.target}{" "}
-                    {daily.target} · {l.studio.people} {daily.people} ·{" "}
-                    {t.available} {daily.available} · {t.reserved}{" "}
-                    {daily.allocated}
-                </p>
-                <div class="workspace-table-wrap">
-                    <table class="workspace-bulk-table">
-                        <caption>{t.rules}</caption>
+                <dl class="studio-stats studio-plan-summary">
+                    <div>
+                        <dt>{t.limits}</dt>
+                        <dd>
+                            {daily.minimum}–{daily.maximum}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>{t.target}</dt>
+                        <dd>{daily.target}</dd>
+                    </div>
+                    <div>
+                        <dt>{l.studio.people}</dt>
+                        <dd>{daily.people}</dd>
+                    </div>
+                    <div>
+                        <dt>{t.available}</dt>
+                        <dd>{daily.available}</dd>
+                    </div>
+                    <div>
+                        <dt>{t.reserved}</dt>
+                        <dd>{daily.allocated}</dd>
+                    </div>
+                </dl>
+                <div
+                    class="workspace-table-wrap"
+                    role="region"
+                    tabindex={0}
+                    aria-labelledby="plan-rules"
+                >
+                    <table class="workspace-bulk-table studio-plan-table">
+                        <caption id="plan-rules">{t.rules}</caption>
                         <thead>
                             <tr>
                                 <th>{l.moderation.topic}</th>
@@ -397,12 +420,19 @@ async function planPage(p: Props, s: Selection, preview?: Proposal) {
                                 <tr>
                                     <th scope="row">
                                         <a
-                                            href={link(l, {
-                                                section: "plan",
-                                                language,
-                                                kind,
-                                                topic: r.category,
-                                            })}
+                                            aria-current={
+                                                r.category === topic
+                                                    ? "true"
+                                                    : undefined
+                                            }
+                                            href={
+                                                link(l, {
+                                                    section: "plan",
+                                                    language,
+                                                    kind,
+                                                    topic: r.category,
+                                                }) + "#plan-editor"
+                                            }
                                         >
                                             {l.categories[r.category]!.label}
                                         </a>
@@ -419,7 +449,7 @@ async function planPage(p: Props, s: Selection, preview?: Proposal) {
                         </tbody>
                     </table>
                 </div>
-                <h3>
+                <h3 id="plan-editor" tabindex={-1}>
                     {l.categories[topic]!.label} · {t[row.source]}
                 </h3>
                 <p>{t.priority}</p>
@@ -466,20 +496,22 @@ async function planPage(p: Props, s: Selection, preview?: Proposal) {
                     method="post"
                 >
                     <Hidden data={fields} />
-                    {select(
-                        "scope",
-                        t.scope,
-                        {
-                            pair: t.pair,
-                            language: t.language,
-                            global: t.global,
-                        },
-                        "pair",
-                    )}
-                    {numbers("minimum", t.minimum, row.minimum, limit)}
-                    {numbers("maximum", t.maximum, row.maximum, limit)}
-                    {numbers("ceiling", t.ceiling, row.ceiling, limit)}
-                    <label>
+                    <div class="studio-fields">
+                        {select(
+                            "scope",
+                            t.scope,
+                            {
+                                pair: t.pair,
+                                language: t.language,
+                                global: t.global,
+                            },
+                            "pair",
+                        )}
+                        {numbers("minimum", t.minimum, row.minimum, limit)}
+                        {numbers("maximum", t.maximum, row.maximum, limit)}
+                        {numbers("ceiling", t.ceiling, row.ceiling, limit)}
+                    </div>
+                    <label class="age-confirmation">
                         <input type="checkbox" name="inherit" value="1" />{" "}
                         {l.studio.inherit}
                     </label>
@@ -494,12 +526,12 @@ async function planPage(p: Props, s: Selection, preview?: Proposal) {
             </section>
             <section class="moderation-panel">
                 <h2>{l.studio.weekly}</h2>
-                <dl>
+                <dl class="studio-stats studio-week-summary">
                     {week.map((r) => (
-                        <>
+                        <div>
                             <dt>{r.date}</dt>
                             <dd>{r.target}</dd>
-                        </>
+                        </div>
                     ))}
                 </dl>
                 <h3>{l.studio.brief}</h3>
@@ -712,9 +744,14 @@ async function settingsPage(p: Props, s: Selection, error = false) {
                     {t.review_budget} {cost.review}
                 </p>
                 <p>{b.estimate_hint}</p>
-                <div class="workspace-table-wrap">
-                    <table class="workspace-bulk-table">
-                        <caption>{t.activity}</caption>
+                <div
+                    class="workspace-table-wrap"
+                    role="region"
+                    tabindex={0}
+                    aria-labelledby="plan-activity"
+                >
+                    <table class="workspace-bulk-table studio-activity-table">
+                        <caption id="plan-activity">{t.activity}</caption>
                         <thead>
                             <tr>
                                 <th>{l.moderation.target_language}</th>
@@ -798,7 +835,7 @@ async function reviewPage(p: Props, s: Selection) {
                           ? t.qualified
                           : t.evidence}
                 </h2>
-                <dl>
+                <dl class="studio-stats studio-plan-summary">
                     {(
                         [
                             "matched",
@@ -813,10 +850,10 @@ async function reviewPage(p: Props, s: Selection) {
                             "p95",
                         ] as const
                     ).map((k) => (
-                        <>
+                        <div>
                             <dt>{t[k]}</dt>
                             <dd>{data[k] ?? "—"}</dd>
-                        </>
+                        </div>
                     ))}
                 </dl>
             </section>

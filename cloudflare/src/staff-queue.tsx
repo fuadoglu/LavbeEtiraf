@@ -6,6 +6,7 @@ import { getCookie, deleteCookie, setCookie } from "hono/cookie";
 import catalog from "../.generated/catalog.json";
 import { lang, languages, type Language } from "./data";
 import { safeId, type ReaderApp, type ReaderContext } from "./grants";
+import { Icon } from "./feed";
 import { Pagination } from "./search-page";
 import { csrfToken, recoveryHash } from "./session";
 import {
@@ -400,8 +401,12 @@ export const format = (l: Language, stamp: string, full = true) => {
     return (
         <time dateTime={date.toISOString()}>
             {date.toLocaleString(l.code, {
-                dateStyle: "medium",
-                ...(full ? { timeStyle: "short" } : {}),
+                // A numeric month also works on Workers with partial ICU data.
+                year: "numeric",
+                month: "2-digit",
+                day: "2-digit",
+                hour: full ? "2-digit" : undefined,
+                minute: full ? "2-digit" : undefined,
                 timeZone: "UTC",
             })}
         </time>
@@ -419,13 +424,11 @@ function overview(l: Language, metrics: Metric[], filter: Filters) {
             continuations: t.pending_continuations,
             ads: t.ads_review_required,
         };
+    const primary = ["review", "urgent", "reports", "appeals"];
     const link = (kind: string) => {
         const qs = new URLSearchParams();
         if (filter.language) qs.set("language", filter.language);
-        if (
-            filter.assignment &&
-            ["review", "urgent", "reports", "appeals"].includes(kind)
-        )
+        if (filter.assignment && primary.includes(kind))
             qs.set("assignment", filter.assignment);
         if (kind === "urgent") qs.set("priority", "urgent");
         if (kind === "ads") qs.set("state", "ads");
@@ -445,55 +448,73 @@ function overview(l: Language, metrics: Metric[], filter: Filters) {
             (route === "/participation" ? "#pending_" + kind : "")
         );
     };
-    return (
-        <details class="panel-summary">
-            <summary>
-                {l.panel.all} ·{" "}
-                {metrics.reduce(
-                    (sum, item) =>
-                        sum + (item.kind === "urgent" ? 0 : item.total),
-                    0,
-                )}
-            </summary>
-            <nav class="workspace-metrics" aria-label={t.workspace_review}>
-                {metrics.map((item) => (
-                    <a
-                        class={
-                            "workspace-metric" +
-                            ((item.kind === "urgent" && item.total) ||
-                            item.overdue
-                                ? " workspace-metric--urgent"
-                                : "")
-                        }
-                        href={link(item.kind)}
-                        data-kind={item.kind}
-                        data-overdue={item.overdue}
-                    >
-                        <strong>{item.total}</strong>
-                        <span class="workspace-metric-label">
-                            {labels[item.kind]}
-                        </span>
-                        {item.oldest && (
-                            <span class="workspace-metric-label">
-                                {l.staffflow.oldest} · {format(l, item.oldest)}
-                            </span>
-                        )}
-                        {item.due && (
-                            <span class="workspace-metric-label">
-                                {l.panel.due} · {format(l, item.due)}
-                                {!!item.overdue && (
-                                    <>
-                                        {" "}
-                                        · {l.panel.urgent} {item.overdue}
-                                    </>
-                                )}
-                            </span>
-                        )}
-                    </a>
-                ))}
-            </nav>
-        </details>
+    // The assignment selector applies to these four queues. Participation
+    // and ad review have language scope only, and remain in the breakdown.
+    const render = (item: Metric) => (
+        <a
+            class={
+                "workspace-metric" +
+                ((item.kind === "urgent" && item.total) || item.overdue
+                    ? " workspace-metric--urgent"
+                    : "")
+            }
+            href={link(item.kind)}
+            data-kind={item.kind}
+            data-overdue={item.overdue}
+        >
+            <strong>{item.total}</strong>
+            <span class="workspace-metric-label">{labels[item.kind]}</span>
+            {item.oldest && (
+                <span class="queue-metric-time">
+                    {l.staffflow.oldest} · {format(l, item.oldest)}
+                </span>
+            )}
+            {item.due && (
+                <span class="queue-metric-time">
+                    {l.panel.due} · {format(l, item.due)}
+                    {!!item.overdue && (
+                        <b>
+                            {" "}
+                            · {l.panel.urgent} {item.overdue}
+                        </b>
+                    )}
+                </span>
+            )}
+        </a>
     );
+    // Urgent reports are a subset of reports, not additional work.
+    const total = metrics.reduce(
+        (sum, item) => sum + (item.kind === "urgent" ? 0 : item.total),
+        0,
+    );
+    return {
+        snapshot: (
+            <nav
+                class="workspace-metrics queue-snapshot"
+                aria-label={t.workspace_review}
+            >
+                {metrics
+                    .filter((item) => primary.includes(item.kind))
+                    .map(render)}
+            </nav>
+        ),
+        breakdown: (
+            <details class="panel-summary">
+                <summary>
+                    <Icon name="layers" cls="icon-small" />
+                    <span>
+                        {l.panel.all} · {total}
+                    </span>
+                    <Icon name="chevron-down" cls="icon-small" />
+                </summary>
+                <div class="workspace-metrics queue-breakdown">
+                    {metrics
+                        .filter((item) => !primary.includes(item.kind))
+                        .map(render)}
+                </div>
+            </details>
+        ),
+    };
 }
 function toolbar(
     l: Language,
@@ -529,7 +550,11 @@ function toolbar(
     );
     return (
         <details class="workspace-queue-filters panel-summary" open={!!q}>
-            <summary>{t.workspace_filters}</summary>
+            <summary>
+                <Icon name="list-filter" cls="icon-small" />
+                <span>{t.workspace_filters}</span>
+                <Icon name="chevron-down" cls="icon-small" />
+            </summary>
             <form
                 class="workspace-toolbar workspace-toolbar--queue workspace-toolbar--wide"
                 action={home(l) + "/search"}
@@ -567,7 +592,7 @@ function toolbar(
                 <div class="form-field">
                     <label for="topic">{t.topic}</label>
                     <select name="topic" id="topic" data-topic-parent="">
-                        <option value="">—</option>
+                        <option value="">{l.ui.all_categories}</option>
                         {topics.map(([key, item]) => (
                             <option value={key} selected={filter.topic === key}>
                                 {item.label}
@@ -626,36 +651,39 @@ function cards(
         live = state === "public",
         title = stateNames(l)[state],
         topic = l.categories[filter.topic ?? ""];
-    const summary = [
-        title,
+    const activeFilters = [
         languages.find((item) => item.code === filter.language)?.native,
         topic?.label,
         topic?.subtopics[filter.subtopic ?? ""]?.label,
         filter.assignment !== "all"
             ? assignments[filter.assignment ?? ""]
             : null,
-    ]
-        .filter(Boolean)
-        .join(" · ");
+        q,
+    ].filter(Boolean);
+    const reset = home(l) + (live ? "?state=public" : "");
     const focus = Math.min(rows.length, Number(filter.position ?? 0));
     return (
         <>
-            <div class="workspace-results">
-                <h2>
-                    {summary}
-                    {q && (
-                        <>
-                            {" "}
-                            · <bdi>{q}</bdi>
-                        </>
-                    )}
-                </h2>
+            <div class="workspace-results queue-results">
+                <h2>{title}</h2>
                 <span>
                     {t.workspace_results.replace(
                         ":count",
                         String(rows[0]?.total ?? 0),
                     )}
                 </span>
+                {(activeFilters.length > 0 ||
+                    (!live && state !== "review")) && (
+                    <div class="queue-filter-list">
+                        {activeFilters.map((value) => (
+                            <bdi>{value}</bdi>
+                        ))}
+                        <a class="queue-reset" href={reset}>
+                            <Icon name="x" cls="icon-small" />
+                            {l.evidence.reset}
+                        </a>
+                    </div>
+                )}
             </div>
             <div class="moderation-list">
                 {rows.map((row, i) => {
@@ -670,22 +698,6 @@ function cards(
                     return (
                         <article class="moderation-card moderation-case workspace-queue-row">
                             <div class="moderation-case-content">
-                                <div class="moderation-card-meta">
-                                    <span class="moderation-pill">
-                                        {language.native}
-                                    </span>
-                                    <span>
-                                        {topic?.label ?? "—"}
-                                        {child && " · " + child.label}
-                                    </span>
-                                    {row.stamp && format(l, row.stamp, live)}
-                                    {state === "review" && (
-                                        <span class="workspace-owner">
-                                            {row.assignee ??
-                                                t.assignment_unassigned}
-                                        </span>
-                                    )}
-                                </div>
                                 <h2>
                                     {live ? (
                                         <a
@@ -709,6 +721,26 @@ function cards(
                                         story
                                     )}
                                 </h2>
+                                <div class="moderation-card-meta">
+                                    <span class="moderation-pill">
+                                        {language.native}
+                                    </span>
+                                    <span>
+                                        {topic?.label ?? "—"}
+                                        {child && " · " + child.label}
+                                    </span>
+                                    {row.stamp && format(l, row.stamp, live)}
+                                    {state === "review" && (
+                                        <span class="workspace-owner">
+                                            <Icon
+                                                name="user-round"
+                                                cls="icon-small"
+                                            />
+                                            {row.assignee ??
+                                                t.assignment_unassigned}
+                                        </span>
+                                    )}
+                                </div>
                             </div>
                             <div class="moderation-case-action">
                                 <a
@@ -730,6 +762,7 @@ function cards(
                                     }
                                 >
                                     {t.open_review}
+                                    <Icon name="arrow-left" cls="icon-small" />
                                 </a>
                             </div>
                         </article>
@@ -893,11 +926,21 @@ async function queue(c: ReaderContext) {
         title = live ? t.published_title : t.queue_title;
     const last = Math.ceil((rows[0]?.total ?? 0) / policy.pageSize);
     const { lookup, position, queue_page, ...rest } = filter;
+    const queues = live ? null : overview(l, metrics, filter);
     return c.html(
-        <StaffPage l={l} staff={staff} title={title} csrf={csrf}>
-            <div class="panel-overview">
-                {!live && overview(l, metrics, filter)}
-                {toolbar(l, staff, filter, q, csrf, assignments)}
+        <StaffPage
+            l={l}
+            staff={staff}
+            title={title}
+            csrf={csrf}
+            current={live ? "?state=public" : ""}
+        >
+            <div class="queue-tools">
+                {queues?.snapshot}
+                <div class="panel-overview">
+                    {queues?.breakdown}
+                    {toolbar(l, staff, filter, q, csrf, assignments)}
+                </div>
             </div>
             {cards(l, filter, q, assignments, rows, state)}
             {post ? (

@@ -24,6 +24,7 @@ return [
     'workspace_publish' => 'Udgivelse',
     'workspace_admin' => 'Administration',
     'workspace_navigation' => 'Teamnavigation',
+    'workspace_find' => 'Find en sektion',
     'workspace_urgent' => 'Hastesager',
     'workspace_filters' => 'Søgning og filtre',
     'workspace_filter' => 'Filtrér',

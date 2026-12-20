@@ -24,6 +24,7 @@ return [
     'workspace_publish' => 'Yayım',
     'workspace_admin' => 'Yönetim',
     'workspace_navigation' => 'Ekip menüsü',
+    'workspace_find' => 'Bölüm ara',
     'workspace_urgent' => 'Acil şikâyetler',
     'workspace_filters' => 'Arama ve filtreler',
     'workspace_filter' => 'Filtrele',

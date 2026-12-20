@@ -24,6 +24,7 @@ return [
     'workspace_publish' => 'Публикация',
     'workspace_admin' => 'Управление',
     'workspace_navigation' => 'Меню команды',
+    'workspace_find' => 'Найти раздел',
     'workspace_urgent' => 'Срочные жалобы',
     'workspace_filters' => 'Поиск и фильтры',
     'workspace_filter' => 'Фильтровать',

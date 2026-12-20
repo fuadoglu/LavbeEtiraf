@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test } from "vitest";
 import { randomUUID } from "node:crypto";
 import { parseHTML } from "linkedom";
 import catalog from "../.generated/catalog.json";
+import { indexNowSummary } from "../src/staff-growth";
 import { staffPath, staffFixture, staffBrowser } from "./staff-fixture";
 import { hash, lab, now, origin, values, insert } from "./lab";
 
@@ -360,6 +361,9 @@ test("coverage counts distinct approved texts, preserving separate category and 
         actor,
         scope + "&engine=bing&from=2026-12-16&problem=category_gap",
     );
+    expect(scoped.querySelector("#traffic")).toBeNull();
+    expect(scoped.querySelector('a[href="#traffic"]')).toBeNull();
+    expect(scoped.querySelectorAll(".workspace-jump-links a")).toHaveLength(5);
     expect(
         scoped
             .querySelector("[data-category-gap]")
@@ -571,6 +575,40 @@ test("all supported language codes use their canonical URL segment and localized
         );
         expect(r.status).toBe(200);
         const d = parseHTML(await r.text()).document;
+        const nav = d.querySelector("nav.workspace-jump-links");
+        expect(nav?.getAttribute("aria-label")).toBe(language.growth.title);
+        const targets = [
+            "#health",
+            "#visibility",
+            "#reports",
+            "#coverage",
+            "#traffic",
+            "#staff-outcomes",
+        ];
+        const links = [...nav!.querySelectorAll("a")];
+        expect(links.map((link) => link.getAttribute("href"))).toEqual(targets);
+        for (const link of links) {
+            const sections = d.querySelectorAll(link.getAttribute("href")!);
+            expect(sections).toHaveLength(1);
+            expect(sections[0]!.getAttribute("tabindex")).toBe("-1");
+            const text = link.textContent!.trim();
+            expect(text).not.toBe("");
+            expect(sections[0]!.querySelector("h2")?.textContent).toContain(
+                text,
+            );
+        }
+        expect(d.querySelector("#health summary")?.textContent).toBe(
+            "IndexNow · " + language.growth.jobs,
+        );
+        expect(
+            indexNowSummary({ DB: env.db, PRODUCTION: true }, language),
+        ).toBe(language.growth.jobs);
+        expect(
+            indexNowSummary(
+                { DB: env.db, WORKSPACE: true, LAB: "workspace" },
+                language,
+            ),
+        ).toBe(language.moderation.workspace_disabled);
         expect(d.querySelector("#evidence-import summary")?.textContent).toBe(
             language.evidence.import_title,
         );

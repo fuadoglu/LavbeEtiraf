@@ -2,6 +2,8 @@
 @import './review-context.css';
 @import './automation.css';
 @import './studio-plan.css';
+@import './staff-queue.css';
+@import './staff-tools.css';
 
 /* Staff routes load this entry instead of the public notebook. Palette values
    also drive the browser chrome, and live in config/staff-theme.php. */
