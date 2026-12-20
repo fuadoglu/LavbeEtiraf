@@ -18,6 +18,7 @@ def build(theme):
     manifest = json.loads((PUBLIC / 'build/manifest.json').read_text())
     entry = lambda key: '/build/' + manifest['resources/' + key]['file']
     assets = {'bulk': entry('js/bulk-plan.js'), 'staff': entry('css/staff.css'), 'css': [entry('css/app.css'), entry('css/lavbe.css')], 'js': entry('js/app.js')}
+    assets['hand'] = {subset:entry('fonts/caveat-'+subset+'.woff2') for subset in ['latin','cyrillic']}
     files = ['sw.js', 'offline.html', 'offline-copy.json', 'favicon.ico']
     for directory in ['icons', 'build/assets']:
         for source in sorted((PUBLIC / directory).rglob('*')):
@@ -54,7 +55,7 @@ def build(theme):
     script = 'build/assets/reader-theme-' + hashlib.sha256(bootstrap).hexdigest()[:16] + '.js'
     (destination / script).write_bytes(bootstrap)
     assets['bootstrap'] = '/' + script
-    for url in [*assets['css'], assets['js'], assets['bootstrap']]:
+    for url in [*assets['css'], *assets['hand'].values(), assets['js'], assets['bootstrap']]:
         if not (destination / url[1:]).is_file():
             raise RuntimeError('Missing versioned UI entry')
     (GENERATED / 'assets.json').write_text(json.dumps(assets))

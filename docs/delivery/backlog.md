@@ -892,3 +892,9 @@ Lokal Worker-də adminə şirkət parametrləri, reklam uyğunluğu və müşahi
 **Issue:** [#310](https://github.com/fuadoglu/LavbeEtiraf/issues/310). **Asılılıq:** LAV-149. **Qəbul:** CF-08, OPS-01, SEO-20, SEO-21.
 
 On iki iş, bir ürək döyüntüsü, icazəsiz icranın rəddi, təkrar çatdırma, dayanmış işin bərpası, yalnız sintetik axtarış adapterləri, saxlanma və mühitə aid giriş məhdudiyyətləri yoxlanır. D1 işin vəziyyətini saxlayır. Növbəyə məxfi mətn, e-poçt və açar yazılmır.
+
+## LAV-151 · Mobil görünüş və şriftlərin yüklənməsi
+
+**Issue:** [#312](https://github.com/fuadoglu/LavbeEtiraf/issues/312). **Asılılıq:** LAV-143, LAV-150. **Qəbul:** CF-09, SEO-22.
+
+Şrift gecikəndə mətnin hərəkətini azalt, dəftər üslubunu saxla. Beş dil, üç səhifə növü, beş təkrar üzrə dəyişiklikdən əvvəl və sonra median və ən zəif nəticəni bildiriş və sınaq reklam yerləri ilə birlikdə müqayisə et.

@@ -370,6 +370,17 @@ export function Page({
                     data-night={catalog.theme.night.page}
                 />
                 <meta name="color-scheme" content="light dark" />
+                {l.code !== "ja" && l.code !== "ko" && (
+                    <link
+                        rel="preload"
+                        href={
+                            assets.hand[l.code === "ru" ? "cyrillic" : "latin"]
+                        }
+                        as="font"
+                        type="font/woff2"
+                        crossorigin="anonymous"
+                    />
+                )}
                 <script src={assets.bootstrap}></script>
                 {assets.css.map((url) => (
                     <link rel="stylesheet" href={url} />

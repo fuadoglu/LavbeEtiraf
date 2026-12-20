@@ -136,3 +136,11 @@ LAV-147, [#303](https://github.com/fuadoglu/LavbeEtiraf/issues/303). Baza [1642b
 - PASS · Son yığımda Vitest scheduler, reader, automation-similarity və staff-automation üzrə 71 sınaq, TypeScript, Prettier və Wrangler dry-run. Daha əvvəl tətbiq olunan 17 sınaq bu sayla üst-üstə düşür. İmza alqoritmi 17 dildə PHP ilə tutuşduruldu. Əvvəlki 64 simvolluq sınaq imzalarını 16 simvolluq nəticələrlə qarışdırmaq olmaz. Boş sınaq bazasından başla. Kodda BSD bildirişi saxlanılır.
 - Düzəlişlər · Gecikmiş saat hadisələri, köhnə cəhdin yeni icarəni kilidləməsi, boş işin xəta sayğacını sıfırlaması, təkrar hesabatın növbəni irəli aparması, tamamlanmış işlərin yığılması və keçmiş günün gələcək qaralamanı silməsi sınaqlarla bağlanıb.
 - PASS · npm run typecheck, yerli wrangler deploy --dry-run, python3 -B scripts/inventory.py, python3 scripts/check_docs.py. Şifrəli arayışlar, admin ayarları və real xidmət hesablarının köçürülməsi üzrə qəbul açıqdır. Real nəticə, staging limiti və istehsal planlayıcısının dəyişməsi BLOCKED. Əvvəlki işlək nüsxəyə yalnız saxlanmış hadisə qəbzləri və uyğun DB ilə qayıt.
+
+### CF-09 · Ölçmə və nəzarət
+
+[LAV-151](https://github.com/fuadoglu/LavbeEtiraf/issues/312), [#311](https://github.com/fuadoglu/LavbeEtiraf/pull/311) və [#306](https://github.com/fuadoglu/LavbeEtiraf/pull/306) əsasında. [Mobil hesabat](seo-performance.md).
+
+- PASS · 15 qrupun hər birində median performans, əlçatanlıq və SEO 100, median CLS 0. Vite və Wrangler dry-run, TypeScript, PWA və şrift sınaqları, inteqrasiya olunmuş quruluşda 180 sintetik material ilə 15 səhifə.
+- FAIL · Ən zəif ayrı ölçmələrdə 4 qrupda hədd pozuldu. Bu qrupların əlavə 12 sınağında problem təkrarlanmadı. Fiziki cihazlar və real reklamla sahə ölçmələri NOT RUN.
+- LAV-150 üzrə əlavə düzəliş · Wrangler üçün yoxlama bir dəqiqəlik ümumi trigger ilə daxili təmizlik saatını ayrı tutmalıdır. Kataloq yoxlamasında bu fərq aradan qaldırıldı. Saxlama müddəti bitən rədd mətninin şərti təmizlənməsinə 0030 icazə verir. İcazəsiz mətn dəyişikliyi yenə bloklanır. Son yığım, TypeScript, staff-stories, scheduler və write üzrə 31 sınaq PASS.
