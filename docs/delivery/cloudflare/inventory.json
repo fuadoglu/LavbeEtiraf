@@ -1,10 +1,10 @@
 {
   "definitions": {
     "get": 54,
-    "post": 55,
+    "post": 58,
     "match": 1
   },
-  "runtime_routes": 115,
+  "runtime_routes": 118,
   "routes": [
     {
       "domain": null,
@@ -15,7 +15,7 @@
       "middleware": [
         "web"
       ],
-      "path": "routes/web.php:53",
+      "path": "routes/web.php:54",
       "dynamic": false,
       "environment": "web"
     },
@@ -28,7 +28,7 @@
       "middleware": [
         "web"
       ],
-      "path": "routes/web.php:266",
+      "path": "routes/web.php:270",
       "dynamic": false,
       "environment": "local/testing"
     },
@@ -41,7 +41,7 @@
       "middleware": [
         "web"
       ],
-      "path": "routes/web.php:272",
+      "path": "routes/web.php:276",
       "dynamic": false,
       "environment": "web"
     },
@@ -152,7 +152,7 @@
         "App\\Http\\Middleware\\ValidatePaginationParameters",
         "App\\Http\\Middleware\\NormalizeFeedPage"
       ],
-      "path": "routes/web.php:247",
+      "path": "routes/web.php:251",
       "dynamic": true,
       "environment": "web"
     },
@@ -479,7 +479,7 @@
         "App\\Http\\Middleware\\SetLocale",
         "App\\Http\\Middleware\\ValidatePaginationParameters"
       ],
-      "path": "routes/web.php:72",
+      "path": "routes/web.php:73",
       "dynamic": true,
       "environment": "web"
     },
@@ -525,7 +525,7 @@
         "App\\Http\\Middleware\\SetLocale",
         "App\\Http\\Middleware\\ValidatePaginationParameters"
       ],
-      "path": "routes/web.php:89",
+      "path": "routes/web.php:90",
       "dynamic": true,
       "environment": "web"
     },
@@ -1058,6 +1058,66 @@
       "uri": "{locale}/moderation/growth",
       "name": "moderation.growth.import",
       "action": "App\\Http\\Controllers\\GrowthController@import",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa",
+        "App\\Http\\Middleware\\RequireModeratorAdmin"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/growth/evidence/confirm",
+      "name": "moderation.growth.evidence.confirm",
+      "action": "App\\Http\\Controllers\\SearchEvidenceImportController@confirm",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa",
+        "App\\Http\\Middleware\\RequireModeratorAdmin"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/growth/evidence/export",
+      "name": "moderation.growth.evidence.export",
+      "action": "App\\Http\\Controllers\\GrowthController@export",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa",
+        "App\\Http\\Middleware\\RequireModeratorAdmin"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/growth/evidence/preview",
+      "name": "moderation.growth.evidence.preview",
+      "action": "App\\Http\\Controllers\\SearchEvidenceImportController@preview",
       "middleware": [
         "web",
         "App\\Http\\Middleware\\SetLocale",
@@ -2034,7 +2094,11 @@
       "database/migrations/2026_12_23_004000_add_model_profile_to_automation_controls.php",
       "database/migrations/2026_12_23_005000_add_story_plan_to_automation_controls.php",
       "database/migrations/2026_12_24_000001_track_ai_quality_and_latency.php",
-      "database/migrations/2026_12_25_000001_measure_inspection_windows.php"
+      "database/migrations/2026_12_25_000001_measure_inspection_windows.php",
+      "database/migrations/2026_12_25_000002_store_search_evidence.php",
+      "database/migrations/2026_12_25_000003_add_search_performance.php",
+      "database/migrations/2026_12_25_000004_extend_seo_audit.php",
+      "database/migrations/2026_12_25_000005_bind_indexnow_receipts_to_origin.php"
     ],
     "app/Http/**/*.php": [
       "app/Http/Controllers/AppealController.php",
@@ -2062,6 +2126,7 @@
       "app/Http/Controllers/ReportController.php",
       "app/Http/Controllers/SchedulerHealthController.php",
       "app/Http/Controllers/SearchController.php",
+      "app/Http/Controllers/SearchEvidenceImportController.php",
       "app/Http/Controllers/SiteIntegrationController.php",
       "app/Http/Controllers/SitemapController.php",
       "app/Http/Controllers/StaffSetupController.php",
@@ -2147,6 +2212,8 @@
       "resources/views/moderation/_bulk-pair-table.blade.php",
       "resources/views/moderation/_case-content.blade.php",
       "resources/views/moderation/_decision-reason.blade.php",
+      "resources/views/moderation/_evidence.blade.php",
+      "resources/views/moderation/_inspection-state.blade.php",
       "resources/views/moderation/_language.blade.php",
       "resources/views/moderation/_public-traffic.blade.php",
       "resources/views/moderation/_queue-overview.blade.php",
@@ -2168,6 +2235,7 @@
       "resources/views/moderation/confession-submitted.blade.php",
       "resources/views/moderation/create-confession.blade.php",
       "resources/views/moderation/enroll.blade.php",
+      "resources/views/moderation/evidence-import.blade.php",
       "resources/views/moderation/grants.blade.php",
       "resources/views/moderation/growth.blade.php",
       "resources/views/moderation/login.blade.php",
@@ -2310,6 +2378,7 @@
       "resources/lang/az/bulk_plan.php",
       "resources/lang/az/calendar.php",
       "resources/lang/az/consent.php",
+      "resources/lang/az/evidence.php",
       "resources/lang/az/growth.php",
       "resources/lang/az/guest.php",
       "resources/lang/az/insights.php",
@@ -2341,6 +2410,7 @@
       "resources/lang/da/bulk_plan.php",
       "resources/lang/da/calendar.php",
       "resources/lang/da/consent.php",
+      "resources/lang/da/evidence.php",
       "resources/lang/da/growth.php",
       "resources/lang/da/guest.php",
       "resources/lang/da/insights.php",
@@ -2372,6 +2442,7 @@
       "resources/lang/de/bulk_plan.php",
       "resources/lang/de/calendar.php",
       "resources/lang/de/consent.php",
+      "resources/lang/de/evidence.php",
       "resources/lang/de/growth.php",
       "resources/lang/de/guest.php",
       "resources/lang/de/insights.php",
@@ -2403,6 +2474,7 @@
       "resources/lang/en/bulk_plan.php",
       "resources/lang/en/calendar.php",
       "resources/lang/en/consent.php",
+      "resources/lang/en/evidence.php",
       "resources/lang/en/growth.php",
       "resources/lang/en/guest.php",
       "resources/lang/en/insights.php",
@@ -2434,6 +2506,7 @@
       "resources/lang/es/bulk_plan.php",
       "resources/lang/es/calendar.php",
       "resources/lang/es/consent.php",
+      "resources/lang/es/evidence.php",
       "resources/lang/es/growth.php",
       "resources/lang/es/guest.php",
       "resources/lang/es/insights.php",
@@ -2465,6 +2538,7 @@
       "resources/lang/fi/bulk_plan.php",
       "resources/lang/fi/calendar.php",
       "resources/lang/fi/consent.php",
+      "resources/lang/fi/evidence.php",
       "resources/lang/fi/growth.php",
       "resources/lang/fi/guest.php",
       "resources/lang/fi/insights.php",
@@ -2496,6 +2570,7 @@
       "resources/lang/fr/bulk_plan.php",
       "resources/lang/fr/calendar.php",
       "resources/lang/fr/consent.php",
+      "resources/lang/fr/evidence.php",
       "resources/lang/fr/growth.php",
       "resources/lang/fr/guest.php",
       "resources/lang/fr/insights.php",
@@ -2527,6 +2602,7 @@
       "resources/lang/it/bulk_plan.php",
       "resources/lang/it/calendar.php",
       "resources/lang/it/consent.php",
+      "resources/lang/it/evidence.php",
       "resources/lang/it/growth.php",
       "resources/lang/it/guest.php",
       "resources/lang/it/insights.php",
@@ -2558,6 +2634,7 @@
       "resources/lang/ja/bulk_plan.php",
       "resources/lang/ja/calendar.php",
       "resources/lang/ja/consent.php",
+      "resources/lang/ja/evidence.php",
       "resources/lang/ja/growth.php",
       "resources/lang/ja/guest.php",
       "resources/lang/ja/insights.php",
@@ -2589,6 +2666,7 @@
       "resources/lang/ko/bulk_plan.php",
       "resources/lang/ko/calendar.php",
       "resources/lang/ko/consent.php",
+      "resources/lang/ko/evidence.php",
       "resources/lang/ko/growth.php",
       "resources/lang/ko/guest.php",
       "resources/lang/ko/insights.php",
@@ -2620,6 +2698,7 @@
       "resources/lang/nb/bulk_plan.php",
       "resources/lang/nb/calendar.php",
       "resources/lang/nb/consent.php",
+      "resources/lang/nb/evidence.php",
       "resources/lang/nb/growth.php",
       "resources/lang/nb/guest.php",
       "resources/lang/nb/insights.php",
@@ -2651,6 +2730,7 @@
       "resources/lang/nl/bulk_plan.php",
       "resources/lang/nl/calendar.php",
       "resources/lang/nl/consent.php",
+      "resources/lang/nl/evidence.php",
       "resources/lang/nl/growth.php",
       "resources/lang/nl/guest.php",
       "resources/lang/nl/insights.php",
@@ -2682,6 +2762,7 @@
       "resources/lang/pl/bulk_plan.php",
       "resources/lang/pl/calendar.php",
       "resources/lang/pl/consent.php",
+      "resources/lang/pl/evidence.php",
       "resources/lang/pl/growth.php",
       "resources/lang/pl/guest.php",
       "resources/lang/pl/insights.php",
@@ -2713,6 +2794,7 @@
       "resources/lang/pt-BR/bulk_plan.php",
       "resources/lang/pt-BR/calendar.php",
       "resources/lang/pt-BR/consent.php",
+      "resources/lang/pt-BR/evidence.php",
       "resources/lang/pt-BR/growth.php",
       "resources/lang/pt-BR/guest.php",
       "resources/lang/pt-BR/insights.php",
@@ -2746,6 +2828,7 @@
       "resources/lang/ru/bulk_plan.php",
       "resources/lang/ru/calendar.php",
       "resources/lang/ru/consent.php",
+      "resources/lang/ru/evidence.php",
       "resources/lang/ru/growth.php",
       "resources/lang/ru/guest.php",
       "resources/lang/ru/insights.php",
@@ -2777,6 +2860,7 @@
       "resources/lang/sv/bulk_plan.php",
       "resources/lang/sv/calendar.php",
       "resources/lang/sv/consent.php",
+      "resources/lang/sv/evidence.php",
       "resources/lang/sv/growth.php",
       "resources/lang/sv/guest.php",
       "resources/lang/sv/insights.php",
@@ -2808,6 +2892,7 @@
       "resources/lang/tr/bulk_plan.php",
       "resources/lang/tr/calendar.php",
       "resources/lang/tr/consent.php",
+      "resources/lang/tr/evidence.php",
       "resources/lang/tr/growth.php",
       "resources/lang/tr/guest.php",
       "resources/lang/tr/insights.php",
@@ -2875,7 +2960,12 @@
     ],
     [
       "app/Console/Commands/SyncSearchConsole.php",
-      119,
+      133,
+      "DB::transaction"
+    ],
+    [
+      "app/Console/Commands/SyncWebmasterEvidence.php",
+      44,
       "DB::transaction"
     ],
     [
@@ -3704,13 +3794,33 @@
       "lockForUpdate"
     ],
     [
+      "app/Support/Search/EvidenceImport.php",
+      127,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Search/EvidenceImport.php",
+      155,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Search/EvidenceStore.php",
+      58,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Search/EvidenceStore.php",
+      62,
+      "lockForUpdate"
+    ],
+    [
       "app/Support/Search/IndexNowDispatcher.php",
-      159,
+      168,
       "DB::transaction"
     ],
     [
       "app/Support/Search/IndexNowDispatcher.php",
-      174,
+      183,
       "lockForUpdate"
     ],
     [

@@ -9,6 +9,9 @@ from isolated import ROOT
 
 out = ROOT / "docs/delivery/cloudflare"
 classes = {
+    "EvidenceStore": "Müşahidəni sayt, xidmət, URL və görünürlük versiyası üzrə unikal saxla. Cari vəziyyəti və vaxtı yazma anında yoxla",
+    "EvidenceImport": "MFA, sayt və sessiyaya bağlı önbaxışı yalnız bir dəfə atomik istehlak et. Toplu yazı və audit eyni batch",
+    "SyncWebmasterEvidence": "Eyni mühərrik, əmlak və saat üçün şərti icarə, kvota və təkrar emala davamlı yazı. Müddət bitdikdə bərpa et",
     "InspectionBudget": "Property və gün üzrə atomik kvota rezervi. Pəncərə limitini eyni tranzaksiyada yoxla",
     "AzerbaijaniDemoConfessionSeeder 2026_11_20_000001_reclassify_legacy_grief_confessions": "Yalnız hazırlıq. İstehsalda təkrar icra etmə",
     "AutomateSearch SyncSearchConsole": "UNIQUE(provider,scope) müddətli icarə və sahib versiyası. Müddət bitdikdə köhnə işi rədd et",

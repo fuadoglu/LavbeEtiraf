@@ -874,3 +874,9 @@ Bing, Yandex və operatorun yoxladığı CSV qeydlərini mənbə, tarix, sayt v�
 **Issue:** [#294](https://github.com/fuadoglu/LavbeEtiraf/issues/294). **Asılılıq:** LAV-132, LAV-135, LAV-141. **Qəbul:** SEO-22, SEO-19, SEO-20, SEO-21.
 
 A8 üzrə gecikmiş sitemap cavabı, əhatə hesabı, host, təkrar təqdimat və OAuth səlahiyyətlərini yenidən sına. Sintetik kataloqun ölçüsünü dəyişərək SQL sayını, p50, p95, yaddaş və paralel işi müqayisə et. Mobil ölçməni canlı istifadəçi nəticələrindən ayrı saxla. [Sübut və geri dönüş](seo-verification.md).
+
+## LAV-148 · Axtarış sübutları və reklam ayarları
+
+**Issue:** [#305](https://github.com/fuadoglu/LavbeEtiraf/issues/305). **Asılılıq:** LAV-143, LAV-147. **Qəbul:** CF-07, CF-09, SEO-21, ADV-05.
+
+Lokal Worker-də adminə şirkət parametrləri, reklam uyğunluğu və müşahidə hesabatı ver. Dil və görünürlük sərhədlərini, təhlükəsiz ixracı, idxalın bütövlüyünü, 17 dili, ayrı razılıqları və xarici sorğuların bağlı qalmasını yoxla.

@@ -1,3 +1,5 @@
+import { staffSettings } from "./staff-settings";
+import { staffGrowth } from "./staff-growth";
 import { staffWrite } from "./staff-write";
 import { staffBulk, rememberPreview } from "./staff-bulk";
 import { staffCases } from "./staff-cases";
@@ -58,7 +60,7 @@ staffRoutes.use(base + "/*", async (c, next) => {
         }
         if (
             admin &&
-            c.req.method === "POST" &&
+            (c.req.method === "POST" || admin[1] === "growth") &&
             !actor.fresh &&
             suffix !== "/grants/search"
         )
@@ -71,6 +73,8 @@ staffRoutes.route("/", staffGrants);
 staffRoutes.route("/", staffProfile);
 staffRoutes.route("/", staffWrite);
 staffRoutes.route("/", staffBulk);
+staffRoutes.route("/", staffSettings);
+staffRoutes.route("/", staffGrowth);
 staffRoutes.route("/", staffQueue);
 staffRoutes.route("/", staffStories);
 staffRoutes.route("/", staffCases);
@@ -96,6 +100,9 @@ staffRoutes.get(base + "/audit", async (c) => {
         calendar_blocked: l.calendar.blocked,
         calendar_published: l.calendar.published,
         bulk_publish: t.bulk_title,
+        update_settings: t.settings_title,
+        import_metrics: l.growth.title,
+        import_evidence: l.evidence.title,
         grant: t.grant_title,
         revoke: t.grant_revoke,
         change_profile_name: t.profile_name,
@@ -125,6 +132,8 @@ staffRoutes.get(base + "/audit", async (c) => {
         moderator_grant: t.grant_title,
         calendar: l.calendar.title,
         staff_bulk_import: t.bulk_title,
+        settings: t.settings_title,
+        growth: l.growth.title,
         staff_profile: t.profile_title,
         confession: t.queue_title,
         report_group: t.reports_queue,
@@ -139,7 +148,7 @@ staffRoutes.get(base + "/audit", async (c) => {
                 labels[operation] + " · " + types[kind];
     }
     const typeSql =
-        "CASE WHEN action LIKE 'calendar_%' THEN 'calendar' WHEN action='bulk_publish' THEN 'staff_bulk_import' WHEN action IN ('grant','revoke') THEN 'moderator_grant' WHEN action LIKE 'mfa_%' OR action LIKE 'change_profile_%' OR action LIKE 'staff_%' THEN 'staff_profile' WHEN target LIKE 'comment:%' THEN 'comment' WHEN target LIKE 'response:%' THEN 'response' WHEN target LIKE 'continuation:%' THEN 'continuation' WHEN target LIKE 'report_group:%' THEN 'report_group' WHEN target LIKE 'appeal:%' THEN 'appeal' ELSE 'confession' END";
+        "CASE WHEN action='update_settings' THEN 'settings' WHEN action IN ('import_evidence','import_metrics') THEN 'growth' WHEN action LIKE 'calendar_%' THEN 'calendar' WHEN action='bulk_publish' THEN 'staff_bulk_import' WHEN action IN ('grant','revoke') THEN 'moderator_grant' WHEN action LIKE 'mfa_%' OR action LIKE 'change_profile_%' OR action LIKE 'staff_%' THEN 'staff_profile' WHEN target LIKE 'comment:%' THEN 'comment' WHEN target LIKE 'response:%' THEN 'response' WHEN target LIKE 'continuation:%' THEN 'continuation' WHEN target LIKE 'report_group:%' THEN 'report_group' WHEN target LIKE 'appeal:%' THEN 'appeal' ELSE 'confession' END";
     const params = new URL(c.req.url).searchParams;
     const selected = (key: string) => params.get(key) ?? "";
     const limit = catalog.staff.pageSize,

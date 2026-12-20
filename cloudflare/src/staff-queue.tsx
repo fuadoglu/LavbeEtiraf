@@ -1,3 +1,4 @@
+import { feedReviewSql } from "./ads-check";
 import { Hono } from "hono";
 import { getContext } from "hono/context-storage";
 import { getCookie, deleteCookie, setCookie } from "hono/cookie";
@@ -213,7 +214,9 @@ const published =
     approved;
 const ads =
     published +
-    " AND s.reviews_open=0 AND s.ad_decision='pending' AND s.locale NOT IN (SELECT value FROM json_each((SELECT excluded FROM filters)))";
+    " AND (s.reviews_open=0 OR (s.origin!='ai' AND " +
+    feedReviewSql +
+    ")) AND s.ad_decision='pending' AND s.locale NOT IN (SELECT value FROM json_each((SELECT excluded FROM filters)))";
 const selected = (column: string) =>
     "((SELECT assignee FROM filters) IS NULL OR coalesce(" +
     column +

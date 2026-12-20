@@ -1,3 +1,4 @@
+import { recordStory } from "./ads-check";
 import { countRead } from "./consent";
 import { Hono, type Context } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
@@ -520,6 +521,7 @@ detail.get("/:locale/confession/:id", async (c) => {
         </article>
     );
     c.header("X-Robots-Tag", "index, follow");
+    await recordStory(c, l, story);
     return c.html(
         <Page
             language={l}

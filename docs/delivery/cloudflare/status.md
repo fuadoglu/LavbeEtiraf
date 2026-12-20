@@ -104,3 +104,11 @@ LAV-147, [#303](https://github.com/fuadoglu/LavbeEtiraf/issues/303). Baza [1642b
 - PASS · Lokal sintetik mühitdə birbaşa yazı və təqvim üzrə 4, toplu idxal üzrə 12 sınaq. 25 sətirlik dərc üçün tranzaksiyada 29 SQL əmri. 17 dil, alt mövzu, şifrəli önbaxış, təkrar məzmun, MFA və dil icazəsi yoxlanır. Vitest faylları staff-write.test.ts və staff-bulk.test.ts.
 - [#300](https://github.com/fuadoglu/LavbeEtiraf/pull/300) və [#302](https://github.com/fuadoglu/LavbeEtiraf/pull/302) üçün əvvəlki FAIL aradan qaldırıldı. Silinmiş materialın sahiblik icazəsi də silinir. Köçürmə yoxlamasına müstəqil material ayrıldı. Vitest transfer.test.ts və staff-stories.test.ts üzrə 19 sınaq və Pint PASS.
 - Geri dönüş üçün 0023–0024 tətbiqindən əvvəlki sintetik DB nüsxəsi və əvvəlki Worker birlikdə bərpa edilir. Yeni qeydlər olduqda əvvəlcə yazıları dondurub fərqi çıxarmaq lazımdır. Real keçid BLOCKED. Təqvim funksiyası birbaşa çağırılıb, planlayıcı ilə yoxlama CF-08-dədir.
+
+### CF-07 və CF-09 · Hesabat və razılıq
+
+[LAV-148](https://github.com/fuadoglu/LavbeEtiraf/issues/305) · [#304](https://github.com/fuadoglu/LavbeEtiraf/pull/304) və [#306](https://github.com/fuadoglu/LavbeEtiraf/pull/306) əsasında [b514e22](https://github.com/fuadoglu/LavbeEtiraf/commit/b514e22). A8 sonrası inventar 119 marşrutdan ibarətdir. Yeni üç əməliyyat CSV ixracı, önbaxışı və təsdiqidir. 107 marşrutda ən azı bir sınaq var (89,9%), 12-si NOT RUN. Bu göstərici tam qəbul faizi deyil.
+
+- PASS · Lokal Wrangler dry-run, TypeScript, Vitest staff-growth.test.ts (12), staff-settings, staff-stories, staff-queue, consent, reader və detail (51). 17 dil, 250 sətirlik hədd, atomik idxal, rədd edilmiş razılıq, reklam yeri, ləğv edilmiş icazə, versiya dəyişikliyi, bot və sahib istisnaları yoxlanıb. Hesabatdakı naməlum statusun əvəzinə sıfır qəbul edilmir.
+- PASS · Sxem məlumat çıxarmadan müvəqqəti bazada yenidən yaradıldı. 61 cədvəl, 614 sütun, 200 DDL əmri. 66 tranzaksiya, 118 sətir kilidi və 2 keş kilidinin inventarı var. Ayrı çağırışların tam ekvivalentlik yoxlaması açıqdır.
+- BLOCKED · Real xidmət hesabları, statistik müşahidələr, provayderin reklam göstərməsi, xarici sorğu və ödəniş. Lokal işdə reklam skripti yoxdur. 0025–0026 üçün geri dönüş yalnız uyğun sınaq nüsxəsi və əvvəlki Worker birlikdə bərpa ediləndə tətbiq olunur. Yeni yazıları köçürmədən ictimai sistem dəyişdirilə bilməz.

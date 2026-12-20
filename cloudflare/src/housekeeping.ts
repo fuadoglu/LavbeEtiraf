@@ -33,6 +33,7 @@ export async function scheduled(
             "staff_mail",
             "staff_lookups",
             "staff_bulk_previews",
+            "staff_growth_previews",
         ].map((table) =>
             env.DB.prepare(
                 "DELETE FROM " +

@@ -46,6 +46,8 @@ export function StaffPage({
             t.workspace_admin,
             [
                 ["/grants", t.grant_title, "users-round"],
+                ["/settings", t.settings_title, "settings"],
+                ["/growth", l.growth.title, "chart-no-axes-combined"],
                 ["/audit", t.audit_title, "calendar-days"],
                 ["/profile", t.profile_title, "user-round"],
             ],

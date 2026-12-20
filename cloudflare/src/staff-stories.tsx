@@ -1,3 +1,4 @@
+import { feedReviewSql } from "./ads-check";
 import { Hono } from "hono";
 import catalog from "../.generated/catalog.json";
 import { lang, languages, type Language } from "./data";
@@ -34,6 +35,9 @@ type Story = {
     ever_public: number;
     published_at: string | null;
     reviews_open: number;
+    visibility_version: number;
+    origin: string;
+    feed_review: number;
     title: string;
     body: string;
     author_display_name: string | null;
@@ -108,7 +112,10 @@ function topicToken(c: Context, s: Story) {
     );
 }
 function permitsAds(s: Story) {
-    return !s.reviews_open && !config.excludedAds.includes(s.locale);
+    return (
+        !config.excludedAds.includes(s.locale) &&
+        (!s.reviews_open || (s.origin !== "ai" && !!s.feed_review))
+    );
 }
 async function posted(c: Context) {
     const fields: Fields = Object.create(null);
@@ -138,7 +145,9 @@ async function scope(c: Context): Promise<Scope | undefined> {
         ? ""
         : " AND EXISTS(SELECT 1 FROM staff_grants g WHERE g.user_id=? AND g.role='moderator' AND g.locale=s.locale AND g.active=1 AND g.revoked_at IS NULL)";
     const s = await c.env.DB.prepare(
-        "SELECT s.*,u.name AS staff_assignee_name,COALESCE((SELECT MAX(revision) FROM write_revisions r WHERE r.story=s.id),0) AS lastRevision," +
+        "SELECT s.*," +
+            feedReviewSql +
+            " AS feed_review,u.name AS staff_assignee_name,COALESCE((SELECT MAX(revision) FROM write_revisions r WHERE r.story=s.id),0) AS lastRevision," +
             "(SELECT MAX(revision) FROM write_revisions r WHERE r.story=s.id AND status='pending') AS pendingRevision," +
             "(SELECT MAX(revision) FROM write_revisions r WHERE r.story=s.id AND status='approved') AS approvedRevision " +
             "FROM stories s LEFT JOIN staff_users u ON u.id=s.staff_assignee_id WHERE s.id=? AND s.locale IN (" +
@@ -546,7 +555,7 @@ async function correct(ctx: Scope, f: Fields, ads: boolean) {
         )
             return c.text(l.validation.in, 422);
         if (
-            integer(f.expected_visibility_version) !== s.version ||
+            integer(f.expected_visibility_version) !== s.visibility_version ||
             f.expected_decision !== s.ad_decision
         )
             return stale();
@@ -556,11 +565,22 @@ async function correct(ctx: Scope, f: Fields, ads: boolean) {
         if (next === s.ad_decision) return redirect();
         mutation = db
             .prepare(
-                "UPDATE stories SET ad_decision=? WHERE ad_decision=? AND reviews_open=? AND " +
+                "UPDATE stories SET ad_decision=? WHERE ad_decision=? AND reviews_open=? AND visibility_version=? AND " +
+                    (approve
+                        ? "(reviews_open=0 OR (origin!='ai' AND " +
+                          feedReviewSql +
+                          ")) AND "
+                        : "") +
                     filter +
                     " RETURNING id",
             )
-            .bind(next, s.ad_decision, s.reviews_open, ...args);
+            .bind(
+                next,
+                s.ad_decision,
+                s.reviews_open,
+                s.visibility_version,
+                ...args,
+            );
         event = approve ? "ads_eligible" : "ads_ineligible";
     } else {
         const choice = f.selection ?? "";
@@ -1048,6 +1068,9 @@ async function show(ctx: Scope, r: Revision) {
                         <section class="moderation-panel">
                             <h2>{t.settings_ads}</h2>
                             <strong>{growth[s.ad_decision]}</strong>
+                            {!!s.reviews_open && permitsAds(s) && (
+                                <p>{l.placements.feed_only}</p>
+                            )}
                             {!permitsAds(s) && (
                                 <p>
                                     {config.excludedAds.includes(s.locale)
@@ -1067,7 +1090,7 @@ async function show(ctx: Scope, r: Revision) {
                                 <input
                                     type="hidden"
                                     name="expected_visibility_version"
-                                    value={s.version}
+                                    value={s.visibility_version}
                                 />
                                 <input
                                     type="hidden"

@@ -1,3 +1,4 @@
+import { externalPermissions } from "./ads-check";
 import { Hono, type Context } from "hono";
 import { getContext } from "hono/context-storage";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
@@ -131,17 +132,21 @@ consent.post("/:locale/external-consent", async (c) => {
         Object.keys(form).some((k) => /^(choice|purpose)\[/.test(k))
     )
         return c.body(null, 422);
-    if (purpose === "traffic" && form.choice === "accept")
+    if (
+        purpose === "traffic" &&
+        form.choice === "accept" &&
+        c.env.TEST_TRAFFIC !== "aggregate"
+    )
         return c.body(null, 404);
     save(c, names[purpose], form.choice === "accept");
     return c.redirect("/" + l.segment + "/legal/cookies#cookie-choices", 303);
 });
 // The synthetic lab records preferences only. No analytics or advertising
 // integration can become available through a visitor's preference.
-consent.get("/:locale/external-consent/check", (c) => {
+consent.get("/:locale/external-consent/check", async (c) => {
     privateHeaders(c);
     if (!lang(c.req.param("locale"))) return c.notFound();
-    return c.json({ analytics: false, ads: false });
+    return c.json(await externalPermissions(c));
 });
 
 function Choices({ l }: { l: Language }) {
@@ -319,7 +324,12 @@ export function ConsentControls({ l }: { l: Language }) {
                     const name = names[purpose];
                     const choice = status(c, name);
                     const traffic = purpose === "traffic";
-                    if (traffic && choice === "unset") return null;
+                    if (
+                        traffic &&
+                        choice === "unset" &&
+                        c.env.TEST_TRAFFIC !== "aggregate"
+                    )
+                        return null;
                     return (
                         <>
                             {traffic && <p>{t.notice}</p>}
@@ -351,7 +361,8 @@ export function ConsentControls({ l }: { l: Language }) {
                                           : t.external_ads}{" "}
                                     · {t[choice]}
                                 </p>
-                                {!traffic &&
+                                {(!traffic ||
+                                    c.env.TEST_TRAFFIC === "aggregate") &&
                                     button(true, name, t.allow, purpose)}
                                 {button(false, name, t.decline, purpose)}
                             </form>

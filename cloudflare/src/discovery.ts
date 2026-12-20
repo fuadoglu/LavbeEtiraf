@@ -1,3 +1,4 @@
+import { publisherRecord } from "./ads-check";
 import { Hono, type Context } from "hono";
 import { getCookie } from "hono/cookie";
 import catalog from "../.generated/catalog.json";
@@ -47,15 +48,14 @@ discoveryRoutes.get("/robots.txt", (c) => {
 
 // No real publisher or key can be configured. Only the fixed, non-sensitive
 // comparison fixtures from the isolated PHP catalog can be served on loopback.
-discoveryRoutes.get("/ads.txt", (c) => {
+discoveryRoutes.get("/ads.txt", async (c) => {
     if (!comparison(c)) return plain("", 403, privateHeaders);
     const sample = c.env.DISCOVERY_SAMPLE;
     const available = sample === "ads" || sample === "both";
-    return plain(
-        available ? files.samplePublisher : "",
-        available ? 200 : 404,
-        { "Cache-Control": "no-store, private" },
-    );
+    const record = available ? files.samplePublisher : await publisherRecord(c);
+    return plain(record ?? "", record ? 200 : 404, {
+        "Cache-Control": "no-store, private",
+    });
 });
 discoveryRoutes.get("/:file{[A-Za-z0-9-]+[.]txt}", (c) => {
     if (!comparison(c)) return plain("", 403, privateHeaders);

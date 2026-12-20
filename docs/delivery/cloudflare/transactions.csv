@@ -4,7 +4,8 @@ app/Console/Commands/BootstrapModeratorAdmin.php,36,handle,DB::transaction,"Cari
 app/Console/Commands/BootstrapModeratorAdmin.php,38,handle,lockForUpdate,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
 app/Console/Commands/BootstrapModeratorAdmin.php,39,handle,lockForUpdate,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
 app/Console/Commands/BootstrapModeratorAdmin.php,45,handle,lockForUpdate,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
-app/Console/Commands/SyncSearchConsole.php,119,handle,DB::transaction,"UNIQUE(provider,scope) müddətli icarə və sahib versiyası. Müddət bitdikdə köhnə işi rədd et",NOT RUN
+app/Console/Commands/SyncSearchConsole.php,133,handle,DB::transaction,"UNIQUE(provider,scope) müddətli icarə və sahib versiyası. Müddət bitdikdə köhnə işi rədd et",NOT RUN
+app/Console/Commands/SyncWebmasterEvidence.php,44,handle,DB::transaction,"Eyni mühərrik, əmlak və saat üçün şərti icarə, kvota və təkrar emala davamlı yazı. Müddət bitdikdə bərpa et",NOT RUN
 app/Console/Commands/VisibilityJournal.php,109,replay,DB::transaction,Hadisə və versiya üzrə UNIQUE. Şərtli claim RETURNING. ACK yalnız həmin icarəyə,NOT RUN
 app/Console/Commands/VisibilityJournal.php,111,replay,lockForUpdate,Hadisə və versiya üzrə UNIQUE. Şərtli claim RETURNING. ACK yalnız həmin icarəyə,NOT RUN
 app/Http/Controllers/AutomationController.php,145,rule,DB::transaction,Təzə MFA və aktiv adminlə konfiqurasiya versiyasını müqayisə et. Qayda və audit bir batch,NOT RUN
@@ -170,8 +171,12 @@ app/Support/Participation/ParticipationService.php,393,setSupport,DB::transactio
 app/Support/Participation/ParticipationService.php,405,setSupport,lockForUpdate,Təsdiqli cari versiya və iştirakçı açarı. UNIQUE və dəyişiklik sayına bağlı sayğac bir batch,NOT RUN
 app/Support/Participation/ParticipationService.php,436,lockPublicConfession,lockForUpdate,Təsdiqli cari versiya və iştirakçı açarı. UNIQUE və dəyişiklik sayına bağlı sayğac bir batch,NOT RUN
 app/Support/Participation/ParticipationService.php,444,participant,lockForUpdate,Təsdiqli cari versiya və iştirakçı açarı. UNIQUE və dəyişiklik sayına bağlı sayğac bir batch,NOT RUN
-app/Support/Search/IndexNowDispatcher.php,159,claim,DB::transaction,Hadisə və versiya üzrə UNIQUE. Şərtli claim RETURNING. ACK yalnız həmin icarəyə,NOT RUN
-app/Support/Search/IndexNowDispatcher.php,174,claim,lockForUpdate,Hadisə və versiya üzrə UNIQUE. Şərtli claim RETURNING. ACK yalnız həmin icarəyə,NOT RUN
+app/Support/Search/EvidenceImport.php,127,confirm,DB::transaction,"MFA, sayt və sessiyaya bağlı önbaxışı yalnız bir dəfə atomik istehlak et. Toplu yazı və audit eyni batch",NOT RUN
+app/Support/Search/EvidenceImport.php,155,current,lockForUpdate,"MFA, sayt və sessiyaya bağlı önbaxışı yalnız bir dəfə atomik istehlak et. Toplu yazı və audit eyni batch",NOT RUN
+app/Support/Search/EvidenceStore.php,58,record,DB::transaction,"Müşahidəni sayt, xidmət, URL və görünürlük versiyası üzrə unikal saxla. Cari vəziyyəti və vaxtı yazma anında yoxla",NOT RUN
+app/Support/Search/EvidenceStore.php,62,record,lockForUpdate,"Müşahidəni sayt, xidmət, URL və görünürlük versiyası üzrə unikal saxla. Cari vəziyyəti və vaxtı yazma anında yoxla",NOT RUN
+app/Support/Search/IndexNowDispatcher.php,168,claim,DB::transaction,Hadisə və versiya üzrə UNIQUE. Şərtli claim RETURNING. ACK yalnız həmin icarəyə,NOT RUN
+app/Support/Search/IndexNowDispatcher.php,183,claim,lockForUpdate,Hadisə və versiya üzrə UNIQUE. Şərtli claim RETURNING. ACK yalnız həmin icarəyə,NOT RUN
 app/Support/Search/InspectionBudget.php,30,reserve,DB::transaction,Property və gün üzrə atomik kvota rezervi. Pəncərə limitini eyni tranzaksiyada yoxla,NOT RUN
 app/Support/Search/InspectionBudget.php,33,reserve,lockForUpdate,Property və gün üzrə atomik kvota rezervi. Pəncərə limitini eyni tranzaksiyada yoxla,NOT RUN
 app/Support/Search/SearchInsights.php,26,record,DB::transaction,"UNIQUE(mənbə,dövr,ölçü) və yalnız daha yeni müşahidəni yaz",NOT RUN

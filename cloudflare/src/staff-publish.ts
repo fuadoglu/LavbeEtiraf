@@ -77,8 +77,8 @@ export async function preparePublication(
         fingerprint(row),
     ]);
     const statement = env.DB.prepare(
-        "INSERT INTO stories(public_id,author_alias,staff_actor,publication_key,publication_fingerprint,locale,category_key,subtopic,original_subtopic,title,body,author_display_name,folded_title,folded_body,content_hash,published_at,public_updated_at,reviews_open,response_expectation,status,ever_public,approved,public_revision) " +
-            "SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'public',1,1,1 WHERE EXISTS(" +
+        "INSERT INTO stories(public_id,author_alias,staff_actor,publication_key,publication_fingerprint,locale,category_key,subtopic,original_subtopic,title,body,author_display_name,folded_title,folded_body,content_hash,published_at,public_updated_at,reviews_open,response_expectation,status,ever_public,approved,public_revision,origin) " +
+            "SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'public',1,1,1,'staff' WHERE EXISTS(" +
             guard.sql +
             ") RETURNING id",
     ).bind(

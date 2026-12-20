@@ -38,6 +38,11 @@ export type Bindings = {
     CLOCK?: string;
     TEST_MFA_KEY?: string;
     TEST_KEY?: string;
+    TEST_TAGS?: "analytics" | "both";
+    TEST_TRAFFIC?: "aggregate";
+    AUTOMATION_LAB?: "synthetic";
+    AUTOMATION_LAB_NOTICE_SINCE?: string;
+    AUTOMATION_LAB_MONTHLY_CENTS?: number;
 };
 export async function counts(db: D1Database, now: string) {
     const base = " FROM stories WHERE " + visible;

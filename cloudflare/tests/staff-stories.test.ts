@@ -550,19 +550,29 @@ describe("staff story decisions", () => {
         const staff = await staffFixture(env);
         const ads = item + "/ads";
         const data = {
-            expected_visibility_version: "2",
+            expected_visibility_version: "1",
             expected_decision: "pending",
             eligible: "1",
         };
         expect((await staff.request(ads, data)).status).toBe(404);
         await approve(staff);
         await env.db.prepare("UPDATE stories SET reviews_open=1").run();
+        data.expected_visibility_version = String(
+            (await story()).visibility_version,
+        );
         expect((await staff.request(ads, data)).status).toBe(409);
         await env.db
             .prepare("UPDATE stories SET reviews_open=0,locale='az'")
             .run();
+        data.expected_visibility_version = String(
+            (await story()).visibility_version,
+        );
         expect((await staff.request(ads, data)).status).toBe(409);
         await env.db.prepare("UPDATE stories SET locale='en'").run();
+        expect((await staff.request(ads, data)).status).toBe(409);
+        data.expected_visibility_version = String(
+            (await story()).visibility_version,
+        );
         expect((await staff.request(ads, data)).status).toBe(303);
         expect((await story()).ad_decision).toBe("approved");
         expect(
@@ -584,7 +594,9 @@ describe("staff story decisions", () => {
             (
                 await staff.request(ads, {
                     ...data,
-                    expected_visibility_version: "3",
+                    expected_visibility_version: String(
+                        updated.visibility_version,
+                    ),
                     eligible: "0",
                 })
             ).status,

@@ -1,3 +1,4 @@
+import { adChecks, recordFeed } from "./ads-check";
 import { staffRoutes } from "./staff";
 import { scheduled } from "./housekeeping";
 import { bodyLimit } from "hono/body-limit";
@@ -111,7 +112,9 @@ app.use("*", (c, next) =>
     bodyLimit({
         maxSize: /^\/[^/]+\/moderation\/bulk-write\/preview$/.test(c.req.path)
             ? catalog.bulk.max_bytes * 3 + 8192
-            : 131072,
+            : /^\/[^/]+\/moderation\/growth\/evidence\/preview$/.test(c.req.path)
+              ? catalog.staff.evidence.import_bytes + 8192
+              : 131072,
         onError: (c) => c.body(null, 413),
     })(c, next),
 );
@@ -131,6 +134,7 @@ app.route("/", deviceRoutes);
 app.route("/", legal);
 app.route("/", localeRoutes);
 app.route("/", supportRoutes);
+app.route("/", adChecks);
 app.route("/", detail);
 app.on(
     "GET",
@@ -224,6 +228,7 @@ app.on(
             : [];
         const more = rows.length > catalog.size;
         if (more) rows.pop();
+        await recordFeed(c, language, { sort, page, cat, sub }, rows);
         const source = topic ?? category;
         const heading = source?.label ?? language.title;
         const title =

@@ -38,6 +38,9 @@ export async function lab(
     enabled = true,
     key?: string,
     mode: "compare" | "private" = "compare",
+    tagMode?: "analytics" | "both",
+    trafficMode?: "aggregate",
+    automation?: "synthetic",
 ) {
     const mf = new Miniflare(
         convertV4MiniflareOptions({
@@ -50,6 +53,16 @@ export async function lab(
             bindings: enabled
                 ? {
                       LAB: "synthetic",
+                      ...(tagMode ? { TEST_TAGS: tagMode } : {}),
+                      ...(trafficMode ? { TEST_TRAFFIC: trafficMode } : {}),
+                      ...(automation
+                          ? {
+                                AUTOMATION_LAB: automation,
+                                AUTOMATION_LAB_NOTICE_SINCE:
+                                    "2026-12-01 00:00:00",
+                                AUTOMATION_LAB_MONTHLY_CENTS: 100,
+                            }
+                          : {}),
                       INDEX_HEADER_MODE: mode,
                       CLOCK: now,
                       TEST_MFA_KEY:
@@ -68,7 +81,9 @@ export async function lab(
             .sort()) {
             const sql = readFileSync("migrations/" + file, "utf8").trim();
             for (const s of sql
-                .split(/;\s*(?=CREATE |ALTER |INSERT INTO staff_report_keys|$)/)
+                .split(
+                    /;\s*(?=CREATE |ALTER |INSERT INTO staff_report_keys|INSERT INTO automation_controls|$)/,
+                )
                 .filter(Boolean))
                 await db.prepare(s + ";").run();
         }

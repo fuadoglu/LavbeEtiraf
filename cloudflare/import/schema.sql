@@ -463,6 +463,17 @@ CREATE TABLE "lv_growth_search_countries" (
   "fetched_at" TEXT NOT NULL,
   PRIMARY KEY("month","locale","country")
 );
+CREATE TABLE "lv_growth_search_performance" (
+  "site_key" TEXT NOT NULL,
+  "locale" TEXT NOT NULL,
+  "period" TEXT NOT NULL,
+  "clicks" TEXT NOT NULL CHECK(typeof("clicks") IN ('text','null')) CHECK(substr("clicks",1,1)<>'-'),
+  "impressions" TEXT NOT NULL CHECK(typeof("impressions") IN ('text','null')) CHECK(substr("impressions",1,1)<>'-'),
+  "position" TEXT,
+  "incomplete" INTEGER NOT NULL,
+  "fetched_at" TEXT NOT NULL,
+  PRIMARY KEY("site_key","period","locale")
+);
 CREATE TABLE "lv_growth_search_topics" (
   "site_key" TEXT NOT NULL,
   "month" TEXT NOT NULL,
@@ -488,6 +499,7 @@ CREATE TABLE "lv_indexnow_deliveries" (
   "last_error_code" TEXT,
   "created_at" TEXT,
   "updated_at" TEXT,
+  "site_key" TEXT,
   PRIMARY KEY("id"),
   FOREIGN KEY("moderation_outbox_id") REFERENCES "lv_moderation_outbox"("id") ON UPDATE RESTRICT ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED
 );
@@ -723,6 +735,22 @@ CREATE TABLE "lv_scheduled_job_statuses" (
   "failed_at" TEXT,
   PRIMARY KEY("job")
 );
+CREATE TABLE "lv_search_evidence" (
+  "id" TEXT NOT NULL CHECK(typeof("id") IN ('text','null')) CHECK(substr("id",1,1)<>'-'),
+  "site_key" TEXT NOT NULL,
+  "confession_id" TEXT NOT NULL CHECK(typeof("confession_id") IN ('text','null')) CHECK(substr("confession_id",1,1)<>'-'),
+  "visibility_version" TEXT NOT NULL CHECK(typeof("visibility_version") IN ('text','null')) CHECK(substr("visibility_version",1,1)<>'-'),
+  "public_revision_id" TEXT NOT NULL CHECK(typeof("public_revision_id") IN ('text','null')) CHECK(substr("public_revision_id",1,1)<>'-'),
+  "engine" TEXT NOT NULL,
+  "source" TEXT NOT NULL,
+  "signal" TEXT NOT NULL,
+  "value" TEXT CHECK(typeof("value") IN ('text','null')) CHECK(substr("value",1,1)<>'-'),
+  "observed_at" TEXT NOT NULL,
+  "created_at" TEXT NOT NULL,
+  "fingerprint" TEXT NOT NULL,
+  PRIMARY KEY("id"),
+  FOREIGN KEY("confession_id") REFERENCES "lv_confessions"("id") ON UPDATE RESTRICT ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED
+);
 CREATE TABLE "lv_search_sync_state" (
   "site_key" TEXT NOT NULL,
   "task" TEXT NOT NULL,
@@ -757,7 +785,12 @@ CREATE TABLE "lv_seo_check_results" (
   "not_indexable" TEXT NOT NULL CHECK(typeof("not_indexable") IN ('text','null')) CHECK(substr("not_indexable",1,1)<>'-'),
   "missing_link" TEXT NOT NULL CHECK(typeof("missing_link") IN ('text','null')) CHECK(substr("missing_link",1,1)<>'-'),
   "sitemap_errors" TEXT NOT NULL CHECK(typeof("sitemap_errors") IN ('text','null')) CHECK(substr("sitemap_errors",1,1)<>'-'),
-  PRIMARY KEY("locale")
+  "origin_hash" TEXT,
+  "privacy" TEXT CHECK(typeof("privacy") IN ('text','null')) CHECK(substr("privacy",1,1)<>'-'),
+  "service_error" TEXT CHECK(typeof("service_error") IN ('text','null')) CHECK(substr("service_error",1,1)<>'-'),
+  "samples" TEXT,
+  PRIMARY KEY("locale"),
+  CHECK("samples" IS NULL OR json_valid("samples"))
 );
 CREATE TABLE "lv_sessions" (
   "id" TEXT NOT NULL,
@@ -950,6 +983,10 @@ CREATE UNIQUE INDEX "idx_report_groups_report_target_channel_unique" ON "lv_repo
 CREATE UNIQUE INDEX "idx_report_submissions_reporter_fact_once_per_group" ON "lv_report_submissions"("report_group_id","reporter_hash","payload_fingerprint");
 CREATE UNIQUE INDEX "idx_report_submissions_report_submissions_idempotency_hash_unique" ON "lv_report_submissions"("idempotency_hash");
 CREATE INDEX "idx_report_submissions_report_submission_group_time" ON "lv_report_submissions"("report_group_id","created_at");
+CREATE INDEX "idx_search_evidence_evidence_filter" ON "lv_search_evidence"("site_key","engine","signal","observed_at");
+CREATE INDEX "idx_search_evidence_evidence_recent" ON "lv_search_evidence"("site_key","observed_at","id");
+CREATE INDEX "idx_search_evidence_evidence_version" ON "lv_search_evidence"("confession_id","visibility_version","public_revision_id","engine","observed_at");
+CREATE UNIQUE INDEX "idx_search_evidence_search_evidence_fingerprint_unique" ON "lv_search_evidence"("fingerprint");
 CREATE INDEX "idx_search_url_checks_search_url_checks_site_key_checked_at_index" ON "lv_search_url_checks"("site_key","checked_at");
 CREATE INDEX "idx_sessions_sessions_last_activity_index" ON "lv_sessions"("last_activity");
 CREATE INDEX "idx_sessions_sessions_user_id_index" ON "lv_sessions"("user_id");
