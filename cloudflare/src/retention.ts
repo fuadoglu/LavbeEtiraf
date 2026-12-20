@@ -44,7 +44,7 @@ export async function redact(env: Bindings, now: string) {
     );
     add(
         rejected,
-        "UPDATE stories SET title='',body='',folded_title='',folded_body='',author_display_name=NULL WHERE id IN (SELECT s.id FROM staff_story_commands c JOIN stories s ON s.id=c.story WHERE c.decision='reject' AND c.created_at<=? AND s.status='rejected' AND s.public_revision IS NULL AND s.approved=0 AND (s.title!='' OR s.body!='' OR s.author_display_name IS NOT NULL) AND NOT EXISTS(SELECT 1 FROM write_revisions r WHERE r.story=s.id AND (r.status!='rejected' OR r.body!='…')) AND " +
+        "UPDATE stories SET title='',body='',folded_title='',folded_body='',author_display_name=NULL WHERE id IN (SELECT s.id FROM staff_story_commands c JOIN stories s ON s.id=c.story WHERE c.decision='reject' AND c.created_at<=? AND s.status IN ('rejected','unpublished') AND s.public_revision IS NULL AND s.approved=0 AND (s.title!='' OR s.body!='' OR s.author_display_name IS NOT NULL) AND NOT EXISTS(SELECT 1 FROM write_revisions r WHERE r.story=s.id AND (r.status!='rejected' OR r.body!='…')) AND " +
             guard("s.id"),
     );
     add(
