@@ -31,6 +31,11 @@ Sahib əsas bazadan köçürməni və pulsuz Cloudflare keçidini təsdiqləyib.
 - `tests/production-runtime.test.ts` bu davranışı `/up`, `/az` və `/az/moderation/login` ünvanlarında yoxlayır. `/ready`, `/robots.txt` və `/sitemap.xml` üçün əvvəlki keş qaydaları dəyişməməlidir.
 - Yayımdan sonra razılıq verilməmiş təmiz brauzer profilində həmin üç HTML səhifəsinin cavabını və şəbəkə sorğularını ayrıca yoxla. Cloudflare-in avtomatik ölçmə skripti (`static.cloudflareinsights.com/beacon.min.js`), `/cdn-cgi/rum` sorğusu və Google Analytics çağırışı görünməməlidir. Hesabatda yalnız yoxlanan yol və nəticəni qeyd et.
 
+### Dil seçimi və formalar
+
+- Dil keçidinin ayrıca dəqiqəlik limiti `lavbe.rate_limits.actions.language_selection` parametrindən gəlir. Məhdudiyyət eyni şəbəkədəki oxucular üçün ortaqdır. Sahibliyin dəyişdirilməsi və giriş limitləri ayrıca qalır.
+- Etibarlı dil seçimi brauzerə `303` və seçilmiş dilin ünvanını verir. Keçid zamanı yazılar bağlıdırsa, forma köhnəlibsə və ya seçim düzgün deyilsə, brauzerdə uyğun dildə HTML xəta səhifəsi görünməlidir. Boş fayl endirilməməlidir. Texniki yoxlama ünvanları və fayl sorğuları öz cavab növünü saxlayır.
+
 ## Xarici xidmətlər
 
 - GA4 yalnız yazı rejimində, uyğun səhifədə, cihazın açıq razılığı və paneldə etibarlı aktiv ayar olduqda işləyir. Skripti yükləməzdən əvvəl razılıq və ayar versiyası eyni domendən yenidən yoxlanılır. Ölçmədə səhifənin növü və dili saxlanılır. Etirafın başlığı, identifikatoru, sorğu sətri və istinad ünvanı göndərilmir. Razılığın geri götürülməsi yeni hadisələri dayandırır.

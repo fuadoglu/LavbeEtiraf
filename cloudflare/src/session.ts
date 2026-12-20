@@ -176,6 +176,7 @@ function scope(path: string) {
     if (/\/my\/transfer\/(select|confirm)$/.test(path))
         return "legacy_transfer";
     if (path.includes("/appeal/")) return "appeal";
+    if (path.endsWith("/language")) return "language_selection";
     if (path.endsWith("/search")) return "reader_search";
     if (path.endsWith("/write")) return "guest_submission";
     if (path.endsWith("/recover"))

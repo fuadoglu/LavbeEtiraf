@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { Context } from "hono";
 import { parseHTML } from "linkedom";
@@ -43,8 +43,28 @@ function runtime(): Bindings {
         OPERATOR_NOTICES: notices,
     };
 }
+let env: Parameters<typeof production.fetch>[1];
 beforeAll(async () => {
     site = await lab();
+    const seal = randomBytes(32).toString("hex");
+    const host = new URL(origin).hostname;
+    await site.db
+        .prepare(readFileSync("scripts/workspace-identity.sql", "utf8"))
+        .run();
+    await site.db
+        .prepare("INSERT INTO workspace_identity VALUES(?,?,1)")
+        .bind(host, seal)
+        .run();
+    env = {
+        PRODUCTION_MODE: "public-v1",
+        PRODUCTION_HOST: host,
+        DB: site.db,
+        ASSETS: {} as Fetcher,
+        APP_KEY: key(),
+        MFA_KEY: key(),
+        OPERATOR_EMAIL: operator,
+        DATABASE_SEAL: seal,
+    };
 });
 afterAll(async () => site?.mf.dispose());
 test("public admission is tied to one object and host, and rejects all lab flags", async () => {
@@ -191,25 +211,6 @@ test("all localized privacy, data request and operator pages render the public c
 });
 
 test("production HTML opts out of intermediary transforms without changing the cache policy of technical files", async () => {
-    const seal = randomBytes(32).toString("hex");
-    const host = new URL(origin).hostname;
-    await site.db
-        .prepare(readFileSync("scripts/workspace-identity.sql", "utf8"))
-        .run();
-    await site.db
-        .prepare("INSERT INTO workspace_identity VALUES(?,?,1)")
-        .bind(host, seal)
-        .run();
-    const env: Parameters<typeof production.fetch>[1] = {
-        PRODUCTION_MODE: "public-v1",
-        PRODUCTION_HOST: host,
-        DB: site.db,
-        ASSETS: {} as Fetcher,
-        APP_KEY: key(),
-        MFA_KEY: key(),
-        OPERATOR_EMAIL: operator,
-        DATABASE_SEAL: seal,
-    };
     for (const [path, policy] of [
         ["/up", "private, no-store, no-transform"],
         ["/az", "private, no-store, no-transform"],
@@ -228,5 +229,107 @@ test("production HTML opts out of intermediary transforms without changing the c
         );
         expect(result.status, path).toBe(200);
         expect(result.headers.get("Cache-Control"), path).toBe(policy);
+    }
+});
+
+test("language navigations render localized, private errors and retain normal redirects", async () => {
+    const csrf = randomBytes(32).toString("base64url");
+    const post = (
+        locale: string,
+        submitted = csrf,
+        accept = "*/*",
+        mode: typeof env.PRODUCTION_MODE = "public-v1",
+    ) =>
+        production.fetch(
+            new Request(origin + "/az/language", {
+                method: "POST",
+                headers: {
+                    Accept: accept,
+                    "Sec-Fetch-Dest": "document",
+                    Origin: origin,
+                    "CF-Connecting-IP": "192.0.2.5",
+                    Cookie: "__Host-lavbe-csrf=" + csrf,
+                },
+                body: new URLSearchParams({
+                    _token: submitted,
+                    locale,
+                    return_to: "/az/write",
+                }),
+            }),
+            { ...env, PRODUCTION_MODE: mode },
+            {} as ExecutionContext,
+        );
+    // Node exposes this primitive on node:crypto, workerd on SubtleCrypto.
+    const subtle = crypto.subtle;
+    const original = Object.getOwnPropertyDescriptor(subtle, "timingSafeEqual");
+    Object.defineProperty(subtle, "timingSafeEqual", {
+        configurable: true,
+        value: timingSafeEqual,
+    });
+    try {
+        for (const [status, result] of [
+            [503, await post("de", csrf, "text/html", "readonly-v1")],
+            [403, await post("de", "expired")],
+            [422, await post("invalid")],
+        ] as const) {
+            expect(result.status).toBe(status);
+            expect(result.headers.get("Content-Type")).toMatch(
+                /^text\/html; charset=utf-8$/i,
+            );
+            expect(result.headers.get("Cache-Control")).toBe(
+                "private, no-store, no-transform",
+            );
+            expect(result.headers.get("X-Robots-Tag")).toContain("noindex");
+            expect(result.headers.get("X-Content-Type-Options")).toBe(
+                "nosniff",
+            );
+            expect(result.headers.has("Content-Disposition")).toBe(false);
+            expect(result.headers.has("Set-Cookie")).toBe(false);
+            expect(result.headers.has("Location")).toBe(false);
+            if (status === 503)
+                expect(result.headers.get("Retry-After")).toBe("60");
+            const html = await result.text();
+            const doc = parseHTML(html).document;
+            expect(doc.documentElement.getAttribute("lang")).toBe("az");
+            expect(
+                doc.querySelector("main h1")?.textContent?.trim(),
+            ).toBeTruthy();
+            expect(
+                doc.querySelector('main a[href="/az"]')?.textContent?.trim(),
+            ).toBeTruthy();
+            expect(html.includes(csrf)).toBe(false);
+        }
+        const redirect = await post("de");
+        expect(redirect.status).toBe(303);
+        expect(redirect.headers.get("Location")).toBe("/de/write");
+        expect(redirect.headers.get("Set-Cookie")).toContain(
+            "lavbe_locale=de;",
+        );
+        for (const { segment } of catalog.languages) {
+            const next = await post(segment);
+            expect(next.status, segment).toBe(303);
+            expect(next.headers.get("Location")).toBe("/" + segment + "/write");
+        }
+    } finally {
+        if (original)
+            Object.defineProperty(subtle, "timingSafeEqual", original);
+        else Reflect.deleteProperty(subtle, "timingSafeEqual");
+    }
+});
+test("failed assets, probes, HEAD and non-navigation requests keep their empty bodies", async () => {
+    for (const [path, method, accept] of [
+        ["/icons/lavbe-feather.svg", "GET", "text/html"],
+        ["/ready", "GET", "text/html"],
+        ["/az", "HEAD", "text/html"],
+        ["/az/language", "POST", "application/json"],
+    ] as const) {
+        const result = await production.fetch(
+            new Request(origin + path, { method, headers: { Accept: accept } }),
+            { ...env, DATABASE_SEAL: "" },
+            {} as ExecutionContext,
+        );
+        expect(result.status).toBe(503);
+        expect(result.body).toBeNull();
+        expect(result.headers.has("Content-Type")).toBe(false);
     }
 });

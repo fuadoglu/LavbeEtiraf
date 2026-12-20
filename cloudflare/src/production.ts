@@ -1,9 +1,12 @@
+import { Context } from "hono";
 import app from "./index";
+import type { ReaderApp } from "./grants";
+import { browserProblem } from "./problem";
 import catalog from "../.generated/catalog.json";
 import { defaults, publisher } from "./ads-check";
 import { cleanupReads } from "./consent";
 import { type Settings } from "./ads-check";
-import { type Bindings } from "./data";
+import { lang, type Bindings } from "./data";
 import { maintenance } from "./housekeeping";
 import { isStatic } from "./pwa";
 import { sendIndexNow, usableIndexNowKey } from "./production-indexnow";
@@ -55,6 +58,51 @@ function failed(status: number) {
         },
     });
 }
+// Admission errors occur before browserProblem runs. Some form navigations
+// also send only */*; keep those errors readable without replaying the POST.
+async function navigationError(req: Request, result: Response) {
+    if (
+        result.status < 400 ||
+        result.body ||
+        req.method === "HEAD" ||
+        result.headers.has("Content-Disposition") ||
+        !(
+            req.headers.get("Sec-Fetch-Dest") === "document" ||
+            req.headers.get("Sec-Fetch-Mode") === "navigate" ||
+            req.headers.get("Accept")?.includes("text/html")
+        )
+    )
+        return result;
+    const path = new URL(req.url).pathname;
+    if (
+        isStatic(path) ||
+        path.includes(".") ||
+        path === "/ready" ||
+        path === "/scheduler-health"
+    )
+        return result;
+    const [, segment, resource] = path.split("/");
+    const locale = lang(segment ?? "")?.segment ?? catalog.fallback;
+    // Render the shared localized page with no request data or bindings.
+    const context = new Context<ReaderApp>(
+        new Request(origin, { headers: { Accept: "text/html" } }),
+    );
+    context.req.path =
+        "/" + locale + (resource === "moderation" ? "/moderation" : "");
+    await browserProblem(context, async () => {
+        context.res = result;
+    });
+    const headers = context.res.headers;
+    headers.delete("Content-Length");
+    headers.append("Cache-Control", "no-transform");
+    if (!headers.has("Content-Security-Policy"))
+        headers.set(
+            "Content-Security-Policy",
+            "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+        );
+    return context.res;
+}
+
 function configured(env: Production) {
     return (
         env.PRODUCTION_HOST === host &&
@@ -246,11 +294,8 @@ async function tick(env: Production, time: number) {
 
 export default {
     async fetch(req, env, ctx) {
-        try {
-            return await handle(req, env, ctx);
-        } catch {
-            return failed(503);
-        }
+        const result = await handle(req, env, ctx).catch(() => failed(503));
+        return navigationError(req, result).catch(() => result);
     },
     async scheduled(event, env) {
         try {
