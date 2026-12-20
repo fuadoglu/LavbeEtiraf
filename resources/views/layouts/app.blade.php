@@ -15,6 +15,10 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    @if(! $staffPage && ! in_array(app()->getLocale(), ['ja', 'ko'], true))
+        @php($scriptSubset = app()->getLocale() === 'ru' ? 'cyrillic' : 'latin')
+        <link rel="preload" href="{{ Vite::asset('resources/fonts/caveat-'.$scriptSubset.'.woff2') }}" as="font" type="font/woff2" crossorigin="anonymous">
+    @endif
     <meta name="color-scheme" content="light dark">
     <meta name="theme-color" content="{{ $palette['day']['page'] }}" data-day="{{ $palette['day']['page'] }}" data-night="{{ $palette['night']['page'] }}">
     <link rel="manifest" href="{{ route('pwa.manifest', ['locale' => $lavbeLocale['segment'] ?? request()->route('locale', 'en')]) }}">

@@ -42,6 +42,23 @@ final class SeoAcceptanceRegressionTest extends TestCase
         ]);
     }
 
+    public function test_only_reader_locales_using_handwriting_preload_the_correct_subset(): void
+    {
+        foreach (app(LocaleRegistry::class)->all() as $language) {
+            $locale = $language['code'];
+            $page = $this->get('/'.$language['segment'])->assertOk();
+            if (in_array($locale, ['ja', 'ko'], true)) {
+                $page->assertDontSee('fonts/caveat-')->assertDontSee('assets/caveat-');
+
+                continue;
+            }
+            $subset = $locale === 'ru' ? 'cyrillic' : 'latin';
+            $page->assertSee('caveat-'.$subset.'-')
+                ->assertSee('as="font" type="font/woff2" crossorigin="anonymous"', false);
+        }
+        $this->get('/az/moderation/login')->assertOk()->assertDontSee('assets/caveat-');
+    }
+
     private function authorizedClient(): SearchConsoleClient
     {
         $this->app->detectEnvironment(fn () => 'production');
