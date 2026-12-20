@@ -61,10 +61,11 @@ test("only the generated offline shell and fingerprinted assets survive upgrades
         const base = "http://127.0.0.1:" + server.address().port;
         const page = await browser.newPage({
             viewport: { width: 390, height: 844 },
+            colorScheme: "light",
         });
         const failures: string[] = [];
         page.on("pageerror", (e) => failures.push(e.name));
-        for (const path of [...assets.css, assets.js]) {
+        for (const path of [...assets.css, assets.js, assets.bootstrap]) {
             const r = await mf.dispatchFetch(origin + path);
             expect(r.status).toBe(200);
             expect(r.headers.get("Cache-Control")).toContain("immutable");
@@ -146,6 +147,29 @@ test("only the generated offline shell and fingerprinted assets survive upgrades
                 ),
             ).toBe(true);
         };
+        const trigger = page.locator(".feed-topic-trigger");
+        await trigger.focus();
+        await page.keyboard.press("Enter");
+        expect(
+            await page
+                .locator(".feed-topic-picker-mobile .topic-chip:visible")
+                .count(),
+        ).toBe(13);
+        await page.keyboard.press("Tab");
+        await page.keyboard.press("Escape");
+        expect(
+            await trigger.evaluate((n) => n === document.activeElement),
+        ).toBe(true);
+        expect(
+            await page.locator(".feed-topic-picker-mobile[open]").count(),
+        ).toBe(0);
+        await page.locator("[data-theme-toggle]").click();
+        const selected = await page.locator("html").getAttribute("data-theme");
+        expect(selected).toBe("night");
+        await page.reload();
+        expect(await page.locator("html").getAttribute("data-theme")).toBe(
+            selected,
+        );
         const detail = "/az/confession/test";
         await page.goto(base + detail);
         expect(await page.locator("main").innerText()).toContain(body);

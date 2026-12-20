@@ -33,5 +33,11 @@ Test sxeminin məhdudiyyətlərinə bir XML hissəsi, dil başına 1 000 yazı, 
 [Birgə yoxlamanın 322ca95 versiyası](https://github.com/fuadoglu/LavbeEtiraf/pull/283) GitHub-da altı yoxlamadan keçdi. [Oflayn rejim #284](https://github.com/fuadoglu/LavbeEtiraf/issues/284) üçün 17 manifest, 85 JS-siz görünüş və Chromium-da xidmət işçisinin yenilənməsi və geri dönüşü yoxlanır. Digər tətbiqin keşi qalır. Köhnə versiya üçün sintetik versiya açarı və eyni statik qabıq işlədilir. Müqayisə tarixi production versiyasının tam surəti ilə aparılmayıb.
 
 - PASS — Laravel ilə JSON, HTTP statusu, keş müddəti, kukisiz cavab, icon və manifest ünvanları. Mənbə aktivlərin ötürülməsi, silinmiş yazı üçün lokal mətnlə 410, oflayn rejimdə yalnız ümumi səhifə. Şəxsi ekranları və formaları lokal test serveri simulyasiya edir. İlk sınaqda boş 410 Chromium-un daxili xəta səhifəsini göstərirdi. İkinci sınaqda aktivləşmə tamamlanmadan keş yoxlanırdı. Hər iki düzəlişdən sonra sınaq üç ardıcıl dəfə keçdi.
-- NOT RUN — bütün Blade komponentlərinin vizual uyğunluğu, mobil Safari, hesabdan asılı olmayan cihaz idarəsi, qaralama və real formalar. Növbəti iş CF-04 daxilində dil seçimi, mövzu naviqasiyası, axtarış, detallı oxu ekranı və cihaz axınlarıdır.
+- NOT RUN — bütün Blade komponentlərinin vizual uyğunluğu, mobil Safari, hesabdan asılı olmayan cihaz idarəsi, qaralama və real formalar. Mövzu naviqasiyasının növbəti sınağı aşağıdadır.
 - BLOCKED — real staging və provayder sərfi. Mövcud xərc cədvəlində statik faylların Worker çağırışı yaratmadığı fərz edilir. Yerli təhlükəsizlik sınağında bütün fayllar Worker-dən keçir. Bu qaydanı staging-də saxlayarkən statik sorğular ayrıca ölçülüb modelə daxil edilməlidir.
+
+## CF-04 üzrə oxucu lenti
+
+[7426e34](https://github.com/fuadoglu/LavbeEtiraf/pull/285) GitHub-da altı yoxlamadan keçdi. [LAV-138](https://github.com/fuadoglu/LavbeEtiraf/issues/286) tərkibində naviqasiya, 24 illüstrasiya, klaviatura, mövzu və rejim seçimi üzrə [131 brauzer görünüşü](seo-performance.md) yoxlanıb. Əlavə SQL sorğusu və statik fayllar üçün iki fərqli [xərc ssenarisi](decision.md) qeyd olunub. Əhatə 12 marşrut daxilində genişləndiyi üçün metod və yol sayı dəyişmir.
+
+Növbəti mərhələ CF-04 daxilində dil keçidi, tam oxu kartları, axtarış və detal axınları, tövsiyələr, şərhlər, paylaşma, cihaz yaddaşı və qaralamadır. Bütün bunlar və CF-05–CF-09 tam bağlanmadan, real staging ölçülmədən canlı keçidə icazə verilmir.

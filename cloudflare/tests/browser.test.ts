@@ -91,6 +91,50 @@ test("Chromium without JS reads the feed, category, subtopic, page 2 and detail 
                 );
             }
         }
+        for (const width of [320, 1440]) {
+            await page.setViewportSize({ width, height: 850 });
+            for (const l of languages) {
+                await page.goto(origin + "/" + l.segment + "/topics/family");
+                const mobile = width === 320;
+                const trigger = page.locator(".feed-topic-trigger");
+                expect(await trigger.isVisible()).toBe(mobile);
+                if (mobile) await trigger.click();
+                const panel = page.locator(
+                    mobile
+                        ? ".feed-topic-picker-mobile"
+                        : ".feed-topic-sidebar",
+                );
+                expect(await panel.locator(".topic-chip:visible").count()).toBe(
+                    13,
+                );
+                expect(await page.locator(".sort-link:visible").count()).toBe(
+                    3,
+                );
+                expect(
+                    await page.evaluate(
+                        () =>
+                            document.documentElement.scrollWidth <= innerWidth,
+                    ),
+                ).toBe(true);
+            }
+        }
+        for (const [key, category] of Object.entries(
+            languages[0]!.categories,
+        )) {
+            const path =
+                origin + "/" + languages[0]!.segment + "/topics/" + key;
+            expect((await page.goto(path))?.status()).toBe(200);
+            expect(await page.locator("h1").innerText()).toContain(
+                category.label,
+            );
+            expect(
+                await page
+                    .locator("img.category-sketch")
+                    .evaluateAll((imgs) =>
+                        imgs.map((img) => img.naturalWidth > 0),
+                    ),
+            ).toEqual([true, true]);
+        }
     } finally {
         await browser.close();
         await mf.dispose();

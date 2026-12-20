@@ -4,6 +4,7 @@ import { owners } from "./ownership";
 import { Hono } from "hono";
 import catalog from "../.generated/catalog.json";
 import {
+    subtopicQuery,
     alternates,
     byNewest,
     eligible,
@@ -244,6 +245,14 @@ app.on(
                 301,
             );
         }
+        const options = cat
+            ? subtopicQuery(c.env.DB, now, language, cat)
+            : undefined;
+        const available = options
+            ? (await options.all<{ key: string }>()).results.map(
+                  (row) => row.key,
+              )
+            : [];
         const more = rows.length > catalog.size;
         if (more) rows.pop();
         const source = topic ?? category;
@@ -268,7 +277,17 @@ app.on(
         };
         return c.html(
             <Page
-                {...{ language, origin, title, heading, meta, rows, sort }}
+                {...{
+                    language,
+                    origin,
+                    title,
+                    heading,
+                    meta,
+                    rows,
+                    sort,
+                    available,
+                    page,
+                }}
             />,
         );
     },

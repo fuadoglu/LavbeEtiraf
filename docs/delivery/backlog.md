@@ -814,3 +814,9 @@ Lent, sıralama, yönləndirmə və indeksləmə qaydalarını 17 dildə eyni m�
 **Issue:** [#284](https://github.com/fuadoglu/LavbeEtiraf/issues/284). **Asılılıq:** LAV-136. **Qəbul:** CF-04, PWA-01, PWA-02.
 
 17 manifesti, ikonları, versiyalı faylları, keş yenilənməsini və geriyə keçidi müqayisə et. Oflayn rejimdə şəxsi ekranın və silinmiş yazının mətni görünməməlidir.
+
+## LAV-138 · Oxucu lentinin mövzuları və sıralaması
+
+**Issue:** [#286](https://github.com/fuadoglu/LavbeEtiraf/issues/286). **Asılılıq:** LAV-137. **Qəbul:** CF-04, SEO-19, UI-01, UI-03.
+
+Mövzu siyahısını, illüstrasiyaları, dərc olunmuş alt mövzulara keçidləri, sıralama və mövzu rənglərini eyni tərcümələr və Vite resursları ilə göstər. Keçidləri Laravel cavabı ilə müqayisə et. Mobil klaviatura, fokus və ekran enini yoxla.

@@ -117,3 +117,23 @@ export async function eligible(
     const limit = sub ? catalog.subMin : cat ? catalog.categoryMin : 1;
     return result.results.map((r) => ({ ...r, path, indexable: r.n >= limit }));
 }
+
+// One indexed existence check per configured subtopic bounds work for busy archives.
+export function subtopicQuery(
+    db: D1Database,
+    now: string,
+    language: Language,
+    cat: string,
+) {
+    const keys = Object.keys(language.categories[cat]?.subtopics ?? {});
+    if (!keys.length) return;
+    return db
+        .prepare(
+            "WITH choices(key) AS (VALUES " +
+                keys.map(() => "(?)").join(",") +
+                ") SELECT key FROM choices WHERE EXISTS (SELECT 1 FROM stories WHERE locale=? AND category_key=? AND subtopic=choices.key AND " +
+                visible +
+                ")",
+        )
+        .bind(...keys, language.code, cat, now);
+}

@@ -18,11 +18,17 @@ Chromium, 390×844, JavaScript söndürülmüş halda 85 görünüşdə mətn, b
 
 Qısa mətnlər və test sxemi real tutumu göstərmir. Ölçülən 600 min yazma əməliyyatı bir günlük pulsuz D1 limitindən altı dəfə çoxdur. Yükləmə tam lokal aparılıb. Həqiqi sınaqda gündə 70 min sətirlik yazma büdcəsi seçilsə ən azı doqquz günə bölünməlidir. Sürət ölçüsünə ikinci müqayisə və JavaScript önizləmələri də daxildir.
 
-[241 HTTP sorğusu](load.json) üçün ilkin lent cavabı 12,81 ms, bütün sınaq prosesləri üzrə CPU 2 364 ms olub. Prosesə verilənlərin hazırlanması, Node, workerd və sürücü daxildir. Bu rəqəm provayderin çağırış üzrə CPU göstəricisini vermir. Hər səthdə 40 ardıcıl, sonra 20 paralel sorğu göndərilib. Ümumi HTML keşi bağlıdır.
+[241 HTTP sorğusu](load.json) üçün ilkin lent cavabı 9,57 ms, bütün sınaq prosesləri üzrə CPU 2 666 ms olub. Prosesə verilənlərin hazırlanması, Node, workerd və sürücü daxildir. Bu rəqəm provayderin çağırış üzrə CPU göstəricisini vermir. Hər səthdə 40 ardıcıl, sonra 20 paralel sorğu göndərilib. Ümumi HTML keşi bağlıdır.
 
 | Səth | SQL | Lokal oxuma | Median ms | p95 ms | Pik p95 ms |
 |---|---:|---:|---:|---:|---:|
-| Lent | 2 | 30 | 2,60 | 3,25 | 26,31 |
-| Kateqoriya | 2 | 98 | 1,91 | 2,95 | 25,25 |
-| Detal | 1 | 1 | 1,26 | 1,87 | 13,39 |
-| Axtarış | 1 | 12 | 1,97 | 3,07 | 25,00 |
+| Lent | 2 | 30 | 2,71 | 3,78 | 33,25 |
+| Kateqoriya | 3 | 104 | 3,19 | 6,02 | 42,13 |
+| Detal | 1 | 1 | 1,31 | 3,08 | 14,64 |
+| Axtarış | 1 | 12 | 2,27 | 3,41 | 27,22 |
+
+## Oxucu naviqasiyası
+
+Lokal 390 px sınağındakı 85 görünüşə 320 və 1440 px enlərində 17 dildə ailə mövzusu, bir dildə 12 illüstrasiya cütü əlavə edilib. 131 görünüş Chromium-da JS olmadan açılır. Hər iki əlavə endə 13 mövzu keçidi və üç sıralama seçimi görünür. Mobil menyu açıldıqdan sonra ekranın eni yoxlanır. Laravel ilə masaüstü və mobil kateqoriya, sıralama, alt mövzu və naviqasiya keçidlərinin mətni, aktivliyi, URL-i və şəkillərin yolu müqayisə edilir.
+
+JS aktiv olduqda Enter ilə açılış, Tab, Escape, fokusun qaytarılması, gecə rejimi və yenidən yükləmə ayrıca sınaqdan keçir. Tam vizual müqayisə və fiziki cihaz nəticəsi açıqdır. Alt mövzular üçün altı açar üzrə indeksli mövcudluq yoxlaması kateqoriya sorğusunu üç SQL əməliyyatına, nümunədə 104 oxumaya çatdırır. Ölçmə kodu tətbiqlə eyni sorğu qurucusunu çağırır. Ölçü HTML cavabına aiddir, statik resursların endirilməsini əhatə etmir.

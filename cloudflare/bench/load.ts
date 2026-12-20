@@ -1,7 +1,13 @@
 import { writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { lab, origin, now } from "../tests/lab.ts";
-import { thresholdQuery, visible, byNewest } from "../src/data.ts";
+import {
+    subtopicQuery,
+    lang,
+    thresholdQuery,
+    visible,
+    byNewest,
+} from "../src/data.ts";
 import { filter } from "../src/search.ts";
 import catalog from "../.generated/catalog.json";
 import assert from "node:assert/strict";
@@ -98,6 +104,7 @@ try {
                                 0,
                             ),
                     ];
+        if (cat) queries.push(subtopicQuery(db, now, lang("az")!, "family")!);
         const reads = (await db.batch(queries)).reduce(
             (sum, r) => sum + r.meta.rows_read,
             0,

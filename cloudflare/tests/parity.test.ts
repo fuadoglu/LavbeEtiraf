@@ -51,6 +51,18 @@ function project(body: string) {
         title: d.title,
         tags,
         links,
+        controls: [
+            ...d.querySelectorAll(
+                ".feed-topic-sidebar .topic-chip, .feed-topic-picker-mobile .topic-chip, .sort-link, .subtopic-links a, .subtopic-trail a",
+            ),
+        ].map((a) => [
+            a.getAttribute("href"),
+            a.getAttribute("aria-current"),
+            a.textContent.replace(/\s+/g, ""),
+        ]),
+        art: [...d.querySelectorAll("img.category-sketch")].map(
+            (a) => new URL(a.getAttribute("src")!, origin).pathname,
+        ),
         stories,
         heading: d.querySelector("h1")?.textContent.trim(),
         schema: [

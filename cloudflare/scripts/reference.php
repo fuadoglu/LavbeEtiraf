@@ -60,7 +60,18 @@ if (($argv[1] ?? '') === 'catalog') {
                 'description' => $topic['descriptions'][$locale], 'subtopics' => $subtopics,
             ];
         }
+        $ui = [];
+        foreach (['lavbe' => ['categories', 'all_categories', 'topics_button', 'sort_label', 'sort_popular_short', 'feed_subtitle', 'feed_empty', 'category_empty', 'feed_weekly_empty', 'feed_empty_description', 'breadcrumb', 'pagination'], 'topics' => ['all', 'browse'], 'navigation' => ['theme_night', 'theme_day', 'read']] as $group => $names) {
+            foreach ($names as $name) {
+                $path = $group.'.'.$name;
+                if (! app('translator')->hasForLocale($path, $locale)) {
+                    throw new LogicException("Missing reader label $path in $locale");
+                }
+                $ui[$name] = trans($path, [], $locale);
+            }
+        }
         $languages[] = $language + [
+            'ui' => $ui, 'orders' => array_map(fn ($key) => trans($key, [], $locale), config('lavbe.feed_orders')),
             'gone' => trans('ui.gone', [], $locale),
             'skip' => trans('navigation.skip', [], $locale),
             'title' => trans('lavbe.feed_title', [], $locale),

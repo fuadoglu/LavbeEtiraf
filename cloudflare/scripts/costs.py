@@ -33,12 +33,24 @@ for posts in [75,100]:
         paid=(5+max(0,requests-10000000)*.30/1e6+max(0,cpu-30000000)*.02/1e6+
               max(0,month_reads-25e9)*.001/1e6+max(0,month_writes-50e6)/1e6+
               max(0,queue*30-1e6)*.4/1e6+max(0,storage/1e9-5)*.75)
+        # Sensitivity if the lab worker-first guard is retained in staging.
+        # Ten static objects per human view, eight fetched from browser cache.
+        # Each forwarded request is modelled at 1 CPU ms, with no D1 calls.
+        extra=2*views
+        guarded_peak=math.ceil((dynamic+extra)/30*2)+admin+ticks
+        guarded_price=paid+(
+            (max(0,requests+extra-10000000)-max(0,requests-10000000))*.30/1e6+
+            (max(0,cpu+extra-30000000)-max(0,cpu-30000000))*.02/1e6)
         row=dict(posts_day=posts,views_month=views,bot_pct=25,html_cache_pct=0,static_hit_pct=100,
                  admin_day=admin,cron_day=ticks,peak_multiplier=2,requests_month=requests,cpu_ms_month=cpu,
                  peak_requests_day=per_day,peak_reads_day=reads,peak_writes_day=writes,background_reads_day=background,
                  db_bytes=storage,total_db_bytes=storage,queue_ops_day=queue,kv_ops=0,r2_ops=0,log_export=0,backup_external=0,
                  binding_limit=first,remaining_pct=round(100*(1-ratios[first]),2),free_estimate='over' if ratios[first]>1 else 'within',
-                 paid_optional_usd=round(paid,2),monetizable_views=views//2)
+                 paid_optional_usd=round(paid,2),monetizable_views=views//2,
+                 worker_first_browser_hit_pct=80,worker_first_extra_requests_month=extra,
+                 worker_first_peak_requests_day=guarded_peak,worker_first_cpu_ms_month=cpu+extra,
+                 worker_first_free='over' if guarded_peak>100000 or ratios[first]>1 else 'within',
+                 worker_first_optional_usd=round(guarded_price,2))
         for rpm in [0,.30,.80,2.50]:
             gross=views*.5*rpm/1000
             row[f'gross_{rpm:.2f}']=round(gross,2)

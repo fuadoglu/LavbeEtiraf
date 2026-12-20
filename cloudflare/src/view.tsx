@@ -1,3 +1,5 @@
+import { Feed, ReaderHeader } from "./feed";
+import { query } from "./navigation";
 import assets from "../.generated/assets.json";
 import { raw } from "hono/html";
 import catalog from "../.generated/catalog.json";
@@ -120,6 +122,8 @@ type Props = Context & {
     rows: Story[];
     search?: string;
     sort?: string;
+    available?: string[];
+    page?: number;
     meta?: Metadata;
 };
 export function Page({
@@ -131,7 +135,70 @@ export function Page({
     origin,
     search,
     sort,
+    available = [],
+    page = 1,
 }: Props) {
+    const base = origin + "/" + l.segment;
+    const content = (
+        <>
+            {" "}
+            {meta?.story ? (
+                <article class="story-card" lang={l.code}>
+                    <p>{meta.story.body}</p>
+                </article>
+            ) : (
+                rows.map((r) => {
+                    const match = search
+                        ? preview(r.body, search, l.code, catalog.excerpt)
+                        : null;
+                    return (
+                        <article class="story-card" lang={l.code}>
+                            <h2 class="story-title">
+                                <a
+                                    href={
+                                        origin +
+                                        "/" +
+                                        l.segment +
+                                        "/confession/" +
+                                        r.public_id
+                                    }
+                                >
+                                    <span>{r.title}</span>
+                                </a>
+                            </h2>
+                            <p class="story-excerpt">
+                                {match ? (
+                                    <>
+                                        {match.before}
+                                        <mark>{match.match}</mark>
+                                        {match.after}
+                                    </>
+                                ) : (
+                                    r.body
+                                )}
+                            </p>
+                        </article>
+                    );
+                })
+            )}
+            {sort && page > 1 && meta && (
+                <a
+                    rel="prev"
+                    href={meta.url.split("?")[0] + query(sort, page - 1)}
+                >
+                    {l.page.replace("{n}", String(page - 1))}
+                </a>
+            )}
+            {meta?.next && (
+                <a rel="next" href={meta.next}>
+                    {l.page.replace(
+                        "{n}",
+                        new URL(meta.next).searchParams.get("page")!,
+                    )}
+                </a>
+            )}
+        </>
+    );
     const categoryIcon = meta?.cat ? l.categories[meta.cat]?.icon : undefined;
     const icon =
         categoryIcon ??
@@ -188,6 +255,7 @@ export function Page({
                     data-night={catalog.theme.night.page}
                 />
                 <meta name="color-scheme" content="light dark" />
+                <script src={assets.bootstrap}></script>
                 {assets.css.map((url) => (
                     <link rel="stylesheet" href={url} />
                 ))}
@@ -204,8 +272,9 @@ export function Page({
                     {l.skip}
                 </a>
                 <div class="app-shell">
+                    <ReaderHeader l={l} base={base} />
                     <main class="page-content" id="main" tabindex={-1}>
-                        <h1>{heading}</h1>
+                        {!sort && <h1>{heading}</h1>}
                         {search !== undefined && (
                             <form
                                 action={"/" + l.segment + "/search"}
@@ -219,61 +288,22 @@ export function Page({
                                 <button>{l.search}</button>
                             </form>
                         )}
-                        {meta?.story ? (
-                            <article class="story-card" lang={l.code}>
-                                <p>{meta.story.body}</p>
-                            </article>
+                        {meta && sort ? (
+                            <Feed
+                                base={base}
+                                l={l}
+                                cat={meta.cat}
+                                sub={meta.sub}
+                                sort={sort}
+                                description={meta.description}
+                                populated={rows.length > 0}
+                                available={available}
+                                heading={heading}
+                            >
+                                {content}
+                            </Feed>
                         ) : (
-                            rows.map((r) => {
-                                const match = search
-                                    ? preview(
-                                          r.body,
-                                          search,
-                                          l.code,
-                                          catalog.excerpt,
-                                      )
-                                    : null;
-                                return (
-                                    <article class="story-card" lang={l.code}>
-                                        <a
-                                            href={
-                                                origin +
-                                                "/" +
-                                                l.segment +
-                                                "/confession/" +
-                                                r.public_id
-                                            }
-                                        >
-                                            <h2 class="story-title">
-                                                {r.title}
-                                            </h2>
-                                            <p class="story-excerpt">
-                                                {match ? (
-                                                    <>
-                                                        {match.before}
-                                                        <mark>
-                                                            {match.match}
-                                                        </mark>
-                                                        {match.after}
-                                                    </>
-                                                ) : (
-                                                    r.body
-                                                )}
-                                            </p>
-                                        </a>
-                                    </article>
-                                );
-                            })
-                        )}
-                        {meta?.next && (
-                            <a rel="next" href={meta.next}>
-                                {l.page.replace(
-                                    "{n}",
-                                    new URL(meta.next).searchParams.get(
-                                        "page",
-                                    )!,
-                                )}
-                            </a>
+                            content
                         )}
                     </main>
                 </div>
