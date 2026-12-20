@@ -886,3 +886,9 @@ Lokal Worker-də adminə şirkət parametrləri, reklam uyğunluğu və müşahi
 **Issue:** [#308](https://github.com/fuadoglu/LavbeEtiraf/issues/308). **Asılılıq:** LAV-148. **Qəbul:** CF-07, CF-08, AI-01.
 
 İdarəetmə, dil səlahiyyəti, büdcə, rezervasiya, əvvəlki qərarın yoxlanması, təkrar yayımın qarşısının alınması və vaxtı keçən qaralama ssenarilərini sintetik adapterlə yoxla. Xarici xərc, jurnal və real xidmət istifadəsi olmamalıdır.
+
+## LAV-150 · Planlayıcı, növbə və hazırlıq yoxlamaları
+
+**Issue:** [#310](https://github.com/fuadoglu/LavbeEtiraf/issues/310). **Asılılıq:** LAV-149. **Qəbul:** CF-08, OPS-01, SEO-20, SEO-21.
+
+On iki iş, bir ürək döyüntüsü, icazəsiz icranın rəddi, təkrar çatdırma, dayanmış işin bərpası, yalnız sintetik axtarış adapterləri, saxlanma və mühitə aid giriş məhdudiyyətləri yoxlanır. D1 işin vəziyyətini saxlayır. Növbəyə məxfi mətn, e-poçt və açar yazılmır.

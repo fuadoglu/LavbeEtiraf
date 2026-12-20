@@ -1,6 +1,7 @@
 import { adChecks, recordFeed } from "./ads-check";
 import { staffRoutes } from "./staff";
-import { scheduled } from "./housekeeping";
+import { scheduled, queue } from "./scheduler";
+import { operations } from "./probes";
 import { bodyLimit } from "hono/body-limit";
 import { consent } from "./consent";
 import { contextStorage } from "hono/context-storage";
@@ -103,6 +104,7 @@ const privateForm: import("hono").MiddlewareHandler<App> = async (c, next) => {
     c.header("X-Robots-Tag", "noindex, nofollow, noarchive");
     await next();
 };
+app.route("/", operations);
 app.route("/", sitemapRoutes);
 app.route("/", discoveryRoutes);
 app.use("*", contextStorage());
@@ -112,7 +114,9 @@ app.use("*", (c, next) =>
     bodyLimit({
         maxSize: /^\/[^/]+\/moderation\/bulk-write\/preview$/.test(c.req.path)
             ? catalog.bulk.max_bytes * 3 + 8192
-            : /^\/[^/]+\/moderation\/growth\/evidence\/preview$/.test(c.req.path)
+            : /^\/[^/]+\/moderation\/growth\/evidence\/preview$/.test(
+                    c.req.path,
+                )
               ? catalog.staff.evidence.import_bytes + 8192
               : 131072,
         onError: (c) => c.body(null, 413),
@@ -276,4 +280,4 @@ app.onError((_error, c) =>
         "X-Robots-Tag": "noindex, nofollow, noarchive",
     }),
 );
-export default Object.assign(app, { scheduled });
+export default Object.assign(app, { scheduled, queue });

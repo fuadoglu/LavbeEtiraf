@@ -1,5 +1,12 @@
 # Lokal Cloudflare sınağının vəziyyəti
 
+## LAV-150 üzrə cari vəziyyət
+
+[Mənbə inventarı](inventory.json) 119 HTTP əməliyyatı, 12 planlı əmr, heartbeat və 186 tranzaksiya və ya kilid çağırışı göstərir. [Marşrut cədvəlində](parity.csv) hər metod və yol üçün ən azı bir lokal sınaq var. Sütunlarda istinad tətbiqinin boş sorğuya cavabı saxlanılıb. PASS (flow subset) həmin axında sınaq mövcudluğunu göstərir. Bu, bütün mümkün rolların, mətnlərin və dəyişikliklərin eyniliyi barədə zəmanət vermir.
+
+Lokal qərar **CONDITIONAL** qalır. [İşlərin cədvəli və bərpası](jobs.md) yalnız sintetik mühit üçündür. Xarici hesab, real məlumat, CPU, kənar ehtiyat nüsxə və şəbəkə qəbulu BLOCKED. Keçidə icazə verilmir. Aşağıdakı mərhələ qeydləri həmin tarixdəki sxem və sınaq əhatəsini göstərir.
+
+
 İstinad [831d3c3](https://github.com/fuadoglu/LavbeEtiraf/commit/831d3c36c6d1958c5db7763af5af0c1f55901ce6). İş [#275](https://github.com/fuadoglu/LavbeEtiraf/issues/275). [Qərar](decision.md), [test təlimatı](../../../cloudflare/README.md), [ölçülər](seo-performance.md), [geri dönüş](runbook.md).
 
 | Yoxlama | Vəziyyət | Sübut və sərhəd |
@@ -120,3 +127,12 @@ LAV-147, [#303](https://github.com/fuadoglu/LavbeEtiraf/issues/303). Baza [1642b
 - PASS · Wrangler dry-run, TypeScript, 10 avtomatlaşdırma və 4 heyət interfeysi sınağı. İdarəetmə və təsdiqləmə səlahiyyətləri ayrıdır. 17 dildə 12 kateqoriya, 72 alt mövzunun növbələşməsi, insan paylaşımlarına uyğun gündəlik limit, ehtiyat büdcə, uğursuz cavab, təkrar sorğu, şifrəli qaralama, geri götürmə və dərhal dayandırma yoxlanıb. Uyğun olmayan sınaq mətninin və versiyası artırılmamış materialın aşkarlanmasından sonra test nümunələri düzəldildi.
 - İkonların hamısı yerli asset siyahısı ilə yoxlanır. İdarəetmə və hesabat üçün çatışmayan iki keçid Laravel-dəki ikonlara düzəldildi.
 - Standart sınaq büdcəsi sıfırdır. Testdə ayrıca verilən rəqəmlər saxta hesablamadır. Real API, model və xarici göndəriş yoxdur. Keçid və yeni yazmalar BLOCKED. 0027 üçün bərpa yalnız əvəz edilə bilən sınaq nüsxəsində mümkündür. Xüsusilə yaxın mətnləri tutuşduran imza PHP-dən fərqlənir. Eyni sahəyə qarışıq idxal etmək olmaz. Fon işlərinin vaxtla işə salınması ayrıca sınaqdır.
+
+### CF-08 · Planlayıcı, yenidən çatdırılma və sağlamlıq
+
+[LAV-150](https://github.com/fuadoglu/LavbeEtiraf/issues/310) · baza [#309](https://github.com/fuadoglu/LavbeEtiraf/pull/309) · [işlərin vaxtı və bərpası](jobs.md).
+
+- PASS · 0028–0029 tətbiq edilən lokal D1-də 21 axtarış adapteri sınağı. Qismən qəbul, 429, itmiş təsdiq və eyni qəbzin yenidən oxunması, sayta bağlı kvota, arxiv, vaxtın dəyişməsi, təkrar hadisə və provayder nasazlığı yoxlanıb. İndekslənmə statusunun boş qalması ilə sorğunun çatdırılması ayrıdır.
+- PASS · Son yığımda Vitest scheduler, reader, automation-similarity və staff-automation üzrə 71 sınaq, TypeScript, Prettier və Wrangler dry-run. Daha əvvəl tətbiq olunan 17 sınaq bu sayla üst-üstə düşür. İmza alqoritmi 17 dildə PHP ilə tutuşduruldu. Əvvəlki 64 simvolluq sınaq imzalarını 16 simvolluq nəticələrlə qarışdırmaq olmaz. Boş sınaq bazasından başla. Kodda BSD bildirişi saxlanılır.
+- Düzəlişlər · Gecikmiş saat hadisələri, köhnə cəhdin yeni icarəni kilidləməsi, boş işin xəta sayğacını sıfırlaması, təkrar hesabatın növbəni irəli aparması, tamamlanmış işlərin yığılması və keçmiş günün gələcək qaralamanı silməsi sınaqlarla bağlanıb.
+- PASS · npm run typecheck, yerli wrangler deploy --dry-run, python3 -B scripts/inventory.py, python3 scripts/check_docs.py. Şifrəli arayışlar, admin ayarları və real xidmət hesablarının köçürülməsi üzrə qəbul açıqdır. Real nəticə, staging limiti və istehsal planlayıcısının dəyişməsi BLOCKED. Əvvəlki işlək nüsxəyə yalnız saxlanmış hadisə qəbzləri və uyğun DB ilə qayıt.

@@ -49,6 +49,7 @@ def scope(route):
 
 # PASS marks only the explicitly exercised slice. Source-side probes remain anonymous GET/POST.
 reader_routes = {
+    'probes.tsx': 'admin.preview admin.placeholder ready scheduler-health storage.local storage.local.upload up',
     'index.tsx': 'home topic.show subtopic.show',
     'staff-auth.tsx': 'moderation.login moderation.login.submit moderation.logout moderation.mfa.enroll moderation.mfa.confirm moderation.mfa.challenge moderation.mfa.verify',
     'staff-grants.tsx': 'moderation.setup moderation.setup.store moderation.grants moderation.grants.store moderation.grants.search moderation.grants.revoke',

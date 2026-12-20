@@ -487,7 +487,7 @@ async function messages(ctx: Context, item: Details, rows: Submission[]) {
     return Promise.all(
         rows.map(async (row) => {
             let text = "";
-            if (row.encrypted_details) {
+            if (row.encrypted_details?.length) {
                 const bytes = new Uint8Array(row.encrypted_details);
                 const data = await crypto.subtle.decrypt(
                     {
