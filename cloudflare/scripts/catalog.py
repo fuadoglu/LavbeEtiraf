@@ -2,14 +2,38 @@ from assets import build
 from isolated import ROOT, laravel
 from pathlib import Path
 import json
+import re
+
+def shape(value):
+    """Preserve localized keys, substitution tokens and plural arms without copying text."""
+    if isinstance(value, str):
+        if not value.strip():
+            raise ValueError("Empty reader label")
+        return [sorted(re.findall(r"(?<![a-zA-Z0-9]):[a-zA-Z_]+|[{]n[}]", arm)) for arm in value.split("|")]
+    if isinstance(value, dict):
+        return {key:shape(field) for key, field in value.items()}
+    if isinstance(value,list):
+        return [shape(field) for field in value]
+    return type(value).__name__
+
 
 target = ROOT/'cloudflare/.generated/catalog.json'
 target.parent.mkdir(exist_ok=True)
 data = json.loads(laravel('cloudflare/scripts/reference.php','catalog'))
 assert len(data['languages']) == 17
 for language in data['languages']:
+    for key in data["languages"][0]:
+        if key=="legal" or key=="legalPage":
+            # Section counts can vary across locales. Each section still needs title and text.
+            shape(language[key])
+        elif shape(language[key]) != shape(data["languages"][0][key]):
+            raise ValueError(f"Reader catalog mismatch: {language['code']}.{key}")
+    if language.keys()!=data["languages"][0].keys():
+        raise ValueError("Missing reader catalog group")
     assert len(language['categories']) == 12
     assert sum(len(category['subtopics']) for category in language['categories'].values()) == 72
+hour,minute=map(int,data["readCleanup"].split(":"))
+assert f'"{minute} {hour} * * *"' in (ROOT/'cloudflare/wrangler.jsonc').read_text()
 build(data["theme"])
 assets = json.loads((target.parent/'assets.json').read_text())
 for key,category in data["languages"][0]["categories"].items():

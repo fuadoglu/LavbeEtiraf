@@ -1,7 +1,7 @@
 import { assets } from "./static";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { readFileSync, readdirSync } from "node:fs";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { fold } from "../src/search";
 
 export const now = "2026-12-16 12:00:00";
@@ -43,13 +43,15 @@ export async function lab(
             modules: true,
             scriptPath: ".generated/dist/index.js",
             compatibilityDate: "2026-05-01",
+            compatibilityFlags: ["nodejs_als"],
             d1Databases: ["DB"],
             serviceBindings: { ASSETS: assets },
             bindings: enabled
                 ? {
                       LAB: "synthetic",
                       CLOCK: now,
-                      ...(key ? { TEST_KEY: key } : {}),
+                      TEST_KEY:
+                          key ?? "base64:" + randomBytes(32).toString("base64"),
                   }
                 : {},
             outboundService: () => new Response(null, { status: 403 }),
@@ -61,7 +63,9 @@ export async function lab(
             .filter((f) => f.endsWith(".sql"))
             .sort()) {
             const sql = readFileSync("migrations/" + file, "utf8").trim();
-            for (const s of sql.split(/;\s*(?=CREATE |$)/).filter(Boolean))
+            for (const s of sql
+                .split(/;\s*(?=CREATE |ALTER |$)/)
+                .filter(Boolean))
                 await db.prepare(s + ";").run();
         }
         for (let i = 0; i < rows.length; i += 40)

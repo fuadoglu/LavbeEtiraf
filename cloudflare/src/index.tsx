@@ -1,6 +1,15 @@
+import { scheduled } from "./housekeeping";
+import { bodyLimit } from "hono/body-limit";
+import { consent } from "./consent";
+import { contextStorage } from "hono/context-storage";
+import { report } from "./report";
+import { deviceRoutes } from "./device";
+import { legal } from "./legal";
 import { manifest, isStatic } from "./pwa";
 import { monday, valid, query } from "./navigation";
-import { owners } from "./ownership";
+import { localeRoutes } from "./locale";
+import { supportRoutes } from "./support";
+import { detail } from "./detail";
 import { Hono } from "hono";
 import catalog from "../.generated/catalog.json";
 import {
@@ -13,7 +22,9 @@ import {
     type Bindings,
     type Story,
 } from "./data";
-import { filter } from "./search";
+import { csrfToken, protect } from "./session";
+import { searchPage } from "./search-page";
+import { write } from "./write";
 import { sitemap } from "./sitemap";
 import { Page } from "./view";
 
@@ -83,86 +94,18 @@ app.get("/:part{sitemap-[a-z-]+-1[.]xml}", (c) =>
         c.req.param("part").slice(8, -6),
     ),
 );
-app.on(["GET", "POST"], "/:locale/search", async (c) => {
-    const language = lang(c.req.param("locale"));
-    if (!language) return c.notFound();
-    c.header("X-Robots-Tag", "noindex");
-    const data = c.req.method === "POST" ? await c.req.parseBody() : {};
-    if (data.q !== undefined && typeof data.q !== "string")
-        return c.body(null, 422);
-    const search = (data.q ?? "").trim();
-    if (Array.from(search).length > catalog.queryLimit || search.includes("\0"))
-        return c.body(null, 422);
-    const origin = new URL(c.req.url).origin;
-    const { sql, args } = filter(search, language.code, true);
-    const rows = search
-        ? (
-              await c.env.DB.prepare(
-                  "SELECT * FROM stories WHERE locale=? AND " +
-                      visible +
-                      sql +
-                      byNewest,
-              )
-                  .bind(language.code, c.get("now"), ...args, catalog.size, 0)
-                  .all<Story>()
-          ).results
-        : [];
-    return c.html(
-        <Page
-            {...{
-                language,
-                origin,
-                search,
-                rows,
-                title: language.search,
-                heading: language.search,
-            }}
-        />,
-    );
-});
-app.get("/:locale/confession/:id", async (c) => {
-    const language = lang(c.req.param("locale"));
-    if (!language) return c.notFound();
-    const story = await c.env.DB.prepare(
-        "SELECT * FROM stories WHERE locale=? AND public_id=? AND ((" +
-            visible +
-            ") OR (status='deleted' AND ever_public=1))",
-    )
-        .bind(language.code, c.req.param("id"), c.get("now"))
-        .first<Story & { status: string }>();
-    if (!story) return c.notFound();
-    if (story.status === "deleted")
-        return c.html(
-            <Page
-                language={language}
-                title={language.gone}
-                heading={language.gone}
-                origin={new URL(c.req.url).origin}
-                rows={[]}
-            />,
-            410,
-        );
-    const { origin, pathname } = new URL(c.req.url),
-        title = story.title;
-    c.header("X-Robots-Tag", "index, follow");
-    const meta = {
-        language,
-        origin,
-        url: origin + pathname,
-        title,
-        story,
-        index: true,
-        alternates: [],
-        description: story.body.trim().replace(/\s+/g, " "),
-        cat: story.category_key,
-        sub: story.subtopic ?? undefined,
-    };
-    return c.html(
-        <Page
-            {...{ language, origin, title, heading: title, meta, rows: [] }}
-        />,
-    );
-});
+app.use("*", contextStorage());
+app.use("*", bodyLimit({ maxSize: 131072, onError: (c) => c.body(null, 413) }));
+app.use("*", protect);
+app.route("/", searchPage);
+app.route("/", write);
+app.route("/", report);
+app.route("/", consent);
+app.route("/", deviceRoutes);
+app.route("/", legal);
+app.route("/", localeRoutes);
+app.route("/", supportRoutes);
+app.route("/", detail);
 app.on(
     "GET",
     [
@@ -285,6 +228,8 @@ app.on(
                     meta,
                     rows,
                     sort,
+                    csrf: csrfToken(c),
+                    returnTo: pathname + query(sort, page),
                     available,
                     page,
                 }}
@@ -292,5 +237,12 @@ app.on(
         );
     },
 );
-app.route("/", owners);
-export default app;
+
+// Never pass raw D1 or validation errors (which may contain private input) to the default logger.
+app.onError((_error, c) =>
+    c.body(null, 503, {
+        "Cache-Control": "private, no-store",
+        "X-Robots-Tag": "noindex, nofollow, noarchive",
+    }),
+);
+export default Object.assign(app, { scheduled });

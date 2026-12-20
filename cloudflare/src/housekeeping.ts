@@ -1,0 +1,34 @@
+import { cleanupReads } from "./consent";
+import type { Bindings } from "./data";
+import catalog from "../.generated/catalog.json";
+
+// The lab clock is injected, never copied from an HTTP header. Throttles use real
+// elapsed time to regenerate allowance even during a frozen historical replay.
+export async function scheduled(
+    event: Pick<ScheduledController, "cron" | "scheduledTime">,
+    env: Bindings,
+) {
+    if (env.LAB !== "synthetic" || !env.CLOCK || !env.TEST_KEY)
+        throw Error("Local bindings required");
+    const [hour, minute] = catalog.readCleanup.split(":").map(Number);
+    if (event.cron !== minute + " " + hour + " * * *")
+        throw Error("Unexpected schedule");
+    const now = Math.floor(
+        Date.parse(env.CLOCK.replace(" ", "T") + "Z") / 1000,
+    );
+    if (
+        !Number.isSafeInteger(now) ||
+        !Number.isSafeInteger(event.scheduledTime)
+    )
+        throw Error("Invalid synthetic clock");
+    const batch = catalog.languages[0]!.consent.batch;
+    await env.DB.batch([
+        env.DB.prepare(
+            "DELETE FROM reader_limits WHERE rowid IN (SELECT rowid FROM reader_limits WHERE expires<=? ORDER BY expires LIMIT ?)",
+        ).bind(Math.floor(event.scheduledTime / 1000), batch),
+        env.DB.prepare(
+            "DELETE FROM write_form_flash WHERE rowid IN (SELECT rowid FROM write_form_flash WHERE expires_at<=? ORDER BY expires_at LIMIT ?)",
+        ).bind(now, batch),
+    ]);
+    await cleanupReads(env.DB, env.CLOCK);
+}

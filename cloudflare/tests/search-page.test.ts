@@ -1,0 +1,324 @@
+import { existsSync } from "node:fs";
+import { chromium } from "@playwright/test";
+import { parseHTML } from "linkedom";
+import { describe, expect, test, beforeAll, afterAll } from "vitest";
+import { lab, origin } from "./lab";
+import catalog from "../.generated/catalog.json";
+
+const term = "cafe%_!";
+const size = catalog.size;
+const row = (i: number) => ({
+    locale: "az",
+    category_key: "family",
+    subtopic: "mother",
+    title: "Story " + i,
+    public_id: "synthetic-" + i,
+    body: "<b>Café%_!</b> sample",
+    status: "public",
+    published_at: "2026-12-14 00:00:00",
+});
+const ranked = {
+    ...row(0),
+    title: "Café%_! in title",
+    body: "No term in body",
+    published_at: "2026-11-10 00:00:00",
+};
+const rows = [
+    ranked,
+    ...Array.from({ length: size * 5 }, (_, i) => row(i + 1)),
+    { ...row(-1), locale: "en" },
+    { ...row(-2), category_key: "money", subtopic: "salary" },
+    { ...row(-3), subtopic: "siblings" },
+    { ...row(-4), status: "hidden" },
+    { ...row(-5), published_at: "2026-12-20 00:00:00" },
+    { ...row(-6), status: "unpublished" },
+    { ...row(-7), body: "cafeX! wildcard decoy" },
+    { ...row(-8), locale: "ja", body: "家族の物語" },
+];
+
+const url = origin + "/az/search";
+describe("Private reader search", () => {
+    let env: Awaited<ReturnType<typeof lab>>;
+    let csrf: string;
+    beforeAll(async () => {
+        env = await lab(rows);
+        const r = await env.mf.dispatchFetch(url);
+        const form = parseHTML(await r.text()).document.querySelector(
+            ".search-form",
+        );
+        csrf =
+            form?.querySelector("input[name=_token]")?.getAttribute("value") ??
+            "";
+        expect(csrf.length).toBeGreaterThan(0);
+    });
+    afterAll(async () => {
+        await env?.mf.dispose();
+    });
+
+    async function post(fields: Record<string, string>, target = url) {
+        const response = await env.mf.dispatchFetch(target, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded",
+                Origin: origin,
+                Cookie: "__Host-lavbe-csrf=" + csrf,
+            },
+            body: new URLSearchParams({ ...fields, _token: csrf }).toString(),
+        });
+        expect(response.headers.get("X-Robots-Tag")).toContain("noindex");
+        expect(response.headers.get("Cache-Control")).toContain("no-store");
+        expect(response.headers.get("Referrer-Policy")).toBe("no-referrer");
+        expect(response.headers.has("Location")).toBe(false);
+        return {
+            status: response.status,
+            document: parseHTML(await response.text()).document,
+        };
+    }
+
+    test("every locale offers 12 topics and all 72 subtopics even without JS, and discards query strings", async () => {
+        for (const l of catalog.languages) {
+            const path = "/" + l.segment + "/search";
+            const response = await env.mf.dispatchFetch(
+                origin + path + "?q=ignored-private&category=family",
+            );
+            const html = await response.text();
+            expect(response.status).toBe(200);
+            expect(html.includes("ignored-private")).toBe(false);
+            const { document: d } = parseHTML(html);
+            expect(
+                d.querySelector('meta[name="robots"]')?.getAttribute("content"),
+            ).toBe("noindex,nofollow");
+            expect(response.headers.get("Cache-Control")).toContain("no-store");
+            expect(response.headers.get("Referrer-Policy")).toBe("no-referrer");
+            expect(response.headers.get("X-Robots-Tag")).toContain("noindex");
+            expect(d.querySelector("#feed-search")?.getAttribute("value")).toBe(
+                "",
+            );
+            expect(d.querySelector("#search-title")?.textContent).toBe(
+                l.search,
+            );
+            expect(
+                d.querySelectorAll(".search-topics a.topic-chip").length,
+            ).toBe(12);
+            expect(
+                d.querySelectorAll("[data-topic-parent] option").length,
+            ).toBe(13);
+            expect(
+                d.querySelectorAll("[data-topic-child] optgroup").length,
+            ).toBe(12);
+            expect(
+                d.querySelectorAll("[data-topic-child] optgroup option").length,
+            ).toBe(72);
+            expect(d.querySelector(".search-form button")?.textContent).toBe(
+                l.searchPage.search_submit,
+            );
+            expect(d.querySelector(".search-form input[name=page]")).toBeNull();
+            expect(d.querySelector("article")).toBeNull();
+        }
+    });
+
+    test("literal match, title priority, inferred parent, escaped highlights and bounded POST pagination", async () => {
+        const request = { q: term, subtopic: "mother" };
+        const { status, document: d } = await post(
+            request,
+            url + "?q=ignored-private&category=work",
+        );
+        expect(status).toBe(200);
+        expect(
+            d.querySelector("#search-results-summary strong")?.textContent,
+        ).toBe(String(5 * size + 1));
+        expect(d.querySelectorAll("article").length).toBe(size);
+        expect(d.querySelector("article h2")?.textContent.trim()).toBe(
+            ranked.title,
+        );
+        expect(d.querySelector("article mark")?.textContent).toBe("Café%_!");
+        expect(d.querySelector("article .story-excerpt b")).toBeNull();
+        expect(
+            d.querySelector("article mark")?.parentElement?.textContent,
+        ).toContain("<b>Café%_!</b>");
+        expect(
+            d
+                .querySelector("#search-category [selected]")
+                ?.getAttribute("value"),
+        ).toBe("family");
+        expect(
+            d
+                .querySelector("#search-subtopic [selected]")
+                ?.getAttribute("value"),
+        ).toBe("mother");
+        expect(d.querySelector(".search-topics")).toBeNull();
+        expect(d.querySelector(".pagination a")).toBeNull();
+        expect(
+            d.querySelector(
+                "[href*='?q='],[href*='?category='],[href*='?subtopic=']",
+            ),
+        ).toBeNull();
+        expect(d.querySelector(".pagination-ellipsis")).not.toBeNull();
+        const forms = [...d.querySelectorAll(".pagination form")];
+        expect(forms.length).toBe(3);
+        for (const form of forms) {
+            expect(form.getAttribute("action")).toBe(url);
+            expect(form.getAttribute("method")).toBe("post");
+            expect(
+                form.querySelector("input[name=q]")?.getAttribute("value"),
+            ).toBe(term);
+            expect(
+                form
+                    .querySelector("input[name=category]")
+                    ?.getAttribute("value"),
+            ).toBe("family");
+            expect(
+                form
+                    .querySelector("input[name=subtopic]")
+                    ?.getAttribute("value"),
+            ).toBe("mother");
+        }
+        const { document: end } = await post({ ...request, page: "6" });
+        expect(end.querySelectorAll("article").length).toBe(1);
+        expect(end.querySelector("article h2")?.textContent.trim()).toBe(
+            "Story 1",
+        );
+        expect(
+            end.querySelector(".pagination [aria-current]")?.textContent,
+        ).toBe("6");
+        expect((await post({ ...request, page: "7" })).status).toBe(404);
+    });
+
+    test("empty results, category-only, child-only, CJK and immediate withdrawal", async () => {
+        const { document: empty } = await post({ q: "<unsafe-query>" });
+        expect(empty.querySelector("unsafe-query")).toBeNull();
+        expect(empty.querySelector(".search-empty")).not.toBeNull();
+        expect(
+            empty.querySelectorAll(".search-topics a.topic-chip").length,
+        ).toBe(12);
+        const { document: money } = await post({ category: "money" });
+        expect(money.querySelector("article h2")?.textContent.trim()).toBe(
+            "Story -2",
+        );
+        expect(money.querySelector("mark")).toBeNull();
+        const { document: siblings } = await post({ subtopic: "siblings" });
+        expect(
+            siblings.querySelector("#search-results-summary strong")
+                ?.textContent,
+        ).toBe("1");
+        const { document: ja } = await post(
+            { q: "家族" },
+            origin + "/ja/search",
+        );
+        expect(ja.querySelector("article mark")?.textContent).toBe("家族");
+        await env.db
+            .prepare("UPDATE stories SET status='withdrawn' WHERE public_id=?")
+            .bind("synthetic--3")
+            .run();
+        expect(
+            (
+                await post({ subtopic: "siblings", q: term })
+            ).document.querySelector("article"),
+        ).toBeNull();
+    });
+
+    test("invalid filters, brackets, unknown keys, mismatches and bad page numbers are rejected", async () => {
+        for (const fields of [
+            { category: "unknown" },
+            { category: "__proto__" },
+            { category: "family", subtopic: "salary" },
+            { subtopic: "constructor" },
+            { "q[]": "foo" },
+            { "category[0]": "family" },
+            { "subtopic[]": "mother" },
+            { q: "a".repeat(catalog.queryLimit + 1) },
+            { choice: "invalid" },
+        ]) {
+            expect((await post(fields)).status).toBe(422);
+        }
+        for (const page of ["0", "-1", "01", "1.5", "999999999999999999999"]) {
+            expect((await post({ q: term, page })).status).toBe(404);
+        }
+    });
+});
+
+test("mobile topic narrowing, focus and POST pagination with and without JavaScript", async () => {
+    const chrome =
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+    const browser = await chromium.launch({
+        executablePath: existsSync(chrome) ? chrome : undefined,
+    });
+    const { mf } = await lab([
+        ranked,
+        ...Array.from({ length: size }, (_, i) => row(i + 1)),
+    ]);
+    try {
+        const base = (await mf.ready).origin;
+        const url = base + "/az/search";
+        const open = async (javaScriptEnabled: boolean) => {
+            const page = await browser.newPage({
+                viewport: { width: 320, height: 780 },
+                serviceWorkers: "block",
+                javaScriptEnabled,
+            });
+            page.setDefaultTimeout(10000);
+            const requests: string[] = [];
+            const sameOrigin = (requestUrl: string) =>
+                requestUrl.startsWith(base + "/");
+            await page.route("**/*", (route) =>
+                sameOrigin(route.request().url())
+                    ? route.continue()
+                    : route.abort(),
+            );
+            page.on("request", (request) => {
+                if (request.method() === "POST") requests.push(request.url());
+            });
+            const submit = async (selector: string) => {
+                const whenSent = page.waitForResponse(
+                    (r) => r.request().method() === "POST",
+                );
+                await page.locator(selector).click();
+                expect((await whenSent).status()).toBe(200);
+            };
+            await page.goto(url);
+            return { page, submit, requests };
+        };
+        const { page, submit, requests } = await open(true);
+        const child = page.locator("#search-subtopic");
+        expect(await child.isDisabled()).toBe(true);
+        await page.selectOption("#search-category", "family");
+        expect(await child.locator("option").count()).toBe(7);
+        await child.selectOption("mother");
+        await page.fill("#feed-search", term);
+        await submit(".search-form button");
+        await page.waitForSelector("#search-results-summary:focus");
+        expect(await child.inputValue()).toBe("mother");
+        expect(
+            await page.evaluate(
+                () => document.documentElement.scrollWidth <= window.innerWidth,
+            ),
+        ).toBe(true);
+        await submit(".pagination button.pagination-number");
+        await page.waitForSelector(
+            '.pagination [aria-current="page"]:text-is("2")',
+        );
+        expect(await page.locator("article").count()).toBe(1);
+        expect(await page.inputValue("#feed-search")).toBe(term);
+        await page.selectOption("#search-category", "money");
+        expect(await child.inputValue()).toBe("");
+        await submit(".search-form button");
+        await page.waitForSelector("#search-empty-title:focus");
+        expect(page.url()).toBe(url);
+        expect(requests).toEqual([url, url, url]);
+
+        const native = await open(false);
+        await native.page.fill("#feed-search", term);
+        await native.page.selectOption("#search-subtopic", "mother");
+        await native.submit(".search-form button");
+        expect(await native.page.inputValue("#search-category")).toBe("family");
+        expect(await native.page.locator("article").count()).toBe(size);
+        await native.submit(".pagination button.pagination-number");
+        expect(await native.page.locator("article").count()).toBe(1);
+        expect(await native.page.inputValue("#feed-search")).toBe(term);
+        expect(native.page.url()).toBe(url);
+        expect(native.requests).toEqual([url, url]);
+    } finally {
+        await browser.close();
+        await mf.dispose();
+    }
+});

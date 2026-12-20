@@ -66,7 +66,9 @@ test("Laravel cookie recognition, device boundaries, recovery rotation, revocati
                 expect(cookie.includes(flag)).toBe(true);
             return {
                 cookie: cookie.split(";")[0],
-                csrf: (await r.json()).csrf,
+                csrf: (await r.text()).match(
+                    /name="_token" value="([\w-]+)"/,
+                )![1],
             };
         };
         const first = await session(),
@@ -82,6 +84,7 @@ test("Laravel cookie recognition, device boundaries, recovery rotation, revocati
                 url(i) + (recovery ? "/recover" : "/withdraw"),
                 {
                     method: "POST",
+                    redirect: "manual",
                     headers: {
                         Origin: from,
                         "X-CSRF-Token": s.csrf,
@@ -89,7 +92,14 @@ test("Laravel cookie recognition, device boundaries, recovery rotation, revocati
                         "Content-Type": "application/x-www-form-urlencoded",
                     },
                     body: new URLSearchParams(
-                        recovery ? { recovery_code: recovery } : {},
+                        recovery
+                            ? { recovery_code: recovery }
+                            : {
+                                  confirm_withdraw: "1",
+                                  expected_lock_version: "1",
+                                  idempotency_key:
+                                      randomBytes(16).toString("hex"),
+                              },
                     ).toString(),
                 },
             );
@@ -113,8 +123,8 @@ test("Laravel cookie recognition, device boundaries, recovery rotation, revocati
         expect(
             (await action(0, { ...first, csrf: second.csrf }, a.owner)).status,
         ).toBe(403);
-        expect((await action(1, first, secrets[1].owner)).status).toBe(204);
-        expect((await action(2, first, secrets[2].device)).status).toBe(204);
+        expect((await action(1, first, secrets[1].owner)).status).toBe(302);
+        expect((await action(2, first, secrets[2].device)).status).toBe(302);
         const attempts = await Promise.all(
             Array.from({ length: 5 }, () => action(0, second, "", a.recovery)),
         );
@@ -122,16 +132,18 @@ test("Laravel cookie recognition, device boundaries, recovery rotation, revocati
             200, 404, 404, 404, 404,
         ]);
         const winner = attempts.find((r) => r.status === 200)!;
-        const replacement = (await winner.json()).recovery;
+        const replacement = (await winner.text()).match(
+            /<code dir="ltr">([\w-]+)<\/code>/,
+        )?.[1];
         expect(
             typeof replacement === "string" && replacement !== a.recovery,
         ).toBe(true);
         const fresh = winner.headers.get("set-cookie")!.split(";")[0];
         for (const old of [a.owner, a.device])
             expect((await action(0, first, old)).status).toBe(404);
-        expect((await action(0, second, "", a.recovery)).status).toBe(404);
-        expect((await action(0, second, fresh)).status).toBe(204);
-        expect((await action(0, second, fresh)).status).toBe(404);
+        expect((await action(0, second, "", a.recovery)).status).toBe(429);
+        expect((await action(0, second, fresh)).status).toBe(302);
+        expect((await action(0, second, fresh)).status).toBe(409);
         expect(
             (
                 await mf.dispatchFetch(

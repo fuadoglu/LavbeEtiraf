@@ -15,19 +15,166 @@ export function Icon({ name, cls = "" }: { name: string; cls?: string }) {
     );
 }
 
-export function ReaderHeader({ l, base }: { l: Language; base: string }) {
+export function ReaderHeader({
+    l,
+    base,
+    csrf,
+    returnTo,
+}: {
+    l: Language;
+    base: string;
+    csrf?: string;
+    returnTo?: string;
+}) {
+    const path = returnTo?.split("?")[0] ?? "/" + l.segment;
+    const resource = path.split("/")[2] ?? "";
+    const activeMine = ["my", "comment"].includes(resource);
+    const reading = ["", "topics", "confession"].includes(resource);
+    const write = resource === "write";
     return (
         <header class="site-header">
             <a class="brand" href={base} aria-label={catalog.site}>
                 <span class="brand-wordmark" aria-hidden="true"></span>
             </a>
+            <nav class="primary-nav" aria-label={l.nav.label}>
+                {[
+                    ["", "book-open", l.nav.read, reading],
+                    ["/write", "pen-line", l.nav.write, write],
+                    ["/my", "user-round", l.nav.mine, activeMine],
+                ].map(([route, icon, label, active]) => (
+                    <a
+                        class={
+                            "nav-link" +
+                            (route === "/write" ? " nav-write" : "") +
+                            (active ? " is-active" : "")
+                        }
+                        href={base + route}
+                        aria-current={active ? "page" : undefined}
+                    >
+                        <Icon name={String(icon)} />
+                        <span>{label}</span>
+                    </a>
+                ))}
+            </nav>
             <div class="header-actions" data-nosnippet="">
+                <details class="language-menu">
+                    <summary
+                        class="icon-button language-button"
+                        aria-label={l.native}
+                    >
+                        <img
+                            class="language-flag"
+                            src={
+                                "/icons/flags/" + l.flag.toLowerCase() + ".svg"
+                            }
+                            alt=""
+                            width={24}
+                            height={24}
+                        />
+                        <span class="language-current-name">{l.native}</span>
+                        <Icon name="chevron-down" cls="icon-small" />
+                    </summary>
+                    <form
+                        method="post"
+                        action={base + "/language"}
+                        class="language-picker"
+                        data-story-switch={
+                            resource === "confession"
+                                ? l.book.switch
+                                : undefined
+                        }
+                    >
+                        <input
+                            type="hidden"
+                            name="_token"
+                            value={csrf}
+                            autocomplete="off"
+                        />
+                        <input
+                            type="hidden"
+                            name="return_to"
+                            value={returnTo ?? path}
+                        />
+                        <label for="locale-search">
+                            {l.nav.language_search}
+                        </label>
+                        <input
+                            id="locale-search"
+                            type="search"
+                            data-language-search=""
+                            autocomplete="off"
+                        />
+                        <div
+                            class="language-options"
+                            data-language-options=""
+                            data-nosnippet=""
+                        >
+                            {catalog.languages.map((x) => (
+                                <button
+                                    type="submit"
+                                    name="locale"
+                                    value={x.segment}
+                                    lang={x.code}
+                                    dir={x.dir}
+                                    data-language-option=""
+                                    data-search={x.names}
+                                    aria-current={
+                                        l.code === x.code ? "true" : undefined
+                                    }
+                                >
+                                    <img
+                                        class="language-flag"
+                                        src={
+                                            "/icons/flags/" +
+                                            x.flag.toLowerCase() +
+                                            ".svg"
+                                        }
+                                        alt=""
+                                        width={32}
+                                        height={32}
+                                    />
+                                    <span class="language-names">
+                                        <span>{x.native}</span>
+                                        <small lang="en" dir="ltr">
+                                            {x.english}
+                                        </small>
+                                    </span>
+                                    {l.code === x.code && (
+                                        <Icon
+                                            name="circle-check"
+                                            cls="icon-small language-selected"
+                                        />
+                                    )}
+                                </button>
+                            ))}
+                            <p
+                                data-language-empty=""
+                                hidden
+                                role="status"
+                                aria-live="polite"
+                            >
+                                {l.noLanguage}
+                            </p>
+                        </div>
+                    </form>
+                </details>
                 <a
                     class="icon-button header-search"
                     href={base + "/search"}
                     aria-label={l.search}
+                    title={l.search}
+                    aria-current={resource === "search" ? "page" : undefined}
                 >
                     <Icon name="search" />
+                </a>
+                <a
+                    class="icon-button header-supported"
+                    href={base + "/supported"}
+                    aria-label={l.participation.supported_heading}
+                    title={l.participation.supported_heading}
+                    aria-current={resource === "supported" ? "page" : undefined}
+                >
+                    <Icon name="heart" />
                 </a>
                 <button
                     class="icon-button theme-button"
@@ -42,6 +189,14 @@ export function ReaderHeader({ l, base }: { l: Language; base: string }) {
                     <Icon name="sun" cls="theme-icon-day" />
                 </button>
             </div>
+            <a
+                class="header-write"
+                href={base + "/write"}
+                aria-current={write ? "page" : undefined}
+            >
+                <Icon name="pen-line" />
+                {l.guest.write_title}
+            </a>
         </header>
     );
 }
@@ -53,18 +208,27 @@ type Scope = {
     sub?: string;
     sort: string;
 };
-function Topics({ l, base, cat, sub, sort }: Scope) {
+export function Topics({
+    l,
+    base,
+    cat,
+    sub,
+    sort,
+    showAll = true,
+}: Scope & { showAll?: boolean }) {
     const suffix = query(sort, 1);
     return (
         <nav class="topic-panel" aria-label={l.ui.categories}>
-            <a
-                class="topic-chip"
-                href={base + suffix}
-                aria-current={cat ? undefined : "page"}
-            >
-                <Icon name="layers" cls="icon-small topic-chip-icon" />
-                <span class="topic-chip-all">{l.ui.all_categories}</span>
-            </a>
+            {showAll && (
+                <a
+                    class="topic-chip"
+                    href={base + suffix}
+                    aria-current={cat ? undefined : "page"}
+                >
+                    <Icon name="layers" cls="icon-small topic-chip-icon" />
+                    <span class="topic-chip-all">{l.ui.all_categories}</span>
+                </a>
+            )}
             {Object.entries(l.categories).map(([key, topic]) => (
                 <a
                     class="topic-chip"
@@ -174,6 +338,34 @@ export function Feed(
                         ))}
                     </nav>
                 )}
+                {topic &&
+                    Object.keys(topic.subtopics).some(
+                        (key) => !available.includes(key),
+                    ) && (
+                        <div class="subtopic-ideas">
+                            <strong>
+                                <Icon name="pen-line" cls="icon-small" />
+                                {l.ideas}
+                            </strong>
+                            <span>
+                                {Object.entries(topic.subtopics)
+                                    .filter(([key]) => !available.includes(key))
+                                    .map(([key, item]) => (
+                                        <a
+                                            href={
+                                                base +
+                                                "/write?category=" +
+                                                cat +
+                                                "&subtopic=" +
+                                                key
+                                            }
+                                        >
+                                            {item.label}
+                                        </a>
+                                    ))}
+                            </span>
+                        </div>
+                    )}
             </header>
             <div class="feed-layout">
                 <aside
@@ -247,6 +439,21 @@ export function Feed(
                             {sort !== "weekly" && (
                                 <p>{l.ui.feed_empty_description}</p>
                             )}
+                            <a
+                                class="button"
+                                href={
+                                    base +
+                                    "/write" +
+                                    (cat
+                                        ? "?category=" +
+                                          cat +
+                                          (sub ? "&subtopic=" + sub : "")
+                                        : "")
+                                }
+                            >
+                                <Icon name="pen-line" />
+                                {l.guest.write_title}
+                            </a>
                         </div>
                     )}
                 </div>

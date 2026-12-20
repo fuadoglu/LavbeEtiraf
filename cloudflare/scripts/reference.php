@@ -71,6 +71,23 @@ if (($argv[1] ?? '') === 'catalog') {
             }
         }
         $languages[] = $language + [
+            'searchPage' => require __DIR__.'/search-page.php',
+            'report' => require __DIR__.'/report.php',
+            'consent' => require __DIR__.'/consent.php',
+            'detail' => require __DIR__.'/detail.php',
+            'write' => require __DIR__.'/write.php',
+            'names' => mb_strtolower(implode(' ', $registry->searchableNames($language))),
+            'nav' => trans('navigation', [], $locale),
+            'account' => array_intersect_key(trans('account', [], $locale), array_flip(['my_confessions', 'my_comments'])),
+            'states' => trans('state', [], $locale),
+            'failure' => trans('ui.request_failed', [], $locale),
+            'guest' => trans('guest', [], $locale),
+            'book' => trans('notebook', [], $locale),
+            'participation' => trans('participation', [], $locale),
+            'legal' => trans('legal', [], $locale),
+            'legalPage' => require __DIR__.'/legal.php',
+            'ideas' => trans('topics.ideas', [], $locale),
+            'noLanguage' => trans('ui.language_no_match', [], $locale),
             'months' => array_map(fn ($m) => Carbon::create(2026, $m, 15)->locale($locale)->translatedFormat('M'), range(1, 12)),
             'ui' => $ui, 'orders' => array_map(fn ($key) => trans($key, [], $locale), config('lavbe.feed_orders')),
             'gone' => trans('ui.gone', [], $locale),
@@ -88,6 +105,12 @@ if (($argv[1] ?? '') === 'catalog') {
         'categoryMin' => config('seo.category_min_public_items'), 'subMin' => config('seo.subtopic_min_public_items'),
         'theme' => config('theme'), 'manifestTtl' => config('pwa.manifest_cache_seconds'),
         'weekZone' => config('feed.week_timezone'), 'weights' => ['support' => config('feed.support_weight'), 'commenter' => config('feed.commenter_weight')],
+        'reader' => ['pageSize' => config('lavbe.pagination.supported'), 'maxSupported' => config('lavbe.limits.supported_session_items'), 'keyLength' => config('lavbe.limits.idempotency_key'), 'minRecovery' => config('lavbe.limits.recovery_code_min'), 'maxRecovery' => config('lavbe.limits.recovery_code')],
+        'routing' => $registry->catalog()['first_visit'],
+        'cookies' => config('lavbe.cookies'),
+        'limits' => config('lavbe.rate_limits'),
+        'readCleanup' => config('analytics.unique_read_cleanup_schedule'),
+        'retention' => config('analytics.unique_read_retention_days'),
         'queryLimit' => config('lavbe.limits.search_query')], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
     exit;
 }
@@ -161,8 +184,12 @@ foreach ($fixture['requests'] as $probe) {
         'db_effect' => implode('|', array_keys($changes)) ?: '-',
     ];
     if ($probe['compare'] ?? false) {
-        // Only synthetic public surfaces are admitted to the comparison.
-        if (! in_array($request->route()?->getName(), ['home', 'topic.show', 'subtopic.show', 'confessions.public', 'search', 'sitemap.part', 'sitemap.index', 'pwa.manifest'], true)) {
+        // Guest comparisons never accept credentials, owner ids, or a mutating route.
+        $name = $request->route()?->getName();
+        $public = in_array($name, ['home', 'topic.show', 'subtopic.show', 'confessions.public', 'search', 'sitemap.part', 'sitemap.index', 'pwa.manifest'], true);
+        $guest = $request->isMethod('GET') && $request->query->count() === 0 && $request->cookies->count() === 0
+            && in_array($name, ['my.index', 'confessions.device', 'confessions.create', 'confessions.supported', 'legal.page', 'fiction'], true);
+        if (! $public && ! $guest) {
             throw new RuntimeException('Unexpected comparison surface.');
         }
         $results[$probe['id']]['body'] = $body;

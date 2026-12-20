@@ -1,3 +1,5 @@
+import { Banner } from "./consent";
+import type { Child } from "hono/jsx";
 import { Feed, ReaderHeader, Icon } from "./feed";
 import { query } from "./navigation";
 import assets from "../.generated/assets.json";
@@ -6,7 +8,7 @@ import catalog from "../.generated/catalog.json";
 import { iso, type Language, type Story, type Topic } from "./data";
 import { preview } from "./search";
 type Context = { language: Language; origin: string };
-type Metadata = Context & {
+export type Metadata = Context & {
     title: string;
     description: string;
     url: string;
@@ -45,7 +47,9 @@ function Structured({
         ...(story
             ? {
                   datePublished: iso(story.published_at),
-                  dateModified: iso(story.published_at),
+                  dateModified: iso(
+                      story.public_updated_at ?? story.published_at,
+                  ),
               }
             : {}),
         breadcrumb: {
@@ -98,7 +102,12 @@ function Meta(m: Metadata) {
                 ["published", "modified"].map((key) => (
                     <meta
                         property={"article:" + key + "_time"}
-                        content={iso(story.published_at)}
+                        content={iso(
+                            key === "modified"
+                                ? (story.public_updated_at ??
+                                      story.published_at)
+                                : story.published_at,
+                        )}
                     />
                 ))}
             {!m.index && <meta name="robots" content="noindex,follow" />}
@@ -116,7 +125,7 @@ function Meta(m: Metadata) {
         </>
     );
 }
-async function Byline({
+export async function Byline({
     r,
     l,
     base,
@@ -177,7 +186,72 @@ async function Byline({
         </header>
     );
 }
+export function Cards({
+    language: l,
+    origin,
+    rows,
+    search,
+    cat,
+    sort,
+}: {
+    language: Language;
+    origin: string;
+    rows: Story[];
+    search?: string;
+    cat?: string;
+    sort?: string;
+}) {
+    const base = origin + "/" + l.segment;
+    return (
+        <>
+            {rows.map((r) => {
+                const match = search
+                    ? preview(r.body, search, l.code, catalog.excerpt)
+                    : null;
+                return (
+                    <article class="story-card" lang={l.code}>
+                        <Byline r={r} l={l} base={base} cat={cat} sort={sort} />
+                        <h2 class="story-title">
+                            <a
+                                href={
+                                    origin +
+                                    "/" +
+                                    l.segment +
+                                    "/confession/" +
+                                    r.public_id
+                                }
+                            >
+                                <span>{r.title}</span>
+                            </a>
+                        </h2>
+                        <p class="story-excerpt">
+                            {match ? (
+                                <>
+                                    {match.before}
+                                    <mark>{match.match}</mark>
+                                    {match.after}
+                                </>
+                            ) : (
+                                r.body
+                            )}
+                        </p>
+                        <div class="story-end">
+                            <span class="story-open" aria-hidden="true">
+                                {l.ui.read}
+                                <Icon name="arrow-left" cls="icon-small" />
+                            </span>
+                        </div>
+                    </article>
+                );
+            })}
+        </>
+    );
+}
 type Props = Context & {
+    csrf?: string;
+    returnTo?: string;
+    content?: Child;
+    iconName?: string;
     title: string;
     heading: string;
     rows: Story[];
@@ -195,6 +269,10 @@ export function Page({
     meta,
     origin,
     search,
+    csrf,
+    returnTo,
+    content: custom,
+    iconName,
     sort,
     available = [],
     page = 1,
@@ -208,52 +286,14 @@ export function Page({
                     <p>{meta.story.body}</p>
                 </article>
             ) : (
-                rows.map((r) => {
-                    const match = search
-                        ? preview(r.body, search, l.code, catalog.excerpt)
-                        : null;
-                    return (
-                        <article class="story-card" lang={l.code}>
-                            <Byline
-                                r={r}
-                                l={l}
-                                base={base}
-                                cat={meta?.cat}
-                                sort={sort}
-                            />
-                            <h2 class="story-title">
-                                <a
-                                    href={
-                                        origin +
-                                        "/" +
-                                        l.segment +
-                                        "/confession/" +
-                                        r.public_id
-                                    }
-                                >
-                                    <span>{r.title}</span>
-                                </a>
-                            </h2>
-                            <p class="story-excerpt">
-                                {match ? (
-                                    <>
-                                        {match.before}
-                                        <mark>{match.match}</mark>
-                                        {match.after}
-                                    </>
-                                ) : (
-                                    r.body
-                                )}
-                            </p>
-                            <div class="story-end">
-                                <span class="story-open" aria-hidden="true">
-                                    {l.ui.read}
-                                    <Icon name="arrow-left" cls="icon-small" />
-                                </span>
-                            </div>
-                        </article>
-                    );
-                })
+                <Cards
+                    language={l}
+                    origin={origin}
+                    rows={rows}
+                    search={search}
+                    cat={meta?.cat}
+                    sort={sort}
+                />
             )}
             {sort && page > 1 && meta && (
                 <a
@@ -275,6 +315,7 @@ export function Page({
     );
     const categoryIcon = meta?.cat ? l.categories[meta.cat]?.icon : undefined;
     const icon =
+        iconName ??
         categoryIcon ??
         (search !== undefined
             ? "search"
@@ -346,40 +387,85 @@ export function Page({
                     {l.skip}
                 </a>
                 <div class="app-shell">
-                    <ReaderHeader l={l} base={base} />
+                    <ReaderHeader
+                        l={l}
+                        base={base}
+                        csrf={csrf}
+                        returnTo={returnTo}
+                    />
                     <main class="page-content" id="main" tabindex={-1}>
-                        {!sort && <h1>{heading}</h1>}
-                        {search !== undefined && (
-                            <form
-                                action={"/" + l.segment + "/search"}
-                                method="post"
-                            >
-                                <input
-                                    name="q"
-                                    aria-label={l.search}
-                                    maxLength={catalog.queryLimit}
-                                />
-                                <button>{l.search}</button>
-                            </form>
-                        )}
-                        {meta && sort ? (
-                            <Feed
-                                base={base}
-                                l={l}
-                                cat={meta.cat}
-                                sub={meta.sub}
-                                sort={sort}
-                                description={meta.description}
-                                populated={rows.length > 0}
-                                available={available}
-                                heading={heading}
-                            >
-                                {content}
-                            </Feed>
-                        ) : (
-                            content
+                        {custom ?? (
+                            <>
+                                {!sort && <h1>{heading}</h1>}
+                                {meta && sort ? (
+                                    <Feed
+                                        base={base}
+                                        l={l}
+                                        cat={meta.cat}
+                                        sub={meta.sub}
+                                        sort={sort}
+                                        description={meta.description}
+                                        populated={rows.length > 0}
+                                        available={available}
+                                        heading={heading}
+                                    >
+                                        {content}
+                                    </Feed>
+                                ) : (
+                                    content
+                                )}
+                            </>
                         )}
                     </main>
+                    <Banner l={l} />
+                    <footer class="site-footer">
+                        <div class="site-footer-inner">
+                            <a
+                                class="site-footer-brand-link"
+                                href={base}
+                                aria-label={catalog.site}
+                            >
+                                <span
+                                    class="brand-wordmark"
+                                    aria-hidden="true"
+                                ></span>
+                            </a>
+                            <nav
+                                class="site-footer-navigation"
+                                aria-label={l.nav.footer}
+                            >
+                                <ul>
+                                    {(
+                                        [
+                                            "terms",
+                                            "community",
+                                            "privacy",
+                                            "cookies",
+                                            "illegal_content",
+                                            "data_request",
+                                        ] as const
+                                    ).map((k) => (
+                                        <li>
+                                            <a
+                                                href={base + "/legal/" + k}
+                                                aria-current={
+                                                    returnTo ===
+                                                    "/" +
+                                                        l.segment +
+                                                        "/legal/" +
+                                                        k
+                                                        ? "page"
+                                                        : undefined
+                                                }
+                                            >
+                                                {l.legal[k].title}
+                                            </a>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </nav>
+                        </div>
+                    </footer>
                 </div>
             </body>
         </html>

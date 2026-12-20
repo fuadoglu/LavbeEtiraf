@@ -1,5 +1,13 @@
 [
   {
+    "rankedPageReads": 31032,
+    "rankedByBucket": [
+      17423,
+      13609
+    ],
+    "rankedPageP95Reads": 112,
+    "rankedPageMaxReads": 118,
+    "cumulativeWritten": 8000,
     "previousPageReads": 33989,
     "pageReads": 20066,
     "old": 1000,
@@ -8,8 +16,8 @@
     "added": 1000,
     "n": 357,
     "fragments": 3927,
-    "bytes": 503808,
-    "written": 6000,
+    "bytes": 811008,
+    "written": 8000,
     "reads": [
       10516,
       23483
@@ -18,13 +26,21 @@
       187,
       170
     ],
-    "buildMs": 143,
-    "referenceBuildMs": 171,
+    "buildMs": 151,
+    "referenceBuildMs": 489,
     "referenceBytes": 2945024,
-    "localQueryMs": 6809,
-    "referenceQueryMs": 258
+    "localQueryMs": 10309,
+    "referenceQueryMs": 568
   },
   {
+    "rankedPageReads": 269899,
+    "rankedByBucket": [
+      148610,
+      121289
+    ],
+    "rankedPageP95Reads": 885,
+    "rankedPageMaxReads": 889,
+    "cumulativeWritten": 80000,
     "previousPageReads": 186690,
     "pageReads": 47596,
     "old": 10000,
@@ -33,8 +49,8 @@
     "added": 9000,
     "n": 357,
     "fragments": 3927,
-    "bytes": 4710400,
-    "written": 54000,
+    "bytes": 6041600,
+    "written": 72000,
     "reads": [
       103741,
       233404
@@ -43,13 +59,21 @@
       187,
       170
     ],
-    "buildMs": 1041,
-    "referenceBuildMs": 1830,
+    "buildMs": 1081,
+    "referenceBuildMs": 3060,
     "referenceBytes": 22495232,
-    "localQueryMs": 5008,
-    "referenceQueryMs": 563
+    "localQueryMs": 6828,
+    "referenceQueryMs": 794
   },
   {
+    "rankedPageReads": 2619148,
+    "rankedByBucket": [
+      1442405,
+      1176743
+    ],
+    "rankedPageP95Reads": 8590,
+    "rankedPageMaxReads": 8592,
+    "cumulativeWritten": 800000,
     "previousPageReads": 1523317,
     "pageReads": 132394,
     "old": 100000,
@@ -58,8 +82,8 @@
     "added": 90000,
     "n": 357,
     "fragments": 3927,
-    "bytes": 50716672,
-    "written": 540000,
+    "bytes": 63475712,
+    "written": 720000,
     "reads": [
       1035925,
       2332673
@@ -68,10 +92,10 @@
       187,
       170
     ],
-    "buildMs": 79072,
-    "referenceBuildMs": 32855,
+    "buildMs": 21980,
+    "referenceBuildMs": 133739,
     "referenceBytes": 228343808,
-    "localQueryMs": 7095,
-    "referenceQueryMs": 4799
+    "localQueryMs": 22736,
+    "referenceQueryMs": 11362
   }
 ]

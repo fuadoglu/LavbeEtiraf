@@ -6,6 +6,7 @@
 | CF-02 | Təcrid olunmuş Workers sınağı | 17 dildə SSR, axtarış və XML, ayrıca müəllif sirrinin rotasiyası, paralel yazmalar, tutum və xərc yoxlanır. Lokal ölçü və faktiki provayder göstəricisi ayrılır. |
 | CF-03 | Miqrasiya məşqi | Müvəqqəti MariaDB-dən lokal D1-ə çevirmə, checkpoint, təkrar tətbiq, FK, böyük ID, MFA şifrmətni, dəyişiklik və geriyə yazma sınağı sintetik bazada keçir. |
 | CF-04 | Oxucu interfeysi və PWA | 17 dildə görünüş, klaviatura, dil və mövzu keçidləri, axtarış, səhifələmə və cihaz əməliyyatları qorunur. Manifest və statik qabıq yenilənir. Oflayn rejimdə şəxsi mətn görünmür. |
+| CF-06 | Qonaq yazmaları və məxfilik | CSRF, sürət həddi və sahiblik serverdə yoxlanır. Paralel təkrar sorğu eyni nəticəni ikinci dəfə yaratmır. Rədd, bərpa, geri çəkmə, redaktə, şikayət və etiraz şəxsi qalır. İdxal edilmiş yazıda sahiblik və əks sinxronizasiya ayrıca sübut tələb edir. |
 | BAS-01 | Təmiz checkout və MySQL ailəsi ilə CI | Asılılıqlar lock faylından qurulur, smoke test və sənəd yoxlaması keçir, prod mühit açarı tələb olunmur |
 | BAS-02 | Buraxılış branch-i və dövri asılılıq auditi | Main üçün PR və tətbiq matrisinin dörd yoxlaması ilə sənəd yoxlaması tələb olunur. Gündəlik audit PHP və npm lock fayllarını yoxlayır. |
 | UI-01 | Ana, mövzu, 404 və admin | Ortaq komponentlər, yerli SVG ikonları, fokus, gündüz/gecə və sabit mobil quruluş |

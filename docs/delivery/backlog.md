@@ -820,3 +820,9 @@ Lent, sıralama, yönləndirmə və indeksləmə qaydalarını 17 dildə eyni m�
 **Issue:** [#286](https://github.com/fuadoglu/LavbeEtiraf/issues/286). **Asılılıq:** LAV-137. **Qəbul:** CF-04, SEO-19, UI-01, UI-03.
 
 Mövzu siyahısını, illüstrasiyaları, dərc olunmuş alt mövzulara keçidləri, sıralama və mövzu rənglərini eyni tərcümələr və Vite resursları ilə göstər. Keçidləri Laravel cavabı ilə müqayisə et. Mobil klaviatura, fokus və ekran enini yoxla.
+
+## LAV-139 · Oxucu əməliyyatları və şəxsi formalar
+
+**Issue:** [#288](https://github.com/fuadoglu/LavbeEtiraf/issues/288). **Asılılıq:** LAV-138. **Qəbul:** CF-04, CF-06, PWA-03, SEO-19, LOC-01, SEARCH-01, OWN-06, OWN-07, OWN-09, OWN-10, UI-10, MOD-03, ADV-10, READ-04.
+
+Dil seçimi və axtarışda yazılan mətni qoru. Təsdiqlənməmiş versiyaları açıq səthlərdən ayır. İki cihaz, təkrar sorğu, bərpa kodunun rotasiyası, şikayət, rəylər və razılıqla sayılan unikal baxışı sintetik məlumatla sına. [Ölçmələri](cloudflare/seo-performance.md) və [qalan işi](cloudflare/status.md) sənədləşdir.

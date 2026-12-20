@@ -18,7 +18,7 @@ concurrency:
 jobs:
   synthetic:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       WRANGLER_SEND_METRICS: 'false'
       WRANGLER_HIDE_BANNER: 'true'
@@ -47,7 +47,7 @@ jobs:
         working-directory: cloudflare
         run: |
           npm ci --ignore-scripts --no-audit
-          ./node_modules/.bin/playwright install --with-deps chromium --only-shell
+          ./node_modules/.bin/playwright install --with-deps chromium webkit --only-shell
           npm run check
       - name: Provision a disposable local MariaDB for the import drill
         run: |

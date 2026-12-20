@@ -59,6 +59,9 @@ test("0,1,4,5,6 and removal: visibility and distinct subtopics", async () => {
                     ? {
                           method: "POST",
                           headers: {
+                              Origin: "http://localhost",
+                              Cookie: "__Host-lavbe-csrf=" + "s".repeat(43),
+                              "X-CSRF-Token": "s".repeat(43),
                               "Content-Type":
                                   "application/x-www-form-urlencoded",
                           },
@@ -67,7 +70,13 @@ test("0,1,4,5,6 and removal: visibility and distinct subtopics", async () => {
                     : {},
             );
             const html = await res.text();
-            expect(html).not.toContain("fixture6");
+            expect(res.status).toBe(200);
+            expect(
+                path.endsWith("/search")
+                    ? parseHTML(html).document.querySelector("main")
+                          ?.textContent
+                    : html,
+            ).not.toContain("fixture6");
             expect(html).not.toContain("/confession/id6");
             if (path.endsWith(".xml"))
                 expect(html).not.toContain("family/mother");

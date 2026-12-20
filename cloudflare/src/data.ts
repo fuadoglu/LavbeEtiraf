@@ -14,6 +14,8 @@ export const lang = (s: string) => languages.find((l) => l.segment === s);
 export type Story = {
     id: number;
     public_id: string;
+    public_updated_at?: string | null;
+    active_supports: number;
     author_alias: string | null;
     locale: string;
     category_key: string;
@@ -137,4 +139,11 @@ export function subtopicQuery(
                 ")",
         )
         .bind(...keys, language.code, cat, now);
+}
+export function supportQuery(db: D1Database, id: string, sid?: string) {
+    return db
+        .prepare(
+            "SELECT s.active_supports AS count,EXISTS(SELECT 1 FROM support p WHERE p.story=s.id AND p.active=1 AND p.device_hash=?) AS active FROM stories s WHERE s.public_id=?",
+        )
+        .bind(sid ?? null, id);
 }

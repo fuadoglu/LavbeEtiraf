@@ -1,14 +1,15 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { strict as assert } from "node:assert";
 import { lab, hash, values, insert } from "../tests/lab.ts";
-import { filter, preview } from "../src/search.ts";
+import { filter, preview, searchQuery } from "../src/search.ts";
 import { languages, visible, thresholdQuery } from "../src/data.ts";
 import catalog from "../.generated/catalog.json";
 const spec = JSON.parse(readFileSync("bench/search.json", "utf8"));
 const refs = JSON.parse(readFileSync(".generated/search.json", "utf8"));
 const { mf, db } = await lab();
 const results = [];
-let previous = 0;
+let previous = 0,
+    cumulativeWritten = 0;
 const stmt =
     insert.split(" VALUES")[0] +
     " SELECT " +
@@ -55,6 +56,8 @@ try {
         const build = performance.now() - start;
         const reads = [0, 0],
             calls = [0, 0];
+        const rankedReads: number[] = [];
+        const rankedByBucket = [0, 0];
         let pageReads = 0,
             previousPageReads = 0;
         let n = 0,
@@ -103,6 +106,22 @@ try {
                     resp.results.slice(0, catalog.size),
                 );
                 assert.deepEqual(after.results, before.results);
+                // Compare the complete application query (exact total, title
+                // rank and full result rows) with the Laravel oracle. The two
+                // ID-only plans above are retained as historical baselines.
+                const ranked = await searchQuery(db, code, spec.now, {
+                    q,
+                    category: "",
+                    subtopic: "",
+                    page: 1,
+                }).all<{ id: number; search_total: number }>();
+                assert.equal(ranked.results[0]?.search_total ?? 0, total);
+                assert.deepEqual(
+                    ranked.results.map(({ id }) => ({ id })),
+                    before.results,
+                );
+                rankedReads.push(ranked.meta.rows_read);
+                rankedByBucket[bucket] += ranked.meta.rows_read;
                 for (const [i, body] of spec.texts.entries()) {
                     assert.deepEqual(
                         preview(body, q, code, 10),
@@ -126,7 +145,15 @@ try {
         const optimized = (await thresholdQuery(db, spec.now).all()).meta
             .rows_read;
         assert.ok(optimized < old);
+        rankedReads.sort((a, b) => a - b);
+        assert.equal(rankedReads.length, n);
+        cumulativeWritten += written;
         const report = {
+            rankedPageReads: rankedReads.reduce((a, b) => a + b, 0),
+            rankedByBucket,
+            rankedPageP95Reads: rankedReads[Math.ceil(n * 0.95) - 1],
+            rankedPageMaxReads: rankedReads.at(-1),
+            cumulativeWritten,
             previousPageReads,
             pageReads,
             old,

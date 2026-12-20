@@ -30,18 +30,10 @@ test("only the generated offline shell and fingerprinted assets survive upgrades
             res.writeHead(400).end();
             return;
         }
-        if (req.url === "/az/my" || req.url === "/az/write") {
-            // Synthetic private responses until the corresponding pages are ported.
-            res.writeHead(200, {
-                "Content-Type": "text/html",
-                "Cache-Control": "private, no-store",
-                "Set-Cookie": "mock=1; HttpOnly; SameSite=Strict",
-            }).end("<main>SYNTHETIC_PRIVATE_TEXT</main>");
-            return;
-        }
         try {
             const r = await mf.dispatchFetch(
                 "http://127.0.0.1:" + server.address().port + req.url,
+                { headers: { Cookie: req.headers.cookie ?? "" } },
             );
             res.writeHead(r.status, Object.fromEntries(r.headers)).end(
                 Buffer.from(await r.arrayBuffer()),
@@ -183,9 +175,18 @@ test("only the generated offline shell and fingerprinted assets survive upgrades
         expect(await page.locator("h1").innerText()).not.toBe("ui.gone");
         for (const url of ["/az/my", "/az/write"]) {
             await page.goto(base + url);
-            expect(await page.locator("main").innerText()).toContain(
-                "SYNTHETIC_PRIVATE_TEXT",
-            );
+            expect(
+                await page
+                    .locator(
+                        url === "/az/my"
+                            ? ".device-page"
+                            : ".confession-write-form",
+                    )
+                    .isVisible(),
+            ).toBe(true);
+            expect(
+                await page.locator('main input[name="_token"]').count(),
+            ).toBeGreaterThan(0);
         }
         await check(current);
         const offline = async () => {

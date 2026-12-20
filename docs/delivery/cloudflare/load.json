@@ -1,38 +1,100 @@
 {
-  "first": 14.86,
+  "first": 13.1,
+  "sequential": 40,
+  "parallel": 20,
+  "timedRequests": 421,
+  "instrumentedRequests": 7,
+  "discussion": {
+    "candidates": 88,
+    "roots": 12,
+    "previews": 2,
+    "continuations": 10
+  },
   "output": [
     {
       "name": "feed",
+      "method": "GET",
       "queries": 2,
       "reads": 30,
-      "p50": 3.42,
-      "p95": 4.48,
-      "peakP95": 38.73
+      "writes": 0,
+      "throttleReads": 0,
+      "throttleWrites": 0,
+      "p50": 3.09,
+      "p95": 4.16,
+      "peakP95": 43.21
     },
     {
       "name": "category",
+      "method": "GET",
       "queries": 3,
       "reads": 104,
-      "p50": 3.5,
-      "p95": 4.96,
-      "peakP95": 40.52
+      "writes": 0,
+      "throttleReads": 0,
+      "throttleWrites": 0,
+      "p50": 3.26,
+      "p95": 3.93,
+      "peakP95": 42.06
     },
     {
       "name": "detail",
-      "queries": 1,
-      "reads": 1,
-      "p50": 1.57,
-      "p95": 1.96,
-      "peakP95": 14.79
+      "method": "GET",
+      "queries": 7,
+      "reads": 43,
+      "writes": 0,
+      "throttleReads": 0,
+      "throttleWrites": 0,
+      "p50": 3.13,
+      "p95": 4.29,
+      "peakP95": 41.89
     },
     {
       "name": "search",
-      "queries": 1,
-      "reads": 12,
-      "p50": 2.62,
-      "p95": 3.91,
-      "peakP95": 42.22
+      "method": "POST",
+      "queries": 2,
+      "reads": 79,
+      "writes": 3,
+      "throttleReads": 1,
+      "throttleWrites": 3,
+      "p50": 2.91,
+      "p95": 4.7,
+      "peakP95": 38.24
+    },
+    {
+      "name": "searchForm",
+      "method": "GET",
+      "queries": 0,
+      "reads": 0,
+      "writes": 0,
+      "throttleReads": 0,
+      "throttleWrites": 0,
+      "p50": 1.24,
+      "p95": 1.93,
+      "peakP95": 15.95
+    },
+    {
+      "name": "writeForm",
+      "method": "GET",
+      "queries": 0,
+      "reads": 0,
+      "writes": 0,
+      "throttleReads": 0,
+      "throttleWrites": 0,
+      "p50": 1.82,
+      "p95": 2.51,
+      "peakP95": 22.21
+    },
+    {
+      "name": "detailPopulated",
+      "method": "GET",
+      "queries": 7,
+      "reads": 670,
+      "writes": 0,
+      "throttleReads": 0,
+      "throttleWrites": 0,
+      "p50": 5.45,
+      "p95": 6.83,
+      "peakP95": 83.27
     }
   ],
-  "process_cpu_ms": 3305
+  "process_cpu_ms": 4071
 }

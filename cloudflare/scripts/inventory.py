@@ -47,6 +47,26 @@ def scope(route):
     return 'guest'
 
 
+# PASS marks only the explicitly exercised slice. Source-side probes remain anonymous GET/POST.
+reader_routes = {
+    'index.tsx': 'home topic.show subtopic.show',
+    'locale.ts': 'root locale.select fiction',
+    'sitemap.ts': 'sitemap.index sitemap.part',
+    'pwa.ts': 'pwa.manifest',
+    'detail.tsx': 'confessions.public',
+    'search-page.tsx': 'search',
+    'support.tsx': 'confessions.support confessions.supported',
+    'device.tsx': 'my.index confessions.device confessions.device.forget confessions.status confessions.recovery.lookup confessions.recovery.form confessions.recovery confessions.withdraw confessions.republish confessions.reviews',
+    'write.tsx': 'confessions.create confessions.store confessions.revise',
+    'legal.tsx': 'legal.page',
+    'report.tsx': 'reports.create reports.legal.create reports.store',
+    'consent.tsx': 'reader-consent.update external-consent.update external-consent.check',
+    'comment.tsx': 'confessions.comments.create confessions.comments.store confessions.comments.reaction confessions.comment.response confessions.continuations.store participation.comment.status participation.comment.recovery.form participation.comment.recovery participation.comment.withdraw',
+}
+handlers = {name:src for src, names in reader_routes.items() for name in names.split()}
+http_routes = set('home topic.show subtopic.show confessions.public search pwa.manifest sitemap.index sitemap.part fiction my.index confessions.device confessions.create confessions.supported legal.page'.split())
+
+
 def entries():
     raw = (ROOT / 'routes/web.php').read_text()
     routes = route_list()
@@ -89,10 +109,10 @@ def entries():
             sample = probes[method+'-'+name]
             if sample['route'] != route['name']:
                 raise ValueError((name,sample['route']))
-            surface = name in ('home','topic.show','subtopic.show','confessions.public','search','pwa.manifest','sitemap.index','sitemap.part')
-            permission = name in ('confessions.withdraw','confessions.recovery','confessions.recovery.form')
-            handler = ('ownership.ts' if permission else 'index.tsx' if surface else 'pending')
-            coverage = 'PASS (17 manifests)' if name == 'pwa.manifest' else 'PASS (HTTP subset)' if surface else 'PASS (ownership subset)' if permission else 'NOT RUN'
+            handler = handlers.get(name,'pending')
+            coverage = ('PASS (17 manifests)' if name == 'pwa.manifest' else
+                        'PASS (HTTP subset)' if name in http_routes else
+                        'PASS (flow subset)' if name in handlers else 'NOT RUN')
             writer.writerow([aid,method,'/'+route['uri'].lstrip('/'),name,scope(route),'guest/no fields',
                              '|'.join(m.rsplit('\\',1)[-1] for m in route['middleware']),
                              *[sample[k] for k in ('status','redirect','response','cookies','cache','seo','db_effect')],handler,method+'-'+name,coverage])

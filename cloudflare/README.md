@@ -2,7 +2,7 @@
 
 İstehsal tətbiqi Laravel olaraq qalır. Bu qovluq yalnız sintetik məlumatla işləyir. Wrangler konfiqurasiyası real bazaya bağlanmır. Workers.dev və preview URL-ləri bağlıdır. HTTP sınağı loopback ünvanını, sınaq rejimini və sabit saatı birlikdə tələb edir. Miniflare xarici sorğuları rədd edir. Həqiqi sirr və dotenv faylı işlətmə.
 
-PHP 8.4 və ya 8.5, PDO SQLite, intl, mbstring, Composer, Python 3.10+, Node 24 və Chromium lazımdır. Təmiz checkout-da kökdən icra et.
+PHP 8.4 və ya 8.5, PDO SQLite, intl, mbstring, Composer, Python 3.10+, Node 24, Chromium və WebKit lazımdır. Təmiz checkout-da kökdən icra et.
 
 ```sh
 composer install --no-interaction --prefer-dist
@@ -10,13 +10,12 @@ npm ci --ignore-scripts --no-audit
 npm run build
 cd cloudflare
 npm ci --ignore-scripts --no-audit
-# Sistemdə macOS Google Chrome yoxdursa
-./node_modules/.bin/playwright install chromium --only-shell
+./node_modules/.bin/playwright install chromium webkit --only-shell
 npm run check
 ```
 
 - `npm run inventory` Artisan nəticəsi ilə saxlanmış inventarı qarşılaşdırır. İstinad versiyası dəyişdikdə `python3 -B scripts/inventory.py` ilə fərqi ayrıca nəzərdən keçir.
-- `npm test` kataloqu Laravel tərcümələrindən çıxarır, Wrangler dry-run yığımını lokal workerd üzərində yoxlayır. Chromium sorğularını həmin Worker cavablandırır. `npm run typecheck` strict rejimdə tətbiqi yoxlayır.
+- `npm test` kataloqu Laravel tərcümələrindən çıxarır, Wrangler dry-run yığımını lokal workerd üzərində yoxlayır. Chromium və WebKit sorğularını həmin Worker cavablandırır. `npm run typecheck` strict rejimdə tətbiqi yoxlayır.
 - `npm run bench` müvəqqəti SQLite bazasındakı Laravel sorğularını lokal D1 ilə müqayisə edir. `npm run load` adi və paralel sorğuları ölçür. Testlərdən sonra yalnız ümumi nəticələri olan `.generated/scale.json` və `.generated/load.json` saxlanıla bilər. Şəxsi cavabları artefakta yazma.
 - `python3 -B scripts/costs.py` sənədlərdəki ölçü nümunələrini oxuyub ssenari cədvəlini yeniləyir. Tarifi və fərziyyələri [qərar sənədində](../docs/delivery/cloudflare/decision.md) yoxla.
 
@@ -29,3 +28,11 @@ CF-03 üçün [məlumat keçidi sınağı](../docs/delivery/cloudflare/migration
 Əvvəl kökdə npm run build, sonra bu qovluqda npm run build icra et. Yığım Vite manifestindən, mövcud ikonlardan, mövzu parametrlərindən və oflayn qabıqdan istifadə edir. Public qovluğunun özü yayımlanmır. Wrangler yalnız müvəqqəti statik qovluğu görür.
 
 `node_modules/.bin/vitest run tests/pwa.test.ts --testTimeout=90000` lokal Chromium profilini açır, yalnız loopback üzərində sınaq serverinə qoşulur, keş versiyasını dəyişir, silinməni yoxlayır və bağlantını kəsir. Sonda köhnə versiya açarı ilə ümumi oflayn səhifə yenidən yoxlanır.
+
+## Oxucu sınaqları
+
+Yığım zamanı kataloq 17 dil üzrə açarları, parametr yerlərini, cəm formalarını və boş mətnləri yoxlayır. Playwright müvəqqəti profillərdən istifadə edir. Yerli D1 miqrasiyalarını tətbiq edən test qurğusu sınağın sonunda bazanı atır. Real domenə qoşulmur.
+
+- `tests/parity.test.ts` Laravel və Worker cavablarını tutuşdurur. `tests/browser.test.ts` JavaScript söndürülmüş 131 görünüşü, `tests/interaction.test.ts` klaviaturanı, gecə rejimini, fokusun qaytarılmasını və paylaşmanı sınayır.
+- `tests/reader.test.ts` iki cihazı, göndərişin təkrarını, gizlədilməni və gündəlik təmizləməni sınayır. Qalan qəbul sübutları və məhdudiyyətlər [hesabatdadır](../docs/delivery/cloudflare/status.md).
+- `30 3 * * *` yalnız lokal sınağın UTC təmizləmə cədvəlidir. Laravel konfiqurasiyası ilə uyğunluğu yığımda yoxlanır. Sınaq vaxtı keçmiş oxucu heşlərini, sürət həddi qeydlərini və formaların müvəqqəti şifrəli məlumatını məhdud sayda silir. Aktiv Cloudflare işi yaradılmır.

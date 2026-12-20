@@ -1,0 +1,84 @@
+import { Hono } from "hono";
+import catalog from "../.generated/catalog.json";
+import { lang, type Bindings } from "./data";
+import { csrfToken } from "./session";
+import { Page } from "./view";
+import { ConsentControls } from "./consent";
+
+export const legal = new Hono<{
+    Bindings: Bindings;
+    Variables: { now: string };
+}>();
+const names = [
+    "terms",
+    "community",
+    "privacy",
+    "cookies",
+    "illegal_content",
+    "data_request",
+    "operator",
+] as const;
+
+legal.get("/:locale/legal/:page", (c) => {
+    c.header("Cache-Control", "private, no-store, max-age=0");
+    c.header("X-Robots-Tag", "noindex, nofollow, noarchive");
+    const language = lang(c.req.param("locale"));
+    const name = names.find((k) => k === c.req.param("page"));
+    if (!language || !name) return c.notFound();
+
+    const t = language.legal;
+    const page = t[name];
+    const url = new URL(c.req.url);
+    const body = page.body
+        .replaceAll(":retention_days", String(catalog.retention))
+        .replaceAll(":site_name", catalog.site)
+        .replaceAll(":site_domain", url.hostname);
+    const base = "/" + language.segment + "/legal/";
+    const rights = name === "privacy" || name === "data_request";
+    return c.html(
+        <Page
+            language={language}
+            title={page.title}
+            heading={page.title}
+            rows={[]}
+            origin={url.origin}
+            returnTo={base + name}
+            csrf={csrfToken(c)}
+            content={
+                <article class="reading-page" aria-labelledby="legal-title">
+                    <h1 id="legal-title">{page.title}</h1>
+                    <p>{body}</p>
+                    {"sections" in page &&
+                        page.sections.map((s) => (
+                            <section class="legal-section">
+                                <h2>{s.heading}</h2>
+                                <p>{s.text}</p>
+                            </section>
+                        ))}
+                    {name === "cookies" && (
+                        <>
+                            <p>{language.legalPage.preference}</p>
+                            <ConsentControls l={language} />
+                        </>
+                    )}
+                    {rights && <p>{t.rights}</p>}
+                    {(rights || name === "operator") && (
+                        <p>{t.contact_unavailable}</p>
+                    )}
+                    {name === "privacy" && (
+                        <>
+                            <p>
+                                <a href={base + "data_request"}>
+                                    {t.data_request.title}
+                                </a>
+                            </p>
+                            <p>
+                                <a href={base + "cookies"}>{t.cookies.title}</a>
+                            </p>
+                        </>
+                    )}
+                </article>
+            }
+        />,
+    );
+});

@@ -24,7 +24,9 @@ def laravel(*args):
     # Use the in-process bootstrap instead of artisan if the checkout has a live dotenv.
     if (ROOT / '.env').is_file() or (ROOT / '.env.testing').is_file():
         raise RuntimeError('Use a clean worktree without dotenv for the reference suite.')
-    return subprocess.check_output(['php', *args], env=ENV, cwd=ROOT, text=True, timeout=180)
+    # The 100k reference fixture writes over 200 MB of SQLite pages on shared CI hosts.
+    timeout = 420 if args == ("cloudflare/scripts/reference.php", "bench") else 180
+    return subprocess.check_output(['php', *args], env=ENV, cwd=ROOT, text=True, timeout=timeout)
 
 
 def route_list():

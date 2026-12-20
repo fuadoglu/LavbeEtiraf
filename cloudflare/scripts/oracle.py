@@ -23,6 +23,19 @@ for i,lang in enumerate(LOCALES):
 for row in rows[-6:]:
     add('/en/confession/'+row['public_id'])
 add('/en/confession/'+uid(999))
+# Append the anonymous GET matrix without altering the original 382 probes.
+if len(requests) != 382 or len(LOCALES) != 17:
+    raise RuntimeError("The existing HTTP comparison matrix changed.")
+reader_routes = ["my", "my/device", "write", "supported", "search", "fiction", "fiction/family"] + [
+    "legal/" + page for page in ("terms", "community", "privacy", "cookies",
+                                  "illegal_content", "data_request", "operator")
+]
+for lang in LOCALES:
+    for route in reader_routes:
+        add("/" + lang["segment"] + "/" + route)
+        requests[-1]["reader"] = route
+if len(requests) != 620 or len(set((r["method"], r["path"]) for r in requests)) != 620:
+    raise RuntimeError("Incomplete or duplicate HTTP comparison probes.")
 answers = reference(requests)
 for request in requests:
     answer = answers[request['id']]

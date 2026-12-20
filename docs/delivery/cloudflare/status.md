@@ -1,4 +1,4 @@
-# CF-01 və CF-02 · Sınaq vəziyyəti
+# Lokal Cloudflare sınağının vəziyyəti
 
 İstinad [831d3c3](https://github.com/fuadoglu/LavbeEtiraf/commit/831d3c36c6d1958c5db7763af5af0c1f55901ce6). İş [#275](https://github.com/fuadoglu/LavbeEtiraf/issues/275). [Qərar](decision.md), [test təlimatı](../../../cloudflare/README.md), [ölçülər](seo-performance.md), [geri dönüş](runbook.md).
 
@@ -6,15 +6,15 @@
 |---|---|---|
 | CF-01 | PASS | [İnventar](inventory.json) 54 GET, 55 POST, bir qarışıq tərif, 115 Artisan marşrutu, 117 Blade, 62 miqrasiya, 12 planlı iş və heartbeat |
 | İstinad tətbiqi | PASS | composer test ilə SQLite 486 test, 90 666 təsdiq. python3 scripts/check_local_release.py ilə MariaDB 12 test, 138 təsdiq, paralel 36 GET, iki göndəriş, cron, bərpa və yenidən tətbiq |
-| CF-02 lokal funksiyalar | PASS | 389 Vitest testi, o cümlədən 382 HTTP müqayisəsi, giriş sərhədi, 85 JS-siz görünüş, hədd, müəlliflik və paralellik |
+| CF-02 lokal funksiyalar | PASS | 664 Vitest testi, o cümlədən 620 HTTP müqayisəsi, giriş sərhədi, 131 JS-siz görünüş, hədd, müəlliflik və paralellik |
 | Axtarış | PASS | npm run bench ilə 1 071 sorğu və 11 781 fraqment, tam sıra və ilk səhifə |
 | Müəlliflik | PASS | Laravel formatlı sintetik cihaz və müəllif kukiləri, iki sessiya, Origin, CSRF, beş rəqabətli bərpa, köhnə icazələrin ləğvi, geri çəkmə |
 | Paralellik | PASS | Lokal D1 üzərində 10 dövr, 6 qrup, hərəsində 20 çağırış. Təsdiq, planlı yayım, reaksiya, eyni və fərqli rezervlər, təkrar hadisə. Uğursuz batch bütöv geri qaytarılır |
-| Tutum | PASS | İki sorğu optimallaşdırması və təkrar ölçmə. Local workerd, istehsal ölçüləri açıqdır |
+| Tutum | CONDITIONAL | 100 minlik sintetik kataloqda tam axtarış xərci ölçüldü. 500 min aylıq baxışda pik oxumalar pulsuz həddi keçir. [Hesablama](decision.md) |
 | Cloudflare staging, real CPU və disk | BLOCKED | Resurs yaratmağa ayrıca icazə verilməyib |
 | Tam keçid | NOT RUN | Real məlumat, DNS, yayımlama, xarici xidmət və ödəniş dəyişdirilməyib |
 
-[Paritet matrisi](parity.csv) 116 metod və yol göstərir. GET üçün HEAD ayrıca sayılmır. Status, yönləndirmə, cookie adları, keş və DB təsiri Laravel-də boş qonaq sorğusunun müşahidəsidir. Rol sütunu tələb olunan girişi bildirir. 8 HTTP və 3 sahiblik sətri qismən sınaqdan keçib. Manifestin 17 cavabı tam müqayisə edilib. 12/116 sətrə toxunulub (10,3%). Yalnız manifest üzrə cavab, giriş və keş müqayisəsi bağlanıb (1/116). Qalan 104 sətrə NOT RUN verilib.
+[Paritet matrisi](parity.csv) 116 metod və yol göstərir. GET üçün HEAD ayrıca sayılmır. Status, yönləndirmə, cookie adları, keş və DB təsiri Laravel-də boş qonaq sorğusunun müşahidəsidir. Rol sütunu tələb olunan girişi bildirir. 14 HTTP və 28 istifadəçi axını sətrinin yalnız göstərilən hissəsi sınaqdan keçib. Manifestin 17 cavabı tam müqayisə edilib. 43/116 sətirdə yoxlama var. 73 sətirdə NOT RUN qalır. Bu nisbət məhsulun tamamlanma faizi deyil.
 
 Test sxeminin məhdudiyyətlərinə bir XML hissəsi, dil başına 1 000 yazı, qısa mətnlər, məhdud yazma davranışı daxildir. Bütün açıq ünvanlar, uzun mətn, düzəliş və davam, real MFA və sessiya keçidi ayrıca sınaq tələb edir. Staging və production bağlıdır.
 
@@ -40,4 +40,22 @@ Test sxeminin məhdudiyyətlərinə bir XML hissəsi, dil başına 1 000 yazı, 
 
 [7426e34](https://github.com/fuadoglu/LavbeEtiraf/pull/285) GitHub-da altı yoxlamadan keçdi. [LAV-138](https://github.com/fuadoglu/LavbeEtiraf/issues/286) tərkibində naviqasiya, 24 illüstrasiya, klaviatura, mövzu və rejim seçimi üzrə [131 brauzer görünüşü](seo-performance.md) yoxlanıb. Əlavə SQL sorğusu və statik fayllar üçün iki fərqli [xərc ssenarisi](decision.md) qeyd olunub. Əhatə 12 marşrut daxilində genişləndiyi üçün metod və yol sayı dəyişmir.
 
-Növbəti mərhələ CF-04 daxilində dil keçidi, tam oxu kartları, axtarış və detal axınları, tövsiyələr, şərhlər, paylaşma, cihaz yaddaşı və qaralamadır. Bütün bunlar və CF-05–CF-09 tam bağlanmadan, real staging ölçülmədən canlı keçidə icazə verilmir.
+## LAV-139 üzrə oxucu axınları
+
+[LAV-139](https://github.com/fuadoglu/LavbeEtiraf/issues/288) əvvəlki lentin üzərinə dil seçimi, axtarış filtrləri, 119 hüquqi səhifə, mövzu təklifləri, səhifələnən müzakirə, dəstək, tövsiyə, yazı, etiraf sahibliyi və kuki seçimləri əlavə edir. D1 və brauzer sınaqları sintetikdir.
+
+| Sınaq | Nəticə və sərhəd |
+|---|---|
+| Laravel müqayisəsi | 382 əvvəlki HTTP nümunəsi və 238 yeni GET cavabı. /my, /my/device və /write səhifələrində Worker mövcud HTTP məxfilik başlığına robots meta da əlavə edir. Köhnə /fiction yönləndirmələri no-store alır. Qayda pəncərəsi ayrıca müqayisə olunur. |
+| Brauzer | Chromium 320 və 1440 px, WebKit 390 px. Dil axtarışı, Enter, Escape, fokus, gecə rejimi, paylaşma, şikayət pəncərəsi və üfüqi daşma. WebKit sınağı fiziki iPhone-u əhatə etmir. |
+| Qonaq | Sessiya, könüllü cihaz yaddaşı, kodun tək istifadəsi, unudulma və köhnə Laravel kukiləri. Yeni yazı, redaktə, rəy, birbaşa cavab və davam ictimai dərc edilmədən qəbul edilir. Geri çəkilmiş yazı yalnız yenidən baxışa göndərilir. |
+| Məxfilik | Origin, Sec-Fetch-Site və CSRF uyğunluğu. HTML forması no-referrer ilə null origin göndərirsə same-origin və etibarlı kod birlikdə tələb edilir. Şəxsi səhifələr no-store alır. Səhv göndərişin müvəqqəti mətni və şikayətin izahı şifrələnir. |
+| Ölçmə | Razılıq, geri götürmə, bot və prefetch istisnası, bir cihazın paralel oxunuşları. Gündəlik təmizləmə lokal vaxt hadisəsi ilə sınanıb. GA4, reklam, e-poçt, AI və indeksləmə göndərişi bağlıdır. |
+| Saxlama | 0001–0010 sınaq sxemi oxucu əməliyyatlarını yazır. MariaDB köçürmə məşqində ayrıca lv_ cədvəlləri və yalnız oxunan görünüşlər var. Bu iki sxemin bütün yazma və əks sinxronizasiya əməliyyatları üzrə birləşdirilməsi açıqdır. |
+
+### Qalan iş
+
+- CF-04 üçün fiziki Safari və Android, uzun mətnlər, bütün vəziyyətlərin vizual yoxlaması və ilkin Laravel sessiyasının tam daşınması açıqdır.
+- CF-05 üçün çoxhissəli XML, köhnə ünvanlar, robots, ads.txt, açar yolu və bütün ictimai ünvanlar üzrə ikinci müqayisə tələb olunur.
+- CF-06 üzrə etirazlar, keçmiş hesabın ötürülməsi, dil və cihazlar arasında bütün şikayət və sahiblik keçidləri, xətalarda 422 cavabının Laravel yönləndirməsi ilə uyğunluğu və real miqrasiya sxemində yazma yoxlanmalıdır.
+- CF-07–CF-09 üzrə heyət, moderasiya, planlayıcı, inteqrasiyalar, reklam və Lighthouse sınaqları bağlanmayıb. CF-10 və CF-11 üzrə xərc modeli və məşq var. Xidmət hesablarında real ölçü, staging və canlı keçid ayrıca səlahiyyət tələb edir.

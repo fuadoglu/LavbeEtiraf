@@ -20,8 +20,14 @@ const spec: Input = JSON.parse(readFileSync(0, "utf8"));
 const mf = new Miniflare(
     convertV4MiniflareOptions({
         modules: true,
+        compatibilityDate: "2026-05-01",
+        compatibilityFlags: ["nodejs_als"],
         scriptPath: ".generated/dist/index.js",
-        bindings: { LAB: "synthetic", CLOCK: "2026-12-17 00:00:00" },
+        bindings: {
+            TEST_KEY: "base64:" + randomBytes(32).toString("base64"),
+            LAB: "synthetic",
+            CLOCK: "2026-12-17 00:00:00",
+        },
         outboundService: () => new Response(null, { status: 403 }),
         d1Databases: ["DB"],
     }),
@@ -149,7 +155,16 @@ try {
         }
         return result;
     };
-    await db.prepare(readFileSync("import/public.sql", "utf8")).run();
+    for (const statement of readFileSync("import/public.sql", "utf8")
+        .trim()
+        .split(/;\s*(?=CREATE |$)/)
+        .filter(Boolean))
+        await db.prepare(statement + ";").run();
+    await db
+        .prepare(
+            readFileSync("migrations/0004_reader.sql", "utf8").split(";")[0],
+        )
+        .run();
     async function surface(i: number, hidden = false) {
         const locale = catalog.languages[i];
         const uuid =
@@ -175,6 +190,9 @@ try {
                     ? {
                           method: "POST",
                           headers: {
+                              Origin: "http://localhost",
+                              Cookie: "__Host-lavbe-csrf=" + "s".repeat(43),
+                              "X-CSRF-Token": "s".repeat(43),
                               "Content-Type":
                                   "application/x-www-form-urlencoded",
                           },

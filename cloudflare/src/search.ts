@@ -1,4 +1,6 @@
 // Same normalization is used on ingestion and for every lookup. Trigrams are only a candidate filter.
+import catalog from "../.generated/catalog.json";
+import { visible } from "./data";
 import exceptions from "../.generated/fold.json";
 const special: Record<string, string> = exceptions;
 export function fold(text: string, code: string) {
@@ -59,6 +61,7 @@ export function filter(q: string, code: string, pageOnly = false) {
     const text = fold(q, code);
     const trigram = !pageOnly && Array.from(text).length >= 3;
     return {
+        text,
         sql:
             (trigram
                 ? " AND id IN (SELECT rowid FROM terms WHERE terms MATCH ?)"
@@ -70,4 +73,49 @@ export function filter(q: string, code: string, pageOnly = false) {
             text,
         ],
     };
+}
+
+export type SearchFields = {
+    q: string;
+    category: string;
+    subtopic: string;
+    page: number;
+};
+
+// Count and rank the same snapshot. Only load full bodies and per-story activity
+// after the page boundary, also for the compatibility view with text BIGINTs.
+export function searchQuery(
+    db: D1Database,
+    locale: string,
+    now: string,
+    { q, category, subtopic, page }: SearchFields,
+) {
+    const match = q ? filter(q, locale, true) : null;
+    const titleRank = match ? "instr(folded_title, ?) > 0" : "0";
+    const scope =
+        (category ? " AND category_key=?" : "") +
+        (subtopic ? " AND subtopic=?" : "");
+    return db
+        .prepare(
+            `WITH ranked AS (
+            SELECT public_id, count(*) OVER () AS search_total, ${titleRank} AS title_hit
+            FROM stories
+            WHERE locale=? AND ${visible}${scope}${match?.sql ?? ""}
+            ORDER BY title_hit DESC, published_at DESC, id DESC
+            LIMIT ? OFFSET ?
+        )
+        SELECT s.*, r.search_total
+        FROM ranked r CROSS JOIN stories s ON s.public_id=r.public_id
+        ORDER BY r.title_hit DESC, s.published_at DESC, s.id DESC`,
+        )
+        .bind(
+            ...(match ? [match.text] : []),
+            locale,
+            now,
+            ...(category ? [category] : []),
+            ...(subtopic ? [subtopic] : []),
+            ...(match?.args ?? []),
+            catalog.size,
+            (page - 1) * catalog.size,
+        );
 }
