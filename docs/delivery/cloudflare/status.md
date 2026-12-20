@@ -152,3 +152,11 @@ LAV-147, [#303](https://github.com/fuadoglu/LavbeEtiraf/issues/303). Baza [1642b
 - PASS · npm run build və npm run typecheck. Vitest ilə public-visibility, sitemap və eligibility üzrə 9, device-privacy və reader üzrə 13 sınaq. Sintetik SQLite idxalında böyük mətn ID-ləri, səhv, itmiş və gözləyən versiyalar yoxlanıb. Hazırkı yoxlama açıq etirafı müvafiq təsdiqlənmiş versiyanın aidiyyəti, mətn və görünən adla tutuşdurur. Əvvəlki tarixçəsiz açıq nüsxələr üçün məhdud uyğunluq saxlanılır. Sonradan təsdiqli versiyanın göstəricisi itibsə geri keçid bağlanır.
 - PASS · Köhnə sessiyanın təkrar istifadəsi şəxsi siyahı, rəy və yazı əməliyyatlarını, eləcə də səhv formanın mətnini qaytarmır. İkinci cihazın hüququ və ümumi say qalır. Süni tranzaksiya xətası qismən çıxış yaratmır. Təkrar girişə mane olmaq üçün sessiyanın ləğvi üzrə heş saxlanılır.
 - NOT RUN · Real bazanın uyğunluq hesabatı və fiziki cihazlar. Bu dəyişikliklər köhnə tətbiqi və canlı məlumatı dəyişmir. Yeni cədvəl tələb edilmir. Səhv uyğunsuzluqda yayımı dayandırıb etibarlı mənbə ilə tutuşdurmaq lazımdır.
+
+### CF-10 · Təkrar ölçmə və tutum həddi
+
+[LAV-153](https://github.com/fuadoglu/LavbeEtiraf/issues/316) · [LAV-152](https://github.com/fuadoglu/LavbeEtiraf/pull/315) d54838a əsasında. [Xərc qərarı](decision.md), [12 ssenari](costs.csv), [növbə](queue-sample.json) və [indeks](index-options.json) əvvəlki mərhələlərin xərc proqnozunu yeniləyir.
+
+- PASS · python3 -B scripts/bench.py, tsx bench/scale.ts, npm run load, tsx bench/index-options.ts 100000, tsx bench/queue-sample.ts, python3 -B scripts/costs.py. Hər üç həcmdə 1 071 axtarış. Bağlı versiyalarla 357 sorğu, 4 növbəti sıralama səhifəsi və gizlədilmiş nəticələr. İki ayrıca 1 440 dəqiqəlik növbə, 12 təkrarlana bilən xərc sətri. Uzun mətn və böyük aralıq siyahı risklərinə görə indeks təcrübə olaraq qalır.
+- FAIL · Dördqat disk ehtiyatı, 100 min baxışda sıx müzakirə və 500 min baxışda əsas ssenari Free həddini aşır. İcra üçün hesab və plan dəyişmir.
+- NOT RUN · Real host, CPU, provayder backup-ı və tam hesab kvotası. Növbəti mərhələ CF-11-dir. İlkin yerli npm run check zamanı 40 faylda 2 247 test keçdi, lakin iki müvəqqəti test də avtomatik seçildi və uğursuz oldu. CF-11-də yoxlama yalnız repoda saxlanılan testlərlə təkrar edilir.

@@ -904,3 +904,9 @@ On iki iş, bir ürək döyüntüsü, icazəsiz icranın rəddi, təkrar çatdı
 **Issue:** [#314](https://github.com/fuadoglu/LavbeEtiraf/issues/314). **Asılılıq:** LAV-151. **Qəbul:** CF-05, CF-06, SEO-19.
 
 Təsdiqlənmiş versiyanın yazısı, mətni və görünən müəllif adı ictimai nüsxəyə uyğun gəlməlidir. Gözləyən və ya rədd edilmiş dəyişiklik açıq nəticələrə düşmür. Cihazı unutduqdan sonra əvvəlki brauzer sessiyası ilə şəxsi siyahı, reaksiyalar, saxlanmış sahələr və sahiblik bərpa olunmur.
+
+## LAV-153 · Yük, disk və növbə xərcləri
+
+**Issue:** [#316](https://github.com/fuadoglu/LavbeEtiraf/issues/316). **Asılılıq:** LAV-152. **Qəbul:** CF-10.
+
+Gündəlik planlaşdırmanı lokal D1-də ölç. Bağlı versiyalarla tam 100 minlik sınağı və alternativ indekslərin təsirini müqayisə et. Disk həddi, ilk dolan kvota, gəlir və xəbərdarlıqları sənədləşdir.

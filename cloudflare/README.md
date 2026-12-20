@@ -56,3 +56,18 @@ Müqayisə üçün yalnız yaddaşdakı sintetik hesab, qərar, etiraf və rəy 
 ### Sintetik heyət
 
 Dəvət üçün `issueStaffInvitation` yalnız lokal test operatorundan çağırılır. Yalnız `@example.invalid` ünvanı keçərlidir. Yeni hesabın aktivləşməsi rol yaratmır. Giriş sessiyası, MFA təsdiqi və səlahiyyətlər ayrıca yoxlanır. Məktub simulyasiyası `staff_mail` cədvəlində qısa müddətli şifrəli məzmun saxlayır. Açarlar hər sınaqda yaddaşda yaranır. Dəvət, MFA, profil və səlahiyyət ssenariləri üçün `npm run build` ardından `./node_modules/.bin/vitest run tests/staff-*.test.ts --maxWorkers=2 --testTimeout=90000 --hookTimeout=90000` işlət. Bu sınaqda real hesab, parol, e-poçt və MFA sirri istifadə etmə.
+
+## CF-10 · Təcrid olunmuş tutum sınağı
+
+`npm run build` ardınca bu qovluqda, real xidmət və ya hesab olmadan icra et.
+
+```sh
+npm run bench
+npm run load
+node_modules/.bin/tsx bench/index-options.ts 100000
+node_modules/.bin/tsx bench/queue-sample.ts
+python3 -B scripts/costs.py
+git diff --exit-code ../docs/delivery/cloudflare/costs.csv
+```
+
+Son iki əmr Git-dəki ümumi göstəricilərdən hesabı yenidən qurur. Yeni məlumatla müqayisə üçün əvvəl `.generated/` altındakı scale.json, load.json, index-options-100000.json və queue-sample.json fayllarını nəzərdən keçir. Ancaq sintetik məcmu nəticələri sənəd qovluğuna köçür. Üçüncü fayl orada index-options.json adlanır. Hostun sürət göstəricilərinin dəyişməsi gözlənilir. Tranzaksiya yoxlaması, sıralama, uyğunluq və aşkar limit pozuntuları ayrıca qiymətləndirilir. Təcrübə indeksləri istifadəçi axtarışına qoşulmur.

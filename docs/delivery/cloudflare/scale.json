@@ -7,17 +7,17 @@
     ],
     "rankedPageP95Reads": 112,
     "rankedPageMaxReads": 118,
-    "cumulativeWritten": 8967,
+    "cumulativeWritten": 11967,
     "previousPageReads": 33989,
     "pageReads": 20066,
-    "old": 1000,
+    "old": 1907,
     "optimized": 17,
     "size": 1000,
     "added": 1000,
     "n": 357,
     "fragments": 3927,
-    "bytes": 962560,
-    "written": 8967,
+    "bytes": 1785856,
+    "written": 11967,
     "reads": [
       10516,
       23483
@@ -26,11 +26,11 @@
       187,
       170
     ],
-    "buildMs": 101,
-    "referenceBuildMs": 634,
-    "referenceBytes": 2945024,
-    "localQueryMs": 8608,
-    "referenceQueryMs": 619
+    "buildMs": 1902,
+    "referenceBuildMs": 162,
+    "referenceBytes": 2973696,
+    "localQueryMs": 65456,
+    "referenceQueryMs": 268
   },
   {
     "rankedPageReads": 269899,
@@ -40,17 +40,17 @@
     ],
     "rankedPageP95Reads": 885,
     "rankedPageMaxReads": 889,
-    "cumulativeWritten": 89677,
+    "cumulativeWritten": 119677,
     "previousPageReads": 186690,
     "pageReads": 47596,
-    "old": 10000,
+    "old": 19092,
     "optimized": 17,
     "size": 10000,
     "added": 9000,
     "n": 357,
     "fragments": 3927,
-    "bytes": 6320128,
-    "written": 80710,
+    "bytes": 8159232,
+    "written": 107710,
     "reads": [
       103741,
       233404
@@ -59,11 +59,11 @@
       187,
       170
     ],
-    "buildMs": 1368,
-    "referenceBuildMs": 4532,
-    "referenceBytes": 22495232,
-    "localQueryMs": 11311,
-    "referenceQueryMs": 2213
+    "buildMs": 2727,
+    "referenceBuildMs": 1871,
+    "referenceBytes": 22523904,
+    "localQueryMs": 11119,
+    "referenceQueryMs": 579
   },
   {
     "rankedPageReads": 2619148,
@@ -73,17 +73,17 @@
     ],
     "rankedPageP95Reads": 8590,
     "rankedPageMaxReads": 8592,
-    "cumulativeWritten": 896774,
+    "cumulativeWritten": 1196774,
     "previousPageReads": 1523317,
     "pageReads": 132394,
-    "old": 100000,
+    "old": 190933,
     "optimized": 17,
     "size": 100000,
     "added": 90000,
     "n": 357,
     "fragments": 3927,
-    "bytes": 65208320,
-    "written": 807097,
+    "bytes": 77660160,
+    "written": 1077097,
     "reads": [
       1035925,
       2332673
@@ -92,10 +92,10 @@
       187,
       170
     ],
-    "buildMs": 21449,
-    "referenceBuildMs": 53573,
-    "referenceBytes": 228343808,
-    "localQueryMs": 15999,
-    "referenceQueryMs": 5268
+    "buildMs": 25063,
+    "referenceBuildMs": 29663,
+    "referenceBytes": 228372480,
+    "localQueryMs": 18461,
+    "referenceQueryMs": 4721
   }
 ]

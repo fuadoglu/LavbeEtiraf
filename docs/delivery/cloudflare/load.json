@@ -1,5 +1,5 @@
 {
-  "first": 22.7,
+  "first": 28.13,
   "sequential": 40,
   "parallel": 20,
   "timedRequests": 421,
@@ -19,9 +19,9 @@
       "writes": 0,
       "throttleReads": 0,
       "throttleWrites": 0,
-      "p50": 4.22,
-      "p95": 5.77,
-      "peakP95": 47.79
+      "p50": 4.43,
+      "p95": 6.17,
+      "peakP95": 52.98
     },
     {
       "name": "category",
@@ -31,9 +31,9 @@
       "writes": 0,
       "throttleReads": 0,
       "throttleWrites": 0,
-      "p50": 4.55,
-      "p95": 6,
-      "peakP95": 66.03
+      "p50": 4.84,
+      "p95": 7.1,
+      "peakP95": 89.25
     },
     {
       "name": "detail",
@@ -43,9 +43,9 @@
       "writes": 0,
       "throttleReads": 0,
       "throttleWrites": 0,
-      "p50": 6.37,
-      "p95": 13.36,
-      "peakP95": 99.29
+      "p50": 5.1,
+      "p95": 7.11,
+      "peakP95": 63.47
     },
     {
       "name": "search",
@@ -55,9 +55,9 @@
       "writes": 3,
       "throttleReads": 1,
       "throttleWrites": 3,
-      "p50": 4.79,
-      "p95": 8.08,
-      "peakP95": 99.39
+      "p50": 6.06,
+      "p95": 11.07,
+      "peakP95": 153.77
     },
     {
       "name": "searchForm",
@@ -67,9 +67,9 @@
       "writes": 0,
       "throttleReads": 0,
       "throttleWrites": 0,
-      "p50": 2.46,
-      "p95": 3.64,
-      "peakP95": 32.93
+      "p50": 1.83,
+      "p95": 4.03,
+      "peakP95": 26.21
     },
     {
       "name": "writeForm",
@@ -79,9 +79,9 @@
       "writes": 0,
       "throttleReads": 0,
       "throttleWrites": 0,
-      "p50": 2.88,
-      "p95": 4.1,
-      "peakP95": 29.78
+      "p50": 2.11,
+      "p95": 4.03,
+      "peakP95": 26.45
     },
     {
       "name": "detailPopulated",
@@ -91,10 +91,10 @@
       "writes": 0,
       "throttleReads": 0,
       "throttleWrites": 0,
-      "p50": 6.57,
-      "p95": 8.4,
-      "peakP95": 115.15
+      "p50": 7.43,
+      "p95": 9.8,
+      "peakP95": 96.43
     }
   ],
-  "process_cpu_ms": 6593
+  "process_cpu_ms": 7692
 }

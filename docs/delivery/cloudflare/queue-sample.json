@@ -1,0 +1,34 @@
+[
+  {
+    "discovery": false,
+    "ticks": 1440,
+    "calls": {
+      "per_day": 8648,
+      "max_per_tick": 10
+    },
+    "reads": {
+      "per_day": 17441,
+      "max_per_tick": 48
+    },
+    "writes": {
+      "per_day": 2904,
+      "max_per_tick": 14
+    }
+  },
+  {
+    "discovery": true,
+    "ticks": 1440,
+    "calls": {
+      "per_day": 20264,
+      "max_per_tick": 23
+    },
+    "reads": {
+      "per_day": 102128,
+      "max_per_tick": 2459
+    },
+    "writes": {
+      "per_day": 35046,
+      "max_per_tick": 54
+    }
+  }
+]

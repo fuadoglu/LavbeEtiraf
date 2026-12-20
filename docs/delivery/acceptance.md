@@ -11,6 +11,7 @@
 | CF-07 | Heyət və redaksiya | Dəvət, heyətin girişi, birdəfəlik MFA, profil, təkrar təsdiq və dil səlahiyyətinin ləğvi sınaqdan keçir. Qərarlar, kütləvi yayım, təqvim, hesabatlar və parametrlər ayrıca sübut tələb edir. |
 | CF-08 | Fon işləri | Tək sahib, davamlı növbə, icarə, təkrar hadisə, məhdud cəhdlər, uğursuzluq və bərpa yoxlanır. Sintetik xidmətlər heç bir xarici sorğu etmir. |
 | CF-09 | Razılıq və sürət | Ayrı analitika və reklam seçimi, ləğv, botlar, səhifə və görünürlük yoxlamaları, şəxsi keş və beş dildə təkrar mobil ölçmələr tələb olunur. |
+| CF-10 | Tutum və xərc | 12 ssenaridə məlumat bazası, oxuma, yazma, CPU, keş, növbə və gəlir ayrılır. Faktiki ölçü ilə ssenari fərziyyələri, ehtiyat, alternativlər və xərclərin artmasına müdaxilə qaydası göstərilir. |
 | BAS-01 | Təmiz checkout və MySQL ailəsi ilə CI | Asılılıqlar lock faylından qurulur, smoke test və sənəd yoxlaması keçir, prod mühit açarı tələb olunmur |
 | BAS-02 | Buraxılış branch-i və dövri asılılıq auditi | Main üçün PR və tətbiq matrisinin dörd yoxlaması ilə sənəd yoxlaması tələb olunur. Gündəlik audit PHP və npm lock fayllarını yoxlayır. |
 | UI-01 | Ana, mövzu, 404 və admin | Ortaq komponentlər, yerli SVG ikonları, fokus, gündüz/gecə və sabit mobil quruluş |
