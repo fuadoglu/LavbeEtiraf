@@ -23,7 +23,14 @@ data = json.loads(laravel('cloudflare/scripts/reference.php','catalog'))
 assert len(data['languages']) == 17
 for language in data['languages']:
     for key in data["languages"][0]:
-        if key=="legal" or key=="legalPage":
+        if key=="terms":
+            # Local dictionaries have a variable number of examples per subtopic.
+            expected = language["categories"]
+            assert set(language[key]) == set(expected)
+            for category, terms in language[key].items():
+                assert set(terms) == set(expected[category]["subtopics"])
+                assert all(isinstance(items,list) and items and all(isinstance(item,str) and item.strip() for item in items) for items in terms.values())
+        elif key=="legal" or key=="legalPage":
             # Section counts can vary across locales. Each section still needs title and text.
             shape(language[key])
         elif shape(language[key]) != shape(data["languages"][0][key]):

@@ -1,3 +1,5 @@
+import { staffQueue } from "./staff-queue";
+import { staffStories } from "./staff-stories";
 import { Hono } from "hono";
 import type { ReaderApp } from "./grants";
 import { lang } from "./data";
@@ -33,6 +35,15 @@ staffRoutes.use(base + "/*", async (c, next) => {
         );
         if (admin && !actor.admin) return c.notFound();
         if (
+            !actor.fresh &&
+            c.req.method === "POST" &&
+            /^\/confessions\/[1-9]\d*\/decision$/.test(suffix)
+        ) {
+            const fields = await c.req.parseBody({ all: true });
+            if (fields.decision === "terminal_delete")
+                return staffChallenge(c, home + suffix.slice(0, -9));
+        }
+        if (
             admin &&
             c.req.method === "POST" &&
             !actor.fresh &&
@@ -45,98 +56,201 @@ staffRoutes.use(base + "/*", async (c, next) => {
 staffRoutes.route("/", staffAuth);
 staffRoutes.route("/", staffGrants);
 staffRoutes.route("/", staffProfile);
-for (const suffix of ["", "/audit"]) {
-    staffRoutes.get(base + suffix, async (c) => {
-        const l = lang(c.req.param("locale") ?? "");
-        if (!l) return c.notFound();
-        const actor = await currentStaff(c);
-        if (!actor) return staffChallenge(c);
-        if (suffix && !actor.admin) return c.notFound();
-        const t = l.moderation,
-            published = c.req.query("state") === "public";
-        const page = Number(c.req.query("page") ?? 1);
-        if (!Number.isSafeInteger(page) || page < 1 || page > 1000000)
-            return c.notFound();
-        const limit = catalog.staff.pageSize;
-        const title = suffix
-            ? t.audit_title
-            : published
-              ? t.published_title
-              : t.queue_title;
-        const locales = actor.admin
-            ? catalog.languages.map((l) => l.code)
-            : actor.locales;
-        if (!locales.length) return c.notFound();
-        const scope =
-            "s.locale IN (" +
-            locales.map(() => "?").join(",") +
-            ") AND s.deleted_at IS NULL";
-        const query = suffix
-            ? "SELECT action AS title,datetime(created_at,'unixepoch') AS stamp,actor AS label FROM staff_audit ORDER BY id DESC"
-            : published
-              ? "SELECT s.title,s.published_at AS stamp,s.locale AS label FROM stories s WHERE " +
-                scope +
-                " AND s.status='public' AND s.approved=1 AND s.published_at<=? ORDER BY s.published_at DESC,s.id DESC"
-              : "SELECT r.title,r.submitted_at AS stamp,s.locale AS label FROM write_revisions r JOIN stories s ON s.id=r.story WHERE " +
-                scope +
-                " AND r.status='pending' ORDER BY r.submitted_at,r.story,r.revision";
-        const args = suffix
-            ? []
-            : published
-              ? [...locales, c.get("now")]
-              : locales;
-        const labels: Record<string, string> = {
-            mfa_enrolled: t.setup_title,
-            mfa_recovered: t.recovery_title,
-            mfa_verified: t.challenge_title,
-            grant: t.grant_title,
-            revoke: t.grant_revoke,
-            change_profile_name: t.profile_name,
-            change_profile_email: t.profile_email,
-            change_profile_password: t.profile_password,
-        };
-        const { results } = await c.env.DB.prepare(query + " LIMIT ? OFFSET ?")
-            .bind(...args, limit + 1, (page - 1) * limit)
-            .all<{ title: string; stamp: string; label: string }>();
-        const href = (n: number) =>
-            "?" + (published && !suffix ? "state=public&" : "") + "page=" + n;
-        return c.html(
-            <StaffPage l={l} staff={actor} title={title} csrf={csrfToken(c)}>
-                {results.length ? (
-                    <ul class="moderation-list">
-                        {results.slice(0, limit).map((row) => (
-                            <li>
-                                <small>
-                                    <bdi>{row.label}</bdi> · {row.stamp}
-                                </small>
+staffRoutes.route("/", staffQueue);
+staffRoutes.route("/", staffStories);
+
+const calendarDay = (value: string) => {
+    if (!/^\d{4}-\d\d-\d\d$/.test(value)) return false;
+    const date = new Date(value + "T00:00:00Z");
+    return Number.isFinite(+date) && date.toISOString().slice(0, 10) === value;
+};
+staffRoutes.get(base + "/audit", async (c) => {
+    const l = lang(c.req.param("locale") ?? "");
+    if (!l) return c.notFound();
+    const actor = await currentStaff(c);
+    if (!actor?.admin) return c.notFound();
+    const t = l.moderation;
+    const labels: Record<string, string> = {
+        mfa_enrolled: t.setup_title,
+        mfa_recovered: t.recovery_title,
+        mfa_verified: t.challenge_title,
+        grant: t.grant_title,
+        revoke: t.grant_revoke,
+        change_profile_name: t.profile_name,
+        change_profile_email: t.profile_email,
+        change_profile_password: t.profile_password,
+        assignment_claim: t.assignment_claim,
+        assignment_release: t.assignment_release,
+        approve: t.approve,
+        hide: t.hide,
+        restore: t.restore,
+        request_changes: t.request_changes,
+        reject: t.reject,
+        terminal_delete: t.terminal_delete,
+        set_subtopic: l.topic_tools.label,
+        ads_eligible: t.ads_mark_eligible,
+        ads_ineligible: t.ads_mark_ineligible,
+        staff_invitation_accepted: t.grant_user,
+        staff_password_reset: t.profile_password,
+    };
+    const types: Record<string, string> = {
+        moderator_grant: t.grant_title,
+        staff_profile: t.profile_title,
+        confession: t.queue_title,
+        report_group: t.reports_queue,
+        appeal: t.appeals_queue,
+    };
+    const typeSql =
+        "CASE WHEN action IN ('grant','revoke') THEN 'moderator_grant' WHEN action LIKE 'mfa_%' OR action LIKE 'change_profile_%' OR action LIKE 'staff_%' THEN 'staff_profile' WHEN target LIKE 'report_group:%' THEN 'report_group' WHEN target LIKE 'appeal:%' THEN 'appeal' ELSE 'confession' END";
+    const params = new URL(c.req.url).searchParams;
+    const selected = (key: string) => params.get(key) ?? "";
+    const limit = catalog.staff.pageSize,
+        page = Number(params.get("page") ?? 1);
+    if (!Number.isSafeInteger(page) || page < 1 || page > 1000000)
+        return c.notFound();
+    const filters: string[] = [],
+        args: (string | number)[] = [];
+    for (const [key, value] of params) {
+        if (params.getAll(key).length !== 1) return c.notFound();
+        if (!value || key === "page") continue;
+        switch (key) {
+            case "type":
+            case "decision":
+                if (!Object.hasOwn(key === "type" ? types : labels, value))
+                    return c.notFound();
+                filters.push((key === "type" ? typeSql : "action") + "=?");
+                args.push(value);
+                break;
+            case "actor":
+            case "target":
+                if (!/^[a-zA-Z0-9_.:-]{1,80}$/.test(value)) return c.notFound();
+                filters.push(key + "=?");
+                args.push(value);
+                break;
+            case "from":
+            case "until":
+                if (!calendarDay(value)) return c.notFound();
+                filters.push(
+                    key === "from"
+                        ? "created_at>=unixepoch(?)"
+                        : "created_at<unixepoch(?,'+1 day')",
+                );
+                args.push(value);
+                break;
+            default:
+                return c.notFound();
+        }
+    }
+    if (
+        selected("from") &&
+        selected("until") &&
+        selected("from") > selected("until")
+    )
+        return c.notFound();
+    const query =
+        "SELECT action, actor, target, " +
+        typeSql +
+        " AS type, datetime(created_at,'unixepoch') AS stamp FROM staff_audit" +
+        (filters.length ? " WHERE " + filters.join(" AND ") : "") +
+        " ORDER BY id DESC LIMIT ? OFFSET ?";
+    const { results } = await c.env.DB.prepare(query)
+        .bind(...args, limit + 1, (page - 1) * limit)
+        .all<{
+            action: string;
+            actor: string;
+            target: string;
+            type: string;
+            stamp: string;
+        }>();
+    const href = (n: number) => {
+        const query = new URLSearchParams(params);
+        query.set("page", String(n));
+        return "?" + query;
+    };
+    const field = (
+        name: string,
+        label: string,
+        choices?: Record<string, string>,
+    ) => (
+        <label class="form-field">
+            <span>{label}</span>
+            {choices ? (
+                <select name={name}>
+                    <option value="">—</option>
+                    {Object.entries(choices).map(([key, value]) => (
+                        <option value={key} selected={selected(name) === key}>
+                            {value}
+                        </option>
+                    ))}
+                </select>
+            ) : (
+                <input
+                    name={name}
+                    type={["from", "until"].includes(name) ? "date" : "text"}
+                    maxlength={80}
+                    value={selected(name)}
+                />
+            )}
+        </label>
+    );
+    return c.html(
+        <StaffPage
+            l={l}
+            staff={actor}
+            title={t.audit_title}
+            csrf={csrfToken(c)}
+        >
+            <form
+                method="get"
+                action={c.req.path}
+                class="workspace-toolbar workspace-toolbar--wide"
+            >
+                {field("type", t.topic, types)}
+                {field("decision", t.decision, labels)}
+                {field("actor", t.audit_actor)}
+                {field("target", l.staffflow.case)}
+                {field("from", l.staffflow.from)}
+                {field("until", l.staffflow.until)}
+                <button class="button button-primary" type="submit">
+                    {t.workspace_filter}
+                </button>
+            </form>
+            {results.length ? (
+                <ul class="moderation-list">
+                    {results.slice(0, limit).map((row) => (
+                        <li>
+                            <article class="moderation-card moderation-audit-entry">
+                                <small>{row.stamp} UTC</small>
+                                <h2>
+                                    {types[row.type]} ·{" "}
+                                    {Object.hasOwn(labels, row.action)
+                                        ? labels[row.action]
+                                        : row.action}
+                                </h2>
                                 <p>
-                                    <bdi>
-                                        {suffix &&
-                                        Object.hasOwn(labels, row.title)
-                                            ? labels[row.title]
-                                            : row.title}
-                                    </bdi>
+                                    {t.audit_actor} <bdi>#{row.actor}</bdi> ·{" "}
+                                    {l.staffflow.case} <bdi>{row.target}</bdi>
                                 </p>
-                            </li>
-                        ))}
-                    </ul>
-                ) : (
-                    <p>{t.queue_empty}</p>
+                            </article>
+                        </li>
+                    ))}
+                </ul>
+            ) : (
+                <p>{t.workspace_empty}</p>
+            )}
+            <nav aria-label={l.ui.pagination}>
+                {page > 1 && (
+                    <a href={href(page - 1)} rel="prev">
+                        {page - 1}
+                    </a>
+                )}{" "}
+                <span aria-current="page">{page}</span>{" "}
+                {results.length > limit && (
+                    <a href={href(page + 1)} rel="next">
+                        {page + 1}
+                    </a>
                 )}
-                <nav aria-label={l.ui.pagination}>
-                    {page > 1 && (
-                        <a href={href(page - 1)} rel="prev">
-                            {page - 1}
-                        </a>
-                    )}{" "}
-                    <span aria-current="page">{page}</span>{" "}
-                    {results.length > limit && (
-                        <a href={href(page + 1)} rel="next">
-                            {page + 1}
-                        </a>
-                    )}
-                </nav>
-            </StaffPage>,
-        );
-    });
-}
+            </nav>
+        </StaffPage>,
+    );
+});

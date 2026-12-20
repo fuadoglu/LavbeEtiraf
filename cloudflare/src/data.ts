@@ -2,8 +2,9 @@ import catalog from "../.generated/catalog.json";
 export type Topic = { label: string; title: string; description: string };
 export type Language = Omit<
     (typeof catalog.languages)[number],
-    "categories"
+    "categories" | "terms"
 > & {
+    terms: Record<string, Record<string, string[]>>;
     categories: Record<
         string,
         Topic & { icon: string; subtopics: Record<string, Topic> }

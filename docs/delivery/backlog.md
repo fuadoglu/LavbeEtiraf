@@ -844,3 +844,9 @@ Etirazı son gizlətmə qərarı və təsdiqlənmiş sahib ilə bağla. Köhnə 
 **Issue:** [#297](https://github.com/fuadoglu/LavbeEtiraf/issues/297). **Asılılıq:** LAV-142. **Qəbul:** CF-07, MOD-07, MOD-12, MOD-19.
 
 Yerli sintetik mühitdə heyət sessiyasını oxucu brauzerinə bağla. Dəvət avtomatik səlahiyyət vermir. MFA, bərpa, təkrar təsdiq, profil, dil icazəsi, audit və son administratorun qorunması paralel sorğularda da işləməlidir. Əlaqə və kodlar kənar xidmətə getmir.
+
+## LAV-145 · Heyətin iş növbəsi və etiraf qərarları
+
+**Issue:** [#298](https://github.com/fuadoglu/LavbeEtiraf/issues/298). **Asılılıq:** LAV-144. **Qəbul:** CF-07, MOD-01, MOD-11, ADV-05.
+
+Moderatorun dil sərhədini, məxfi axtarışı, təyinatı, açıq və gözləyən versiyaları, müəllifə özəl cavabı və məzmunun geri götürülməsini yoxla. Yayımla reklam icazəsi ayrı qərarlardır. Geri qaytarılmayan əməliyyatda aktual MFA və admin rolu tələb olunur.

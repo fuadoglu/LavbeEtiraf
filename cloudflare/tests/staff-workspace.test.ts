@@ -141,3 +141,46 @@ test("synthetic delivery is encrypted, guarded by the preceding mutation, expire
         await db.prepare("SELECT COUNT(*) n FROM staff_mail").first("n"),
     ).toBe(0);
 });
+
+test("audit filters are combined, date ranges are inclusive and no unrelated identifiers escape", async () => {
+    const admin = await staffFixture(env);
+    const audit = staffPath + "/audit";
+    const excluded = randomUUID(),
+        target = randomUUID(),
+        other = randomUUID();
+    const add =
+        "INSERT INTO staff_audit(actor,action,target,created_at) VALUES(?,?,?,unixepoch(?))";
+    await env.db.batch([
+        env.db
+            .prepare(add)
+            .bind(admin.id, "grant", target, "2026-12-01 23:59:59"),
+        env.db
+            .prepare(add)
+            .bind(other, "grant", excluded, "2026-12-01 00:00:00"),
+        env.db
+            .prepare(add)
+            .bind(admin.id, "revoke", excluded, "2026-12-01 23:59:59"),
+        env.db
+            .prepare(add)
+            .bind(admin.id, "grant", excluded, "2026-12-02 00:00:00"),
+    ]);
+    const query =
+        "?type=moderator_grant&decision=grant&actor=" +
+        admin.id +
+        "&from=2026-12-01&until=2026-12-01";
+    const reply = await admin.request(audit + query);
+    expect(reply.status).toBe(200);
+    const page = await reply.text();
+    expect(page.includes(target)).toBe(true);
+    expect(page.includes(excluded) || page.includes(other)).toBe(false);
+    for (const suffix of [
+        "?type=unknown",
+        "?from=2026-02-29",
+        "?target=x&target=y",
+        "?until=2026-12-01&from=2026-12-02",
+        "?actor=user%40example.invalid",
+        "?decision=__proto__",
+    ]) {
+        expect((await admin.request(audit + suffix)).status).toBe(404);
+    }
+});

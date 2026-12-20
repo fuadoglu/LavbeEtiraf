@@ -68,7 +68,7 @@ export async function lab(
             .sort()) {
             const sql = readFileSync("migrations/" + file, "utf8").trim();
             for (const s of sql
-                .split(/;\s*(?=CREATE |ALTER |$)/)
+                .split(/;\s*(?=CREATE |ALTER |INSERT INTO staff_report_keys|$)/)
                 .filter(Boolean))
                 await db.prepare(s + ";").run();
         }

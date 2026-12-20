@@ -459,6 +459,14 @@ deviceRoutes.get("/:locale/my/:id", async (c) => {
                         : l.states[story.review as keyof Language["states"]]}
                 </p>
             )}
+            {story.moderator_message &&
+                (story.review === "changes_requested" ||
+                    story.review === "rejected") && (
+                    <aside class="status status-info" data-nosnippet="">
+                        <strong>{l.moderation.author_message}</strong>
+                        <p dir="auto">{story.moderator_message}</p>
+                    </aside>
+                )}
             {story.status === "hidden" && (
                 <a
                     href={

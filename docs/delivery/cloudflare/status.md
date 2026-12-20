@@ -80,3 +80,11 @@ LAV-144, [#297](https://github.com/fuadoglu/LavbeEtiraf/issues/297), baza [fcedb
 - PASS · Sintetik operator vasitəsilə yalnız test domeninə şifrələnmiş çatdırılma. Eyni dəvət və bərpa kodunun təkrar qəbulu, paralel icazə ləğvi, MFA vaxtı, profil versiyası, dil sərhədi, 17 dildə şəxsi başlıqlar və keş qadağası sınaqla yoxlanır.
 - Yeni heyət cədvəlləri yalnız laboratoriyadadır. TEST_MFA_KEY ayrıca yaradılır. Dəvət alanın özünə səlahiyyət vermək, kodu HTTP ilə əldə etmək və real e-poçt göndərmək mümkün deyil. Geri dönüş üçün bu sintetik D1 nüsxəsini ayır və əvvəlki lokal Worker-i əvvəlki sxemlə sına.
 - NOT RUN · Bütün redaksiya qərarları, təqvim, kütləvi yayım, inteqrasiya idarəetməsi, tam audit filtrləri, real heyət sxemi ilə qarşılıqlı köçürmə. Əvvəlki geri dönüş məşqi bu yeni cədvəlləri əhatə etmir. Staging, real identifikatorlar, real e-poçt və canlı keçid BLOCKED.
+
+## CF-07 · İş növbəsi və etiraf qərarları
+
+LAV-145, [#298](https://github.com/fuadoglu/LavbeEtiraf/issues/298), baza [efddf48](https://github.com/fuadoglu/LavbeEtiraf/commit/efddf48). Əhatə 82/116 marşrutda ən az bir yoxlanmış davranışa çatdı (70,7%). 34 marşrut NOT RUN.
+
+- PASS · Lokal D1-də növbə, şifrəli axtarış, təyinat, redaktə və yayım versiyaları, reklam qərarının ayrıca qüvvədən düşməsi, müəllif cavabının məxfiliyi, audit filtrləri və geri qaytarılmayan qərarın təkrar təsdiqi. Üç Vitest faylında 20 sınaq keçdi.
+- Sınaqda çoxsaylı UNION operatorlarını birləşdirən sorğu yerli D1 həddini aşdı. Göstəricilər bir atomik paketdə iki kiçik sorğu ilə alınır. Qərarın təsdiqlənməsi hələ real indeksləmə və reklam sorğusu yaratmır.
+- 0019–0020 yalnız laboratoriya üçündür. Əvvəlki Worker üçün əvvəlki sintetik nüsxəni saxla. Əlaqəli şikayət, etiraz, iştirak qərarları, redaksiya alətləri, yeni sütunların tam ixracı və staging yoxlaması açıq qalır.

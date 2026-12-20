@@ -61,7 +61,7 @@ export const commentsGranted =
 export const latest =
     " LEFT JOIN write_revisions r ON r.story=s.id AND r.revision=(SELECT MAX(v.revision) FROM write_revisions v WHERE v.story=s.id) ";
 export const privateStory =
-    "SELECT s.public_id,s.locale,s.status,s.version,s.approved,s.reviews_open,s.republish_requested_at,CASE WHEN r.story IS NULL THEN s.author_display_name ELSE r.author_display_name END AS author_display_name,r.status AS review,COALESCE(r.title,s.title) AS title,COALESCE(r.body,s.body) AS body FROM stories s" +
+    "SELECT s.public_id,s.locale,s.status,s.version,s.approved,s.reviews_open,s.republish_requested_at,CASE WHEN r.story IS NULL THEN s.author_display_name ELSE r.author_display_name END AS author_display_name,r.status AS review,r.moderator_message,COALESCE(r.title,s.title) AS title,COALESCE(r.body,s.body) AS body FROM stories s" +
     latest +
     "WHERE s.id IN (" +
     granted +
@@ -76,6 +76,7 @@ export type Owned = {
     approved: number;
     reviews_open: number;
     review: string | null;
+    moderator_message: string | null;
     title: string;
     body: string;
 };
