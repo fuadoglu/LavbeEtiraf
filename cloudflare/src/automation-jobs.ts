@@ -894,6 +894,9 @@ async function request(
         .first<string>("status");
     return settled === "completed" ? reply : null;
 }
+// Exercise the same atomic reservation and settlement in the local contention suite.
+export { request as reserveAutomationUsage };
+
 const reasons = [
     "acceptable",
     "privacy",

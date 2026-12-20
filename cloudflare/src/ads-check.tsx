@@ -150,6 +150,7 @@ async function selection(c: C, l: Language): Promise<Feed | undefined> {
         expires = Number(q.get("expires")),
         received = q.get("signature") ?? "";
     if (
+        !c.env.TEST_KEY?.startsWith("base64:") ||
         !/^[a-f0-9]{64}$/.test(received) ||
         !Number.isSafeInteger(expires) ||
         expires < unix() ||
@@ -354,9 +355,12 @@ adChecks.get("/:locale/confession/:id/ad-check", async (c) => {
 });
 adChecks.get("/:locale/feed/ad-check", async (c) => {
     const l = lang(c.req.param("locale"));
-    if (!l || !checkable(c) || !allowed(l)) return complete(c, 404);
+    if (!l) return complete(c, 404);
+    // Laravel runs signed:relative before entering the consent-aware controller.
+    // An unsigned URL must not disclose whether this visitor accepted ads.
     const feed = await selection(c, l);
     if (!feed) return complete(c, 403);
+    if (!checkable(c) || !allowed(l)) return complete(c, 404);
     const { cat, sort, page } = feed,
         now = c.get("now"),
         s = await readSettings(c),

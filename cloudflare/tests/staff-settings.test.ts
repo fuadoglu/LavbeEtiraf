@@ -362,6 +362,55 @@ test("story rechecks reject revoked consent, changed settings, moderation, open 
     expect((await fresh()).status).toBe(404);
 });
 
+test("feed signature checks precede ad consent and eligibility on every locale", async () => {
+    await configure();
+    const assertCheck = async (request: Promise<Response>, status: number) => {
+        const res = await request;
+        expect(res.status).toBe(status);
+        expect(res.headers.get("Cache-Control")).toContain("private");
+        expect(res.headers.get("Cache-Control")).toContain("no-store");
+        expect(res.headers.get("X-Robots-Tag")).toContain("noindex");
+        expect(res.headers.get("Referrer-Policy")).toBe("no-referrer");
+        expect(res.headers.has("Set-Cookie")).toBe(false);
+        expect(header(res)).toEqual([false, false]);
+        expect(await res.text()).toBe("");
+    };
+    for (const l of catalog.languages)
+        await assertCheck(get("/" + l.segment + "/feed/ad-check"), 403);
+    await assertCheck(get("/xx/feed/ad-check"), 404);
+    await assertCheck(
+        get("/en/feed/ad-check", both, { "X-Ad-Version": "synthetic" }),
+        403,
+    );
+    const page = await get("/en", both);
+    const verifyFeed = verify(page);
+    await assertCheck(verifyFeed(""), 404);
+    await assertCheck(verifyFeed(cookie(cookies.analytics)), 404);
+    await assertCheck(verifyFeed(both, undefined, { "X-Ad-Version": "" }), 404);
+    await assertCheck(
+        verifyFeed(both, undefined, { "X-Ad-Version": "stale" }),
+        404,
+    );
+    await assertCheck(
+        verifyFeed(both, undefined, { "Sec-Purpose": "prefetch" }),
+        404,
+    );
+    await assertCheck(
+        verifyFeed("", (path) => path.replace("/en/", "/de/")),
+        403,
+    );
+    await assertCheck(
+        verifyFeed(both, (path) => path.replace("/en/", "/az/")),
+        403,
+    );
+    await assertCheck(
+        verifyFeed(both, (path) => path.replace("/en/", "/xx/")),
+        404,
+    );
+    await assertCheck(verifyFeed(cookie(cookies.ads)), 204);
+    await assertCheck(verifyFeed(), 204);
+});
+
 test("signed feed selects the actual order and page, rejects tampering and revalidates the whole page", async () => {
     const extra = Array.from({ length: catalog.size }, (_, i) => ({
         ...rows[0]!,

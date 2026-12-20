@@ -3,14 +3,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "inventory": "python3 -B scripts/inventory.py --check",
-    "typecheck": "tsc --noEmit",
+    "inventory": "python3 -B scripts/test_inventory.py && python3 -B scripts/inventory.py --check",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.lab.json",
     "test": "npm run build && vitest run --maxWorkers=3 --testTimeout=90000 --hookTimeout=90000",
     "build": "npm run catalog && WRANGLER_SEND_METRICS=false wrangler deploy --dry-run --outdir .generated/dist",
     "catalog": "python3 -B scripts/catalog.py",
     "bench": "python3 -B scripts/bench.py && tsx bench/scale.ts",
     "load": "python3 -B scripts/load.py",
-    "check": "npm run inventory && npm test && npm run typecheck && npm run bench && npm run load",
+    "test:evidence": "npm test -- --reporter=default --reporter=json --outputFile.json=.generated/results.json && python3 -B scripts/inventory.py --check --results .generated/results.json --report .generated/scenarios.json",
+    "check": "npm run inventory && npm run test:evidence && npm run typecheck && npm run bench && npm run load",
     "migration": "python3 -B scripts/migrate.py",
     "rehearse": "python3 -B scripts/migrate.py --exercise",
     "prerehearse": "npm run build"

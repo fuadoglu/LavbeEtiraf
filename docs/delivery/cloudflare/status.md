@@ -1,8 +1,26 @@
 # Lokal Cloudflare sınağının vəziyyəti
 
-## LAV-150 üzrə cari vəziyyət
+## CF-11 · LAV-154 üzrə cari qərar
 
-[Mənbə inventarı](inventory.json) 119 HTTP əməliyyatı, 12 planlı əmr, heartbeat və 186 tranzaksiya və ya kilid çağırışı göstərir. [Marşrut cədvəlində](parity.csv) hər metod və yol üçün ən azı bir lokal sınaq var. Sütunlarda istinad tətbiqinin boş sorğuya cavabı saxlanılıb. PASS (flow subset) həmin axında sınaq mövcudluğunu göstərir. Bu, bütün mümkün rolların, mətnlərin və dəyişikliklərin eyniliyi barədə zəmanət vermir.
+[LAV-154](https://github.com/fuadoglu/LavbeEtiraf/issues/318) · [#317](https://github.com/fuadoglu/LavbeEtiraf/pull/317) 8f3768b əsasında. Lokal pilot **CONDITIONAL**. Canlı keçid **NO-GO**. [Əhatə](coverage.md), [mühit və keçid qaydası](runbook.md), [geri dönüş məşqi](bridge.md), [tutum](decision.md).
+
+| Nə yoxlandı | Nəticə |
+|---|---|
+| Təmiz lokal nüsxədə asılılıqlar və mövcud tətbiq | PASS · Composer install, npm ci, Vite, Pint, schedule:list, 545 PHP sınağı və 100 782 yoxlama, 61 JS sınağı. |
+| İzolyasiya, mobil və SEO | PASS · Worker lock faylından npm ci, Wrangler dry-run, TypeScript, Chromium, WebKit. Geniş dəstdə 3 404 Vitest sınağı və ayrıca 4 paralellik sınağı keçdi. İmzalar, rəyin bərpası və mühit nümunələri üzrə 22 hədəf sınağı da həmin geniş dəstdədir. |
+| Marşrutların sübutu | PASS · [119 marşrut üçün seçilmiş ssenarilər](scenarios.json). 21 HTTP müqayisəsi olan marşrut, 98 Worker axını. Kodun mövcudluğundan avtomatik PASS çıxarılmır. Ssenari hesabatının üç mənfi və müsbət sınağı keçdi. |
+| Əsas bərpa məşqi | PASS · 61 cədvəl, 614 sütun, 200 DDL əmri, 140 sintetik qeyd. Kəsilmiş idxal, davam, təkrar, FK, MFA və dəyişikliklər. Lokal geri dönüş 39,0 ms, əks sinxronizasiya və yoxlama 202,4 ms. |
+| HTTP ilə qəbul edilmiş dəyişikliklər | PASS · Üç müstəqil məşqdə yazı itkisi və təkrar idxalda yeni sətir sayı 0. İxrac, idxal və ayrıca cihaz sınağı ms ilə 446/112/3903, 464/110/3187, 476/109/3190. Bu müddətə infrastrukturun tam bərpası daxil deyil. |
+| İstehsalda resurs və xərc | FAIL · Bir neçə ssenaridə Free limitləri aşılır. BLOCKED · İcazəli staging, real CPU, D1 sərfi və hesab qalığı ölçülməyib. |
+| İstehsalda eynilik | NOT RUN · Canlı məlumat, bütün rolların hər dəyişiklik üzrə eyniliyi, real adapterlər, faktiki indeks və sahə p75-i. Canlı yayım, köhnə origin-in dayandırılması və DNS dəyişikliyi yoxdur. |
+
+İlk genişləndirilmiş cihaz sınağı saxlanmış rəy mərhələsində imtina etdi. Həmin cəhddə dəqiq səbəb qeydə alınmadı. Qəbzlər indi növbəti sorğudan əvvəl dərhal oxunur və xətanın hansı yoxlamadan gəldiyi şəxsi dəyər çıxarmadan ayrılır. Üç təmiz təkrarda problem baş vermədi. Laravel-də tanınan cihaz qorunur. Yeni cihaz yalnız ilkin bərpa kodu ilə ayrıca təsdiqlənə bilir. Kod yoxdursa ümumi idxal bu ssenaridə bloklanır.
+
+D1 sxeminə bu mərhələdə əlavə yoxdur. Mühit nümunəsi marşrut açmır. İki planlayıcı eyni işi paralel icra etmir. Yeganə real yazı sistemi Laravel olaraq qalır. Sınaq versiyasından imtina edilərsə lokal eksperiment ayrılıqda dayandırılır. Gələcək keçidə qədər aktiv xidmət dəyişmir.
+
+## LAV-150 üzrə əvvəlki nəticələr
+
+[Mənbə inventarı](inventory.json) 119 HTTP əməliyyatı, 12 planlı əmr, heartbeat və 186 tranzaksiya və ya kilid çağırışı göstərir. [Marşrut cədvəlində](parity.csv) hər metod və yol üçün ən azı bir lokal sınaq var. Sütunlarda istinad tətbiqinin boş sorğuya cavabı saxlanılıb. İlkin PASS (flow subset) yalnız sınağın nəzərdə tutulduğunu göstərirdi. LAV-154 nəticələri ayrıca yoxlayır. Bu, bütün mümkün rolların, mətnlərin və dəyişikliklərin eyniliyi barədə zəmanət vermir.
 
 Lokal qərar **CONDITIONAL** qalır. [İşlərin cədvəli və bərpası](jobs.md) yalnız sintetik mühit üçündür. Xarici hesab, real məlumat, CPU, kənar ehtiyat nüsxə və şəbəkə qəbulu BLOCKED. Keçidə icazə verilmir. Aşağıdakı mərhələ qeydləri həmin tarixdəki sxem və sınaq əhatəsini göstərir.
 

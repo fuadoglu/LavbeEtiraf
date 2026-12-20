@@ -691,3 +691,87 @@ describe("Confession author participation", () => {
         }
     });
 });
+
+test("standalone comment and recovery forms enforce visibility, existence and private headers", async () => {
+    const source = row(),
+        hidden = { ...row(), status: "hidden" },
+        unpublished = { ...row(), status: "unpublished" };
+    const { db, mf } = await lab([source, hidden, unpublished]);
+    try {
+        const check = async (path: string, status: number) => {
+            const res = await mf.dispatchFetch(path, { redirect: "manual" });
+            expect(res.status).toBe(status);
+            expect(res.headers.get("Cache-Control")).toContain("private");
+            expect(res.headers.get("Cache-Control")).toContain("no-store");
+            expect(res.headers.get("Pragma")).toBe("no-cache");
+            expect(res.headers.get("X-Robots-Tag")).toContain("noindex");
+            expect(res.headers.get("Referrer-Policy")).toBe("no-referrer");
+            return parseHTML(await res.text()).document;
+        };
+        const canonical = url(source.public_id);
+        const open = await check(canonical + "/comment", 200);
+        const form = open.querySelector("form.participation-form");
+        expect(form?.getAttribute("method")).toBe("post");
+        expect(form?.getAttribute("action")).toBe(canonical + "/comments");
+        expect(form?.querySelector("textarea[name=body]")).not.toBeNull();
+        expect(
+            form
+                ?.querySelector("input[name=comment_scope]")
+                ?.getAttribute("value"),
+        ).toBe("standalone");
+        expect(
+            !!form?.querySelector("input[name=_token]")?.getAttribute("value"),
+        ).toBe(true);
+        expect(
+            !!form
+                ?.querySelector("input[name=idempotency_key]")
+                ?.getAttribute("value"),
+        ).toBe(true);
+        for (const address of [
+            url(hidden.public_id),
+            url(unpublished.public_id),
+            url(randomUUID()),
+            canonical.replace("/az/", "/en/"),
+        ])
+            await check(address + "/comment", 404);
+        await db.prepare("UPDATE stories SET reviews_open=0 WHERE id=1").run();
+        const closed = await check(canonical + "/comment", 200);
+        expect(closed.querySelector("form.participation-form")).toBeNull();
+        expect(
+            closed
+                .querySelector("main")
+                ?.textContent?.includes(d.comments_closed),
+        ).toBe(true);
+        const comment = randomUUID(),
+            target = base + "/comment/" + comment;
+        await check(target, 404);
+        await check(target + "/recover", 404);
+        await db
+            .prepare(
+                "INSERT INTO reader_comments(story,public_id,author_alias,status,approved,body) VALUES(1,?,'Test participant','unpublished',0,'Private synthetic reply')",
+            )
+            .bind(comment)
+            .run();
+        await check(target, 404);
+        const recovery = await check(target + "/recover", 200);
+        expect(
+            recovery
+                .querySelector("main")
+                ?.textContent?.includes("Private synthetic reply"),
+        ).toBe(false);
+        const restore = recovery.querySelector("form.write-form");
+        expect(restore?.getAttribute("action")).toBe(target + "/recover");
+        expect(restore?.getAttribute("method")).toBe("post");
+        expect(
+            !!restore
+                ?.querySelector("input[name=_token]")
+                ?.getAttribute("value"),
+        ).toBe(true);
+        const code = restore?.querySelector("input[name=recovery_code]");
+        expect(code?.getAttribute("type")).toBe("password");
+        expect(code?.getAttribute("autocomplete")).toBe("off");
+        expect(code?.getAttribute("value")).toBeNull();
+    } finally {
+        await mf.dispose();
+    }
+});

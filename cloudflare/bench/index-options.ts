@@ -15,7 +15,8 @@ const { mf, db } = await lab();
 const limit = catalog.size;
 const target = Number(process.argv[2] ?? 10000);
 const size = target;
-const ref = refs.find((r) => r.size === size);
+type Hit = { id: number; search_total: number };
+const ref = refs.find((r: { size: number }) => r.size === size);
 const now = spec.now;
 const stmt =
     insert.split(" VALUES")[0] +
@@ -109,7 +110,7 @@ async function synthetic() {
         plusWrites = 0,
         baseBytes = 0,
         extraBytes = 0;
-    const records = [];
+    const records: [number, string][] = [];
     for (let offset = 0; offset < size; offset += 100) {
         const chunk = Array.from(
             { length: Math.min(100, size - offset) },
@@ -210,7 +211,7 @@ try {
         for (const q of spec.queries) {
             const [total, digest] = ref.cases[n++];
             const common = { q, category: "", subtopic: "", page: 1 };
-            const results = await db.batch([
+            const results = await db.batch<Hit>([
                 searchQuery(db, code, now, common),
                 candidate(code, q, true, false),
                 candidate(code, q, true, true),
@@ -227,7 +228,7 @@ try {
                     r.results.map((x) => x.id),
                     ids.slice(0, limit),
                 );
-                stats[i].push(r.meta.rows_read);
+                stats[i]!.push(r.meta.rows_read);
             }
         }
     record({
@@ -281,7 +282,9 @@ try {
             candidate(code, probe, true, false, false, p),
             candidate(code, probe, true, true, false, p),
         ];
-        const batch = await db.batch(statements);
+        const batch = await db.batch<Hit>(statements);
+        assert.equal(batch.length, statements.length);
+        assert.ok(batch[0]);
         for (const other of batch.slice(1)) {
             assert.deepEqual(
                 other.results.map((r) => r.id),
@@ -338,7 +341,8 @@ try {
                 " LIMIT 1",
         )
         .bind(now)
-        .first();
+        .first<{ id: number; body: string }>();
+    assert.ok(checkid);
     const needle = checkid.body;
     const id = checkid.id;
     for (const statement of [
@@ -355,7 +359,13 @@ try {
             )
             .bind(id)
             .run();
-        const current = await candidate("az", needle, true, false, true).all();
+        const current = await candidate(
+            "az",
+            needle,
+            true,
+            false,
+            true,
+        ).all<Hit>();
         assert.ok(!current.results.some((x) => x.id === id));
     }
     const deletion = await db

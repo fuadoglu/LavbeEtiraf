@@ -910,3 +910,9 @@ Təsdiqlənmiş versiyanın yazısı, mətni və görünən müəllif adı ictim
 **Issue:** [#316](https://github.com/fuadoglu/LavbeEtiraf/issues/316). **Asılılıq:** LAV-152. **Qəbul:** CF-10.
 
 Gündəlik planlaşdırmanı lokal D1-də ölç. Bağlı versiyalarla tam 100 minlik sınağı və alternativ indekslərin təsirini müqayisə et. Disk həddi, ilk dolan kvota, gəlir və xəbərdarlıqları sənədləşdir.
+
+## LAV-154 · Yerli qəbul sübutları və geri dönüş
+
+**Issue:** [#318](https://github.com/fuadoglu/LavbeEtiraf/issues/318). **Asılılıq:** LAV-153. **Qəbul:** CF-01, CF-03, CF-11.
+
+Marşrut müqaviləsini ssenari nəticəsindən ayır. İmzalı reklam yoxlaması, ayrıca rəy və bərpa səhifələri üzrə səhv statuslarını uyğunlaşdır. Mühitləri ayır, lokal sınaqda canlı xidmətə çıxış vermə. İşlək Laravel üzərində yeni sintetik etiraf və cihaz hüquqlarının geri dönüşünü, ziddiyyət zamanı imtinanı yoxla.

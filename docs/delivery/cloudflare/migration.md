@@ -29,3 +29,5 @@ Birinci əmr 66 Laravel miqrasiyasını müvəqqəti MariaDB-də tətbiq edir, y
 Yeni sintetik yazı, təsdiqlənmiş versiya və sahiblik qeydi D1-də yaradılır. MariaDB-yə tək tranzaksiyada geri qaytarılır. Dövrü xarici açar versiyadan sonra bağlanır. İkinci tətbiq eyni sətirləri çoxaltmır. Lokalda bir ölçmədə ilkin vəziyyətə qayıdış və xülasə yoxlaması 40,2 ms, yeni yazının geriyə ötürülməsi və yoxlanması 180,1 ms çəkdi. Bu, bütöv saytın bərpa müddətini müəyyən etmir.
 
 **Canlı keçid bağlıdır.** Bu miqyasda mənbə bazasına yalnız sınaq prosesi yazır. Paralel dəyişən istehsal bazası üçün ardıcıl snapshot, atomik keçid nöqtəsi, davamlı checkpoint, bütün cədvəllər üzrə əks jurnal, silinmə konfliktləri, real tutum və rol yoxlaması tələb olunur. Lokal Worker oxuma görünüşünü idxal sxeminə bağlayır. 17 dil üzrə lent, mövzu, detal, axtarış və XML yoxlanır. Birinci yazının gizlənməsi və bərpası da həmin beş səthdə yoxlanır. Ümumilikdə 95 sorğudur. Yazma icazəsi və tam dizayn bu sınaqda yoxdur.
+
+Əlavə [HTTP yazma və əks sinxronizasiya məşqi](bridge.md) real Laravel sahiblik qaydaları ilə dəstəklənən bərpa hallarını ayrıca yoxlayır.

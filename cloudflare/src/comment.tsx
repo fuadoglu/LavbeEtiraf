@@ -1,4 +1,4 @@
-import { Hono, type Context } from "hono";
+import { Hono, type Context, type MiddlewareHandler } from "hono";
 import type { Child } from "hono/jsx";
 import catalog from "../.generated/catalog.json";
 import {
@@ -37,6 +37,16 @@ type Env = { Bindings: Bindings; Variables: { now: string } };
 type C = Context<Env>;
 type Props = { l: Language; csrf: string; canonical: string };
 export const comments = new Hono<Env>();
+// The private response contract also applies to invalid or inaccessible targets.
+const privateForm: MiddlewareHandler<Env> = async (c, next) => {
+    await next();
+    c.header("Cache-Control", "private, no-store, max-age=0");
+    c.header("Pragma", "no-cache");
+    c.header("X-Robots-Tag", "noindex, nofollow, noarchive");
+    c.header("Referrer-Policy", "no-referrer");
+};
+comments.use("/:locale/comment/*", privateForm);
+comments.use("/:locale/confession/:id/comment", privateForm);
 
 export function DateLabel({ l, value }: { l: Language; value: string }) {
     const time = iso(value);
@@ -442,7 +452,7 @@ function receipt(c: C, l: Language, id: string, code?: string, story?: string) {
 comments.get("/:locale/confession/:id/comment", async (c) => {
     const l = lang(c.req.param("locale")),
         id = c.req.param("id");
-    if (!l) return c.notFound();
+    if (!l || !uuid.test(id)) return c.notFound();
     const story = await c.env.DB.prepare(
         "SELECT title,reviews_open FROM stories WHERE locale=? AND public_id=? AND " +
             visible,
@@ -750,10 +760,18 @@ comments.get("/:locale/comment/:id", async (c) => {
         </>,
     );
 });
-comments.get("/:locale/comment/:id/recover", (c) => {
+comments.get("/:locale/comment/:id/recover", async (c) => {
     const l = lang(c.req.param("locale")),
         id = c.req.param("id");
     if (!l || !uuid.test(id)) return c.notFound();
+    // Laravel allows recovery before a comment is public. Only existence is
+    // checked here. The credential and story are verified during the POST.
+    const exists = await c.env.DB.prepare(
+        "SELECT 1 FROM reader_comments WHERE public_id=?",
+    )
+        .bind(id)
+        .first();
+    if (!exists) return c.notFound();
     const d = l.detail;
     return screen(
         c,

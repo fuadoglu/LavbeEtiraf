@@ -71,3 +71,11 @@ git diff --exit-code ../docs/delivery/cloudflare/costs.csv
 ```
 
 Son iki əmr Git-dəki ümumi göstəricilərdən hesabı yenidən qurur. Yeni məlumatla müqayisə üçün əvvəl `.generated/` altındakı scale.json, load.json, index-options-100000.json və queue-sample.json fayllarını nəzərdən keçir. Ancaq sintetik məcmu nəticələri sənəd qovluğuna köçür. Üçüncü fayl orada index-options.json adlanır. Hostun sürət göstəricilərinin dəyişməsi gözlənilir. Tranzaksiya yoxlaması, sıralama, uyğunluq və aşkar limit pozuntuları ayrıca qiymətləndirilir. Təcrübə indeksləri istifadəçi axtarışına qoşulmur.
+
+## CF-11 · Qəbul və geri dönüş
+
+Lokal tətbiq standart halda şəxsi rejimdədir. [Mühit nümunəsi](wrangler.environments.example.json) məlumat bazalarını, potensial növbələri və keş prefikslərini ayırır. Nümunə üçün resurs yaradılmır, marşrut qoşulmur, uzaq giriş açılmır. Həqiqi açarları Wrangler fayllarına və test qovluqlarına yazma.
+
+`npm run check` inventarı, yığımı, Vitest və brauzer sınaqlarını, ssenari əhatəsini, TypeScript, miqyas və yükü yoxlayır. Bütün sintetik HTTP variantları üçün `LAVBE_FULL_CRAWL=1 npm run check` işlət. `npm run test:evidence` yalnız sınaq və ssenari yoxlaması üçündür. Müvəqqəti results.json faylı lokaldır. Yalnız məhdudlaşdırılmış statistik scenarios.json sənədləşdirilə bilər.
+
+MariaDB quraşdırılmış təmiz checkout-da `npm run rehearse -- --check`, sonra `python3 -B scripts/bridge/drill.py` işlət. Məşq şəbəkəyə açılmamış müvəqqəti bazalardan istifadə edir. [Sınaq sərhədləri](../docs/delivery/cloudflare/bridge.md), [əhatə](../docs/delivery/cloudflare/coverage.md) və [keçid planı](../docs/delivery/cloudflare/runbook.md) ayrıdır.
