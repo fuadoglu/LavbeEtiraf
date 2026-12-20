@@ -83,7 +83,7 @@ class AutomationController extends Controller
             $data['items'] = ReviewMonitor::cases([$language], $state)->where('review.kind', $kind)
                 ->paginate(config('lavbe.pagination.moderation_history'))->withQueryString();
         } else {
-            $data['checks'] = Engine::prerequisites();
+            $data['checks'] = Engine::prerequisites($data['controls']);
             $data['month'] = Budget::monthly();
             $data['costs'] = Budget::report($data['month']['month']);
             $data['tokens'] = DB::table('automation_usage')->where('day', Engine::today())
@@ -161,6 +161,7 @@ class AutomationController extends Controller
         if (! $stop) {
             $max = (int) config('automation.max_daily_cents');
             $fields = $request->validate([
+                'model_profile' => ['sometimes', 'nullable', 'string', Rule::in(array_keys(config('automation.profiles')))],
                 'languages' => ['array'], 'languages.*' => ['string', 'distinct', Rule::in(array_keys($this->languages()))],
                 'generation_budget' => "required|integer|min:0|max:$max", 'review_budget' => "required|integer|min:0|max:$max",
                 'monthly_budget' => 'sometimes|integer|min:0|max:'.max(0, (int) config('automation.max_monthly_cents')),
@@ -168,6 +169,9 @@ class AutomationController extends Controller
                 'pilot' => 'array', 'pilot.*' => 'string|distinct',
             ]);
             $languages = $fields['languages'] ?? [];
+            if (array_key_exists('model_profile', $fields)) {
+                $patch['model_profile'] = $fields['model_profile'];
+            }
             if (isset($fields['monthly_budget'])) {
                 $patch['monthly_budget'] = (int) $fields['monthly_budget'];
             }

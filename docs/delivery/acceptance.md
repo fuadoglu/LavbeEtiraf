@@ -156,6 +156,7 @@ Test nəticəsini PR-a əlavə et: mühit, əmr və nəticə. Avtomatik test, br
 | ADV-07 | Razılığın geri alınması | Xarici xidmətlər yerli və sınaq domenində bağlıdır. Açıq tabda geri alınmış razılıqla yeni hadisə getmir. Gecikmiş cavab əvvəlki icazəni qaytarmır. |
 | ADV-08 | Lent və gəlir | Razılıqsız, boş və həssas səhifədə reklam yüklənmir. Uyğun ana və mövzu lentində reklam oxunu kəsmir. Gəlir mənbəyi və ölçü vahidi ayrıca göstərilir. Səhv xarici cavab əvvəlki hesabatı pozmur. |
 | AI-07 | Aylıq nəzarət və keyfiyyət | İki gündəlik büdcə ümumi aylıq həddi keçmir. Hədd, çatışmayan istifadə məlumatı, redaktor qiyməti, təkrar süjet və mənbəli yerli detallar yoxlanır. |
+| AI-09 | Model seçimi və sıfır xərc | Yalnız admin siyahıdakı versiyanı seçir. Tarif serverdən gəlir. Sıfır büdcə və ya siyahıdan çıxarılan model sorğuya yol vermir. Model dəyişəndə əvvəlki cavab qərara çevrilmir və istifadə ilkin tariflə hesablanır. |
 | MOD-16 | Planlı nəşr və heyət göstəriciləri | Planlı yazı vaxtından əvvəl açılmır. İcazə itirildikdə yayım bloklanır. Eyni iş təkrar yayımlanmır. Hesabat yalnız adminə açıqdır. |
 | DISC-03 | Məzmunun inkişafı | Müşahidə edilmiş indeks vəziyyəti və boş mövzular dil üzrə ayrılır. Tövsiyələr iştirak göstəricilərini nəzərə alır, məxfi və təkrar yazılar siyahıya düşmür. |
 | LOC-08 | Yerli mövzular | 17 dilin hər biri üzrə 12 kateqoriya, 72 alt mövzu, başlıq, ifadə nümunələri və ölkə üzrə araşdırma var. Təkliflər həcm kimi göstərilmir. |

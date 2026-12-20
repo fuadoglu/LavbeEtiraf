@@ -36,14 +36,14 @@ final class Budget
         return compact('month', 'cap', 'reserved', 'threshold');
     }
 
-    public static function estimate(array $usage): ?int
+    public static function estimate(array $usage, array $profile): ?int
     {
         if (! isset($usage['input_tokens'], $usage['output_tokens'])) {
             return null;
         }
 
-        $cost = $usage['input_tokens'] * config('automation.input_cents_per_million')
-            + $usage['output_tokens'] * config('automation.output_cents_per_million');
+        $cost = $usage['input_tokens'] * $profile['input']
+            + $usage['output_tokens'] * $profile['output'];
 
         return is_int($cost) && $cost >= 0 ? $cost : null;
     }

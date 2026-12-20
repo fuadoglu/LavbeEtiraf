@@ -28,23 +28,41 @@ class Engine
         return $row;
     }
 
-    /** Safe for the staff panel. Never send credential values or provider output to a view. */
-    public static function prerequisites(): array
+    /** @return array{model:string,input:int,output:int} */
+    public static function profile(?object $controls = null): array
     {
+        $selected = ($controls ?? self::controls())->model_profile ?? null;
+        if ($selected === null) {
+            return ['model' => (string) config('automation.model'),
+                'input' => config('automation.input_cents_per_million'),
+                'output' => config('automation.output_cents_per_million')];
+        }
+
+        // Retired profiles must stop work, never silently switch to another model.
+        $rates = config('automation.profiles')[$selected] ?? null;
+
+        return $rates === null ? ['model' => '', 'input' => 0, 'output' => 0] : ['model' => $selected] + $rates;
+    }
+
+    /** Safe for the staff panel. Never send credential values or provider output to a view. */
+    public static function prerequisites(?object $controls = null): array
+    {
+        $profile = self::profile($controls);
+
         return [
             'server' => config('automation.enabled') === true && config('automation.max_daily_cents') > 0 && (app()->environment('testing')
                 || (app()->environment('production') && ! config('app.debug') && ! ReleaseChecks::hasDemo())),
             'credential' => trim((string) config('automation.key')) !== '',
-            'model' => preg_match('/^[a-zA-Z0-9._:-]{1,120}$/D', (string) config('automation.model')) === 1
+            'model' => preg_match('/^[a-zA-Z0-9._:-]{1,120}$/D', (string) $profile['model']) === 1
                 && preg_match('/^[a-zA-Z0-9._:-]{1,128}$/D', (string) config('automation.policy')) === 1,
-            'pricing' => config('automation.input_cents_per_million') > 0 && config('automation.output_cents_per_million') > 0,
+            'pricing' => $profile['input'] > 0 && $profile['output'] > 0,
             'monthly' => config('automation.max_monthly_cents') > 0,
         ];
     }
 
     public static function ready(): bool
     {
-        return ! in_array(false, self::prerequisites(), true);
+        return config('automation.enabled') === true && ! in_array(false, self::prerequisites(), true);
     }
 
     public static function reviewDisclosed(): bool
@@ -183,16 +201,17 @@ class Engine
 
     private function request(string $purpose, string $locale, string $kind, string $instructions, array $data, array $properties, ?int $taskId): ?array
     {
-        $model = config('automation.model');
+        $profile = self::profile();
+        $model = $profile['model'];
         $limit = config('automation.max_output_tokens.'.$purpose);
         $payload = ['model' => $model, 'store' => false, 'instructions' => $instructions, 'input' => json_encode($data, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), 'max_output_tokens' => $limit,
             'text' => ['format' => ['type' => 'json_schema', 'name' => 'lavbe_'.$purpose, 'strict' => true, 'schema' => ['type' => 'object', 'properties' => $properties, 'additionalProperties' => false, 'required' => array_keys($properties)]]]];
         // Reserve conservatively before I/O. Uncertain outcomes consume the reservation, too.
-        $cost = (int) ceil(Budget::estimate(['input_tokens' => strlen(json_encode($payload, JSON_THROW_ON_ERROR)) + 1024, 'output_tokens' => $limit]) / Budget::MICROCENTS);
+        $cost = (int) ceil(Budget::estimate(['input_tokens' => strlen(json_encode($payload, JSON_THROW_ON_ERROR)) + 1024, 'output_tokens' => $limit], $profile) / Budget::MICROCENTS);
         $gate = $purpose === 'quality' ? 'publish' : $purpose;
-        $id = DB::transaction(function () use ($gate, $purpose, $locale, $kind, $model, $cost, $taskId) {
+        $id = DB::transaction(function () use ($gate, $purpose, $locale, $kind, $model, $profile, $cost, $taskId) {
             app(Planner::class)->lock();
-            if (! $this->enabled($gate, $locale, $kind)) {
+            if (self::profile() !== $profile || ! $this->enabled($gate, $locale, $kind)) {
                 return null;
             }
             $day = self::today();
@@ -248,7 +267,7 @@ class Engine
                     return null;
                 }
             }
-            if (! $this->enabled($gate, $locale, $kind)) {
+            if (self::profile() !== $profile || ! $this->enabled($gate, $locale, $kind)) {
                 $failure = 'disabled';
 
                 return null;
@@ -261,7 +280,7 @@ class Engine
             // Never log the payload, a response body, or a credential-bearing exception.
             return null;
         } finally {
-            DB::table('automation_usage')->where('id', $id)->update(['status' => $status, 'failure_code' => $failure, 'estimated_microcents' => Budget::estimate($usage)] + $usage);
+            DB::table('automation_usage')->where('id', $id)->update(['status' => $status, 'failure_code' => $failure, 'estimated_microcents' => Budget::estimate($usage, $profile)] + $usage);
         }
     }
 }

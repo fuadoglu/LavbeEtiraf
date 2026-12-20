@@ -13,6 +13,11 @@ return [
     'auto_approve' => env('LAVBE_AI_ALLOW_APPROVE', false),
     'key' => env('LAVBE_AI_API_KEY', ''),
     'model' => env('LAVBE_AI_MODEL', ''),
+    // Standard text rates in US cents per million tokens, keyed by immutable snapshot.
+    'profiles' => [
+        'gpt-5.4-mini-2026-03-17' => ['input' => 75, 'output' => 450],
+        'gpt-5.4-nano-2026-03-17' => ['input' => 20, 'output' => 125],
+    ],
     'policy' => env('LAVBE_AI_POLICY', 'lavbe-v1'),
     'endpoint' => 'https://api.openai.com/v1/responses',
     'input_cents_per_million' => $cents(env('LAVBE_AI_INPUT_CENTS_PER_MILLION', 0)),
