@@ -614,7 +614,13 @@ test("trusted MFA cannot move to a different account", async () => {
 test("forgetting the device revokes browser trust even after a restart", async () => {
     const fresh = await trusted();
     const copy = staffBrowser(env, { [trust]: fresh.token });
-    await copy.request(login);
+    const device = await copy.request("/en/my/device");
+    expect(device.headers.get("cache-control")).toContain("no-store");
+    expect(
+        parseHTML(await device.text()).document.querySelector(
+            'form[action="/en/my/device/forget"]',
+        ),
+    ).toBeTruthy();
     expect((await copy.request("/en/my/device/forget", {})).status).toBe(302);
     expect(!!copy.jar[trust]).toBe(false);
     expect(await permission(activeStaffSql, fresh.proof.hash)).toBe(false);

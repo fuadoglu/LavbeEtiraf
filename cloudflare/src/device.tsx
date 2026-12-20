@@ -277,6 +277,7 @@ deviceRoutes.on("GET", ["/:locale/my", "/:locale/my/device"], async (c) => {
                 !!creds.stories[2] ||
                 creds.stories[3] !== "[]" ||
                 creds.comments[3] !== "[]" ||
+                !!(await trustedSession(c)) ||
                 (!!creds.stories[0] &&
                     !!(await c.env.DB.prepare(
                         "SELECT 1 FROM ownership WHERE session_hash=? AND legacy_owner IS NULL UNION ALL SELECT 1 FROM reader_comments WHERE owner_hash=? AND legacy_owner IS NULL LIMIT 1",
