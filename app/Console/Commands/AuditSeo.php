@@ -16,13 +16,16 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use XMLReader;
 
 final class AuditSeo extends Command
 {
     protected $signature = 'lavbe:seo-audit {--locale= : Limit checks to a catalog language code} {--observations : Print private aggregate URL measurements without fetching any URLs}';
 
-    protected $description = 'Check published stories against canonical HTML, feed links and sitemaps. Store counts only.';
+    protected $description = 'Check published stories against canonical HTML, feed links and sitemaps. Record aggregate faults and internal public version references.';
+
+    private int $serverErrors = 0;
 
     public function handle(LocaleRegistry $locales): int
     {
@@ -49,17 +52,24 @@ final class AuditSeo extends Command
             return self::SUCCESS;
         }
 
+        $this->serverErrors = 0;
         $index = $this->locations($origin.'/sitemap.xml', 'sitemapindex');
+        $indexErrors = $this->serverErrors;
         $passed = $index !== null;
         foreach ($languages as $language) {
-            $result = $this->checkLocale($origin, $language, $index ?? []);
+            $this->serverErrors = $indexErrors;
+            [$result, $samples] = $this->checkLocale($origin, $language, $index ?? []);
+            $result['service_error'] = $this->serverErrors;
             if ($index === null) {
                 $result['sitemap_errors']++;
             }
             $ok = array_sum($result) === $result['checked'];
             $passed = $passed && $ok;
             DB::table('seo_check_results')->updateOrInsert(
-                ['locale' => $language['code']], $result + ['checked_at' => now()],
+                ['locale' => $language['code']], $result + [
+                    'checked_at' => now(), 'origin_hash' => hash('sha256', $origin),
+                    'samples' => json_encode($samples, JSON_THROW_ON_ERROR),
+                ],
             );
             $this->line($language['code'].' '.($ok ? 'OK' : 'FAIL').' '.json_encode($result));
         }
@@ -71,10 +81,16 @@ final class AuditSeo extends Command
     {
         $base = $origin.'/'.$language['segment'];
         $stories = Confession::query()->public()->where('locale', $language['code']);
-        $result = ['checked' => 0, 'unavailable' => 0, 'wrong_canonical' => 0, 'not_indexable' => 0, 'missing_link' => 0, 'sitemap_errors' => 0];
+        $samples = [];
+        $references = [];
+        $result = ['privacy' => 0, 'checked' => 0, 'unavailable' => 0, 'wrong_canonical' => 0, 'not_indexable' => 0, 'missing_link' => 0, 'sitemap_errors' => 0];
         if (! $stories->exists()) {
-            $home = $this->html($this->fetch($base));
-            if (! $home || ! $home->evaluate('boolean(//head/meta[@name="robots" and @content="noindex,follow"])')
+            $response = $this->fetch($base);
+            $home = $this->html($response);
+            $this->collectLinks($home, $origin, $base, $references);
+            if (! $home) {
+                $result['unavailable'] += (int) ! $response?->serverError();
+            } elseif (! $home->evaluate('boolean(//head/meta[@name="robots" and @content="noindex,follow"])')
                 || $home->evaluate('boolean(//head/link[@hreflang])')) {
                 $result['not_indexable']++;
             }
@@ -84,7 +100,19 @@ final class AuditSeo extends Command
                 }
             }
 
-            return $result;
+            // Empty locales may still have a stale shard listed by the index.
+            for ($part = 1; $part <= count($index); $part++) {
+                $path = DiscoveryUrls::sitemap($language['segment'], $part);
+                if (! isset($index[$path])) {
+                    break;
+                }
+                foreach ($this->locations($path, 'urlset') ?? [] as $url => $count) {
+                    $this->reference($url, $base, $references);
+                }
+            }
+            $result['privacy'] = $this->privateCount($references);
+
+            return [$result, $samples];
         }
         // Only fetch trusted application paths. XML and HTML links are compared as values.
         $part = 1;
@@ -98,36 +126,52 @@ final class AuditSeo extends Command
             }
             foreach ($urls as $url => $count) {
                 if (str_starts_with($url, $base.'/confession/')) {
+                    $this->reference($url, $base, $references);
                     $sitemap[$url] = ($sitemap[$url] ?? 0) + $count;
                 }
             }
             $part++;
         } while (isset($index[DiscoveryUrls::sitemap($language['segment'], $part)]) && $part <= count($index));
 
-        $stories->select(['public_id'])->orderByDesc('published_at')->orderByDesc('id')
-            ->chunk((int) config('feed.page_size'), function ($items, $page) use ($origin, $base, $language, &$sitemap, &$result): void {
-                $feed = $this->html($this->fetch($base.($page === 1 ? '' : '?page='.$page)));
-                $links = [];
-                foreach ($feed?->query('//a[@href]') ?? [] as $link) {
-                    $url = $link->getAttribute('href');
-                    $links[str_starts_with($url, '/') ? $origin.$url : $url] = true;
+        $stories->select(['id', 'public_id', 'visibility_version', 'public_revision_id'])->orderByDesc('published_at')->orderByDesc('id')
+            ->chunk((int) config('feed.page_size'), function ($items, $page) use ($origin, $base, $language, &$sitemap, &$result, &$samples, &$references): void {
+                $feedResponse = $this->fetch($base.($page === 1 ? '' : '?page='.$page));
+                $feed = $this->html($feedResponse);
+                $links = $this->collectLinks($feed, $origin, $base, $references);
+                if (! $feed && ! $feedResponse?->serverError()) {
+                    $result['unavailable']++;
                 }
                 foreach ($items as $item) {
                     $result['checked']++;
                     $url = $base.'/confession/'.rawurlencode($item->public_id);
-                    $result['missing_link'] += (int) ! isset($links[$url]);
-                    $result['sitemap_errors'] += (int) (($sitemap[$url] ?? 0) !== 1);
+                    $version = [$item->id, $item->visibility_version, $item->public_revision_id];
+                    if ($feed && ! isset($links[$url])) {
+                        $result['missing_link']++;
+                        $samples['missing_link'] ??= $version;
+                    }
+                    if (($sitemap[$url] ?? 0) !== 1) {
+                        $result['sitemap_errors']++;
+                        $samples['sitemap_errors'] ??= $version;
+                    }
                     unset($sitemap[$url]);
                     $response = $this->fetch($url);
+                    if ($response?->serverError()) {
+                        $samples['service_error'] ??= $version;
+
+                        continue;
+                    }
                     $html = $this->html($response);
+                    $this->collectLinks($html, $origin, $base, $references);
                     if (! $html || ! $html->evaluate('boolean(//div[contains(@class, "confession-body")])')) {
                         $result['unavailable']++;
+                        $samples['unavailable'] ??= $version;
 
                         continue;
                     }
                     $canonical = $html->query('//head/link[@rel="canonical"]');
                     if ($canonical->length !== 1 || $canonical->item(0)->getAttribute('href') !== $url) {
                         $result['wrong_canonical']++;
+                        $samples['wrong_canonical'] ??= $version;
                     }
                     $robots = $response->header('X-Robots-Tag');
                     foreach ($html->query('//head/meta[@name="robots" or @name="googlebot"]') as $tag) {
@@ -137,12 +181,51 @@ final class AuditSeo extends Command
                         || $html->evaluate('string(/html/@lang)') !== $language['code']
                         || ! $html->evaluate('normalize-space(//head/meta[@name="description"]/@content)')) {
                         $result['not_indexable']++;
+                        $samples['not_indexable'] ??= $version;
                     }
                 }
             });
         $result['sitemap_errors'] += count($sitemap);
 
-        return $result;
+        $result['privacy'] = $this->privateCount($references);
+
+        return [$result, $samples];
+    }
+
+    private function collectLinks(?DOMXPath $html, string $origin, string $base, array &$references): array
+    {
+        $links = [];
+        foreach ($html?->query('//a[@href]') ?? [] as $link) {
+            $url = $link->getAttribute('href');
+            $url = str_starts_with($url, '/') ? $origin.$url : $url;
+            $links[$url] = true;
+            $this->reference($url, $base, $references);
+        }
+
+        return $links;
+    }
+
+    // Untrusted links are never requested. Count only known non-public records and store no identifiers for them.
+    private function reference(string $url, string $base, array &$references): void
+    {
+        $prefix = $base.'/confession/';
+        if (str_starts_with($url, $prefix)) {
+            $id = preg_split('/[?#]/', substr($url, strlen($prefix)), 2)[0];
+            if (Str::isUuid($id)) {
+                $references[$id] = true;
+            }
+        }
+    }
+
+    private function privateCount(array $references): int
+    {
+        $total = 0;
+        foreach (array_chunk(array_keys($references), 500) as $ids) {
+            $total += Confession::query()->whereIn('public_id', $ids)
+                ->whereNotIn('id', Confession::query()->public()->select('id'))->count();
+        }
+
+        return $total;
     }
 
     private function fetch(string $url): ?Response
@@ -152,7 +235,9 @@ final class AuditSeo extends Command
             $response = Http::withoutRedirecting()->timeout((int) config('growth.seo_timeout_seconds'))
                 ->withUserAgent('Lavbe SEO checker bot')->get($url);
 
-            return $response->ok() ? $response : null;
+            $this->serverErrors += (int) $response->serverError();
+
+            return $response;
         } catch (ConnectionException) {
             return null;
         }
@@ -160,7 +245,7 @@ final class AuditSeo extends Command
 
     private function html(?Response $response): ?DOMXPath
     {
-        if (! $response || ! $response->body()) {
+        if (! $response?->ok() || ! $response->body()) {
             return null;
         }
 
@@ -172,7 +257,8 @@ final class AuditSeo extends Command
 
     private function locations(string $url, string $root): ?array
     {
-        $xml = $this->fetch($url)?->body();
+        $response = $this->fetch($url);
+        $xml = $response?->ok() ? $response->body() : null;
         if (! $xml) {
             return null;
         }

@@ -26,7 +26,7 @@ final readonly class SearchInsights
         return DB::transaction(function () use ($site, $inspections): bool {
             $ids = array_keys($inspections);
             $stories = Confession::query()->public()->whereKey($ids)->orderBy('id')->lockForUpdate()
-                ->get(['id', 'published_at', 'public_updated_at', 'visibility_version']);
+                ->get(['id', 'published_at', 'public_updated_at', 'visibility_version', 'public_revision_id']);
             if ($stories->count() !== count($ids)) {
                 return false;
             }
@@ -34,6 +34,7 @@ final readonly class SearchInsights
                 ->whereIn('confession_id', $ids)->lockForUpdate()->get()->keyBy('confession_id');
 
             $rows = [];
+            $history = [];
             foreach ($stories as $story) {
                 [$version, $result, $checked] = $inspections[$story->id];
                 if ((int) $story->visibility_version !== (int) $version) {
@@ -45,6 +46,9 @@ final readonly class SearchInsights
                 }
                 if ($old && $old->checked_at > $checked->toDateTimeString()) {
                     return false;
+                }
+                if ($old && $old->checked_at < $checked->toDateTimeString()) {
+                    array_push($history, ...EvidenceStore::priorInspection($story, $old));
                 }
                 $seconds = $old?->first_pass_seconds;
                 $date = $story->public_updated_at ?? $story->published_at;
@@ -71,6 +75,10 @@ final readonly class SearchInsights
                     'indexed' => $result['indexed'], 'reason' => $result['reason'],
                     'first_pass_seconds' => $seconds, 'checked_at' => $checked,
                 ];
+            }
+            // No side effects before the entire batch has passed the visibility fences.
+            foreach (array_chunk($history, 60) as $batch) {
+                DB::table('search_evidence')->upsert($batch, ['fingerprint'], ['fingerprint']);
             }
             foreach (array_chunk($rows, 100) as $chunk) {
                 DB::table('search_url_checks')->upsert($chunk, ['confession_id', 'site_key']);

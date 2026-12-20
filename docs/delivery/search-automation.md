@@ -78,3 +78,7 @@ Sorğu mətnləri cavab ölçülərinə daxil edilmir. URL yalnız yaddaşda car
 - İlk PASS-dan sonra eyni versiyanın müddət yoxlamaları dayanır. `SEARCH_INSPECTION_REFRESH_DAYS=7` cari statusun dövri yenilənməsini idarə edir. `php artisan lavbe:seo-audit --locale=az --observations` yalnız bazadakı ümumi nəticələri oxuyur. URL, mətn, provider cavabı və token çap olunmur.
 - IndexNow 200 və 202 çatdırılma nəticəsidir. 400 sorğu formatı, 403 açar, 422 URL uyğunluğu üzrə ayrılır. Geri çəkilən, gizlənən və silinən ünvanlar növbədə üstünlük alır. Sonrakı çıxarılma hadisəsi olan əvvəlki dərc göndərilmir. Mövcud monitor gecikən və uğursuz çatdırılmaları izləyir.
 - Miqrasiyanı tətbiq kodu dəyişməzdən əvvəl icra et. Geriyə döndükdə əvvəl PHP versiyasını qaytar. Yeni müşahidə sütunlarını silmək onların tarixçəsini itirir. Bərpa nüsxəsi olmadan həmin əməliyyatı aparma.
+
+## Digər axtarış sistemləri və gündəlik nəticələr
+
+[Provayderlərin yoxlanması və təhlükəsiz CSV](search-providers.md) sənədində mənbələr, məhdudiyyətlər, quraşdırma və geri dönüş addımları var. Əlavə gündəlik Search Console ölçməsi üçün `SEARCH_CONSOLE_DAILY` standart halda bağlıdır. Mövcud hesabat əmri ilə işləyir. İkinci cron və ya ayrıca Google tokeni tələb olunmur.

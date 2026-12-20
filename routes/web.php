@@ -22,6 +22,7 @@ use App\Http\Controllers\PwaManifestController;
 use App\Http\Controllers\ReaderConsentController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\SearchEvidenceImportController;
 use App\Http\Controllers\SiteIntegrationController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StaffSetupController;
@@ -232,6 +233,9 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
                 ->whereNumber('entry')->name('moderation.calendar.cancel');
             Route::get('/growth', [GrowthController::class, 'index'])->name('moderation.growth');
             Route::post('/growth', [GrowthController::class, 'import'])->name('moderation.growth.import');
+            Route::post('/growth/evidence/export', [GrowthController::class, 'export'])->name('moderation.growth.evidence.export');
+            Route::post('/growth/evidence/preview', [SearchEvidenceImportController::class, 'preview'])->name('moderation.growth.evidence.preview');
+            Route::post('/growth/evidence/confirm', [SearchEvidenceImportController::class, 'confirm'])->name('moderation.growth.evidence.confirm');
             Route::get('/settings', [SiteIntegrationController::class, 'edit'])->name('moderation.settings');
             Route::post('/settings', [SiteIntegrationController::class, 'update'])->name('moderation.settings.update');
             Route::post('/confessions/{confessionId}/ads', [SiteIntegrationController::class, 'reviewAdSuitability'])->whereNumber('confessionId')->name('moderation.confessions.ads');

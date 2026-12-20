@@ -790,3 +790,9 @@ Cookiebot seçimini saxla. Google rejimində GA4-ü oxucunun ayrıca analitika s
 **Issue:** [#274](https://github.com/fuadoglu/LavbeEtiraf/issues/274). **Asılılıq:** LAV-130. **Qəbul:** SEO-08, SEO-11, SEO-15, SEO-16, SEO-17, SEO-18, SEO-19, FAV-01.
 
 Standart səhifə və sıralama ünvanlarını birləşdir. 17 dildə məzmunun təsdiqi, geri çəkilməsi, bərpası və silinməsinin HTML, xəritə və bildirişlərə təsirini birlikdə sına.
+
+## LAV-141 · Axtarış sistemləri üzrə ölçülərin mənbəyi və yoxlanması
+
+**Issue:** [#291](https://github.com/fuadoglu/LavbeEtiraf/issues/291). **Asılılıq:** LAV-135. **Qəbul:** SEO-21, SEO-20, SEO-10, SEO-12, MOD-09, LOC-02.
+
+Bing, Yandex və operatorun yoxladığı CSV qeydlərini mənbə, tarix, sayt və cari açıq versiya ilə bağla. Google və IndexNow nəticələrini ayrı göstər. Admin üçün təzə MFA, təhlükəsiz ixrac, kliklərin və göstərimlərin çəkili cəmi, gündəlik keyfiyyət, prioritet yoxlamalar və 17 dildə kateqoriya əhatəsi tələb olunur. [İş qaydası](search-providers.md).

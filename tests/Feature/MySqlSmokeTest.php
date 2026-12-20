@@ -9,6 +9,8 @@ use App\Models\ModeratorGrant;
 use App\Models\ReportGroup;
 use App\Models\User;
 use App\Support\Lavbe\SubtopicIndex;
+use App\Support\Search\EvidenceReport;
+use App\Support\Search\EvidenceStore;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Group;
@@ -17,6 +19,25 @@ use Tests\TestCase;
 #[Group('mysql')]
 class MySqlSmokeTest extends TestCase
 {
+    public function test_current_version_evidence_window_is_filtered_and_exported_on_mysql(): void
+    {
+        DB::beginTransaction();
+        try {
+            $story = Confession::factory()->create(['locale' => 'az', 'published_at' => now()->subDay()])->refresh();
+            $store = app(EvidenceStore::class);
+            $store->record($story, 'naver', 'indexed', 'operator', now()->subHours(4));
+            $store->record($story, 'naver', 'excluded', 'operator', now()->subHours(3));
+            $report = app(EvidenceReport::class);
+            $this->assertNotEmpty($report->dashboard(['language' => 'az'])['groups']);
+            $row = collect($report->export([]))->firstWhere('url', rtrim(config('app.url'), '/').'/az/confession/'.$story->public_id);
+            $this->assertSame('excluded', $row['signal']);
+            $story->increment('visibility_version');
+            $this->assertNull(collect($report->export([]))->firstWhere('url', $row['url']));
+        } finally {
+            DB::rollBack();
+        }
+    }
+
     public function test_concurrent_manual_and_sample_reservations_share_one_budget(): void
     {
         $site = hash('sha256', Str::random());

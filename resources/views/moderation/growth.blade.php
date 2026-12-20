@@ -12,6 +12,7 @@
         <x-slot:actions>
             <a class="button button-secondary" href="{{ route('moderation.settings', ['locale' => request()->route('locale')]) }}"><x-icon name="settings-2" class="icon-small" />{{ __('moderation.settings_title') }}</a>
         </x-slot:actions>
+        @include('moderation._evidence')
         <section class="moderation-panel growth-panel">
             <header class="moderation-panel-heading"><h2>{{ __('growth.health') }}</h2></header>
             <dl class="growth-stats">

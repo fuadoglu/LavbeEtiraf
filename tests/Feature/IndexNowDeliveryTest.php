@@ -80,12 +80,44 @@ class IndexNowDeliveryTest extends TestCase
             'attempts' => 1,
             'response_code' => 200,
             'delivered_at' => now()->toDateTimeString(),
+            'site_key' => hash('sha256', 'https://lavbe.example'),
         ]);
         $this->assertDatabaseHas('indexnow_deliveries', [
             'moderation_outbox_id' => $secondEvent->id,
             'attempts' => 1,
             'response_code' => 200,
         ]);
+    }
+
+    public function test_legacy_and_other_origin_receipts_do_not_count_or_trigger_a_resend(): void
+    {
+        config(['app.url' => 'https://lavbe.example/', 'services.indexnow.key' => 'test-key-1234']);
+        $dispatcher = app(IndexNowDispatcher::class);
+        $legacy = $this->outbox(Confession::factory()->create());
+        IndexNowDelivery::create([
+            'moderation_outbox_id' => $legacy->id, 'event_key' => $legacy->event_key,
+            'attempts' => 1, 'response_code' => 200, 'delivered_at' => now(),
+        ]);
+        $fresh = $this->outbox(Confession::factory()->create());
+        Http::fake(function () {
+            // Bind the receipt to the origin used for the request, even if configuration changes.
+            config(['app.url' => 'https://other.example']);
+
+            return Http::response('', 202);
+        });
+        $this->assertSame([$fresh->id], $dispatcher->reportingEvents()->pluck('o.id')->all());
+        $this->assertSame(1, $dispatcher->dispatch()['delivered']);
+        $this->assertSame(0, $dispatcher->reportingEvents()->count());
+        $this->assertSame(0, $dispatcher->dispatch()['delivered']);
+
+        config(['app.url' => 'https://lavbe.example']);
+        $this->assertSame([$fresh->id], $dispatcher->reportingEvents()->pluck('o.id')->all());
+        $this->assertSame(0, $dispatcher->dispatch()['delivered']);
+        $this->assertDatabaseHas('indexnow_deliveries', ['moderation_outbox_id' => $legacy->id, 'site_key' => null]);
+        $this->assertDatabaseHas('indexnow_deliveries', [
+            'moderation_outbox_id' => $fresh->id, 'site_key' => hash('sha256', 'https://lavbe.example'), 'response_code' => 202,
+        ]);
+        Http::assertSentCount(1);
     }
 
     public function test_transient_provider_failure_is_retried_with_backoff_and_later_accepted(): void
@@ -101,6 +133,7 @@ class IndexNowDeliveryTest extends TestCase
             'attempts' => 1,
             'last_error_code' => 'http_503',
             'delivered_at' => null,
+            'site_key' => null,
         ]);
 
         $delivery = IndexNowDelivery::query()->firstOrFail();
@@ -259,6 +292,8 @@ class IndexNowDeliveryTest extends TestCase
         $this->artisan('lavbe:indexnow')->assertSuccessful();
         Http::assertSentCount(1);
         $this->assertSame('http_307', IndexNowDelivery::sole()->last_error_code);
+        $this->assertNull(IndexNowDelivery::sole()->site_key);
+        $this->assertSame(1, app(IndexNowDispatcher::class)->reportingEvents()->whereNotNull('d.failed_at')->count());
         $this->assertNotNull(IndexNowDelivery::sole()->failed_at);
     }
 
@@ -353,6 +388,7 @@ class IndexNowDeliveryTest extends TestCase
         Http::assertSentCount(1);
         $this->assertSame(3, $lease->fresh()->attempts);
         $this->assertNull($lease->fresh()->delivered_at);
+        $this->assertNull($lease->fresh()->site_key);
         $this->assertNotNull($lease->fresh()->claimed_until);
     }
 

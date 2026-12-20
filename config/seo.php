@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'evidence' => [
+        'import_rows' => 250,
+        'import_bytes' => 131072,
+        'preview_minutes' => 10,
+        'export_rows' => 5000,
+        'per_page' => 25,
+    ],
     'observation_hours' => explode(',', (string) env('SEARCH_OBSERVATION_HOURS', '24,72,168')),
     'observation_grace_hours' => (int) env('SEARCH_OBSERVATION_GRACE_HOURS', 6),
     'inspection_refresh_days' => (int) env('SEARCH_INSPECTION_REFRESH_DAYS', 7),
