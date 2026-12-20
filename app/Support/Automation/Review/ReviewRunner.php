@@ -79,7 +79,7 @@ final class ReviewRunner
             $state = $reason ? 'local' : 'working';
             $id = DB::table('ai_reviews')->insertGetId([
                 'scope' => $scope, 'state' => $state, 'locale' => $row->locale, 'kind' => $row->kind,
-                'model' => config('automation.model'), 'policy' => config('automation.policy'),
+                'model' => Engine::profile()['model'], 'policy' => config('automation.policy'),
                 'confession_id' => $row->confession_id, 'target_id' => $row->target_id, 'revision_id' => $row->revision_id,
                 'parent_version' => $row->parent_version, 'target_version' => $row->target_version,
                 'reason' => $reason, 'verdict' => $reason ? self::route($reason) : null, 'created_at' => now(),

@@ -36,6 +36,34 @@ final class AutomationBudgetTest extends TestCase
         ]);
     }
 
+    public function test_profile_uses_reserved_tariff_even_when_changed_during_a_request(): void
+    {
+        $model = 'gpt-5.4-mini-2026-03-17';
+        $controls = DB::table('automation_controls');
+        $controls->update(['model_profile' => $model, 'monthly_budget' => 0]);
+        $engine = app(Engine::class);
+        $this->assertNull($engine->assess('az', 'comment', 'Synthetic'));
+        $this->assertNull($engine->generate('en', 'confession', 'family'));
+        $controls->update(['model_profile' => 'retired', 'monthly_budget' => 10]);
+        $this->assertFalse(Engine::ready());
+        $this->assertNull($engine->assess('az', 'comment', 'Synthetic'));
+        Http::assertNothingSent();
+        $this->assertDatabaseCount('automation_usage', 0);
+
+        $controls->update(['model_profile' => $model]);
+        Http::fake(function () use ($controls) {
+            $controls->update(['model_profile' => 'gpt-5.4-nano-2026-03-17']);
+
+            return Http::response(['status' => 'completed', 'usage' => ['input_tokens' => 40, 'output_tokens' => 20],
+                'output' => [['type' => 'message', 'content' => [['type' => 'output_text',
+                    'text' => json_encode(['verdict' => 'safe', 'reason' => 'acceptable'])]]]]]);
+        });
+        $this->assertNull($engine->assess('az', 'comment', 'Synthetic'));
+        Http::assertSentCount(1);
+        Http::assertSent(fn ($request) => $request['model'] === $model);
+        $this->assertDatabaseHas('automation_usage', ['model' => $model, 'estimated_microcents' => 12000, 'failure_code' => 'disabled']);
+    }
+
     public function test_invalid_prices_and_limits_cannot_enable_or_reserve_operations(): void
     {
         $fields = [

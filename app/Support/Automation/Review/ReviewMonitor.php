@@ -5,6 +5,7 @@ namespace App\Support\Automation\Review;
 use App\Models\ModerationAudit;
 use App\Models\ModeratorGrant;
 use App\Models\User;
+use App\Support\Automation\Engine;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +15,7 @@ final class ReviewMonitor
 {
     public static function scope(string $locale, string $kind): string
     {
-        $version = [$locale, $kind, config('automation.model'), config('automation.policy')];
+        $version = [$locale, $kind, Engine::profile()['model'], config('automation.policy')];
         if ($kind === 'confession' && config('review.subtopics') === true) {
             // A different provider schema needs fresh independent review comparisons.
             $version[] = 'subtopics-v1';

@@ -8,6 +8,7 @@ use App\Models\ConfessionRevision;
 use App\Models\ModerationAudit;
 use App\Models\ModerationOutbox;
 use App\Models\User;
+use App\Support\Automation\Engine;
 use App\Support\Lavbe\AuthorAlias;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -126,7 +127,7 @@ trait Publication
             'actor_user_id' => $admin?->id, 'target_type' => 'production_task', 'target_key' => (string) $task->id,
             'grant_snapshot' => [
                 'role' => $admin ? 'admin' : 'system', 'locale' => $task->locale, 'kind' => $task->kind,
-                'model' => config('automation.model'), 'policy' => config('automation.policy'),
+                'model' => Engine::profile()['model'], 'policy' => config('automation.policy'),
                 'editor_assessment' => $attributes['editor_assessment'] ?? null,
                 'category' => $task->category, 'published_id' => $attributes['published_id'] ?? $task->published_id,
             ],

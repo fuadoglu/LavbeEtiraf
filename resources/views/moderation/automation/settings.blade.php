@@ -7,7 +7,7 @@
         @foreach($checks as $label=>$ok)
             <div>
                 <dt>{{ __($label === 'monthly' ? 'ai_budget.monthly' : 'studio.'.$label) }}</dt>
-                <dd class="{{ $ok ? 'studio-ok' : 'studio-wait' }}">{{ $ok ? __('automation.available') : ($label==='server' ? __('moderation.workspace_disabled') : __('studio.missing')) }}</dd>
+                <dd class="{{ $ok ? 'studio-ok' : 'studio-wait' }}">{{ $ok ? __('automation.available') : (in_array($label, ['server', 'monthly'], true) ? __('moderation.workspace_disabled') : __('studio.missing')) }}</dd>
             </div>
         @endforeach
     </dl>
@@ -18,6 +18,17 @@
     <input type="hidden" name="version" value="{{ $controls->version }}">
     <section class="moderation-panel">
         <header class="moderation-panel-heading"><h2>{{ __('automation.settings') }}</h2></header>
+        <label for="studio-model">{{ __('studio.model') }}</label>
+        <select id="studio-model" name="model_profile" aria-describedby="studio-rates">
+            @if($controls->model_profile !== null && !isset(config('automation.profiles')[$controls->model_profile]))
+                <option selected disabled>{{ __('studio.missing') }}</option>
+            @endif
+            <option value="">{{ __('studio.server') }} · {{ config('automation.model') ? __('automation.available') : __('studio.missing') }}</option>
+            @foreach(config('automation.profiles') as $model => $rates)
+                <option value="{{ $model }}" @selected($controls->model_profile === $model)>{{ $model }} · {{ $rates['input'] }} / {{ $rates['output'] }}</option>
+            @endforeach
+        </select>
+        <p class="field-description" id="studio-rates">{{ __('studio.pricing') }} · {{ __('studio.input') }} / {{ __('studio.output') }} · {{ __('automation.cents') }} / 1 000 000</p>
         <div class="studio-switches">
             @foreach(['generate','publish','review','approve'] as $purpose)
                 @php($allowed=$ready && match($purpose){'review'=>\App\Support\Automation\Engine::reviewDisclosed(),'approve'=>\App\Support\Automation\Engine::reviewDisclosed() && config('automation.auto_approve'),'publish'=>config('automation.auto_publish'),default=>true})

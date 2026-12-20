@@ -96,6 +96,28 @@ class AutomationPanelTest extends TestCase
         $this->assertDatabaseHas('ai_production_rules', ['locale' => 'az', 'category' => 'family', 'ceiling' => 1]);
     }
 
+    public function test_admin_can_select_a_priced_snapshot_without_enabling_or_funding_it(): void
+    {
+        Http::preventStrayRequests();
+        $this->staff();
+        $url = self::URL.'/settings';
+        $model = 'gpt-5.4-mini-2026-03-17';
+        $save = ['action' => 'save', 'version' => 1, 'monthly_budget' => 0, 'generation_budget' => 0, 'review_budget' => 0];
+        $this->postJson($url, $save + ['model_profile' => 'arbitrary'])->assertJsonValidationErrors('model_profile');
+        $this->post($url, $save + ['model_profile' => $model, 'input' => 1, 'output' => 1])->assertStatus(303);
+        $this->assertSame(['model' => $model, 'input' => 75, 'output' => 450], Engine::profile());
+        $this->assertFalse(Engine::ready());
+        $this->assertDatabaseHas('automation_controls', ['model_profile' => $model, 'monthly_budget' => 0,
+            'generation_budget' => 0, 'review_budget' => 0, 'publish' => false, 'generate' => false, 'approve' => false, 'review' => false]);
+        $this->get(self::URL.'?section=settings')->assertOk()->assertSee('value="'.$model.'" selected', false);
+        $this->post($url, $save + ['model_profile' => ''])->assertStatus(409);
+        $this->post($url, ['action' => 'stop', 'version' => 1])->assertStatus(303);
+        $this->assertSame($model, Engine::profile()['model']);
+        $this->post($url, ['version' => 3, 'model_profile' => ''] + $save)->assertStatus(303);
+        $this->assertNull(Engine::controls()->model_profile);
+        Http::assertNothingSent();
+    }
+
     public function test_stopping_automation_works_with_stale_control_version_and_charges_no_failed_credential(): void
     {
         Http::preventStrayRequests();

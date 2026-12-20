@@ -115,7 +115,9 @@ final class Studio
 
     private function scope(): array
     {
-        return [Engine::controls()->version, config('automation.model'), config('automation.policy')];
+        $controls = Engine::controls();
+
+        return [$controls->version, Engine::profile($controls)['model'], config('automation.policy')];
     }
 
     private function generate(int $id, float $deadline): void

@@ -711,6 +711,12 @@ Heyət panelinin naviqasiyası, başlıqları, formaları və bütün cihaz enl�
 
 Manifest sorğusunu sessiyadan ayır. Yanlış şifrə və koddan sonra [giriş formasını](../moderation-privacy.md) dil və xəta mesajı ilə birlikdə qoru. Hər dilin manifestini yoxla.
 
+## LAV-128 · Admin panelində model və xərc nəzarəti
+
+**Issue:** [#266](https://github.com/fuadoglu/LavbeEtiraf/issues/266). **Asılılıq:** LAV-120. **Qəbul:** AI-09.
+
+[AI idarəetməsi](staff-automation.md) model versiyasını tariflə birlikdə seçir. Sıfır büdcə, dəyişən tarif, köhnəlmiş ayar və əlçatmaz model sınaqları saxta HTTP cavabları ilə aparılır.
+
 ## LAV-121 · Çoxdilli axtarış ifadələri və alt mövzular
 
 **Issue:** [#252](https://github.com/fuadoglu/LavbeEtiraf/issues/252). **Asılılıq:** LAV-120. **Qəbul:** LOC-08, DISC-04, SEO-16, AI-08.
