@@ -11,6 +11,11 @@
     }
     if (moderationMenu && window.matchMedia) {
         const compact = window.matchMedia(moderationMenu.dataset.moderationMenu);
+        // The CSP-restricted Worker serves the same menu without an inline initializer.
+        if (!moderationMenu.hasAttribute('data-moderation-enhanced')) {
+            moderationMenu.dataset.moderationEnhanced = '';
+            moderationMenu.open = !compact.matches;
+        }
         const summary = moderationMenu.querySelector('summary');
         const currentLink = moderationMenu.querySelector('[aria-current="page"]');
 

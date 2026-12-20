@@ -3,6 +3,7 @@ import type { Child } from "hono/jsx";
 import assets from "../.generated/assets.json";
 import catalog from "../.generated/catalog.json";
 import type { Language } from "./data";
+import { Icon, LanguageMenu, ThemeToggle } from "./feed";
 import type { Staff } from "./staff-auth";
 
 type Item = [string, string, string];
@@ -36,7 +37,7 @@ export function StaffPage({
     ];
     const publish: Item[] = [
         ["/write", l.write.write_title, "pen-line"],
-        ["/bulk-write", t.bulk_title, "book-open"],
+        ["/bulk-write", t.bulk_title, "layers"],
     ];
     if (staff?.admin)
         publish.push(["/calendar", l.calendar.title, "calendar-days"]);
@@ -65,20 +66,12 @@ export function StaffPage({
         (c.req.query("state") === "public" && c.req.path === home
             ? "?state=public"
             : "");
-    const icon = (name: string) => (
-        <img
-            src={"/icons/lucide/" + name + ".svg"}
-            class="icon-small"
-            alt=""
-            width="18"
-            height="18"
-        />
-    );
+    const icon = (name: string) => <Icon name={name} cls="icon-small" />;
     const active = groups
         .flatMap(([, items]) => items)
         .find(([uri]) => uri.split("?section=")[0] === current);
     return (
-        <html lang={l.code}>
+        <html lang={l.code} dir={l.dir} data-theme="day">
             <head>
                 <meta charset="utf-8" />
                 <meta
@@ -87,113 +80,75 @@ export function StaffPage({
                 />
                 <meta name="robots" content="noindex, nofollow, noarchive" />
                 <title>{title + " · " + catalog.site}</title>
-                <link rel="icon" href="/icons/lavbe-feather.svg" />
-                <link rel="stylesheet" href={assets.css[0]} />
-                <link rel="stylesheet" href={assets.staff} />
+                <link
+                    rel="icon"
+                    type="image/svg+xml"
+                    href={
+                        "/icons/lucide/" +
+                        (active?.[2] ?? "shield-check") +
+                        ".svg"
+                    }
+                />
+                <meta name="color-scheme" content="light dark" />
+                <meta
+                    name="theme-color"
+                    content={catalog.staffTheme.day.page}
+                    data-day={catalog.staffTheme.day.page}
+                    data-night={catalog.staffTheme.night.page}
+                />
+                <script src={assets.bootstrap}></script>
+                {assets.staffCss.map((url) => (
+                    <link rel="stylesheet" href={url} />
+                ))}
                 <script type="module" src={assets.js}></script>
             </head>
             <body class="moderation-body">
+                <a class="skip-link" href="#main">
+                    {l.skip}
+                </a>
                 <div class="app-shell">
-                    <a class="skip-link" href="#main">
-                        {l.skip}
-                    </a>
                     <header class="site-header">
-                        <a class="brand" href={"/" + l.segment}>
-                            <img
-                                src="/icons/lavbe-logo.svg"
-                                width="112"
-                                height="40"
-                                alt={catalog.site}
-                            />
+                        <a
+                            class="brand"
+                            href={"/" + l.segment}
+                            aria-label={catalog.site}
+                        >
+                            <span
+                                class="brand-wordmark"
+                                aria-hidden="true"
+                            ></span>
                         </a>
                         {staff && (
-                            <span class="moderation-account">
-                                <bdi>{staff.name}</bdi>
-                            </span>
-                        )}
-                        <details class="language-menu">
-                            <summary
-                                class="icon-button language-button"
-                                aria-label={l.native}
-                            >
-                                <img
-                                    class="language-flag"
-                                    src={
-                                        "/icons/flags/" +
-                                        l.flag.toLowerCase() +
-                                        ".svg"
-                                    }
-                                    alt=""
-                                    width="24"
-                                    height="24"
-                                />
-                            </summary>
-                            <form
-                                class="language-picker"
-                                action={"/" + l.segment + "/language"}
-                                method="post"
-                            >
-                                <input
-                                    type="hidden"
-                                    name="_token"
-                                    value={csrf}
-                                />
-                                <input
-                                    type="hidden"
-                                    name="return_to"
-                                    value={c.req.path}
-                                />
-                                <label for="locale-search">
-                                    {l.nav.language_search}
-                                </label>
-                                <input
-                                    id="locale-search"
-                                    type="search"
-                                    data-language-search=""
-                                    autocomplete="off"
-                                />
-                                <div
-                                    class="language-options"
-                                    data-language-options=""
-                                >
-                                    {catalog.languages.map((locale) => (
-                                        <button
-                                            type="submit"
-                                            name="locale"
-                                            value={locale.segment}
-                                            data-language-option=""
-                                            data-search={locale.names}
-                                            aria-current={
-                                                l.code === locale.code
-                                                    ? "true"
-                                                    : undefined
-                                            }
-                                        >
-                                            <img
-                                                loading="lazy"
-                                                src={
-                                                    "/icons/flags/" +
-                                                    locale.flag.toLowerCase() +
-                                                    ".svg"
-                                                }
-                                                alt=""
-                                                class="language-flag"
-                                                height="32"
-                                                width="32"
-                                            />
-                                            <span class="language-names">
-                                                <span lang={locale.code}>
-                                                    {locale.native}
-                                                </span>
-                                                <small lang="en">
-                                                    {locale.english}
-                                                </small>
-                                            </span>
-                                        </button>
-                                    ))}
+                            <div class="workspace-account">
+                                <span class="workspace-account-icon">
+                                    <Icon
+                                        name={
+                                            staff.admin
+                                                ? "shield-check"
+                                                : "users-round"
+                                        }
+                                    />
+                                </span>
+                                <div>
+                                    <strong>
+                                        <bdi>{staff.name}</bdi>
+                                    </strong>
+                                    <span>
+                                        {staff.admin
+                                            ? t.grant_admin
+                                            : t.grant_moderator}
+                                    </span>
                                 </div>
-                            </form>
-                        </details>
+                            </div>
+                        )}
+                        <div class="header-actions" data-nosnippet="">
+                            <LanguageMenu
+                                l={l}
+                                csrf={csrf}
+                                returnTo={c.req.path}
+                            />
+                            <ThemeToggle l={l} />
+                        </div>
                     </header>
                     <main
                         id="main"
@@ -215,6 +170,10 @@ export function StaffPage({
                                             <span class="workspace-nav-label">
                                                 {t.workspace_navigation}
                                             </span>
+                                            <Icon
+                                                name="chevron-down"
+                                                cls="icon-small moderation-menu-chevron"
+                                            />
                                         </summary>
                                         <nav
                                             class="moderation-navigation"
@@ -274,7 +233,10 @@ export function StaffPage({
                                             name="_token"
                                             value={csrf}
                                         />
-                                        <button type="submit">
+                                        <button
+                                            type="submit"
+                                            aria-label={t.logout}
+                                        >
                                             {icon("arrow-left")}
                                             <span>{t.logout}</span>
                                         </button>

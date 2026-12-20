@@ -25,7 +25,7 @@ Qısa yoxlama üçün aşağıdakı əmrlər kifayətdir.
 
 ```sh
 npm run build
-node_modules/.bin/vitest run tests/workspace.test.ts tests/staff-password.test.ts --testTimeout=90000 --hookTimeout=90000
+node_modules/.bin/vitest run tests/workspace.test.ts tests/staff-password.test.ts tests/staff-layout.test.ts --testTimeout=90000 --hookTimeout=90000
 ```
 
 1. Hər mühit üçün sıfırdan ayrıca boş D1 yarat. `migrations/` altındakı 30 miqrasiyanı sıra ilə, sonra yalnız bu mühitə `scripts/workspace-identity.sql` tətbiq et. Fixture, idxal və test məlumatı yükləmə. Sxem, rol və məzmun sayını yoxla.
@@ -42,3 +42,12 @@ node_modules/.bin/vitest run tests/workspace.test.ts tests/staff-password.test.t
 - Planlaşdırıcı işə düşəndə ilk yazı təxminən beş dəqiqə gecikdi. Sonrakı yazı təyin edilmiş UTC dəqiqəsində göründü. Hər ikisi bir dəfə yayımlandı. D1-də hər iki status published, yenidən cəhd sayı sıfır oldu. Aktivləşdirməzdən əvvəl son uğurlu çağırışı yoxla.
 - Qapalı girişdən sonra admin yolu saxlanır. MFA zamanı dil seçimi yalnız təsdiq və qoşulma yollarını növbəti dilə daşıyır. Mobil WebKit-in kukisiz manifest sorğusu ayrıca sınaqdan keçirilir. Köhnə statik önbaxış keçidi 303 cavabı ilə dinamik mühitə aparır. Sorğu parametrləri və POST məlumatları daşınmır.
 - [Workers Free limitləri](https://developers.cloudflare.com/workers/platform/limits/) və [D1 kvotaları](https://developers.cloudflare.com/d1/platform/pricing/) nəzərə alınmalıdır. Kiçik nümunə yüksək trafiki və böyük CSV paketlərini təsdiqləmir. Əsl məlumatların bərpası və [istehsal keçidi](runbook.md) ayrıca qərardır.
+
+## CF-07 · Heyət ekranları
+
+Giriş səhifəsi, MFA və panel ortaq başlıqdan istifadə edir. Yığım zamanı heyətin rəngləri `config/staff-theme.php` faylından götürülür. Heyət üçün stil faylları palitra, ortaq `app.css` və `staff.css` ardıcıllığı ilə verilir. Brauzerdə faylların 200 cavabı kifayət etmir. Hesablanmış rənglər, giriş sahələrinin görünməsi, düymə ölçüləri və klaviatura keçidi də yoxlanır.
+
+- Girişdə ilk Tab düyməsi əsas məzmuna keçidi göstərir. Enter fokusu əsas məzmuna keçirir. Adi açılışda həmin keçid yer tutmur.
+- Dil menyusunda uyğunluq tapılmayan sorğu vəziyyət mətnini göstərir. Escape menyunu bağlayır. Rəng seçimi girişdən panelə keçəndə saxlanır.
+- JavaScript aktivdirsə, eni 900 pikselədək olan ekranda heyət menyusu yığcam açılır. Daha geniş ekranda yan menyu görünür. JavaScript söndürüldükdə naviqasiya açıq qalır.
+- Ayrı yoxlama mühitində sintetik admin girişi, MFA, 14 menyu keçidi, cari bölmə, menyunun ölçüyə reaksiyası və çıxış Chromium və WebKit ilə yoxlandı. Hər bölmədə 320, 390, 901 və 1440 piksel enlərində üfüqi daşma ölçüldü. Fiziki cihaz yoxlaması ayrıca qalır.

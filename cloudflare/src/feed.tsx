@@ -15,6 +15,125 @@ export function Icon({ name, cls = "" }: { name: string; cls?: string }) {
     );
 }
 
+export function LanguageMenu({
+    l,
+    csrf,
+    returnTo,
+    story = false,
+}: {
+    l: Language;
+    csrf?: string | undefined;
+    returnTo: string;
+    story?: boolean;
+}) {
+    const base = "/" + l.segment;
+    return (
+        <details class="language-menu">
+            <summary class="icon-button language-button" aria-label={l.native}>
+                <img
+                    class="language-flag"
+                    src={"/icons/flags/" + l.flag.toLowerCase() + ".svg"}
+                    alt=""
+                    width={24}
+                    height={24}
+                />
+                <span class="language-current-name">{l.native}</span>
+                <Icon name="chevron-down" cls="icon-small" />
+            </summary>
+            <form
+                method="post"
+                action={base + "/language"}
+                class="language-picker"
+                data-story-switch={story ? l.book.switch : undefined}
+            >
+                <input
+                    type="hidden"
+                    name="_token"
+                    value={csrf}
+                    autocomplete="off"
+                />
+                <input type="hidden" name="return_to" value={returnTo} />
+                <label for="locale-search">{l.nav.language_search}</label>
+                <input
+                    id="locale-search"
+                    type="search"
+                    data-language-search=""
+                    autocomplete="off"
+                />
+                <div
+                    class="language-options"
+                    data-language-options=""
+                    data-nosnippet=""
+                >
+                    {catalog.languages.map((x) => (
+                        <button
+                            type="submit"
+                            name="locale"
+                            value={x.segment}
+                            lang={x.code}
+                            dir={x.dir}
+                            data-language-option=""
+                            data-search={x.names}
+                            aria-current={
+                                l.code === x.code ? "true" : undefined
+                            }
+                        >
+                            <img
+                                class="language-flag"
+                                src={
+                                    "/icons/flags/" +
+                                    x.flag.toLowerCase() +
+                                    ".svg"
+                                }
+                                alt=""
+                                width={32}
+                                height={32}
+                            />
+                            <span class="language-names">
+                                <span>{x.native}</span>
+                                <small lang="en" dir="ltr">
+                                    {x.english}
+                                </small>
+                            </span>
+                            {l.code === x.code && (
+                                <Icon
+                                    name="circle-check"
+                                    cls="icon-small language-selected"
+                                />
+                            )}
+                        </button>
+                    ))}
+                    <p
+                        data-language-empty=""
+                        hidden
+                        role="status"
+                        aria-live="polite"
+                    >
+                        {l.noLanguage}
+                    </p>
+                </div>
+            </form>
+        </details>
+    );
+}
+
+export function ThemeToggle({ l }: { l: Language }) {
+    return (
+        <button
+            class="icon-button theme-button"
+            type="button"
+            data-theme-toggle=""
+            aria-pressed="false"
+            data-label-night={l.ui.theme_night}
+            data-label-day={l.ui.theme_day}
+            aria-label={l.ui.theme_night}
+        >
+            <Icon name="moon" cls="theme-icon-night" />
+            <Icon name="sun" cls="theme-icon-day" />
+        </button>
+    );
+}
+
 export function ReaderHeader({
     l,
     base,
@@ -57,107 +176,12 @@ export function ReaderHeader({
                 ))}
             </nav>
             <div class="header-actions" data-nosnippet="">
-                <details class="language-menu">
-                    <summary
-                        class="icon-button language-button"
-                        aria-label={l.native}
-                    >
-                        <img
-                            class="language-flag"
-                            src={
-                                "/icons/flags/" + l.flag.toLowerCase() + ".svg"
-                            }
-                            alt=""
-                            width={24}
-                            height={24}
-                        />
-                        <span class="language-current-name">{l.native}</span>
-                        <Icon name="chevron-down" cls="icon-small" />
-                    </summary>
-                    <form
-                        method="post"
-                        action={base + "/language"}
-                        class="language-picker"
-                        data-story-switch={
-                            resource === "confession"
-                                ? l.book.switch
-                                : undefined
-                        }
-                    >
-                        <input
-                            type="hidden"
-                            name="_token"
-                            value={csrf}
-                            autocomplete="off"
-                        />
-                        <input
-                            type="hidden"
-                            name="return_to"
-                            value={returnTo ?? path}
-                        />
-                        <label for="locale-search">
-                            {l.nav.language_search}
-                        </label>
-                        <input
-                            id="locale-search"
-                            type="search"
-                            data-language-search=""
-                            autocomplete="off"
-                        />
-                        <div
-                            class="language-options"
-                            data-language-options=""
-                            data-nosnippet=""
-                        >
-                            {catalog.languages.map((x) => (
-                                <button
-                                    type="submit"
-                                    name="locale"
-                                    value={x.segment}
-                                    lang={x.code}
-                                    dir={x.dir}
-                                    data-language-option=""
-                                    data-search={x.names}
-                                    aria-current={
-                                        l.code === x.code ? "true" : undefined
-                                    }
-                                >
-                                    <img
-                                        class="language-flag"
-                                        src={
-                                            "/icons/flags/" +
-                                            x.flag.toLowerCase() +
-                                            ".svg"
-                                        }
-                                        alt=""
-                                        width={32}
-                                        height={32}
-                                    />
-                                    <span class="language-names">
-                                        <span>{x.native}</span>
-                                        <small lang="en" dir="ltr">
-                                            {x.english}
-                                        </small>
-                                    </span>
-                                    {l.code === x.code && (
-                                        <Icon
-                                            name="circle-check"
-                                            cls="icon-small language-selected"
-                                        />
-                                    )}
-                                </button>
-                            ))}
-                            <p
-                                data-language-empty=""
-                                hidden
-                                role="status"
-                                aria-live="polite"
-                            >
-                                {l.noLanguage}
-                            </p>
-                        </div>
-                    </form>
-                </details>
+                <LanguageMenu
+                    l={l}
+                    csrf={csrf}
+                    returnTo={returnTo ?? path}
+                    story={resource === "confession"}
+                />
                 <a
                     class="icon-button header-search"
                     href={base + "/search"}
@@ -176,18 +200,7 @@ export function ReaderHeader({
                 >
                     <Icon name="heart" />
                 </a>
-                <button
-                    class="icon-button theme-button"
-                    type="button"
-                    data-theme-toggle=""
-                    aria-pressed="false"
-                    data-label-night={l.ui.theme_night}
-                    data-label-day={l.ui.theme_day}
-                    aria-label={l.ui.theme_night}
-                >
-                    <Icon name="moon" cls="theme-icon-night" />
-                    <Icon name="sun" cls="theme-icon-day" />
-                </button>
+                <ThemeToggle l={l} />
             </div>
             <a
                 class="header-write"

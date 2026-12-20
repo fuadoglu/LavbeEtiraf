@@ -1,8 +1,9 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { randomBytes, randomUUID } from "node:crypto";
 import { parseHTML } from "linkedom";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import catalog from "../.generated/catalog.json";
+import assets from "../.generated/assets.json";
 import { lab, now } from "./lab";
 import { staffBrowser, staffFixture, staffPath } from "./staff-fixture";
 import { mail, delivered, audit } from "../src/staff-effects";
@@ -63,6 +64,10 @@ test("private audit pages have one heading, localized navigation and bounded row
                 .bind(member.id),
         ),
     );
+    const masks = readFileSync(
+        ".generated/static" + assets.staffCss[0],
+        "utf8",
+    );
     for (const l of catalog.languages) {
         const r = await member.request("/" + l.segment + "/moderation/audit");
         expect(r.status).toBe(200);
@@ -70,16 +75,30 @@ test("private audit pages have one heading, localized navigation and bounded row
         expect(r.headers.get("X-Robots-Tag")).toContain("noindex");
         const html = await r.text(),
             doc = parseHTML(html).document;
-        const images = Array.from(
-            doc.querySelectorAll(".moderation-navigation img"),
+        const styles = Array.from(
+            doc.querySelectorAll('link[rel="stylesheet"]'),
+            (node) => node.getAttribute("href"),
         );
-        expect(images.length).toBeGreaterThan(5);
-        for (const image of images) {
-            const path = image.getAttribute("src");
-            expect(path).toMatch(/^\/icons\/lucide\/[a-z0-9-]+\.svg$/);
-            expect(existsSync(".generated/static" + path), path ?? "").toBe(
-                true,
-            );
+        expect(styles).toEqual(assets.staffCss);
+        const links = doc.querySelectorAll(".moderation-navigation a");
+        expect(links.length).toBeGreaterThan(5);
+        for (const link of links) {
+            const name = link
+                .querySelector(".workspace-nav-icon .icon")
+                ?.getAttribute("data-icon");
+            expect(name).toMatch(/^[a-z0-9-]+$/);
+            const path = "/icons/lucide/" + name + ".svg";
+            expect(existsSync(".generated/static" + path), path).toBe(true);
+            expect(
+                masks.includes(
+                    '.icon[data-icon="' +
+                        name +
+                        '"]{--icon-mask:url("' +
+                        path +
+                        '")}',
+                ),
+                path,
+            ).toBe(true);
         }
         expect(doc.querySelectorAll("h1").length).toBe(1);
         expect(doc.querySelector("h1")?.textContent).toBe(

@@ -128,7 +128,7 @@ if (($argv[1] ?? '') === 'catalog') {
         'excerpt' => config('lavbe.seo_description_excerpt'),
         'size' => config('feed.page_size'), 'image' => config('seo.share_image'),
         'categoryMin' => config('seo.category_min_public_items'), 'subMin' => config('seo.subtopic_min_public_items'),
-        'theme' => config('theme'), 'manifestTtl' => config('pwa.manifest_cache_seconds'),
+        'theme' => config('theme'), 'staffTheme' => config('staff-theme'), 'manifestTtl' => config('pwa.manifest_cache_seconds'),
         'weekZone' => config('feed.week_timezone'), 'weights' => ['support' => config('feed.support_weight'), 'commenter' => config('feed.commenter_weight')],
         'reader' => ['pageSize' => config('lavbe.pagination.supported'), 'maxSupported' => config('lavbe.limits.supported_session_items'), 'keyLength' => config('lavbe.limits.idempotency_key'), 'minRecovery' => config('lavbe.limits.recovery_code_min'), 'maxRecovery' => config('lavbe.limits.recovery_code')],
         'operations' => ['heartbeatMinutes' => config('operations.heartbeat_minutes'), 'retentionBatch' => config('retention.batch_size')],

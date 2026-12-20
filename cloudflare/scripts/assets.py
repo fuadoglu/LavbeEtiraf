@@ -11,7 +11,7 @@ PUBLIC = ROOT / 'public'
 GENERATED = ROOT / 'cloudflare/.generated'
 
 
-def build(theme):
+def build(theme, staff_theme):
     destination = GENERATED / 'static'
     if destination.exists():
         shutil.rmtree(destination)
@@ -38,24 +38,31 @@ def build(theme):
         target = destination / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
-    tokens = ';'.join('--theme-' + mode + '-' + key.replace('_', '-') + ':' + value
-                      for mode, settings in theme.items() for key, value in settings.items())
-    css = ':root{' + tokens + '}'
-    css += '.brand-wordmark{--brand-logo-mask:url("/icons/lavbe-logo.svg");--brand-heart-mask:url("/icons/lavbe-heart.svg")}'
+    def palette(values):
+        tokens = ';'.join('--theme-' + mode + '-' + key.replace('_', '-') + ':' + value
+                      for mode, settings in values.items() for key, value in settings.items())
+        return ':root{' + tokens + '}'
+    css = '.brand-wordmark{--brand-logo-mask:url("/icons/lavbe-logo.svg");--brand-heart-mask:url("/icons/lavbe-heart.svg")}'
     for icon in sorted((destination / 'icons/lucide').glob('*.svg')):
         if not re.fullmatch('[a-z0-9-]+',icon.stem):
             raise ValueError("Invalid icon name")
         css += '.icon[data-icon="'+icon.stem+'"]{--icon-mask:url("/icons/lucide/'+icon.name+'")}'
     assets['art'] = {Path(k).stem: '/build/' + v['file'] for k, v in manifest.items()
                     if k.startswith('resources/images/category-art/') and k.endswith('.webp')}
-    style = 'build/assets/theme-' + hashlib.sha256(css.encode()).hexdigest()[:16] + '.css'
-    (destination / style).write_text(css)
-    assets['css'].insert(0, '/' + style)
+    def stylesheet(name, values):
+        source = palette(values) + css
+        style = 'build/assets/' + name + '-' + hashlib.sha256(source.encode()).hexdigest()[:16] + '.css'
+        (destination / style).write_text(source)
+        return '/' + style
+
+    # Each entry point owns its cascade. No positional lookup into the reader list.
+    assets['staffCss'] = [stylesheet('staff-theme', staff_theme), entry('css/app.css'), assets['staff']]
+    assets['css'].insert(0, stylesheet('theme', theme))
     bootstrap = (ROOT / 'cloudflare/scripts/reader-theme.js').read_bytes()
     script = 'build/assets/reader-theme-' + hashlib.sha256(bootstrap).hexdigest()[:16] + '.js'
     (destination / script).write_bytes(bootstrap)
     assets['bootstrap'] = '/' + script
-    for url in [*assets['css'], *assets['hand'].values(), assets['js'], assets['bootstrap']]:
+    for url in [*assets['css'], *assets['staffCss'], *assets['hand'].values(), assets['js'], assets['bootstrap']]:
         if not (destination / url[1:]).is_file():
             raise RuntimeError('Missing versioned UI entry')
     (GENERATED / 'assets.json').write_text(json.dumps(assets))

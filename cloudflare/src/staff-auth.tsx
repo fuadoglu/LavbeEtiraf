@@ -14,6 +14,7 @@ import {
     readerLimitSql,
 } from "./session";
 import { StaffPage } from "./staff-shell";
+import { Icon } from "./feed";
 import { audit } from "./staff-effects";
 
 export const staffAuth = new Hono<ReaderApp>();
@@ -325,12 +326,7 @@ function Heading({ title, intro }: { title: string; intro: string }) {
         <div class="moderation-auth-heading">
             <div class="moderation-heading-title">
                 <span class="moderation-heading-icon">
-                    <img
-                        src="/icons/lucide/shield-check.svg"
-                        width="20"
-                        height="20"
-                        alt=""
-                    />
+                    <Icon name="shield-check" />
                 </span>
                 <h1 id="moderation-auth-title">{title}</h1>
             </div>
