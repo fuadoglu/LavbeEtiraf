@@ -1,3 +1,4 @@
+import { manifest, isStatic } from "./pwa";
 import { monday, valid, query } from "./navigation";
 import { owners } from "./ownership";
 import { Hono } from "hono";
@@ -27,14 +28,48 @@ app.use("*", async (c, next) => {
             status: 403,
             headers: { "X-Robots-Tag": "noindex", "Cache-Control": "no-store" },
         });
+    if (isStatic(url.pathname)) {
+        const missing = () =>
+            new Response(null, {
+                status: 404,
+                headers: { "Cache-Control": "private, no-store" },
+            });
+        if (!c.env.ASSETS || !["GET", "HEAD"].includes(c.req.method))
+            return missing();
+        const result = await c.env.ASSETS.fetch(
+            new Request(url.origin + url.pathname, {
+                method: c.req.method,
+                redirect: "manual",
+            }),
+        );
+        if (result.status !== 200 || result.headers.has("set-cookie"))
+            return missing();
+        const headers = new Headers(result.headers);
+        headers.set("X-Content-Type-Options", "nosniff");
+        headers.set(
+            "Cache-Control",
+            url.pathname.startsWith("/build/assets/")
+                ? "public, max-age=31536000, immutable"
+                : "no-cache",
+        );
+        return new Response(result.body, { headers });
+    }
     c.set("now", c.env.CLOCK);
     await next();
-    c.header("Cache-Control", "private, no-store");
+    if (!c.res.headers.has("Cache-Control"))
+        c.header("Cache-Control", "private, no-store");
     c.header("Referrer-Policy", "no-referrer");
     c.header(
         "Content-Security-Policy",
-        "default-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+        "default-src 'none'; worker-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
     );
+});
+app.get("/:locale/manifest.webmanifest", (c) => {
+    const language = lang(c.req.param("locale"));
+    if (!language) return c.notFound();
+    return c.json(manifest(language, new URL(c.req.url).origin), 200, {
+        "Cache-Control": "max-age=" + catalog.manifestTtl + ", public",
+    });
 });
 app.get("/sitemap.xml", (c) =>
     sitemap(c.env.DB, c.get("now"), new URL(c.req.url).origin),
@@ -95,7 +130,17 @@ app.get("/:locale/confession/:id", async (c) => {
         .bind(language.code, c.req.param("id"), c.get("now"))
         .first<Story & { status: string }>();
     if (!story) return c.notFound();
-    if (story.status === "deleted") return c.body(null, 410);
+    if (story.status === "deleted")
+        return c.html(
+            <Page
+                language={language}
+                title={language.gone}
+                heading={language.gone}
+                origin={new URL(c.req.url).origin}
+                rows={[]}
+            />,
+            410,
+        );
     const { origin, pathname } = new URL(c.req.url),
         title = story.title;
     c.header("X-Robots-Tag", "index, follow");
@@ -222,7 +267,9 @@ app.on(
             next: more ? origin + pathname + query(sort, page + 1) : undefined,
         };
         return c.html(
-            <Page {...{ language, origin, title, heading, meta, rows }} />,
+            <Page
+                {...{ language, origin, title, heading, meta, rows, sort }}
+            />,
         );
     },
 );

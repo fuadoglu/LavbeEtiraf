@@ -35,7 +35,7 @@ test("Chromium without JS reads the feed, category, subtopic, page 2 and detail 
             await route.fulfill({
                 status: res.status,
                 headers: Object.fromEntries(res.headers),
-                body: await res.text(),
+                body: Buffer.from(await res.arrayBuffer()),
             });
         });
         for (const l of languages) {
@@ -62,6 +62,21 @@ test("Chromium without JS reads the feed, category, subtopic, page 2 and detail 
                         .getAttribute("href"),
                 ).toBe(url);
                 expect(await page.locator("main h1").isVisible()).toBe(true);
+                expect(
+                    await page.evaluate(
+                        () =>
+                            document.documentElement.scrollWidth <=
+                            window.innerWidth,
+                    ),
+                ).toBe(true);
+                expect(
+                    await page.evaluate(
+                        () =>
+                            getComputedStyle(document.documentElement)
+                                .getPropertyValue("--theme-day-page")
+                                .trim().length > 0,
+                    ),
+                ).toBe(true);
                 expect(await page.locator("main").innerText()).toContain(
                     stories[
                         path.includes("page=") || path.includes("confession")

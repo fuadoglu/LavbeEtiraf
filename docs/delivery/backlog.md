@@ -808,3 +808,9 @@ Standart səhifə və sıralama ünvanlarını birləşdir. 17 dildə məzmunun 
 **Issue:** [#282](https://github.com/fuadoglu/LavbeEtiraf/issues/282). **Asılılıq:** LAV-132, LAV-134, LAV-135. **Qəbul:** CF-01, CF-02, CF-03, SEO-19, SEO-20.
 
 Lent, sıralama, yönləndirmə və indeksləmə qaydalarını 17 dildə eyni məlumatla müqayisə et. Yoxlama büdcəsini və yeni müşahidə sütunlarını sxemə daxil et, geri dönüşü təkrar sına.
+
+## LAV-137 · Oxucu tətbiqinin oflayn rejimi və manifesti
+
+**Issue:** [#284](https://github.com/fuadoglu/LavbeEtiraf/issues/284). **Asılılıq:** LAV-136. **Qəbul:** CF-04, PWA-01, PWA-02.
+
+17 manifesti, ikonları, versiyalı faylları, keş yenilənməsini və geriyə keçidi müqayisə et. Oflayn rejimdə şəxsi ekranın və silinmiş yazının mətni görünməməlidir.

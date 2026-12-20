@@ -4,7 +4,10 @@ export type Language = Omit<
     (typeof catalog.languages)[number],
     "categories"
 > & {
-    categories: Record<string, Topic & { subtopics: Record<string, Topic> }>;
+    categories: Record<
+        string,
+        Topic & { icon: string; subtopics: Record<string, Topic> }
+    >;
 };
 export const languages: Language[] = catalog.languages;
 export const lang = (s: string) => languages.find((l) => l.segment === s);
@@ -24,6 +27,7 @@ export const iso = (v: string) => v.replace(" ", "T") + "+00:00";
 export const byNewest = " ORDER BY published_at DESC,id DESC LIMIT ? OFFSET ?";
 export type Bindings = {
     DB: D1Database;
+    ASSETS?: Fetcher;
     LAB?: string;
     CLOCK?: string;
     TEST_KEY?: string;

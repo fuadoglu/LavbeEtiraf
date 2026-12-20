@@ -23,7 +23,7 @@ function project(body: string) {
         .sort();
     const links = [
         ...d.querySelectorAll(
-            'head link[rel="alternate"],head link[rel="canonical"],head link[rel="next"]',
+            'head link[rel="alternate"],head link[rel="canonical"],head link[rel="next"],head link[rel="icon"],head link[rel="apple-touch-icon"],head link[rel="manifest"]',
         ),
     ]
         .map((a) => [
@@ -86,6 +86,16 @@ describe("Laravel and workerd", () => {
             expect(res.status).toBe(expected.status);
             expect(res.headers.get("Location")).toBe(expected.location);
             expect(res.headers.get("X-Robots-Tag")).toBe(expected.robots);
+            if (path.endsWith("/manifest.webmanifest")) {
+                expect(res.status).toBe(200);
+                expect(res.headers.get("Cache-Control")).toBe(expected.cache);
+                expect(res.headers.has("Set-Cookie")).toBe(false);
+                expect(res.headers.get("Content-Type")?.split(";")[0]).toBe(
+                    expected.response,
+                );
+                expect(JSON.parse(html)).toEqual(JSON.parse(expected.body));
+                return;
+            }
             expect(res.headers.get("Cache-Control")).toContain("no-store");
             expect(html).not.toContain("Private fixture");
             if (res.status !== 200) return;

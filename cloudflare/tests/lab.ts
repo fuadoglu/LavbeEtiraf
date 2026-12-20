@@ -1,3 +1,4 @@
+import { assets } from "./static";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -42,6 +43,7 @@ export async function lab(
             scriptPath: ".generated/dist/index.js",
             compatibilityDate: "2026-05-01",
             d1Databases: ["DB"],
+            serviceBindings: { ASSETS: assets },
             bindings: enabled
                 ? {
                       LAB: "synthetic",

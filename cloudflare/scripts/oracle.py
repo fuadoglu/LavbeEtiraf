@@ -18,6 +18,7 @@ for i,lang in enumerate(LOCALES):
                    '/topics/family/mother','/topics/work','/confession/'+uid(i*13+1),'/search?q=private']:
         add(base+suffix)
     add(base+'/search', {'q':'cafe'})
+    add(base+'/manifest.webmanifest')
     add('/sitemap-'+seg+'-1.xml')
 for row in rows[-6:]:
     add('/en/confession/'+row['public_id'])
@@ -25,5 +26,5 @@ add('/en/confession/'+uid(999))
 answers = reference(requests)
 for request in requests:
     answer = answers[request['id']]
-    request['expected'] = {k:answer[k] for k in ['status','robots','location','response','body']}
+    request['expected'] = {k:answer[k] for k in ['status','robots','location','response','body','cache']}
 print(json.dumps(dict(rows=rows, requests=requests),ensure_ascii=False))

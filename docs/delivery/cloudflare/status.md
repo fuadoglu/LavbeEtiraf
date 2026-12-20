@@ -6,7 +6,7 @@
 |---|---|---|
 | CF-01 | PASS | [İnventar](inventory.json) 54 GET, 55 POST, bir qarışıq tərif, 115 Artisan marşrutu, 117 Blade, 62 miqrasiya, 12 planlı iş və heartbeat |
 | İstinad tətbiqi | PASS | composer test ilə SQLite 486 test, 90 666 təsdiq. python3 scripts/check_local_release.py ilə MariaDB 12 test, 138 təsdiq, paralel 36 GET, iki göndəriş, cron, bərpa və yenidən tətbiq |
-| CF-02 lokal funksiyalar | PASS | 371 Vitest testi, o cümlədən 365 HTTP müqayisəsi, giriş sərhədi, 85 JS-siz görünüş, hədd, müəlliflik və paralellik |
+| CF-02 lokal funksiyalar | PASS | 389 Vitest testi, o cümlədən 382 HTTP müqayisəsi, giriş sərhədi, 85 JS-siz görünüş, hədd, müəlliflik və paralellik |
 | Axtarış | PASS | npm run bench ilə 1 071 sorğu və 11 781 fraqment, tam sıra və ilk səhifə |
 | Müəlliflik | PASS | Laravel formatlı sintetik cihaz və müəllif kukiləri, iki sessiya, Origin, CSRF, beş rəqabətli bərpa, köhnə icazələrin ləğvi, geri çəkmə |
 | Paralellik | PASS | Lokal D1 üzərində 10 dövr, 6 qrup, hərəsində 20 çağırış. Təsdiq, planlı yayım, reaksiya, eyni və fərqli rezervlər, təkrar hadisə. Uğursuz batch bütöv geri qaytarılır |
@@ -14,7 +14,7 @@
 | Cloudflare staging, real CPU və disk | BLOCKED | Resurs yaratmağa ayrıca icazə verilməyib |
 | Tam keçid | NOT RUN | Real məlumat, DNS, yayımlama, xarici xidmət və ödəniş dəyişdirilməyib |
 
-[Paritet matrisi](parity.csv) 116 metod və yol göstərir. GET üçün HEAD ayrıca sayılmır. Status, yönləndirmə, cookie adları, keş və DB təsiri Laravel-də boş qonaq sorğusunun müşahidəsidir. Rol sütunu tələb olunan girişi bildirir. 8 HTTP və 3 sahiblik sətri qismən sınaqdan keçib. 11/116 sətrə toxunulub (9,5%). Tam ssenari, bütün rol, forma, UI və keş şərtləri ilə bağlanmış sətir sayı 0/116-dır. Qalan 105 sətrə NOT RUN verilib.
+[Paritet matrisi](parity.csv) 116 metod və yol göstərir. GET üçün HEAD ayrıca sayılmır. Status, yönləndirmə, cookie adları, keş və DB təsiri Laravel-də boş qonaq sorğusunun müşahidəsidir. Rol sütunu tələb olunan girişi bildirir. 8 HTTP və 3 sahiblik sətri qismən sınaqdan keçib. Manifestin 17 cavabı tam müqayisə edilib. 12/116 sətrə toxunulub (10,3%). Yalnız manifest üzrə cavab, giriş və keş müqayisəsi bağlanıb (1/116). Qalan 104 sətrə NOT RUN verilib.
 
 Test sxeminin məhdudiyyətlərinə bir XML hissəsi, dil başına 1 000 yazı, qısa mətnlər, məhdud yazma davranışı daxildir. Bütün açıq ünvanlar, uzun mətn, düzəliş və davam, real MFA və sessiya keçidi ayrıca sınaq tələb edir. Staging və production bağlıdır.
 
@@ -27,3 +27,11 @@ Test sxeminin məhdudiyyətlərinə bir XML hissəsi, dil başına 1 000 yazı, 
 [İlkin versiya ef9b932](https://github.com/fuadoglu/LavbeEtiraf/pull/277) təmiz checkout-da və altı CI yoxlamasında keçdi. [Lokal keçid məşqi](migration.md) üzrə təcrid olunmuş sxem, checkpoint, təkrar idxal, delta və yeni yazının geriyə tətbiqi yoxlandı. İctimai keçid və real məlumat ixracı bağlıdır. İdxal sxemindən 95 SSR, axtarış və XML sorğusu keçdi. Növbəti addım CF-04 oxucu interfeysi və PWA-dır.
 
 İnteqrasiya yoxlamasında composer test ilə 496 test və 95 017 təsdiq, MariaDB-də 13 test və 144 təsdiq, 61 JavaScript və 14 sənəd testi keçdi. Tətbiqin yığımı, Pint, sənəd yoxlaması, geri dönüş və təkrar tətbiq də keçdi. Qarışıq sınağın ilk keçidində boş kateqoriya üçün 404 gözləntisi səhv idi. Laravel-də həmin səhifənin 200 və noindex saxladığı ayrıca yoxlanıldı. Boş alt mövzu üçün 404 tələbi qüvvədədir.
+
+## CF-04 üzrə ilk mərhələ
+
+[Birgə yoxlamanın 322ca95 versiyası](https://github.com/fuadoglu/LavbeEtiraf/pull/283) GitHub-da altı yoxlamadan keçdi. [Oflayn rejim #284](https://github.com/fuadoglu/LavbeEtiraf/issues/284) üçün 17 manifest, 85 JS-siz görünüş və Chromium-da xidmət işçisinin yenilənməsi və geri dönüşü yoxlanır. Digər tətbiqin keşi qalır. Köhnə versiya üçün sintetik versiya açarı və eyni statik qabıq işlədilir. Müqayisə tarixi production versiyasının tam surəti ilə aparılmayıb.
+
+- PASS — Laravel ilə JSON, HTTP statusu, keş müddəti, kukisiz cavab, icon və manifest ünvanları. Mənbə aktivlərin ötürülməsi, silinmiş yazı üçün lokal mətnlə 410, oflayn rejimdə yalnız ümumi səhifə. Şəxsi ekranları və formaları lokal test serveri simulyasiya edir. İlk sınaqda boş 410 Chromium-un daxili xəta səhifəsini göstərirdi. İkinci sınaqda aktivləşmə tamamlanmadan keş yoxlanırdı. Hər iki düzəlişdən sonra sınaq üç ardıcıl dəfə keçdi.
+- NOT RUN — bütün Blade komponentlərinin vizual uyğunluğu, mobil Safari, hesabdan asılı olmayan cihaz idarəsi, qaralama və real formalar. Növbəti iş CF-04 daxilində dil seçimi, mövzu naviqasiyası, axtarış, detallı oxu ekranı və cihaz axınlarıdır.
+- BLOCKED — real staging və provayder sərfi. Mövcud xərc cədvəlində statik faylların Worker çağırışı yaratmadığı fərz edilir. Yerli təhlükəsizlik sınağında bütün fayllar Worker-dən keçir. Bu qaydanı staging-də saxlayarkən statik sorğular ayrıca ölçülüb modelə daxil edilməlidir.

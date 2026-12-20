@@ -1,3 +1,4 @@
+import assets from "../.generated/assets.json";
 import { raw } from "hono/html";
 import catalog from "../.generated/catalog.json";
 import { iso, type Language, type Story, type Topic } from "./data";
@@ -118,6 +119,7 @@ type Props = Context & {
     heading: string;
     rows: Story[];
     search?: string;
+    sort?: string;
     meta?: Metadata;
 };
 export function Page({
@@ -128,15 +130,68 @@ export function Page({
     meta,
     origin,
     search,
+    sort,
 }: Props) {
+    const categoryIcon = meta?.cat ? l.categories[meta.cat]?.icon : undefined;
+    const icon =
+        categoryIcon ??
+        (search !== undefined
+            ? "search"
+            : sort === "weekly"
+              ? "calendar-days"
+              : sort === "popular"
+                ? "flame"
+                : undefined);
+    const directory = categoryIcon ? "category-favicons" : "page-favicons";
     return (
-        <html lang={l.code} dir={l.dir}>
+        <html data-theme="day" lang={l.code} dir={l.dir}>
             <head>
                 <meta charset="utf-8" />
                 <meta
                     name="viewport"
                     content="width=device-width,initial-scale=1"
                 />
+                <link
+                    rel="manifest"
+                    href={origin + "/" + l.segment + "/manifest.webmanifest"}
+                />
+                <link
+                    rel="apple-touch-icon"
+                    href={origin + "/icons/lavbe-feather-192.png"}
+                />
+                <link
+                    rel="icon"
+                    type="image/png"
+                    sizes={icon ? "32x32" : "192x192"}
+                    href={
+                        origin +
+                        "/icons/" +
+                        (icon
+                            ? directory + "/" + icon + ".png"
+                            : "lavbe-feather-192.png")
+                    }
+                />
+                <link
+                    rel="icon"
+                    sizes="any"
+                    type="image/svg+xml"
+                    href={
+                        origin +
+                        "/icons/" +
+                        (icon ? "lucide/" + icon + ".svg" : "lavbe-feather.svg")
+                    }
+                />
+                <meta
+                    name="theme-color"
+                    content={catalog.theme.day.page}
+                    data-day={catalog.theme.day.page}
+                    data-night={catalog.theme.night.page}
+                />
+                <meta name="color-scheme" content="light dark" />
+                {assets.css.map((url) => (
+                    <link rel="stylesheet" href={url} />
+                ))}
+                <script type="module" src={assets.js}></script>
                 <title>{title + " · " + catalog.site}</title>
                 {meta ? (
                     <Meta {...meta} />
@@ -145,72 +200,83 @@ export function Page({
                 )}
             </head>
             <body>
-                <main>
-                    <h1>{heading}</h1>
-                    {search !== undefined && (
-                        <form
-                            action={"/" + l.segment + "/search"}
-                            method="post"
-                        >
-                            <input
-                                name="q"
-                                aria-label={l.search}
-                                maxLength={catalog.queryLimit}
-                            />
-                            <button>{l.search}</button>
-                        </form>
-                    )}
-                    {meta?.story ? (
-                        <article>
-                            <p>{meta.story.body}</p>
-                        </article>
-                    ) : (
-                        rows.map((r) => {
-                            const match = search
-                                ? preview(
-                                      r.body,
-                                      search,
-                                      l.code,
-                                      catalog.excerpt,
-                                  )
-                                : null;
-                            return (
-                                <article>
-                                    <a
-                                        href={
-                                            origin +
-                                            "/" +
-                                            l.segment +
-                                            "/confession/" +
-                                            r.public_id
-                                        }
-                                    >
-                                        <h2>{r.title}</h2>
-                                        <p class="story-excerpt">
-                                            {match ? (
-                                                <>
-                                                    {match.before}
-                                                    <mark>{match.match}</mark>
-                                                    {match.after}
-                                                </>
-                                            ) : (
-                                                r.body
-                                            )}
-                                        </p>
-                                    </a>
-                                </article>
-                            );
-                        })
-                    )}
-                    {meta?.next && (
-                        <a rel="next" href={meta.next}>
-                            {l.page.replace(
-                                "{n}",
-                                new URL(meta.next).searchParams.get("page")!,
-                            )}
-                        </a>
-                    )}
-                </main>
+                <a class="skip-link" href="#main">
+                    {l.skip}
+                </a>
+                <div class="app-shell">
+                    <main class="page-content" id="main" tabindex={-1}>
+                        <h1>{heading}</h1>
+                        {search !== undefined && (
+                            <form
+                                action={"/" + l.segment + "/search"}
+                                method="post"
+                            >
+                                <input
+                                    name="q"
+                                    aria-label={l.search}
+                                    maxLength={catalog.queryLimit}
+                                />
+                                <button>{l.search}</button>
+                            </form>
+                        )}
+                        {meta?.story ? (
+                            <article class="story-card" lang={l.code}>
+                                <p>{meta.story.body}</p>
+                            </article>
+                        ) : (
+                            rows.map((r) => {
+                                const match = search
+                                    ? preview(
+                                          r.body,
+                                          search,
+                                          l.code,
+                                          catalog.excerpt,
+                                      )
+                                    : null;
+                                return (
+                                    <article class="story-card" lang={l.code}>
+                                        <a
+                                            href={
+                                                origin +
+                                                "/" +
+                                                l.segment +
+                                                "/confession/" +
+                                                r.public_id
+                                            }
+                                        >
+                                            <h2 class="story-title">
+                                                {r.title}
+                                            </h2>
+                                            <p class="story-excerpt">
+                                                {match ? (
+                                                    <>
+                                                        {match.before}
+                                                        <mark>
+                                                            {match.match}
+                                                        </mark>
+                                                        {match.after}
+                                                    </>
+                                                ) : (
+                                                    r.body
+                                                )}
+                                            </p>
+                                        </a>
+                                    </article>
+                                );
+                            })
+                        )}
+                        {meta?.next && (
+                            <a rel="next" href={meta.next}>
+                                {l.page.replace(
+                                    "{n}",
+                                    new URL(meta.next).searchParams.get(
+                                        "page",
+                                    )!,
+                                )}
+                            </a>
+                        )}
+                    </main>
+                </div>
             </body>
         </html>
     );

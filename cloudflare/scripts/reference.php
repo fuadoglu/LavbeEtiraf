@@ -56,11 +56,13 @@ if (($argv[1] ?? '') === 'catalog') {
                 ];
             }
             $categories[$key] = [
-                'label' => $topic['labels'][$locale], 'title' => $topics->title($key, $locale),
+                'icon' => $topic['icon'], 'label' => $topic['labels'][$locale], 'title' => $topics->title($key, $locale),
                 'description' => $topic['descriptions'][$locale], 'subtopics' => $subtopics,
             ];
         }
         $languages[] = $language + [
+            'gone' => trans('ui.gone', [], $locale),
+            'skip' => trans('navigation.skip', [], $locale),
             'title' => trans('lavbe.feed_title', [], $locale),
             'description' => trans('lavbe.feed_meta_description', [], $locale),
             'search' => trans('lavbe.search_title', [], $locale),
@@ -72,6 +74,7 @@ if (($argv[1] ?? '') === 'catalog') {
         'excerpt' => config('lavbe.seo_description_excerpt'),
         'size' => config('feed.page_size'), 'image' => config('seo.share_image'),
         'categoryMin' => config('seo.category_min_public_items'), 'subMin' => config('seo.subtopic_min_public_items'),
+        'theme' => config('theme'), 'manifestTtl' => config('pwa.manifest_cache_seconds'),
         'weekZone' => config('feed.week_timezone'), 'weights' => ['support' => config('feed.support_weight'), 'commenter' => config('feed.commenter_weight')],
         'queryLimit' => config('lavbe.limits.search_query')], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
     exit;
@@ -147,7 +150,7 @@ foreach ($fixture['requests'] as $probe) {
     ];
     if ($probe['compare'] ?? false) {
         // Only synthetic public surfaces are admitted to the comparison.
-        if (! in_array($request->route()?->getName(), ['home', 'topic.show', 'subtopic.show', 'confessions.public', 'search', 'sitemap.part', 'sitemap.index'], true)) {
+        if (! in_array($request->route()?->getName(), ['home', 'topic.show', 'subtopic.show', 'confessions.public', 'search', 'sitemap.part', 'sitemap.index', 'pwa.manifest'], true)) {
             throw new RuntimeException('Unexpected comparison surface.');
         }
         $results[$probe['id']]['body'] = $body;

@@ -1,3 +1,4 @@
+from assets import build
 from isolated import ROOT, laravel
 from pathlib import Path
 import json
@@ -9,6 +10,7 @@ assert len(data['languages']) == 17
 for language in data['languages']:
     assert len(language['categories']) == 12
     assert sum(len(category['subtopics']) for category in language['categories'].values()) == 72
+build(data["theme"])
 target.write_text(json.dumps(data,ensure_ascii=False))
 # Full Unicode case folding exceptions, including multi-character expansions.
 chars = map(chr,range(0x110000))
