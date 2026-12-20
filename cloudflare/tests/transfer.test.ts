@@ -309,16 +309,35 @@ test("two browsers confirming concurrently cannot transfer or rotate a credentia
         ).status,
     ).toBe(404);
 });
-test("freshness, parent deletion, staff enrollment and password changes are rechecked at mutation", async () => {
+test("terminal parent deletion revokes ownership and pending comment transfers", async () => {
     await seed();
     const { db } = env;
     const jar = await authorize();
     const first = await select(jar, "comment", comment);
     await db.prepare("UPDATE stories SET status='deleted' WHERE id=1").run();
     expect((await confirm(jar, first)).status).toBe(404);
-    await db
-        .prepare("UPDATE stories SET status='unpublished' WHERE id=1")
-        .run();
+    expect(
+        await db.prepare("SELECT 1 FROM ownership WHERE story=1").first(),
+    ).toBeNull();
+    expect(
+        await db
+            .prepare("SELECT 1 FROM transferable_items WHERE item=?")
+            .bind(comment)
+            .first(),
+    ).toBeNull();
+    expect(
+        (
+            await request(jar, start + "/select", {
+                kind: "confession",
+                item: stories[0]!.public_id,
+            })
+        ).status,
+    ).toBe(404);
+});
+test("freshness, staff enrollment and password changes are rechecked at mutation", async () => {
+    await seed();
+    const { db } = env;
+    const jar = await authorize();
     const code = await select(jar);
     await db.prepare("UPDATE transfer_proofs SET expires=unixepoch()").run();
     expect((await confirm(jar, code)).status).toBe(404);

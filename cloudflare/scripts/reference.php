@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Lavbe\SubtopicIndex;
 use App\Support\Lavbe\Subtopics;
+use App\Support\Moderation\DecisionReasons;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Http\Request;
@@ -130,7 +131,7 @@ if (($argv[1] ?? '') === 'catalog') {
             'excludedAds' => config('external_tags.excluded_ad_locales'), 'authorMessage' => config('lavbe.limits.moderation_author_message'),
             'internalNote' => config('lavbe.limits.moderation_internal_note'), 'sanitizedMessage' => config('lavbe.limits.sanitized_message'),
             'reasons' => collect(['approve', 'reject', 'request_changes', 'hide', 'restore', 'terminal_delete'])
-                ->mapWithKeys(fn ($decision) => [$decision => App\Support\Moderation\DecisionReasons::for($decision)])->all(),
+                ->mapWithKeys(fn ($decision) => [$decision => DecisionReasons::for($decision)])->all(),
             'nameLimit' => config('lavbe.limits.account_name'), 'currentPassword' => config('lavbe.limits.moderator_password'),
             'passwordBytes' => config('lavbe.limits.bcrypt_password_bytes'), 'emailLimit' => config('lavbe.limits.account_email'),
             'maxPassword' => config('lavbe.limits.account_password'), 'minPassword' => config('lavbe.limits.account_password_min'),
