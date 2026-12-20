@@ -7,6 +7,7 @@ use App\Models\ModerationAudit;
 use App\Models\ModeratorGrant;
 use App\Support\Automation\Budget;
 use App\Support\Automation\Engine;
+use App\Support\Automation\Production\EditorGate;
 use App\Support\Automation\Production\EditorialBrief;
 use App\Support\Automation\Production\Planner;
 use App\Support\Automation\Production\StoryCalendar;
@@ -87,6 +88,7 @@ class AutomationController extends Controller
             $data['items'] = ReviewMonitor::cases([$language], $state)->where('review.kind', $kind)
                 ->paginate(config('lavbe.pagination.moderation_history'))->withQueryString();
         } else {
+            $data['samples'] = EditorGate::samples($data['controls']);
             $data['checks'] = Engine::prerequisites($data['controls']);
             $data['month'] = Budget::monthly();
             $data['costs'] = Budget::report($data['month']['month']);

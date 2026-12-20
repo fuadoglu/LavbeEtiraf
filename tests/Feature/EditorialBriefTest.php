@@ -11,11 +11,13 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Tests\SeedsEditorEvidence;
 use Tests\TestCase;
 
 final class EditorialBriefTest extends TestCase
 {
     use RefreshDatabase;
+    use SeedsEditorEvidence;
 
     private const DAY = '2026-12-01';
 
@@ -189,6 +191,7 @@ final class EditorialBriefTest extends TestCase
             'languages' => '["en"]', 'generate' => true, 'publish' => true, 'review' => true,
             'pilot' => '["en|confession"]', 'generation_budget' => 10, 'review_budget' => 10,
         ]);
+        $this->seedEvidence('en');
         $brief = collect(range(1, 6))->map(fn ($slot) => EditorialBrief::for('en', 'confession', 'family', self::DAY, $slot))
             ->whereNotNull('reference')->sole();
         $result = ['verdict' => 'review', 'reason' => 'language'];

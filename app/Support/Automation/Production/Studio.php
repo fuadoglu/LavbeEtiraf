@@ -58,49 +58,51 @@ final class Studio
     {
         $batch = (string) Str::uuid();
         $count = max(0, min($limit ?? PHP_INT_MAX, config('automation.production.batch'), 10));
-        $slots = DB::transaction(function () use ($batch, $count) {
-            $this->planner->lock();
-            $rows = $this->planner->synchronize();
-            $count = min($count, $this->planner->due($this->planner->pool($rows)['available']) - array_sum(array_column($rows, 'ai')) - array_sum(array_column($rows, 'reserved')));
-            if ($count < 1) {
-                return [];
-            }
-            $rows = $this->planner->schedule($rows);
-            $slots = $enabled = [];
-            foreach ($rows as $row) {
-                ['locale' => $locale, 'category' => $category, 'kind' => $kind] = $row;
-                $enabled[$locale][$kind] ??= $this->engine->enabled('generate', $locale, $kind);
-                if (! $enabled[$locale][$kind]) {
-                    continue;
-                }
-                $parent = null;
-                if ($kind === 'comment' && ! ($parent = $this->questionParent($locale, $category))) {
-                    continue;
-                }
-                $slots[] = DB::table('ai_production_tasks')->insertGetId(compact('locale', 'category', 'kind') + [
-                    'batch_id' => $batch, 'day' => $this->planner->day(), 'status' => 'reserved',
-                    'slot' => $row['attempts'] + 1, 'parent_id' => $parent?->id, 'parent_version' => $parent?->lock_version,
-                    'lease_until' => now()->addMinutes(config('production.lease_minutes')), 'created_at' => now(), 'updated_at' => now(),
-                ]);
-                if (count($slots) >= $count) {
-                    break;
-                }
-            }
-
-            return $slots;
-        }, (int) config('database.transaction_retries'));
-
-        $errors = 0;
         $deadline = hrtime(true) / 1e9 + (int) config('production.max_runtime_seconds');
-        foreach ($slots as $id) {
-            try {
-                if (hrtime(true) / 1e9 + config('automation.timeout') > $deadline) {
-                    // Release unstarted slots instead of making the next tick wait for a lease.
-                    DB::table('ai_production_tasks')->where('id', $id)->where('status', 'reserved')
-                        ->update(['status' => 'expired', 'lease_until' => null, 'updated_at' => now()]);
-
-                    continue;
+        $attempted = $errors = 0;
+        $seen = [];
+        do {
+            $id = DB::transaction(function () use ($batch, $count, $deadline, $seen) {
+                $this->planner->lock();
+                $rows = $this->planner->synchronize();
+                $count = min($count, $this->planner->due($this->planner->pool($rows)['available']) - array_sum(array_column($rows, 'ai')) - array_sum(array_column($rows, 'reserved')));
+                if ($count < 1) {
+                    return null;
                 }
+                $rows = $this->planner->schedule($rows);
+                $enabled = [];
+                foreach ($rows as $row) {
+                    ['locale' => $locale, 'category' => $category, 'kind' => $kind] = $row;
+                    $key = "$locale|$category|$kind";
+                    $seconds = config($kind === 'confession' ? 'automation.story_timeout' : 'automation.timeout');
+                    if (isset($seen[$key]) || hrtime(true) / 1e9 + $seconds > $deadline) {
+                        continue;
+                    }
+                    $enabled[$locale][$kind] ??= $this->engine->enabled('generate', $locale, $kind);
+                    if (! $enabled[$locale][$kind]) {
+                        continue;
+                    }
+                    $parent = null;
+                    if ($kind === 'comment' && ! ($parent = $this->questionParent($locale, $category))) {
+                        continue;
+                    }
+
+                    return [$key, DB::table('ai_production_tasks')->insertGetId(compact('locale', 'category', 'kind') + [
+                        'batch_id' => $batch, 'day' => $this->planner->day(), 'status' => 'reserved',
+                        'slot' => $row['attempts'] + 1, 'parent_id' => $parent?->id, 'parent_version' => $parent?->lock_version,
+                        'lease_until' => now()->addMinutes(config('production.lease_minutes')), 'created_at' => now(), 'updated_at' => now(),
+                    ])];
+                }
+
+                return null;
+            }, (int) config('database.transaction_retries'));
+            if (! $id) {
+                break;
+            }
+            [$key,$id] = $id;
+            $seen[$key] = true;
+            $attempted++;
+            try {
                 $this->generate($id, $deadline);
             } catch (\Throwable) {
                 // Never propagate provider content, SQL bindings or failed draft text.
@@ -108,9 +110,9 @@ final class Studio
                     ->update(['status' => 'failed', 'lease_until' => null, 'updated_at' => now()]);
                 $errors++;
             }
-        }
+        } while ($attempted < $count);
 
-        return ['batch' => $batch, 'attempted' => count($slots), 'errors' => $errors];
+        return compact('batch', 'attempted', 'errors');
     }
 
     private function scope(): array
@@ -149,6 +151,7 @@ final class Studio
 
                 return false;
             }
+            $fields['editor_scope'] = EditorGate::scope(Engine::controls());
             $fields['brief'] = json_encode($brief, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
             $this->transition($task, 'draft', null, $fields);
 

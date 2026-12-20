@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'sample_rule' => 'Do automatycznej publikacji wymagane są kolejne pozytywne oceny redakcji dla każdego języka i typu treści w ostatnich :days dniach (liczba ocen: :count).',
+    'committed' => 'Zużycie i otwarte rezerwacje',
     'monthly' => 'Budżet miesięczny',
     'reserved' => 'Zarezerwowano',
     'estimate' => 'Szacowany koszt',

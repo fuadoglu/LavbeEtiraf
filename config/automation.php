@@ -29,6 +29,8 @@ return [
     'max_monthly_cents' => $cents(env('LAVBE_AI_MAX_MONTHLY_CENTS', 0)),
     'max_output_tokens' => ['generate' => 2200, 'review' => 350, 'quality' => 350],
     'timeout' => 18,
+    // Keep room for the quality pass within one shared-host cron tick.
+    'story_timeout' => max(1, min(32, (int) env('LAVBE_AI_STORY_TIMEOUT', 30))),
     'production' => [
         'timezone' => env('LAVBE_FEED_WEEK_TIMEZONE', 'Asia/Baku'),
         'daily_limit' => (int) env('LAVBE_AI_DAILY_LIMIT', 25),

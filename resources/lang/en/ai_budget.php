@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'sample_rule' => 'Automatic publication requires :count consecutive positive editor ratings per language and content type in the last :days days.',
+    'committed' => 'Usage and outstanding holds',
     'monthly' => 'Monthly budget',
     'reserved' => 'Reserved',
     'estimate' => 'Estimated cost',

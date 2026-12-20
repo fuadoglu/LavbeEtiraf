@@ -10,6 +10,23 @@ final class Budget
 {
     public const MICROCENTS = 1_000_000;
 
+    // Keep the original reservation for audit. Aggregate in microcents BEFORE rounding.
+    // Unconfirmed calls retain the hold, including malformed or absent usage reports.
+    public const CHARGE = "CASE WHEN u.status = 'completed' AND u.input_tokens > 0 AND u.output_tokens > 0
+        AND u.estimated_microcents > 0 THEN u.estimated_microcents
+        WHEN u.estimated_microcents > u.reserved_cents * 1000000 THEN u.estimated_microcents
+        ELSE u.reserved_cents * 1000000 END";
+
+    public static function committed(Builder $query): int
+    {
+        return (int) $query->selectRaw('SUM('.self::CHARGE.') AS total')->value('total');
+    }
+
+    public static function cents(int $microcents): int
+    {
+        return intdiv($microcents + self::MICROCENTS - 1, self::MICROCENTS);
+    }
+
     private static function usage(string $month): Builder
     {
         $start = new \DateTimeImmutable($month.'-01');
@@ -24,10 +41,11 @@ final class Budget
         $month = substr($day ?? Engine::today(), 0, 7);
         $server = max(0, (int) config('automation.max_monthly_cents'));
         $cap = min($server, (int) (Engine::controls()->monthly_budget ?? $server));
-        $reserved = (int) self::usage($month)->sum('u.reserved_cents');
+        $total = self::committed(self::usage($month));
+        $reserved = self::cents($total);
         $threshold = 0;
         foreach ([100, 80, 50] as $level) {
-            if ($cap > 0 && $reserved * 100 >= $level * $cap) {
+            if ($cap > 0 && $total * 100 >= $level * $cap * self::MICROCENTS) {
                 $threshold = $level;
                 break;
             }

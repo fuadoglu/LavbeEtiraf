@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'sample_rule' => '自動公開には、言語とコンテンツの種類ごとに、過去:days日間に編集者による肯定的な評価が連続:count件必要です。',
+    'committed' => '使用額と仮押さえ額',
     'monthly' => '月間予算',
     'reserved' => '確保済みの金額',
     'estimate' => '推定費用',

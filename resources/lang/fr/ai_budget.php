@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'sample_rule' => 'La publication automatique exige :count avis éditoriaux positifs consécutifs par langue et type de contenu sur les :days derniers jours.',
+    'committed' => 'Consommation et réservations en cours',
     'monthly' => 'Budget mensuel',
     'reserved' => 'Montant réservé',
     'estimate' => 'Coût estimé',

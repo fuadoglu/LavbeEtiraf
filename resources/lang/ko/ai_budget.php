@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'sample_rule' => '자동 게시하려면 언어와 콘텐츠 유형별로 최근 :days일 동안 편집자의 긍정 평가가 :count회 연속 필요합니다.',
+    'committed' => '사용 금액 및 보류 금액',
     'monthly' => '월 예산',
     'reserved' => '예약 금액',
     'estimate' => '예상 비용',

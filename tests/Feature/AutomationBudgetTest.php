@@ -8,11 +8,13 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Tests\SeedsEditorEvidence;
 use Tests\TestCase;
 
 final class AutomationBudgetTest extends TestCase
 {
     use RefreshDatabase;
+    use SeedsEditorEvidence;
 
     protected function setUp(): void
     {
@@ -69,6 +71,7 @@ final class AutomationBudgetTest extends TestCase
         config(['automation.max_monthly_cents' => 500, 'automation.auto_publish' => true]);
         DB::table('automation_controls')->update(['story_model' => 'gpt-6.3-astra', 'model_profile' => 'gpt-5.4-mini-2026-03-17',
             'pilot' => '["az|confession"]', 'publish' => true, 'generation_budget' => 300]);
+        $this->seedEvidence('az');
         Http::fake(fn () => Http::response(['status' => 'incomplete', 'usage' => ['input_tokens' => 100, 'output_tokens' => 20]]));
         $engine = app(Engine::class);
         $engine->generate('az', 'confession', 'family');

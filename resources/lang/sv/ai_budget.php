@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'sample_rule' => 'Automatisk publicering kräver :count positiva redaktörsomdömen i rad per språk och innehållstyp under de senaste :days dagarna.',
+    'committed' => 'Förbrukning och utestående reservationer',
     'monthly' => 'Månadsbudget',
     'reserved' => 'Reserverat',
     'estimate' => 'Beräknad kostnad',

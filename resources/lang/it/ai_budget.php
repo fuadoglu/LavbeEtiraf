@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'sample_rule' => 'La pubblicazione automatica richiede :count valutazioni redazionali positive consecutive per lingua e tipo di contenuto negli ultimi :days giorni.',
+    'committed' => 'Consumi e importi riservati',
     'monthly' => 'Budget mensile',
     'reserved' => 'Importo riservato',
     'estimate' => 'Costo stimato',

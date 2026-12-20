@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'sample_rule' => 'Avtomatik yayım üçün hər dil və məzmun növü üzrə son :days gündə ardıcıl :count müsbət redaktor rəyi lazımdır.',
+    'committed' => 'İstifadə və açıq rezervlər',
     'monthly' => 'Aylıq büdcə',
     'reserved' => 'Ayrılan məbləğ',
     'estimate' => 'Təxmini xərc',

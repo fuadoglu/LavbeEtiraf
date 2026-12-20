@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'sample_rule' => 'Automatisk udgivelse kræver :count positive redaktionelle vurderinger i træk pr. sprog og indholdstype inden for de seneste :days dage.',
+    'committed' => 'Forbrug og udestående reservationer',
     'monthly' => 'Månedsbudget',
     'reserved' => 'Reserveret',
     'estimate' => 'Anslået pris',

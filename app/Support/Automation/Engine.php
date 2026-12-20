@@ -2,6 +2,7 @@
 
 namespace App\Support\Automation;
 
+use App\Support\Automation\Production\EditorGate;
 use App\Support\Automation\Production\EditorialBrief;
 use App\Support\Automation\Production\Planner;
 use App\Support\Automation\Review\LocalRisk;
@@ -94,7 +95,8 @@ class Engine
             'review' => self::reviewDisclosed(),
             'generate' => true,
             'approve' => self::reviewDisclosed() && config('automation.auto_approve') === true && $s->review && in_array($locale.'|'.$kind, $s->pilot, true),
-            'publish' => config('automation.auto_publish') === true && $s->generate && in_array($locale.'|'.$kind, $s->pilot, true),
+            'publish' => config('automation.auto_publish') === true && $s->generate && in_array($locale.'|'.$kind, $s->pilot, true)
+                && EditorGate::qualified($s, $locale, $kind),
         };
     }
 
@@ -201,8 +203,8 @@ class Engine
 
     public static function spent(string $purpose, ?string $day = null): int
     {
-        return (int) DB::table('automation_usage')->where('day', $day ?? self::today())
-            ->whereIn('purpose', $purpose === 'review' ? ['review'] : ['generate', 'quality'])->sum('reserved_cents');
+        return Budget::cents(Budget::committed(DB::table('automation_usage as u')->where('day', $day ?? self::today())
+            ->whereIn('purpose', $purpose === 'review' ? ['review'] : ['generate', 'quality'])));
     }
 
     private function request(string $purpose, string $locale, string $kind, string $instructions, array $data, array $properties, ?int $taskId): ?array
@@ -237,12 +239,13 @@ class Engine
         if (! $id) {
             return null;
         }
+        $start = hrtime(true);
         $status = 'failed';
         $failure = 'network';
         $usage = [];
         try {
             $client = Http::withToken(config('automation.key'))->asJson()->acceptJson()->withoutRedirecting()
-                ->connectTimeout(4)->timeout(config('automation.timeout'));
+                ->connectTimeout(4)->timeout(config($story ? 'automation.story_timeout' : 'automation.timeout'));
             if (app()->environment('testing')) {
                 // Test credentials and synthetic inputs must never leave the mocked transport.
                 $client->preventStrayRequests()->allowStrayRequests([]);
@@ -256,7 +259,7 @@ class Engine
             $failure = 'invalid';
             foreach (['input_tokens', 'output_tokens'] as $metric) {
                 $count = $response->json('usage.'.$metric);
-                if (is_int($count) && $count >= 0 && $count <= 4294967295) {
+                if (is_int($count) && $count > 0 && $count <= 4294967295) {
                     $usage[$metric] = $count;
                 }
             }
@@ -290,7 +293,7 @@ class Engine
             // Never log the payload, a response body, or a credential-bearing exception.
             return null;
         } finally {
-            DB::table('automation_usage')->where('id', $id)->update(['status' => $status, 'failure_code' => $failure, 'estimated_microcents' => Budget::estimate($usage, $profile)] + $usage);
+            DB::table('automation_usage')->where('id', $id)->update(['elapsed_ms' => intdiv(hrtime(true) - $start, 1000000), 'status' => $status, 'failure_code' => $failure, 'estimated_microcents' => Budget::estimate($usage, $profile)] + $usage);
         }
     }
 }

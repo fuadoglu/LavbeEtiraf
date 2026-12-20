@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'sample_rule' => 'Automaattinen julkaisu edellyttää :count peräkkäistä myönteistä toimituksen arviota kullekin kielelle ja sisältötyypille viimeisten :days päivän aikana.',
+    'committed' => 'Käyttö ja avoimet varaukset',
     'monthly' => 'Kuukausibudjetti',
     'reserved' => 'Varattu',
     'estimate' => 'Arvioitu kulu',

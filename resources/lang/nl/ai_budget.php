@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'sample_rule' => 'Automatisch publiceren vereist per taal en type inhoud :count positieve beoordelingen op rij in de afgelopen :days dagen.',
+    'committed' => 'Verbruik en openstaande reserveringen',
     'monthly' => 'Maandbudget',
     'reserved' => 'Gereserveerd',
     'estimate' => 'Geschatte kosten',

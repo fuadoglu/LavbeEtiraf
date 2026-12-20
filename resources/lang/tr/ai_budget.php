@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'sample_rule' => 'Otomatik yayın için her dil ve içerik türünde son :days gün içinde art arda :count olumlu editör değerlendirmesi gerekir.',
+    'committed' => 'Kullanım ve bekleyen rezervler',
     'monthly' => 'Aylık bütçe',
     'reserved' => 'Ayrılan tutar',
     'estimate' => 'Tahmini maliyet',

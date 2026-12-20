@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'sample_rule' => 'A publicação automática exige :count avaliações editoriais positivas consecutivas por idioma e tipo de conteúdo nos últimos :days dias.',
+    'committed' => 'Consumo e reservas pendentes',
     'monthly' => 'Orçamento mensal',
     'reserved' => 'Valor reservado',
     'estimate' => 'Custo estimado',
