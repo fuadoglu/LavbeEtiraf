@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Confession;
 use App\Models\ConfessionComment;
+use App\Support\Lavbe\AuthorAlias;
 use App\Support\Lavbe\FeedQuery;
 use App\Support\Lavbe\SubtopicIndex;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -136,7 +137,7 @@ class FeedRankingTest extends TestCase
         Confession::factory()->create();
         Confession::factory()->create(['origin' => 'ai', 'published_at' => now()->addDay()]);
         $story = Confession::factory()->create(['origin' => 'ai', 'category_key' => 'work', 'published_at' => now()->subDay()]);
-        $this->comment($story, 'Synthetic reader');
+        $this->comment($story, AuthorAlias::generate());
         $this->assertSame($story->id, $this->rankPopular()[0]);
         $feed = app(FeedQuery::class);
         $this->assertSame(2, $feed->countPublished('az', null));
