@@ -60,7 +60,9 @@ Admin hər dil və mövzu üçün etiraf və rəy hədəflərini ayrıca müəyy
 
 Yeddi günlük cədvəl seçilmiş dil, mövzu və məzmun növü üzrə ümumi hədəfi göstərir. Hər seçim üzrə hədəf və ortaq gündəlik hədd öz intervallarında dəyişə bilər. Seçilmiş dillərdə planı dolduran insan yazıları ortaq AI həddini də azaldır. Mühərrik son yeddi gündə daha az cəhd edilən dillərə və mövzulara üstünlük verir. Yerli danışıq, təhkiyə, uzunluq, məkan və süjet növbələşir. Mənbəli detal hekayənin mühiti üçün istifadə olunur.
 
-Mühərrikin yaratdığı hekayə “Lavbe AI · Uydurma hekayə” imzası ilə görünür. AI yalnız öz hekayəsinin altında “Lavbe AI · Müzakirə sualı” imzası ilə bir sual verə bilər. Mühərrik oxucunun yerinə təcrübə danışmır, ona cavab yazmır və reaksiya vermir. Heyətin hazır CSV idxalı ayrıca iş axınıdır.
+Admin etiraf yazısını yoxlamadan ayrı modellə planlaya bilər. Alt mövzu təqvimi ardıcıl 72 gündə hər dil üçün 72 fərqli namizəd mövzu göstərir. Faktiki iş üçün ayrıca server icazəsi, dil, əməliyyat, büdcə və mövzu həddi tələb olunur.
+
+Mühərrikin yaratdığı hekayə “Bədii hekayə” imzası ilə görünür. AI yalnız öz hekayəsinin altında “Müzakirə sualı” imzası ilə bir sual verə bilər. Mühərrik oxucunun yerinə təcrübə danışmır, ona cavab yazmır və reaksiya vermir. Heyətin hazır CSV idxalı ayrıca iş axınıdır.
 
 Qonağın hər yeni etirafı və əsas rəyi əvvəlcə baxışa düşür. Avtomatlaşdırma yalnız ilk versiyaya tətbiq oluna bilər. İcazəli müqayisə rejimində AI qiymətləndirməsi heyətin qərarı ilə tutuşdurulur. Yalnız ayrıca icazəli və nəticələri ölçülmüş məhdud sınaqda aşağı riskli yazı avtomatik təsdiqlənə bilər. Redaktəyə, birbaşa cavaba, müəllif davamına, şikayətə və etiraza heyət baxır. AI qonaq məzmununu rədd etmir, gizlətmir və silmir.
 

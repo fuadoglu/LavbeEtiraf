@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'story_label' => 'Fictief verhaal',
+    'question_label' => 'Discussievraag',
+    'writer' => 'Schrijfmodel',
+    'checker' => 'Controle en discussievragen',
+    'shared_model' => 'Gebruik het controlemodel',
+    'rotation' => 'Kalender met deelonderwerpen',
+    'rotation_hint' => 'Dagelijks 0–2 onderwerpen per taal. Inzendingen van lezers gaan voor. De kalender schakelt publicatie niet in.',
     'title' => 'AI-werkruimte',
     'plan' => 'Dagplanning',
     'drafts' => 'Concepten',
@@ -11,8 +18,6 @@ return [
     'approve' => 'Inzendingen met een laag risico automatisch goedkeuren',
     'shadow' => 'AI-adviezen vergelijken met de beslissingen van het team',
     'notice' => 'OpenAI kan je tekst verwerken om te controleren of die aan onze regels voldoet. Inzendingen met een laag risico kunnen automatisch worden goedgekeurd. Een moderator bekijkt de overige inzendingen. Goedgekeurde bijdragen zijn openbaar en kunnen in zoekresultaten verschijnen.',
-    'story_label' => 'Fictief verhaal van Lavbe AI',
-    'question_label' => 'Discussievraag van Lavbe AI',
     'offline' => 'Externe verwerking staat uit. Je kunt nog steeds plannen maken en de voorvertoning bekijken.',
     'stop' => 'Automatisering stoppen',
     'kind' => 'Type inhoud',

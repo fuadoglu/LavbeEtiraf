@@ -118,6 +118,21 @@ class AutomationPanelTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_story_plan_can_be_saved_and_previewed_without_enabling_generation(): void
+    {
+        Http::preventStrayRequests();
+        $this->staff();
+        $save = ['version' => 1, 'action' => 'save', 'monthly_budget' => 0, 'generation_budget' => 0, 'review_budget' => 0,
+            'model_profile' => 'gpt-5.4-mini-2026-03-17', 'story_rotation' => '1'];
+        $this->postJson(self::URL.'/settings', $save + ['story_model' => 'unknown'])->assertJsonValidationErrors('story_model');
+        $this->post(self::URL.'/settings', $save + ['story_model' => 'gpt-6.3-astra'])->assertStatus(303);
+        $this->get(self::URL.'?section=settings')->assertSee('value="gpt-6.3-astra" selected', false);
+        $plan = $this->get(self::URL.'?section=plan&language=az')->assertOk()->assertSee(__('automation.rotation'));
+        $this->assertCount(72, $plan->viewData('calendar'));
+        $this->assertFalse((bool) Engine::controls()->generate);
+        Http::assertNothingSent();
+    }
+
     public function test_stopping_automation_works_with_stale_control_version_and_charges_no_failed_credential(): void
     {
         Http::preventStrayRequests();

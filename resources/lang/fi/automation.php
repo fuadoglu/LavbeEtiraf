@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'story_label' => 'Kuvitteellinen tarina',
+    'question_label' => 'Keskustelukysymys',
+    'writer' => 'Tarinoiden kirjoitusmalli',
+    'checker' => 'Tarkistus ja keskustelukysymykset',
+    'shared_model' => 'Käytä tarkistusmallia',
+    'rotation' => 'Ala-aiheiden kalenteri',
+    'rotation_hint' => '0–2 aihetta kieltä kohti päivässä. Lukijoiden tekstit ovat etusijalla. Kalenteri ei käynnistä julkaisua.',
     'title' => 'Tekoälyn työtila',
     'plan' => 'Päiväsuunnitelma',
     'drafts' => 'Luonnokset',
@@ -11,8 +18,6 @@ return [
     'approve' => 'Hyväksy vähäriskiset kirjoitukset automaattisesti',
     'shadow' => 'Vertaa tekoälyn suosituksia tiimin päätöksiin',
     'notice' => 'OpenAI voi käsitellä tekstiäsi tarkistaakseen, noudattaako se sääntöjämme. Vähäriskiset kirjoitukset voidaan hyväksyä automaattisesti. Moderaattori tarkistaa muut kirjoitukset. Hyväksytyt kirjoitukset ovat julkisia ja voivat näkyä hakutuloksissa.',
-    'story_label' => 'Kuvitteellinen tarina · Lavbe AI',
-    'question_label' => 'Keskustelukysymys · Lavbe AI',
     'offline' => 'Ulkoinen käsittely ei ole käytössä. Voit silti suunnitella ja esikatsella sisältöä.',
     'stop' => 'Pysäytä automaatio',
     'kind' => 'Sisältötyyppi',

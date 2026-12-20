@@ -23,7 +23,7 @@ final class EditorialBrief
         'comment' => [[24, 100], [35, 135], [45, 170]],
     ];
 
-    public static function for(string $locale, string $kind, string $category, string $day, int $slot): array
+    public static function for(string $locale, string $kind, string $category, string $day, int $slot, ?string $subject = null): array
     {
         $profile = config('editorial')[$locale] ?? null;
         $topic = app(LocaleRegistry::class)->category($category);
@@ -77,7 +77,11 @@ final class EditorialBrief
                 && $pick('subject', $keys, $start - 1) === $pick('subject', $keys, $start)) {
                 $position = $start + 1 - $offset;
             }
-            $brief['subject'] = $topics->label($category, $pick('subject', $keys, $position), $locale);
+            $subject ??= $pick('subject', $keys, $position);
+            $brief['subject'] = $topics->label($category, $subject, $locale);
+            if ($brief['subject'] === '') {
+                throw new InvalidArgumentException('Unknown editorial subject.');
+            }
         }
         // Each six-story cycle contains five everyday scenes and one sourced scene.
         $cycle = intdiv($slot - 1, 6) + 1;

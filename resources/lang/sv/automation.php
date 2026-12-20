@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'story_label' => 'Fiktiv berättelse',
+    'question_label' => 'Diskussionsfråga',
+    'writer' => 'Modell för berättelser',
+    'checker' => 'Granskning och diskussionsfrågor',
+    'shared_model' => 'Använd granskningsmodellen',
+    'rotation' => 'Kalender för underämnen',
+    'rotation_hint' => '0–2 ämnen per språk och dag. Läsarnas inlägg går först. Kalendern aktiverar inte publicering.',
     'title' => 'Arbetsyta för AI',
     'plan' => 'Dagsplan',
     'drafts' => 'Utkast',
@@ -11,8 +18,6 @@ return [
     'approve' => 'Godkänn inlägg med låg risk automatiskt',
     'shadow' => 'Jämför AI-rekommendationerna med teamets beslut',
     'notice' => 'OpenAI kan behandla din text för att kontrollera att den följer våra regler. Inlägg med låg risk kan godkännas automatiskt. Övriga inlägg granskas av en moderator. Godkända inlägg är offentliga och kan visas i sökresultat.',
-    'story_label' => 'Fiktiv berättelse av Lavbe AI',
-    'question_label' => 'Diskussionsfråga från Lavbe AI',
     'offline' => 'Extern behandling är avstängd. Du kan fortfarande planera och förhandsgranska.',
     'stop' => 'Stoppa automatiseringen',
     'kind' => 'Innehållstyp',

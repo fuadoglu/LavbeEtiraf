@@ -13,7 +13,10 @@ return [
     'auto_approve' => env('LAVBE_AI_ALLOW_APPROVE', false),
     'key' => env('LAVBE_AI_API_KEY', ''),
     'model' => env('LAVBE_AI_MODEL', ''),
-    // Standard text rates in US cents per million tokens, keyed by immutable snapshot.
+    // Standard text rates in US cents per million tokens, keyed by provider model ID.
+    'story_profiles' => [
+        'gpt-6.3-astra' => ['input' => 800, 'output' => 4000, 'effort' => 'low'],
+    ],
     'profiles' => [
         'gpt-5.4-mini-2026-03-17' => ['input' => 75, 'output' => 450],
         'gpt-5.4-nano-2026-03-17' => ['input' => 20, 'output' => 125],

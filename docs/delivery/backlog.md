@@ -717,6 +717,12 @@ Manifest sorğusunu sessiyadan ayır. Yanlış şifrə və koddan sonra [giriş 
 
 [AI idarəetməsi](staff-automation.md) model versiyasını tariflə birlikdə seçir. Sıfır büdcə, dəyişən tarif, köhnəlmiş ayar və əlçatmaz model sınaqları saxta HTTP cavabları ilə aparılır.
 
+## LAV-129 · Yazı modeli və alt mövzu təqvimi
+
+**Issue:** [#268](https://github.com/fuadoglu/LavbeEtiraf/issues/268). **Asılılıq:** LAV-128. **Qəbul:** AI-02, AI-05, AI-10, SEO-17.
+
+[Redaksiya planı](staff-automation.md) mətn yaratma və təhlil xərclərini ayırır. Təqvim bütün dillərdə sınaqdan keçirilir. Açıq səhifədə bədii mətnin janrı görünür, texniki mənbə yalnız daxili istifadə üçündür.
+
 ## LAV-121 · Çoxdilli axtarış ifadələri və alt mövzular
 
 **Issue:** [#252](https://github.com/fuadoglu/LavbeEtiraf/issues/252). **Asılılıq:** LAV-120. **Qəbul:** LOC-08, DISC-04, SEO-16, AI-08.

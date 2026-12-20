@@ -204,7 +204,7 @@ final class Planner
         foreach ($rows as $row) {
             ['locale' => $locale, 'category' => $category, 'kind' => $kind] = $row;
             $attempts[$locale] = ($attempts[$locale] ?? 0) + $row['attempts'];
-            if (! $row['remaining'] || $row['attempts'] > $row['ceiling']
+            if (! $row['remaining'] || (isset($row['subject']) && $row['attempts'] > 0) || $row['attempts'] > $row['ceiling']
                 || $this->due(min($row['target'], $row['ceiling'])) <= $row['ai'] + $row['reserved']) {
                 continue;
             }
@@ -232,6 +232,8 @@ final class Planner
             $stored[$item->kind][$item->locale][$item->category] = (int) $item->target;
         }
         $counts = $this->supply();
+        $rotation = Engine::controls()->story_rotation ? app(StoryCalendar::class) : null;
+        $calendar = [];
         $rows = [];
         foreach ($this->rules() as $rule) {
             ['locale' => $locale, 'category' => $category, 'kind' => $kind] = $rule;
@@ -243,6 +245,13 @@ final class Planner
             ];
             // Pending human contributions hold at most one place, for a short grace period.
             $capacity = max(0, min($target - $row['guest'] - $row['staff'] - min(1, $row['pending']), $rule['ceiling']) - $row['ai']);
+            if ($rotation && $kind === 'confession') {
+                $calendar[$locale] ??= $rotation->on($locale, $day);
+                $row['subject'] = $calendar[$locale][$category] ?? null;
+                // A real submission takes precedence even when the general target is higher.
+                $open = $row['subject'] && ! ($row['pending'] || $row['guest'] || $row['staff'] || $row['ai']);
+                $capacity = $open ? min(1, $capacity) : 0;
+            }
             $remaining = max(0, $capacity - $row['reserved']);
             $rows[] = $row + compact('target', 'capacity', 'remaining', 'saved');
         }
