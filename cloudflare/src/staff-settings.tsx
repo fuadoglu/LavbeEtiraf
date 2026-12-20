@@ -1,3 +1,4 @@
+import { publicAnalytics } from "./public-analytics";
 import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import catalog from "../.generated/catalog.json";
@@ -201,6 +202,10 @@ function render(
         );
     };
     const url = "/" + l.segment + "/moderation";
+    const live = publicAnalytics(c);
+    const fileVisible =
+        publisher(current) &&
+        (live || (c.env.TEST_TAGS && c.env.INDEX_HEADER_MODE === "compare"));
     return c.html(
         <StaffPage l={l} staff={staff} title={t.settings_title} csrf={csrf}>
             {conflict && (
@@ -220,7 +225,11 @@ function render(
                     {t.settings_saved}
                 </p>
             )}
-            <p class="status status-info">{t.workspace_integrations_pending}</p>
+            {!live && (
+                <p class="status status-info">
+                    {t.workspace_integrations_pending}
+                </p>
+            )}
             <form
                 method="post"
                 action={url + "/settings"}
@@ -262,9 +271,7 @@ function render(
                     >
                         <header class="moderation-panel-heading">
                             <h2 id="publisher-heading">ads.txt</h2>
-                            {publisher(current) &&
-                            c.env.TEST_TAGS &&
-                            c.env.INDEX_HEADER_MODE === "compare" ? (
+                            {fileVisible ? (
                                 <a
                                     href="/ads.txt"
                                     target="_blank"
@@ -277,13 +284,11 @@ function render(
                             )}
                         </header>
                         {toggle("ads_txt_enabled")}
-                        {publisher(current) &&
-                            c.env.TEST_TAGS &&
-                            c.env.INDEX_HEADER_MODE === "compare" && (
-                                <code dir="ltr" class="field-description">
-                                    {publisher(current)}
-                                </code>
-                            )}
+                        {fileVisible && (
+                            <code dir="ltr" class="field-description">
+                                {publisher(current)}
+                            </code>
+                        )}
                     </section>
                 </div>
                 {surfaces.map((surface) => {

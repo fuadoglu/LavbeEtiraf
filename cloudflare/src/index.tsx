@@ -1,5 +1,6 @@
 import { browserProblem } from "./problem";
-import { admitted } from "./workspace-runtime";
+import { admitted, publicRequest } from "./workspace-runtime";
+import { measurementPolicy } from "./public-analytics";
 import { adChecks, recordFeed } from "./ads-check";
 import { staffRoutes } from "./staff";
 import { scheduled, queue } from "./scheduler";
@@ -39,11 +40,14 @@ import { Page } from "./view";
 
 type App = { Bindings: Bindings; Variables: { now: string } };
 const app = new Hono<App>();
-// Production response headers are an internal comparison fixture only. A query
-// parameter, locale, cookie or inbound header must never switch the default.
+// Only the sealed public entry and local comparison fixture may index pages.
+// Keep noindex headers set on private routes in all environments.
 app.use("*", async (c, next) => {
     await next();
-    if (c.env.INDEX_HEADER_MODE !== "compare") {
+    if (
+        c.env.INDEX_HEADER_MODE !== "compare" &&
+        !publicRequest(c.env, new URL(c.req.url).origin)
+    ) {
         c.header("X-Robots-Tag", "noindex, nofollow, noarchive");
         c.header("Cache-Control", "private, no-store");
     }
@@ -55,6 +59,7 @@ app.use("*", async (c, next) => {
         (!admitted(c.env, url.origin) &&
             (c.env.LAB !== "synthetic" ||
                 !!c.env.WORKSPACE ||
+                !!c.env.PRODUCTION ||
                 !["localhost", "127.0.0.1"].includes(url.hostname)))
     )
         return new Response(null, {
@@ -92,10 +97,7 @@ app.use("*", async (c, next) => {
     if (!c.res.headers.has("Cache-Control"))
         c.header("Cache-Control", "private, no-store");
     c.header("Referrer-Policy", "no-referrer");
-    c.header(
-        "Content-Security-Policy",
-        "default-src 'none'; worker-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
-    );
+    c.header("Content-Security-Policy", measurementPolicy(c));
 });
 app.get("/:locale/manifest.webmanifest", (c) => {
     const language = lang(c.req.param("locale"));
@@ -248,7 +250,12 @@ app.on(
                       .first<number>("total")) ?? 0) / catalog.size,
               )
             : page;
-        await recordFeed(c, language, { sort, page, cat, sub }, rows);
+        const analytics = await recordFeed(
+            c,
+            language,
+            { sort, page, cat, sub },
+            rows,
+        );
         const source = topic ?? category;
         const heading = source?.label ?? language.title;
         const title =
@@ -274,6 +281,7 @@ app.on(
                 {...{
                     language,
                     origin,
+                    analytics,
                     title,
                     heading,
                     meta,

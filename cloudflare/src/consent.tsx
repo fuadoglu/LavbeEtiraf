@@ -141,8 +141,7 @@ consent.post("/:locale/external-consent", async (c) => {
     save(c, names[purpose], form.choice === "accept");
     return c.redirect("/" + l.segment + "/legal/cookies#cookie-choices", 303);
 });
-// The synthetic lab records preferences only. No analytics or advertising
-// integration can become available through a visitor's preference.
+// The preference, enabled environment and current admin settings must agree.
 consent.get("/:locale/external-consent/check", async (c) => {
     privateHeaders(c);
     if (!lang(c.req.param("locale"))) return c.notFound();

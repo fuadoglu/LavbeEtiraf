@@ -1,8 +1,16 @@
 import type { Bindings } from "./data";
+import { publicRequest, productionOrigin } from "./workspace-runtime";
 import { epoch, sqlTime } from "./staff-calendar";
 import catalog from "../.generated/catalog.json";
 
-// Test periods are independent, positive, whole days. No implicit retention.
+// Approved production policy, in whole UTC days. Keep this and the public
+// privacy notices in sync. Avoid the hourly and unique-read cleanup windows.
+export const productionRetention = Object.freeze({
+    utc: "03:17",
+    rejected: 30,
+    resolved: 90,
+    deleted: 30,
+});
 const guard = (story: string) =>
     " NOT EXISTS(SELECT 1 FROM retention_hold h WHERE h.story=" +
     story +
@@ -12,13 +20,14 @@ const guard = (story: string) =>
     story +
     " AND a.status='pending')";
 export async function redact(env: Bindings, now: string) {
-    if (
-        env.LAB !== "synthetic" ||
-        !env.TEST_RETENTION ||
-        !Number.isFinite(epoch(now))
-    )
-        return 0;
-    const { rejected, resolved, deleted } = env.TEST_RETENTION;
+    const periods =
+        publicRequest(env, productionOrigin) && env.CLOCK === now
+            ? productionRetention
+            : env.LAB === "synthetic" && !env.WORKSPACE && !env.PRODUCTION
+              ? env.TEST_RETENTION
+              : undefined;
+    if (!periods || !Number.isFinite(epoch(now))) return 0;
+    const { rejected, resolved, deleted } = periods;
     const db = env.DB,
         batch = catalog.operations.retentionBatch,
         statements: D1PreparedStatement[] = [];

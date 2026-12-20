@@ -1,0 +1,237 @@
+import catalog from "../.generated/catalog.json";
+import { languages, visibleAs, type Bindings } from "./data";
+import { uuid } from "./detail-data";
+import { digest } from "./session";
+import { epoch, sqlTime } from "./staff-calendar";
+import { productionOrigin, publicRequest } from "./workspace-runtime";
+
+const policy = catalog.discoveryJobs;
+const endpoint = "https://api.indexnow.org/indexnow";
+const host = new URL(productionOrigin).hostname;
+const segments = new Map(languages.map((l) => [l.code, l.segment]));
+const leaseSeconds = 120;
+const timeoutMs = 8000;
+type Entry = {
+    id: string;
+    public_id: string;
+    attempts: number;
+    locale: string;
+    event_locale: string;
+    version: string;
+};
+
+export function usableIndexNowKey(token?: string): token is string {
+    return (
+        !!token &&
+        token !== catalog.discovery.sampleKey &&
+        /^[A-Za-z0-9-]{8,128}$/.test(token)
+    );
+}
+
+const removals = "('hide','withdraw','terminal_delete')";
+const source =
+    " FROM discovery_outbox d JOIN stories s ON s.id=d.story " +
+    " JOIN effects e ON e.story=s.id AND e.kind=d.kind AND e.event_key=s.public_id||':'||d.lock_version AND e.delivered=0 ";
+const visible =
+    "s.ever_public=1 AND ((d.event_type NOT IN " +
+    removals +
+    " AND " +
+    visibleAs("s") +
+    " AND coalesce(s.public_updated_at,s.published_at)<=?) OR " +
+    "(d.event_type IN " +
+    removals +
+    " AND s.status IN ('hidden','withdrawn','deleted')))";
+const ready =
+    "d.state IN ('pending','retry') AND (d.next_attempt_at IS NULL OR d.next_attempt_at<=?) " +
+    "AND (d.site_key IS NULL OR d.site_key=?) AND " +
+    visible +
+    " AND (d.event_type NOT IN ('publish','update_continuation') OR NOT EXISTS(" +
+    "SELECT 1 FROM discovery_outbox prior WHERE prior.story=d.story AND prior.state='delivered' AND prior.last_attempt_at>?))";
+const owner =
+    "EXISTS (SELECT 1 FROM discovery_tasks WHERE site_key=? AND task='indexnow' AND batch_key=?)";
+
+function waitSeconds(attempts: number) {
+    return Math.min(
+        policy.retryMax,
+        policy.retryInitial * 2 ** Math.min(policy.retryExponent, attempts),
+    );
+}
+
+async function post(token: string, urls: string[], now: number) {
+    // One fixed HTTPS receiver. Never forward request headers, metadata,
+    // content or application credentials. Redirects are permanent failures.
+    try {
+        const response = await fetch(endpoint, {
+            method: "POST",
+            redirect: "manual",
+            signal: AbortSignal.timeout(timeoutMs),
+            headers: {
+                "Content-Type": "application/json; charset=utf-8",
+                Accept: "application/json",
+            },
+            body: JSON.stringify({ host, key: token, urlList: urls }),
+        });
+        const code = response.status;
+        const value = response.headers.get("Retry-After")?.trim();
+        void response.body?.cancel().catch(() => {});
+        let pause = 0;
+        if ((code === 429 || code === 503) && value) {
+            const seconds = /^\d+$/.test(value)
+                ? Number(value)
+                : Math.ceil((Date.parse(value) - now) / 1000);
+            if (seconds > 0) pause = Math.min(seconds, policy.retryMax);
+        }
+        return { code, pause };
+    } catch {
+        return { code: null, pause: 0 };
+    }
+}
+
+// The writable, sealed production schedule is the sole caller. The token is
+// intentionally absent from the application's HTTP bindings.
+export async function sendIndexNow(env: Bindings, token?: string) {
+    if (
+        !publicRequest(env, productionOrigin) ||
+        !env.CLOCK ||
+        !usableIndexNowKey(token)
+    )
+        return;
+    const now = env.CLOCK,
+        stamp = epoch(now);
+    if (!Number.isFinite(stamp)) return;
+    const db = env.DB,
+        site = await digest(productionOrigin),
+        claim = crypto.randomUUID();
+    const at = (seconds: number) => sqlTime(stamp + seconds * 1000);
+    const filters = [now, site, now, now, at(-policy.updateSeconds)];
+    const cap = Math.min(policy.batchSize, 500);
+
+    // One atomic per-origin lease, acquired only for eligible work. Attempt
+    // fields on events must change only during settlement (D1 triggers).
+    const [, , selected] = await db.batch<Entry>([
+        db
+            .prepare(
+                "INSERT OR IGNORE INTO discovery_outbox(story,locale,kind,lock_version,visibility_version,public_revision_id,event_type) " +
+                    "SELECT e.* FROM discovery_current_effects e WHERE NOT EXISTS (SELECT 1 FROM discovery_outbox d WHERE d.story=e.story AND d.kind=e.kind AND d.lock_version=e.lock_version) LIMIT ?",
+            )
+            .bind(cap),
+        db
+            .prepare(
+                "INSERT INTO discovery_tasks(site_key,task,work_day,attempted_at,attempts,batch_key,next_attempt_at) " +
+                    "SELECT ?,'indexnow',?,?,1,?,? WHERE EXISTS(SELECT 1" +
+                    source +
+                    " WHERE " +
+                    ready +
+                    ") " +
+                    "ON CONFLICT(site_key,task) DO UPDATE SET work_day=excluded.work_day,attempted_at=excluded.attempted_at,attempts=discovery_tasks.attempts+1,batch_key=excluded.batch_key,next_attempt_at=excluded.next_attempt_at " +
+                    "WHERE discovery_tasks.attempted_at<excluded.attempted_at AND (discovery_tasks.next_attempt_at IS NULL OR discovery_tasks.next_attempt_at<=excluded.attempted_at)",
+            )
+            .bind(
+                site,
+                now.slice(0, 10),
+                now,
+                claim,
+                at(leaseSeconds),
+                ...filters,
+            ),
+        db
+            .prepare(
+                "SELECT CAST(d.id AS TEXT) id,s.public_id,d.attempts,s.locale,d.locale event_locale,CAST(s.version AS TEXT) version" +
+                    source +
+                    " WHERE " +
+                    owner +
+                    " AND " +
+                    ready +
+                    " ORDER BY CASE WHEN d.event_type IN " +
+                    removals +
+                    " THEN 0 ELSE 1 END,d.id LIMIT ?",
+            )
+            .bind(site, claim, ...filters, cap),
+    ]);
+    if (!selected?.results.length) return;
+    const entries = selected.results.map((row) => {
+        const segment = segments.get(row.locale);
+        const url =
+            segment &&
+            row.locale === row.event_locale &&
+            uuid.test(row.public_id)
+                ? productionOrigin +
+                  "/" +
+                  segment +
+                  "/confession/" +
+                  row.public_id
+                : "";
+        return { row, url };
+    });
+    const urls = [...new Set(entries.map((item) => item.url).filter(Boolean))];
+    const { code, pause } = urls.length
+        ? await post(token, urls, stamp)
+        : { code: null, pause: 0 };
+    const ok = code === 200 || code === 202;
+    const temporary =
+        code === null || code === 408 || code === 429 || code >= 500;
+    let delay = pause;
+    const changes = entries.map(({ row, url }) => {
+        const retry =
+            !!url && temporary && row.attempts + 1 < policy.maxAttempts;
+        const wait = Math.max(pause, waitSeconds(row.attempts));
+        if (url && code === 429) delay = Math.max(delay, wait);
+        return {
+            id: row.id,
+            version: row.version,
+            attempts: row.attempts,
+            code: url ? code : null,
+            outcome: url && ok ? "delivered" : retry ? "retry" : "failed",
+            retry: retry ? at(wait) : null,
+        };
+    });
+    const issue = !urls.length
+        ? "invalid"
+        : ok
+          ? null
+          : code === 429
+            ? "quota"
+            : temporary
+              ? "timeout"
+              : code >= 300 && code < 400
+                ? "redirect"
+                : code === 403
+                  ? "denied"
+                  : "invalid";
+    // Only the original lease can finalize its own events. Visibility, story
+    // version, suppression and existing receipts are checked again after I/O.
+    await db.batch([
+        db
+            .prepare(
+                "WITH chosen AS (SELECT json_extract(value,'$.id') id,json_extract(value,'$.version') version,json_extract(value,'$.attempts') tries,json_extract(value,'$.code') code,json_extract(value,'$.outcome') outcome,json_extract(value,'$.retry') retry FROM json_each(?)) " +
+                    "UPDATE discovery_outbox AS d SET state=x.outcome,attempts=d.attempts+1,site_key=?,created_at=coalesce(d.created_at,?),last_attempt_at=?,next_attempt_at=x.retry,response_code=x.code " +
+                    "FROM chosen x WHERE d.id=x.id AND d.attempts=x.tries AND d.state IN ('pending','retry') AND " +
+                    owner +
+                    " AND EXISTS(SELECT 1 FROM stories s JOIN effects e ON e.story=s.id AND e.kind=d.kind AND e.event_key=s.public_id||':'||d.lock_version AND e.delivered=0 " +
+                    "WHERE s.id=d.story AND s.version=x.version AND " +
+                    visible +
+                    ")",
+            )
+            .bind(
+                JSON.stringify(changes),
+                site,
+                now,
+                now,
+                site,
+                claim,
+                now,
+                now,
+            ),
+        db
+            .prepare(
+                "UPDATE discovery_tasks SET batch_key=NULL,completed_at=coalesce(?,completed_at),last_issue=?,next_attempt_at=? WHERE site_key=? AND task='indexnow' AND batch_key=?",
+            )
+            .bind(
+                ok ? now : null,
+                issue,
+                delay ? at(delay) : null,
+                site,
+                claim,
+            ),
+    ]);
+}

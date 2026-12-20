@@ -1,5 +1,7 @@
 # Lavbe · Workers sınaqları
 
+[İctimai Worker üçün buraxılış qaydası](../docs/delivery/cloudflare/production.md) ayrıca tətbiq olunur. Standart yığım lokal sınaqlar üçündür.
+
 [Qapalı dinamik iş mühiti](../docs/delivery/cloudflare/workspace.md) üçün ayrıca giriş nöqtəsi və yalnız lokal yığım üçün təhlükəsiz şablon var. İstehsal sirri və real sistem ünvanları repoya əlavə edilmir.
 
 ## Lokal sınaq

@@ -336,6 +336,7 @@ type Props = Context & {
     page?: number;
     lastPage?: number;
     meta?: Metadata;
+    analytics?: Child;
 };
 export function Page({
     language: l,
@@ -343,6 +344,7 @@ export function Page({
     heading,
     rows,
     meta,
+    analytics,
     origin,
     search,
     csrf,
@@ -446,6 +448,7 @@ export function Page({
                     />
                 )}
                 <script src={assets.bootstrap}></script>
+                {analytics}
                 {assets.css.map((url) => (
                     <link rel="stylesheet" href={url} />
                 ))}

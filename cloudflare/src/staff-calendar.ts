@@ -1,4 +1,4 @@
-import { enabledRuntime, isWorkspace } from "./data";
+import { enabledRuntime, isHosted } from "./data";
 import catalog from "../.generated/catalog.json";
 import type { Bindings } from "./data";
 import type { ReaderContext } from "./grants";
@@ -230,7 +230,7 @@ export async function publishCalendar(env: Bindings, now: string) {
         .bind(
             earliest,
             now,
-            isWorkspace(env) ? Math.min(config.batch, 10) : config.batch,
+            isHosted(env) ? Math.min(config.batch, 10) : config.batch,
         )
         .all<Entry>();
     const result = { published: 0, blocked: 0, failed: 0 };

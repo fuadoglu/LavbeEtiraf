@@ -1,3 +1,4 @@
+import { publicAnalytics, measurementScript } from "./public-analytics";
 import { Hono } from "hono";
 import { getCookie } from "hono/cookie";
 import catalog from "../.generated/catalog.json";
@@ -93,7 +94,7 @@ export async function publisherRecord(c: C) {
     return publisher(await readSettings(c));
 }
 export function analyticsBlock(c: C, s: Settings) {
-    if (!simulated(c)) return "environment";
+    if (!simulated(c) && !publicAnalytics(c)) return "environment";
     if (!s.ga4_enabled) return "workspace_disabled";
     if (!gaId.test(s.ga4_measurement_id ?? "")) return "invalid";
     return null;
@@ -111,13 +112,25 @@ export function adBlock(c: C, s: Settings, surface: Surface = "story") {
         return "invalid";
     return null;
 }
+function analyticsRequest(c: C) {
+    return (
+        consent(c, "analytics") &&
+        (simulated(c) ||
+            (publicAnalytics(c) &&
+                !getCookie(c, "__Host-lavbe-staff") &&
+                c.req.header("Sec-GPC") !== "1" &&
+                c.req.header("DNT") !== "1"))
+    );
+}
 export async function externalPermissions(c: C) {
+    const active = eligible(c) && analyticsRequest(c);
+    const settings = active ? await readSettings(c) : defaults;
+    const version = c.req.query("version");
     return {
         analytics:
-            simulated(c) &&
-            eligible(c) &&
-            consent(c, "analytics") &&
-            !analyticsBlock(c, await readSettings(c)),
+            active &&
+            !analyticsBlock(c, settings) &&
+            (!version || version === String(settings.lock_version)),
         ads: cmp(c) && consent(c, "ads"),
     };
 }
@@ -277,7 +290,7 @@ function sink(c: C, analytics: boolean, version?: string, check?: string) {
     }
 }
 async function requested(c: C) {
-    const analytics = simulated(c) && consent(c, "analytics"),
+    const analytics = analyticsRequest(c),
         ads = cmp(c) && consent(c, "ads");
     return {
         analytics,
@@ -303,9 +316,23 @@ export async function recordFeed(c: C, l: Language, feed: Feed, rows: Story[]) {
     }
     if (totals)
         await aggregate(c, l, "public_traffic_months", surface, !!version);
-    sink(c, analytics && !analyticsBlock(c, s), version, check);
+    const measured = analytics && !analyticsBlock(c, s);
+    if (publicAnalytics(c)) {
+        return measured ? measurementScript(c, l, s, surface) : undefined;
+    }
+    sink(c, measured, version, check);
 }
-export async function recordStory(c: C, l: Language, story: ReaderStory) {
+export async function recordStory(
+    c: C,
+    l: Language,
+    story: ReaderStory,
+    discussion = false,
+) {
+    if (
+        publicAnalytics(c) &&
+        (discussion || story.reviews_open || new URL(c.req.url).search)
+    )
+        return;
     if (!eligible(c)) return;
     const { analytics, ads, totals, s } = await requested(c);
     if (!analytics && !ads && !totals) return;
@@ -318,6 +345,9 @@ export async function recordStory(c: C, l: Language, story: ReaderStory) {
         return;
     const version = ads ? storyVersion(c, l, s, row) : undefined;
     const measured = !row.reviews_open && analytics && !analyticsBlock(c, s);
+    if (publicAnalytics(c)) {
+        return measured ? measurementScript(c, l, s, "confession") : undefined;
+    }
     if (measured && ads && !adBlock(c, s))
         await aggregate(c, l, "staff_tag_months", "story", !!version);
     if (totals)

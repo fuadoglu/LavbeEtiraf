@@ -3,7 +3,7 @@ import { WriteRevision } from "./write";
 import { recoverComment } from "./comment";
 import { Hono } from "hono";
 import type { Child } from "hono/jsx";
-import { lang, languages, isWorkspace, iso, type Language } from "./data";
+import { lang, languages, isHosted, iso, type Language } from "./data";
 import {
     grants,
     granted,
@@ -252,7 +252,7 @@ deviceRoutes.on("GET", ["/:locale/my", "/:locale/my/device"], async (c) => {
                 </>
             )}
             <div class="device-page-actions">
-                {!isWorkspace(c.env) && (await transferAvailable(c.env.DB)) && (
+                {!isHosted(c.env) && (await transferAvailable(c.env.DB)) && (
                     <a
                         class="button button-secondary"
                         href={base + "/my/transfer"}

@@ -1,0 +1,823 @@
+import { runInNewContext } from "node:vm";
+import { execFileSync } from "node:child_process";
+import { createHmac, randomBytes, randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { parseHTML } from "linkedom";
+import { Miniflare, convertV4MiniflareOptions } from "miniflare";
+import { afterAll, beforeAll, expect, test } from "vitest";
+import catalog from "../.generated/catalog.json";
+import { assets } from "./static";
+import { migrateLab, insert, values } from "./lab";
+import { codeFor } from "./staff-fixture";
+
+// dispatchFetch targets the in-process Worker. Every external connection
+// is denied and counted, including any unexpected provider call.
+const origin = "https://lavbe.com";
+const host = new URL(origin).hostname;
+const key = () => "base64:" + randomBytes(32).toString("base64");
+const token = randomBytes(16).toString("hex");
+const seal = randomBytes(32).toString("hex");
+const operator = randomUUID() + "@operator.invalid";
+const appKey = key();
+const id = randomUUID();
+const path = "/az/confession/" + id;
+let outbound = 0;
+let mf: Miniflare;
+let db: D1Database;
+async function sandbox(readonly = false) {
+    const session = new Miniflare(
+        convertV4MiniflareOptions({
+            modules: true,
+            scriptPath: ".generated/production-entry/production.js",
+            compatibilityDate: "2026-05-01",
+            compatibilityFlags: ["nodejs_als"],
+            serviceBindings: { ASSETS: assets },
+            d1Databases: ["DB"],
+            bindings: {
+                PRODUCTION_MODE: readonly ? "readonly-v1" : "public-v1",
+                PRODUCTION_HOST: host,
+                DATABASE_SEAL: seal,
+                APP_KEY: appKey,
+                MFA_KEY: key(),
+                OPERATOR_EMAIL: operator,
+                OPERATOR_NAME: "Synthetic",
+                PRIVACY_EMAIL: "privacy@example.invalid",
+                OPERATOR_NOTICES: Object.fromEntries(
+                    catalog.languages.map((l) => [
+                        l.code,
+                        "Fixture notice " + l.code,
+                    ]),
+                ),
+                INDEXNOW_KEY: readonly ? catalog.discovery.sampleKey : token,
+                ADS_TXT_PUBLISHER: readonly
+                    ? "pub-0000000000000000"
+                    : "pub-1234567890123456",
+                // These values must not reach the internal app.
+                LAB: "synthetic",
+                WORKSPACE: true,
+                INDEX_HEADER_MODE: "compare",
+                TEST_TAGS: "both",
+                TEST_TRAFFIC: "aggregate",
+                AUTOMATION_LAB: "synthetic",
+                TEST_RETENTION: { rejected: 1, resolved: 1, deleted: 1 },
+                CLOCK: "2000-01-01 00:00:00",
+                DISCOVERY_SAMPLE: "both",
+            },
+            outboundService: () => {
+                outbound++;
+                return new Response(null, { status: 403 });
+            },
+        }),
+    );
+    try {
+        const storage = await session.getD1Database("DB");
+        await migrateLab(storage);
+        await storage
+            .prepare(readFileSync("scripts/workspace-identity.sql", "utf8"))
+            .run();
+        await storage
+            .prepare("INSERT INTO workspace_identity VALUES(?,?,1)")
+            .bind(host, seal)
+            .run();
+        await storage
+            .prepare(insert)
+            .bind(
+                ...values({
+                    public_id: id,
+                    locale: "az",
+                    category_key: "family",
+                    subtopic: "mother",
+                    status: "public",
+                    published_at: "2020-01-01 00:00:00",
+                    title: "Synthetic public example",
+                    body: "Synthetic visible body",
+                    author_alias: "Lavbe #10203040",
+                }),
+            )
+            .run();
+        return { session, storage };
+    } catch (error) {
+        await session.dispose();
+        throw error;
+    }
+}
+beforeAll(async () => {
+    execFileSync(
+        "node_modules/.bin/wrangler",
+        [
+            "deploy",
+            "src/production.ts",
+            "--dry-run",
+            "--minify",
+            "--outdir",
+            ".generated/production-entry",
+        ],
+        {
+            stdio: "pipe",
+            env: {
+                PATH: process.env.PATH,
+                HOME: process.env.HOME,
+                WRANGLER_SEND_METRICS: "false",
+                CI: "true",
+            },
+        },
+    );
+    const site = await sandbox();
+    mf = site.session;
+    db = site.storage;
+}, 90000);
+afterAll(async () => {
+    await mf?.dispose();
+    expect(outbound).toBe(0);
+});
+const visit = (url: string, method = "GET") =>
+    mf.dispatchFetch(url, { method, redirect: "manual" });
+const get = (p: string) => visit(origin + p);
+function client() {
+    const jar: Record<string, string> = {};
+    return async (
+        p: string,
+        data?: Record<string, string>,
+        source = origin,
+    ) => {
+        const r = await mf.dispatchFetch(origin + p, {
+            method: data ? "POST" : "GET",
+            redirect: "manual",
+            headers: {
+                Origin: source,
+                "CF-Connecting-IP": "192.0.2.42",
+                Cookie: Object.entries(jar)
+                    .map(([k, v]) => k + "=" + v)
+                    .join("; "),
+                ...(data
+                    ? { "Content-Type": "application/x-www-form-urlencoded" }
+                    : {}),
+            },
+            body: data
+                ? new URLSearchParams({
+                      _token: jar["__Host-lavbe-csrf"] ?? "",
+                      ...data,
+                  }).toString()
+                : undefined,
+        });
+        for (const header of r.headers.getSetCookie()) {
+            const [name, value] = header.split(";")[0]!.split("=");
+            if (value) jar[name!] = value;
+            else delete jar[name!];
+        }
+        expect(r.headers.get("Cache-Control")).toContain("no-store");
+        expect(r.headers.get("X-Robots-Tag")).toContain("noindex");
+        return r;
+    };
+}
+test("canonical HTTPS redirects only safe methods and rejects unrelated origins", async () => {
+    for (const url of [
+        "https://www.lavbe.com",
+        "http://www.lavbe.com",
+        "http://lavbe.com",
+    ]) {
+        const r = await visit(url + "/az?page=2");
+        expect(r.status).toBe(308);
+        expect(r.headers.get("Location")).toBe(origin + "/az?page=2");
+        expect((await visit(url + "/az/write", "POST")).status).toBe(403);
+    }
+    for (const url of [
+        "https://test.demo.workers.dev",
+        "https://lavbe.com.invalid",
+        "https://lavbe.com:4444",
+        "http://localhost",
+    ])
+        expect((await visit(url + "/az")).status).toBe(403);
+    for (const p of [
+        "/_ui/admin-preview",
+        "/enter",
+        "/storage/hidden",
+        "/en/my/transfer",
+        "/az/moderation/setup",
+        "/az/my/transfer/select",
+        "/az/moderation/%73etup",
+        "//invalid",
+    ])
+        expect((await get(p)).status).toBe(404);
+    expect((await visit(origin + "/az/write", "PUT")).status).toBe(405);
+});
+test("the selected D1 must be the only admitted database identity", async () => {
+    expect((await get("/ready")).status).toBe(200);
+    try {
+        await db
+            .prepare(
+                "INSERT INTO workspace_identity VALUES('private.invalid','test',1)",
+            )
+            .run();
+        expect((await get("/az")).status).toBe(503);
+        await db.prepare("UPDATE workspace_identity SET active=0").run();
+        const down = await get("/sitemap.xml");
+        expect(down.status).toBe(503);
+        expect(down.headers.get("Retry-After")).toBe("60");
+        await db
+            .prepare(
+                "UPDATE workspace_identity SET active=1,seal='wrong' WHERE host=?",
+            )
+            .bind(host)
+            .run();
+        expect((await get("/az/moderation/login")).status).toBe(503);
+    } finally {
+        await db
+            .prepare(
+                "UPDATE workspace_identity SET active=1,seal=? WHERE host=?",
+            )
+            .bind(seal, host)
+            .run();
+    }
+});
+test("public editions, static files and discovery are live while private views stay private", async () => {
+    for (const p of [
+        "/az",
+        path,
+        "/sitemap.xml",
+        "/sitemap-az-1.xml",
+        "/robots.txt",
+        "/az/manifest.webmanifest",
+        "/icons/lavbe-feather.svg",
+    ]) {
+        const r = await get(p);
+        expect(r.status, p).toBe(200);
+        expect(r.headers.get("X-Robots-Tag") ?? "").not.toContain("noindex");
+        expect(r.headers.get("X-Content-Type-Options")).toBe("nosniff");
+        const body = await r.text();
+        if ([path, "/sitemap-az-1.xml"].includes(p))
+            expect(body.includes(origin + path)).toBe(true);
+        if (p === path) {
+            expect(body.includes("Synthetic visible body")).toBe(true);
+            expect(r.headers.get("Content-Security-Policy")).toContain(
+                "frame-ancestors 'none'",
+            );
+            expect(r.headers.get("Cache-Control")).toContain("no-store");
+        }
+        if (p === "/robots.txt")
+            expect(body).toBe(
+                catalog.discovery.robots.replace("{origin}", origin),
+            );
+    }
+    expect(await (await get("/" + token + ".txt")).text()).toBe(token);
+    expect((await get("/" + catalog.discovery.sampleKey + ".txt")).status).toBe(
+        404,
+    );
+    expect(await (await get("/ads.txt")).text()).toBe(
+        "google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\n",
+    );
+    const guest = client();
+    for (const p of [
+        "/az/my",
+        "/az/write",
+        "/az/search",
+        "/az/supported",
+        "/az/moderation/login",
+        "/az/moderation",
+        "/az/legal/privacy",
+        "/ready",
+    ])
+        expect([200, 302]).toContain((await guest(p)).status);
+});
+test("guest submissions require same-origin CSRF and remain unpublished", async () => {
+    const request = client();
+    const page = await request("/az/write");
+    const form = parseHTML(await page.text()).document;
+    const fields = {
+        idempotency_key: form
+            .querySelector('input[name="idempotency_key"]')!
+            .getAttribute("value")!,
+        title: "Synthetic private example",
+        body: "Synthetic private snowflake",
+        content_locale: "az",
+        category_key: "family",
+        subtopic_key: "mother",
+        reviews_open: "1",
+        age_confirmed: "1",
+    };
+    expect(
+        (await request("/az/write", fields, "https://other.invalid")).status,
+    ).toBe(403);
+    expect((await request("/az/write", { ...fields, _token: "" })).status).toBe(
+        403,
+    );
+    expect((await request("/az/write", fields)).status).toBe(201);
+    const pending = await db
+        .prepare(
+            "SELECT public_id FROM stories WHERE status='unpublished' AND approved=0",
+        )
+        .first<string>("public_id");
+    expect(!!pending).toBe(true);
+    expect((await get("/az/confession/" + pending)).status).toBe(404);
+    expect(
+        (await (await get("/sitemap-az-1.xml")).text()).includes(pending!),
+    ).toBe(false);
+});
+test("the admin requires password and MFA and can reach the panel under the production wrapper", async () => {
+    const pass = randomBytes(32).toString("base64url");
+    const verifier =
+        "workspace-v1$" +
+        createHmac("sha256", appKey)
+            .update("workspace-password:v1:1:" + pass)
+            .digest("hex");
+    await db
+        .prepare(
+            "INSERT INTO staff_users(id,name,email,password_hash,verified_at,activated_at) VALUES('1','Synthetic staff','owner@example.invalid',?,unixepoch(),unixepoch())",
+        )
+        .bind(verifier)
+        .run();
+    await db
+        .prepare(
+            "INSERT INTO staff_grants(user_id,role,locale,reason) VALUES('1','admin','*','Test')",
+        )
+        .run();
+    const request = client(),
+        root = "/az/moderation";
+    expect((await request(root)).headers.get("location")).toBe(root + "/login");
+    await request(root + "/login");
+    const login = await request(root + "/login", {
+        email: operator,
+        password: pass,
+    });
+    expect(login.headers.get("location")).toBe(root + "/mfa/enroll");
+    expect((await request(root)).headers.get("location")).toBe(
+        root + "/mfa/enroll",
+    );
+    const enrollment = await request(root + "/mfa/enroll");
+    const seed = parseHTML(await enrollment.text()).document.querySelector(
+        ".moderation-setup-manual code",
+    )?.textContent;
+    if (!seed) throw Error("Missing disposable MFA enrollment");
+    expect(
+        (await request(root + "/mfa/confirm", { code: codeFor(seed) })).status,
+    ).toBe(200);
+    for (const route of [
+        "",
+        "/profile",
+        "/write",
+        "/bulk-write",
+        "/settings",
+        "/calendar",
+        "/reports",
+        "/participation",
+        "/appeals",
+        "/audit",
+        "/automation",
+        "/growth",
+        "/grants",
+    ]) {
+        const page = await request(root + route);
+        expect(page.status, route).toBe(200);
+        const body = await page.text();
+        expect(
+            body.includes(operator) ||
+                body.includes(appKey) ||
+                body.includes(pass),
+        ).toBe(false);
+    }
+    await request(root + "/logout", {});
+    expect((await request(root)).headers.get("location")).toBe(root + "/login");
+    const back = client();
+    await back(root + "/login");
+    const again = await back(root + "/login", {
+        email: operator,
+        password: pass,
+    });
+    expect(again.headers.get("location")).toBe(root + "/mfa/challenge");
+    expect((await back(root)).headers.get("location")).toBe(
+        root + "/mfa/challenge",
+    );
+    const challenge = await back(root + "/mfa/verify", {
+        code: codeFor(seed, 1),
+    });
+    expect(challenge.headers.get("location")).toBe(root);
+    expect((await back(root)).status).toBe(200);
+    await back(root + "/logout", {});
+});
+test("only production maintenance and the monotonic heartbeat run on cron", async () => {
+    const worker = await mf.getWorker(),
+        time = Date.now();
+    for (const t of [time, time - 60000])
+        await worker.scheduled({
+            scheduledTime: new Date(t),
+            cron: "* * * * *",
+        });
+    expect(await db.prepare("SELECT tick FROM job_clock").first("tick")).toBe(
+        Math.floor(time / 60000) * 60,
+    );
+    expect((await get("/scheduler-health")).status).toBe(204);
+    expect(
+        await db.prepare("SELECT count(*) n FROM job_queue").first("n"),
+    ).toBe(0);
+});
+test("cutover read-only mode suppresses write requests, state cookies, scheduling and synthetic files", async () => {
+    const { session, storage } = await sandbox(true);
+    try {
+        const a = await session.dispatchFetch(origin + path, {
+            headers: {
+                Cookie:
+                    catalog.languages[0]!.consent.cookies.reads + "=accepted",
+            },
+        });
+        expect(a.status).toBe(200);
+        expect(a.headers.has("Set-Cookie")).toBe(false);
+        for (const file of [
+            "/ads.txt",
+            "/" + catalog.discovery.sampleKey + ".txt",
+        ])
+            expect((await session.dispatchFetch(origin + file)).status).toBe(
+                404,
+            );
+        expect(
+            (
+                await session.dispatchFetch(origin + "/az/write", {
+                    method: "POST",
+                })
+            ).status,
+        ).toBe(503);
+        await (
+            await session.getWorker()
+        ).scheduled({ scheduledTime: new Date(), cron: "* * * * *" });
+        expect(
+            await storage
+                .prepare("SELECT count(*) n FROM job_clock")
+                .first("n"),
+        ).toBe(0);
+        expect(
+            await storage
+                .prepare("SELECT count(*) n FROM reader_uniques")
+                .first("n"),
+        ).toBe(0);
+    } finally {
+        await session.dispose();
+    }
+});
+
+test("retention at 03:17 UTC applies 30/90/30 days, respects holds and skips unresolved cases", async () => {
+    const { session, storage } = await sandbox();
+    try {
+        const tick = Date.UTC(2026, 10, 4, 3, 17);
+        function daysAgo(days: number) {
+            return new Date(tick - 86400000 * days)
+                .toISOString()
+                .slice(0, 19)
+                .replace("T", " ");
+        }
+        const clock = await session.getWorker();
+        async function scheduled(time: number) {
+            await clock.scheduled({
+                scheduledTime: new Date(time),
+                cron: "* * * * *",
+            });
+        }
+        const count = (sql: string) => storage.prepare(sql).first<number>("n");
+        await storage
+            .prepare(
+                "INSERT INTO staff_users(id,name,email,verified_at,activated_at) VALUES('1','Synthetic staff','owner@example.invalid',unixepoch(),unixepoch())",
+            )
+            .run();
+        for (const [story, age] of [
+            [11, 30],
+            [12, 29],
+            [13, 31],
+            [14, 90],
+            [15, 89],
+            [16, 100],
+        ] as const) {
+            const stamp = daysAgo(age);
+            await storage
+                .prepare(
+                    "INSERT INTO stories(id,public_id,locale,category_key,status,deleted_at,title,body,folded_title,folded_body,content_hash) VALUES(?,?,'az','family','deleted',?,'','','','','test')",
+                )
+                .bind(story, randomUUID(), stamp)
+                .run();
+            await storage
+                .prepare(
+                    "INSERT INTO reader_comments(id,story,public_id,author_alias,status,body) VALUES(?,?,?,'fixture','hidden','private')",
+                )
+                .bind(story, story, randomUUID())
+                .run();
+            if (story >= 14) {
+                await storage
+                    .prepare(
+                        "INSERT INTO reader_report_submissions(target_type,target_id,story,channel,reporter_hash,idempotency_hash,payload_fingerprint,reason_code,encrypted_details,created_at) VALUES('confession',?,?,'community',?,?,?,'safety',X'01',?)",
+                    )
+                    .bind(
+                        story,
+                        story,
+                        randomUUID(),
+                        randomUUID(),
+                        randomUUID(),
+                        stamp,
+                    )
+                    .run();
+                if (story !== 16)
+                    await storage
+                        .prepare(
+                            "UPDATE reader_report_groups SET status='resolved',resolved_at=? WHERE story=?",
+                        )
+                        .bind(stamp, story)
+                        .run();
+            }
+            if (story === 13)
+                await storage
+                    .prepare(
+                        "INSERT INTO retention_hold(story,held) VALUES(13,1)",
+                    )
+                    .run();
+        }
+        for (const [story, age] of [
+            [21, 30],
+            [22, 29],
+            [23, 31],
+        ] as const) {
+            const stamp = daysAgo(age);
+            await storage
+                .prepare(
+                    "INSERT INTO stories(id,public_id,locale,category_key,status,title,body,folded_title,folded_body,content_hash) VALUES(?,?,'az','family','unpublished','','','','','test')",
+                )
+                .bind(story, randomUUID())
+                .run();
+            await storage
+                .prepare(
+                    "INSERT INTO write_revisions(story,revision,title,body,reviews_open,status,submitted_at,age_confirmed_at,submission_key_hash,payload_fingerprint) VALUES(?,1,'fixture','private',0,'rejected',?,?,?,?)",
+                )
+                .bind(story, stamp, stamp, randomUUID(), randomUUID())
+                .run();
+            await storage
+                .prepare(
+                    "INSERT INTO staff_story_commands(command,fingerprint,nonce,actor,story,revision,source_locale,destination_locale,expected,decision,reason,previous_state,result_state,created_at) VALUES(?,?,?,'1',?,1,'az','az',1,'reject','fixture','pending','rejected',?)",
+                )
+                .bind(randomUUID(), randomUUID(), randomUUID(), story, stamp)
+                .run();
+            if (story === 23)
+                await storage
+                    .prepare(
+                        "INSERT INTO retention_hold(story,held) VALUES(23,1)",
+                    )
+                    .run();
+        }
+        await scheduled(tick - 60000);
+        expect(
+            await count("SELECT COUNT(*) n FROM reader_comments WHERE body=''"),
+        ).toBe(0);
+        await scheduled(tick);
+        await scheduled(tick);
+        expect(
+            await count("SELECT COUNT(*) n FROM reader_comments WHERE body=''"),
+        ).toBe(3);
+        expect(
+            await count(
+                "SELECT COUNT(*) n FROM reader_comments WHERE body='private' AND story IN (12,13,16)",
+            ),
+        ).toBe(3);
+        expect(
+            await count(
+                "SELECT COUNT(*) n FROM reader_report_submissions WHERE encrypted_details IS NULL",
+            ),
+        ).toBe(1);
+        expect(
+            await count(
+                "SELECT COUNT(*) n FROM reader_report_submissions WHERE story=14 AND encrypted_details IS NULL",
+            ),
+        ).toBe(1);
+        expect(
+            await count(
+                "SELECT COUNT(*) n FROM write_revisions WHERE body='…' AND story=21",
+            ),
+        ).toBe(1);
+        expect(
+            await count(
+                "SELECT COUNT(*) n FROM write_revisions WHERE body='private' AND story IN (22,23)",
+            ),
+        ).toBe(2);
+    } finally {
+        await session.dispose();
+    }
+});
+
+const analyticsCookie =
+    catalog.languages[0]!.consent.cookies.analytics + "=accepted";
+const measurement = "G-EXAMPLE1";
+const analyticsPublisher = "pub-9988776655443322";
+async function analyticsFixture(readonly = false) {
+    const site = await sandbox(readonly);
+    await site.storage.batch([
+        site.storage.prepare(
+            "INSERT INTO staff_users(id,name,email,verified_at,activated_at) VALUES('42','Synthetic','settings@example.invalid',unixepoch(),unixepoch())",
+        ),
+        site.storage
+            .prepare(
+                "INSERT INTO staff_settings(id,lock_version,updated_by,ga4_enabled,ga4_measurement_id,ads_enabled,ads_txt_enabled,adsense_client_id) VALUES(1,7,'42',1,?,0,1,?)",
+            )
+            .bind(measurement, "ca-" + analyticsPublisher),
+    ]);
+    const read = (p: string, headers: Record<string, string> = {}) =>
+        site.session.dispatchFetch(origin + p, {
+            redirect: "manual",
+            headers: { Cookie: analyticsCookie, ...headers },
+        });
+    return { ...site, read };
+}
+test("ad verification follows staff settings independently of delivery, and read-only suppresses analytics", async () => {
+    const { session, storage, read } = await analyticsFixture(true);
+    try {
+        expect(await (await read("/ads.txt")).text()).toBe(
+            "google.com, " +
+                analyticsPublisher +
+                ", DIRECT, f08c47fec0942fa0\n",
+        );
+        await storage
+            .prepare("UPDATE staff_settings SET ads_txt_enabled=0")
+            .run();
+        expect((await read("/ads.txt")).status).toBe(404);
+        await storage
+            .prepare(
+                "UPDATE staff_settings SET ads_txt_enabled=1,adsense_client_id='bad'",
+            )
+            .run();
+        expect((await read("/ads.txt")).status).toBe(404);
+        expect(await (await read("/az/external-consent/check")).json()).toEqual(
+            { analytics: false, ads: false },
+        );
+        expect((await (await read("/az")).text()).includes(measurement)).toBe(
+            false,
+        );
+    } finally {
+        await session.dispose();
+    }
+});
+test("GA4 requires consent, eligible anonymous pages, and a matching active setting", async () => {
+    const { session, storage, read } = await analyticsFixture();
+    try {
+        const check = "/az/external-consent/check?version=7";
+        expect(await (await read(check)).json()).toEqual({
+            analytics: true,
+            ads: false,
+        });
+        expect(await (await read(check.replace("=7", "=8"))).json()).toEqual({
+            analytics: false,
+            ads: false,
+        });
+        async function noTag(p: string, options: Record<string, string> = {}) {
+            const result = await read(p, options);
+            expect(result.headers.has("X-Lab-Analytics")).toBe(false);
+            expect(
+                result.headers.get("Content-Security-Policy") || "",
+            ).not.toContain("google-analytics.com");
+            const html = await result.text();
+            expect(
+                html.includes(measurement) ||
+                    html.includes("googletagmanager.com"),
+                p,
+            ).toBe(false);
+        }
+        for (const headers of [
+            { Cookie: "" },
+            { Cookie: analyticsCookie.replace("accepted", "declined") },
+            { Cookie: analyticsCookie + "; __Host-lavbe-staff=present" },
+            { Purpose: "prefetch" },
+            { "Sec-Purpose": "prerender" },
+            { "User-Agent": "Googlebot" },
+            { DNT: "1" },
+            { "Sec-GPC": "1" },
+        ] as Record<string, string>[])
+            await noTag("/az", headers);
+        for (const p of [
+            "/az/search",
+            "/az/write",
+            "/az/my",
+            "/az/moderation/login",
+            "/az/supported",
+            "/az/legal/cookies",
+            "/az/topics/family/mother",
+            path,
+        ])
+            await noTag(p);
+        await storage.prepare("UPDATE stories SET reviews_open=0").run();
+        await noTag(path + "?comments_page=1");
+        for (const [route, surface, masked] of [
+            ["/az?sort=popular", "home", "/az/"],
+            ["/az/topics/family", "topic", "/az/topics"],
+            [path, "confession", "/az/confession"],
+        ] as const) {
+            const res = await read(route);
+            expect(res.status).toBe(200);
+            expect(res.headers.has("X-Lab-Analytics")).toBe(false);
+            const doc = parseHTML(await res.text()).document;
+            const script = doc.querySelector("script[data-surface]")!;
+            expect(script?.getAttribute("data-surface")).toBe(surface);
+            expect(script?.getAttribute("data-id")).toBe(measurement);
+            expect(res.headers.get("Content-Security-Policy")).toContain(
+                "'nonce-" + script.getAttribute("nonce") + "'",
+            );
+            const source = script.textContent!;
+            expect(
+                source.includes(id) ||
+                    source.includes("Synthetic visible body") ||
+                    source.includes("Synthetic public example"),
+            ).toBe(false);
+            // The JS runs in a detached harness. The fake loader never connects to a provider.
+            const appended: Record<string, string>[] = [];
+            const handlers = new Map<
+                string,
+                (event: Record<string, unknown>) => void
+            >();
+            const listen = (
+                event: string,
+                fn: (arg: Record<string, unknown>) => void,
+            ) => handlers.set(event, fn);
+            const browser = {
+                addEventListener: listen,
+                dataLayer: [] as unknown[][],
+            };
+            let accepted = false;
+            const document = {
+                visibilityState: "visible",
+                currentScript: {
+                    dataset: script.dataset,
+                    nonce: script.getAttribute("nonce"),
+                },
+                head: {
+                    appendChild: (node: Record<string, string>) =>
+                        appended.push(node),
+                },
+                createElement: () => ({ remove() {} }),
+                addEventListener: listen,
+            };
+            const refresh = () =>
+                new Promise((resolve) => setTimeout(resolve, 0));
+            document.visibilityState = "hidden";
+            const tracked: string[] = [];
+            runInNewContext(source, {
+                window: browser,
+                document,
+                navigator: { onLine: true },
+                clearTimeout,
+                fetch: async (url: string) => {
+                    tracked.push(url);
+                    return {
+                        ok: accepted,
+                        json: async () => ({ analytics: accepted }),
+                    };
+                },
+            });
+            await refresh();
+            expect(tracked).toEqual([]);
+            document.visibilityState = "visible";
+            handlers.get("visibilitychange")!({});
+            await refresh();
+            expect(appended).toHaveLength(0);
+            accepted = true;
+            handlers.get("online")!({});
+            await refresh();
+            expect(tracked).toEqual([check, check]);
+            expect(appended).toHaveLength(1);
+            expect(appended[0]?.src).toBe(
+                "https://www.googletagmanager.com/gtag/js?id=" + measurement,
+            );
+            expect(appended[0]?.referrerPolicy).toBe("no-referrer");
+            const events = browser.dataLayer.filter(
+                (entry) => entry[0] === "event",
+            );
+            expect(events).toHaveLength(1);
+            expect(events[0]?.[1]).toBe("page_view");
+            expect(events[0]?.[2]).toEqual({
+                content_locale: "az",
+                page_type: surface,
+                page_location: origin + masked,
+                page_title: catalog.site,
+                page_referrer: "",
+            });
+            handlers.get("storage")!({
+                key: "lavbe-consent-revoked",
+                newValue: "analytics",
+            });
+            handlers.get("online")!({});
+            await refresh();
+            expect(browser.dataLayer).toHaveLength(0);
+            expect(appended).toHaveLength(1);
+        }
+        await storage
+            .prepare(
+                "INSERT INTO reader_comments(story,public_id,author_alias,status,approved,body,published_at) SELECT id,?,'Test','public',1,'Sample response','2020-01-01 00:01:00' FROM stories",
+            )
+            .bind(randomUUID())
+            .run();
+        await noTag(path);
+        await storage.prepare("UPDATE staff_settings SET ga4_enabled=0").run();
+        await noTag("/az");
+        expect(await (await read(check)).json()).toEqual({
+            analytics: false,
+            ads: false,
+        });
+        await storage
+            .prepare(
+                "UPDATE staff_settings SET ga4_enabled=1,ga4_measurement_id='invalid'",
+            )
+            .run();
+        await noTag("/az");
+    } finally {
+        await session.dispose();
+    }
+});

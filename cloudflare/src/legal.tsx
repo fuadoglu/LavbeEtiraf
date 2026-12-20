@@ -1,6 +1,7 @@
+import { withdrawalScript } from "./public-analytics";
 import { Hono } from "hono";
 import catalog from "../.generated/catalog.json";
-import { lang, type Bindings } from "./data";
+import { isProduction, lang, type Bindings } from "./data";
 import { csrfToken } from "./session";
 import { Page } from "./view";
 import { ConsentControls } from "./consent";
@@ -35,6 +36,16 @@ legal.get("/:locale/legal/:page", (c) => {
         .replaceAll(":site_domain", url.hostname);
     const base = "/" + language.segment + "/legal/";
     const rights = name === "privacy" || name === "data_request";
+    const operator = isProduction(c.env)
+        ? c.env.OPERATOR_NAME?.trim()
+        : undefined;
+    const notice = isProduction(c.env)
+        ? c.env.OPERATOR_NOTICES?.[language.code]?.trim()
+        : undefined;
+    // This public contact is independent from the private sign-in address.
+    const contact = isProduction(c.env)
+        ? c.env.PRIVACY_EMAIL?.trim()
+        : undefined;
     return c.html(
         <Page
             language={language}
@@ -59,11 +70,32 @@ legal.get("/:locale/legal/:page", (c) => {
                         <>
                             <p>{language.legalPage.preference}</p>
                             <ConsentControls l={language} />
+                            {withdrawalScript(c)}
                         </>
                     )}
                     {rights && <p>{t.rights}</p>}
                     {(rights || name === "operator") && (
-                        <p>{t.contact_unavailable}</p>
+                        <>
+                            {notice?.split(/(?:\r?\n){2,}/).map((text) => (
+                                <p>{text}</p>
+                            ))}
+                            {operator && (
+                                <p>
+                                    {t.operator.title} · {operator}
+                                </p>
+                            )}
+                            {contact &&
+                            /^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(
+                                contact,
+                            ) ? (
+                                <p>
+                                    {t.contact_label} ·{" "}
+                                    <a href={"mailto:" + contact}>{contact}</a>
+                                </p>
+                            ) : (
+                                <p>{t.contact_unavailable}</p>
+                            )}
+                        </>
                     )}
                     {name === "privacy" && (
                         <>

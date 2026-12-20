@@ -66,7 +66,12 @@ export type Bindings = {
     ASSETS?: Fetcher;
     LAB?: string;
     WORKSPACE?: true;
+    PRODUCTION?: true;
+    PUBLIC_ANALYTICS?: boolean;
     OPERATOR_EMAIL?: string;
+    OPERATOR_NAME?: string;
+    PRIVACY_EMAIL?: string;
+    OPERATOR_NOTICES?: Record<string, string>;
     INDEX_HEADER_MODE?: string;
     DISCOVERY_JOBS?: "synthetic";
     DISCOVERY_FAULT?: "timeout" | "quota" | "denied" | "redirect" | "invalid";
@@ -85,9 +90,16 @@ export type Bindings = {
     AUTOMATION_LAB_MONTHLY_CENTS?: number;
 };
 export const isWorkspace = (env: Bindings) =>
-    env.WORKSPACE === true && env.LAB === "workspace";
+    env.WORKSPACE === true && env.LAB === "workspace" && !env.PRODUCTION;
+export const isProduction = (env: Bindings) =>
+    env.PRODUCTION === true && env.LAB === undefined && !env.WORKSPACE;
+// Hosted credentials and moderated writes are shared by the two sealed
+// Workers. Admission and search indexing stay specific to each entrypoint.
+export const isHosted = (env: Bindings) =>
+    isWorkspace(env) || isProduction(env);
 export const enabledRuntime = (env: Bindings) =>
-    (env.LAB === "synthetic" && !env.WORKSPACE) || isWorkspace(env);
+    (env.LAB === "synthetic" && !env.WORKSPACE && !env.PRODUCTION) ||
+    isHosted(env);
 export async function counts(db: D1Database, now: string) {
     const base = " FROM stories WHERE " + visible;
     // Total visible stories, including repetitions, define the fixed story slices.

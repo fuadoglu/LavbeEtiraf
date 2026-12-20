@@ -1,0 +1,37 @@
+{
+    "$schema": "node_modules/wrangler/config-schema.json",
+    "name": "lavbe-production-local",
+    "main": "src/production.ts",
+    "compatibility_date": "2026-05-01",
+    "compatibility_flags": [
+        "nodejs_als"
+    ],
+    "workers_dev": false,
+    "preview_urls": false,
+    "triggers": {
+        "crons": []
+    },
+    "observability": {
+        "enabled": false
+    },
+    "assets": {
+        "directory": ".generated/static",
+        "binding": "ASSETS",
+        "run_worker_first": true,
+        "html_handling": "none",
+        "not_found_handling": "none"
+    },
+    "d1_databases": [
+        {
+            "binding": "DB",
+            "database_name": "lavbe-production-local",
+            "database_id": "local-only",
+            "migrations_dir": "migrations"
+        }
+    ],
+    "vars": {
+        "PRODUCTION_MODE": "readonly-v1",
+        "PRODUCTION_HOST": "lavbe.com",
+        "INDEXNOW_ENABLED": "0"
+    }
+}

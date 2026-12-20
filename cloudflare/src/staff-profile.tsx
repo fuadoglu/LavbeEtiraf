@@ -2,7 +2,7 @@ import { hash } from "bcryptjs";
 import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import catalog from "../.generated/catalog.json";
-import { isWorkspace, lang, type Language } from "./data";
+import { isHosted, isProduction, lang, type Language } from "./data";
 import type { ReaderApp, ReaderContext } from "./grants";
 import { csrfToken, recoveryHash } from "./session";
 import {
@@ -319,7 +319,7 @@ async function profile(c: ReaderContext, action?: Action) {
     const l = lang(c.req.param("locale") ?? "");
     const staff = await currentStaff(c);
     if (!l || !staff?.admin) return c.body(null, 404);
-    const workspace = isWorkspace(c.env);
+    const workspace = isHosted(c.env);
     if (workspace && (action === "email" || action === "email/confirm"))
         return c.body(null, 404);
     if (workspace && !staff.fresh) return staffChallenge(c);
@@ -352,7 +352,9 @@ async function profile(c: ReaderContext, action?: Action) {
         staff,
         {
             name: member.name,
-            email: member.email,
+            email: isProduction(c.env)
+                ? "•••@" + (c.env.OPERATOR_EMAIL?.split("@").at(-1) ?? "•••")
+                : member.email,
             pending: member.pending,
             profile_version: member.profile_version,
         },

@@ -2,7 +2,13 @@ import { compare, hash } from "bcryptjs";
 import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import catalog from "../.generated/catalog.json";
-import { lang, languages, type Bindings, type Language } from "./data";
+import {
+    isProduction,
+    lang,
+    languages,
+    type Bindings,
+    type Language,
+} from "./data";
 import type { ReaderApp, ReaderContext } from "./grants";
 import { Pagination } from "./search-page";
 import { csrfToken, freshToken, recoveryHash } from "./session";
@@ -419,6 +425,8 @@ async function index(c: ReaderContext) {
             (up - 1) * limits.userLookup,
         ),
     ]);
+    const addressLabel = (email: string, id: string) =>
+        isProduction(c.env) && id === staff.id ? staff.name : email;
     const grants = (list?.results ?? []) as Grant[],
         users = (matches?.results ?? []) as Candidate[];
     if (
@@ -484,7 +492,7 @@ async function index(c: ReaderContext) {
                                 <option value="">{t.grant_user}</option>
                                 {users.map((user) => (
                                     <option value={user.id}>
-                                        {user.email}
+                                        {addressLabel(user.email, user.id)}
                                     </option>
                                 ))}
                             </select>
@@ -565,7 +573,7 @@ async function index(c: ReaderContext) {
                                             : t.grant_inactive}
                                     </span>
                                 </div>
-                                <h3>{g.email}</h3>
+                                <h3>{addressLabel(g.email, g.user_id)}</h3>
                                 {!!g.enabled && g.user_id !== staff.id && (
                                     <form
                                         class="moderation-revoke-form"

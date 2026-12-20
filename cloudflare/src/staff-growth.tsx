@@ -1,6 +1,7 @@
 import { enabledRuntime } from "./data";
 import { getContext } from "hono/context-storage";
-import { isWorkspace } from "./data";
+import { isHosted } from "./data";
+import { publicAnalytics } from "./public-analytics";
 import { Hono } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import catalog from "../.generated/catalog.json";
@@ -99,9 +100,7 @@ type Batch = { items: Item[]; total: number };
 type Upload = (ctx: Screen) => Promise<Response>;
 
 function reportingOrigin(c: ReaderContext) {
-    return isWorkspace(c.env)
-        ? new URL(c.req.url).origin
-        : settings.growthOrigin;
+    return isHosted(c.env) ? new URL(c.req.url).origin : settings.growthOrigin;
 }
 function endpoint(path: string, handle: Upload) {
     const execute = async (c: ReaderContext) => {
@@ -2204,7 +2203,7 @@ endpoint("GET", async (ctx) => {
                     <div>
                         <dt>{m.settings_ads}</dt>
                         <dd>
-                            {isWorkspace(c.env)
+                            {isHosted(c.env)
                                 ? m.workspace_disabled
                                 : ad
                                   ? g[ad]
@@ -2214,7 +2213,7 @@ endpoint("GET", async (ctx) => {
                     <div>
                         <dt>{m.settings_ga4}</dt>
                         <dd>
-                            {isWorkspace(c.env)
+                            {isHosted(c.env) && !publicAnalytics(c)
                                 ? m.workspace_disabled
                                 : !analytics
                                   ? m.workspace_enabled
@@ -2228,7 +2227,7 @@ endpoint("GET", async (ctx) => {
                 <details open={data.delivery.failed > 0}>
                     <summary>
                         IndexNow ·{" "}
-                        {isWorkspace(c.env) ? m.workspace_disabled : g.jobs}
+                        {isHosted(c.env) ? m.workspace_disabled : g.jobs}
                     </summary>
                     <dl class="growth-stats">
                         {(

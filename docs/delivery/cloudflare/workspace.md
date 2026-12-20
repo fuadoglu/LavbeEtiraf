@@ -1,5 +1,7 @@
 # LAV-156 · Qapalı dinamik iş mühiti
 
+**Sonrakı dəyişiklik.** [LAV-158](production.md) üçün sahib əsas məlumatların köçürülməsinə icazə verib. Məzmun yüklənmiş bazada ilkin quraşdırmanı, sıfırlamanı və sintetik sınaqları təkrarlama.
+
 [İş #322](https://github.com/fuadoglu/LavbeEtiraf/issues/322) · CF-04, CF-05, CF-06, CF-07, CF-08, CF-10, CF-11.
 
 Sahibin yeni tətbiqi köhnə bazanı daşımadan yoxlaması üçün Workers Free və D1 üzərində iki ayrılmış mühit qurulur. Birinci bazada ilk admin və sistem ayarları olur. İkinci bazada saxta hesab və mətnlərlə yazı sınaqları aparılır. Hər mühitə ayrıca sirr, giriş kodu, ünvan və baza təyin olunur. Əsas domen və mövcud Laravel sistemi dəyişmir. Köhnə nüsxəni idxal etmə.

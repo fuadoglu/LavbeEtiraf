@@ -17,6 +17,13 @@ import catalog from "../.generated/catalog.json";
 
 export const transfer = new Hono<ReaderApp>();
 const start = "/:locale/my/transfer";
+// The historical account transfer flow has no public identity provider.
+// Keep every step (including GET, selection and logout) inside the lab.
+transfer.use(start + "/*", async (c, next) =>
+    c.env.LAB === "synthetic" && !c.env.WORKSPACE && !c.env.PRODUCTION
+        ? next()
+        : c.notFound(),
+);
 const settings = catalog.transfer;
 const options = {
     secure: true,

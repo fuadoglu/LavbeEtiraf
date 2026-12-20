@@ -1,5 +1,7 @@
 # Keçid və geri dönüş
 
+[LAV-158 üzrə açıq xidmət](production.md) üçün ayrıca giriş nöqtəsindən və eyni anda yalnız bir aktiv yazı mühitindən istifadə et.
+
 [Dinamik mühitin](workspace.md) öz giriş nəzarəti var. Bu sınaq aşağıdakı Access və bərpa tələblərini bağlamır.
 
 Qapalı oxu xidmətinin ayrıca sintetik sınağı ilə canlı buraxılışın nəticələri ayrı qiymətləndirilir. Aşağıdakı keçid addımları canlı sistem üçündür.

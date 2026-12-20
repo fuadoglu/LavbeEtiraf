@@ -1,6 +1,6 @@
 import type { Context, MiddlewareHandler } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
-import type { Bindings } from "./data";
+import { isHosted, type Bindings } from "./data";
 import catalog from "../.generated/catalog.json";
 type AppEnv = { Bindings: Bindings; Variables: { now: string } };
 type C = Context<AppEnv>;
@@ -235,8 +235,10 @@ async function allowed(c: C) {
                       action === "appeal" ? "report" : action
                   ];
     const now = Math.floor(Date.now() / 1000);
-    // This laboratory accepts loopback requests only. A real deployment must use the trusted edge address.
-    const address = c.req.header("CF-Connecting-IP") ?? "loopback";
+    // Only a local fixture may fall back to a loopback bucket.
+    const ip = c.req.header("CF-Connecting-IP");
+    if (isHosted(c.env) && !ip) return 403;
+    const address = ip ?? "loopback";
     // Separate each staff operation from reader traffic and keep the bucket
     // stable across languages, resource ids and cookie rotation.
     const staffPath = /^\/[^/]+\/moderation\/(.*)$/.exec(c.req.path)?.[1];

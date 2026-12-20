@@ -1,6 +1,6 @@
 import { compare, genSaltSync } from "bcryptjs";
 import catalog from "../.generated/catalog.json";
-import { isWorkspace, type Bindings } from "./data";
+import { isHosted, isProduction, type Bindings } from "./data";
 import type { ReaderContext } from "./grants";
 import { recoveryHash } from "./session";
 
@@ -14,11 +14,16 @@ const payload = (id: string, password: string) =>
 
 // Only the directory alias is ever used in a query, TOTP label or audit event.
 export function loginAddress(env: Bindings, email: string) {
-    return isWorkspace(env) &&
+    if (isProduction(env) && email === owner) return "";
+    if (
+        isHosted(env) &&
         email &&
         email === env.OPERATOR_EMAIL?.trim().toLowerCase()
-        ? owner
-        : email;
+    )
+        return owner;
+    // The directory uses private aliases. Public login must not accept those
+    // aliases as additional credentials (including the seed owner's alias).
+    return isProduction(env) ? "" : email;
 }
 
 type Credential = { id: string; email: string; password_hash: string | null };
@@ -27,7 +32,7 @@ export async function matchesStaffPassword(
     user: Credential | null,
     password: string,
 ) {
-    if (c.env.LAB === "synthetic" && !c.env.WORKSPACE) {
+    if (c.env.LAB === "synthetic" && !c.env.WORKSPACE && !c.env.PRODUCTION) {
         const credential = user?.password_hash ?? "";
         const valid = /^\$2[aby]\$(0[4-9]|1[0-4])\$[./0-9A-Za-z]{53}$/.test(
             credential,
@@ -43,7 +48,7 @@ export async function matchesStaffPassword(
     // Workspace credentials are 32 random bytes provisioned offline or rotated
     // below. Never interpret a bcrypt record or a user-chosen passphrase here.
     if (
-        !isWorkspace(c.env) ||
+        !isHosted(c.env) ||
         !user?.password_hash ||
         (user.email === owner && user.id !== "1") ||
         !c.env.TEST_KEY?.startsWith("base64:") ||
@@ -75,7 +80,7 @@ export async function workspaceRotation(
     staff: { id: string; session: string; fresh: boolean },
     profileVersion: number,
 ) {
-    if (!isWorkspace(c.env) || !staff.fresh)
+    if (!isHosted(c.env) || !staff.fresh)
         throw Error("Fresh workspace authentication required");
     const digest = await recoveryHash(
         c,

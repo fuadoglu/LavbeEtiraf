@@ -1,3 +1,4 @@
+import { publicRequest } from "./workspace-runtime";
 import { publisherRecord } from "./ads-check";
 import { Hono, type Context } from "hono";
 import { getCookie } from "hono/cookie";
@@ -37,7 +38,7 @@ const cache = (seconds: number) => ({
 });
 
 discoveryRoutes.get("/robots.txt", (c) => {
-    if (!comparison(c))
+    if (!comparison(c) && !publicRequest(c.env, new URL(c.req.url).origin))
         return plain("User-agent: *\nDisallow: /\n", 200, privateHeaders);
     return plain(
         files.robots.replace("{origin}", new URL(c.req.url).origin),
@@ -46,8 +47,8 @@ discoveryRoutes.get("/robots.txt", (c) => {
     );
 });
 
-// No real publisher or key can be configured. Only the fixed, non-sensitive
-// comparison fixtures from the isolated PHP catalog can be served on loopback.
+// Public verification files are handled in the deployment entrypoint.
+// Only fixed, non-sensitive comparison files can be served here on loopback.
 discoveryRoutes.get("/ads.txt", async (c) => {
     if (!comparison(c)) return plain("", 403, privateHeaders);
     const sample = c.env.DISCOVERY_SAMPLE;

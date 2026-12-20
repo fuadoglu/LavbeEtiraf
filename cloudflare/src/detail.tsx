@@ -581,9 +581,21 @@ detail.get("/:locale/confession/:id", async (c) => {
         </article>
     );
     c.header("X-Robots-Tag", "index, follow");
-    await recordStory(c, l, story);
+    const analytics = await recordStory(
+        c,
+        l,
+        story,
+        !!(
+            author ||
+            counts.roots ||
+            counts.series ||
+            replies.length ||
+            page.thread
+        ),
+    );
     return c.html(
         <Page
+            analytics={analytics}
             language={l}
             origin={origin}
             title={title}

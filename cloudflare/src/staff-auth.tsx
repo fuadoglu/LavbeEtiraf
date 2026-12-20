@@ -4,7 +4,7 @@ import { loginAddress, matchesStaffPassword } from "./staff-password";
 import { Secret, TOTP } from "otpauth";
 import { encode } from "uqr";
 import catalog from "../.generated/catalog.json";
-import { isWorkspace, lang, languages, type Language } from "./data";
+import { isHosted, isProduction, lang, languages, type Language } from "./data";
 import type { ReaderApp, ReaderContext as C } from "./grants";
 import {
     csrfToken,
@@ -171,7 +171,7 @@ export async function staffChallenge(
     );
 }
 
-// Isolated synthetic key, never a reader key or a production binding.
+// The dedicated MFA key is always separate from the application key.
 const bytes = (s: string) => new TextEncoder().encode(s);
 async function protectSecret(c: C, id: string, payload?: string) {
     const raw = c.env.TEST_MFA_KEY;
@@ -327,7 +327,7 @@ staffAuth.post(root + "/login", async (c) => {
     const email = syntheticEmail(address) ? address : "";
     const password = data.password;
     if (
-        (!email && !isWorkspace(c.env)) ||
+        (!email && !isHosted(c.env)) ||
         typeof password !== "string" ||
         !password ||
         password.includes("\0") ||
@@ -427,8 +427,8 @@ async function mfaForm(c: C, enrolling: boolean) {
         if (!sealed) return c.notFound();
         const secret = await protectSecret(c, actor.id, sealed);
         const { size, path } = qr(
-            authenticator(secret, actor.email),
-            isWorkspace(c.env),
+            authenticator(secret, isProduction(c.env) ? actor.id : actor.email),
+            isHosted(c.env),
         );
         setup = (
             <>
@@ -574,7 +574,10 @@ async function mfa(c: C, enrolling: boolean) {
     let counter: number | null = null,
         backup: string | null = null;
     if (/^\d{6}$/.test(code)) {
-        const otp = authenticator(secret, actor.email);
+        const otp = authenticator(
+            secret,
+            isProduction(c.env) ? actor.id : actor.email,
+        );
         const timestamp = at * 1000;
         const delta = otp.validate({
             token: code,

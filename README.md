@@ -6,6 +6,8 @@
 
 ## Cari vəziyyət
 
+[Cloudflare-ə keçid](docs/delivery/cloudflare/production.md) üçün ayrıca ictimai giriş, yalnız oxu mərhələsi və geri dönüş yoxlaması var. Hazırkı istehsal xidmətini domen və aktiv baza yoxlaması ilə müəyyən et.
+
 Hostinq üçün [buraxılış paketinin hazırlanması və yoxlanması](docs/delivery/operations.md) ayrıca aparılır. Təmiz paketdə lokal məlumat bazası, sirlər və sınaq yazıları olmur. İstehsal üçün real operator, əlaqə, domen, ehtiyat nüsxə və hostinq sübutları ayrıca tələb olunur.
 
 [17 dil üzrə açar söz araşdırması](docs/delivery/keyword-research.md) 12 sabit kateqoriya daxilində 72 alt mövzunun seçimini izah edir. Mövcud bazada sxemi yenilədikdən sonra `php artisan lavbe:subtopics` ilə namizədləri say, `php artisan lavbe:subtopics --apply` ilə indeksi qur. [Keçid yoxlaması](docs/delivery/operations.md) daxili sınaq üçündür.

@@ -934,3 +934,9 @@ Sahibin ayrıca tapşırığı ilə [boş D1 bazası və dinamik Worker](cloudfl
 **Issue:** [#324](https://github.com/fuadoglu/LavbeEtiraf/issues/324). **Asılılıq:** LAV-156. **Qəbul:** CF-01, CF-04, CF-05, CF-06, CF-07, CF-08, CF-09, CF-10, CF-11.
 
 [Qapalı mühitdə](cloudflare/workspace.md) 119 marşrutun cavabını və rol üzrə davranışları ayrıca yoxla. Oxucu kartları, səhifələmə, cihaz məxfiliyi, şikayətlər, heyətin yazı və təqvim formaları, növbə, dil və geri keçidlər üzrə fərqləri aradan qaldır. Yazma sınaqlarını ayrıca sintetik bazada apar. Əsas domen, köhnə məlumatlar və ödənişli xidmətlər dəyişmir.
+
+## LAV-158 · Domen və ictimai Cloudflare xidməti
+
+**Issue:** [#326](https://github.com/fuadoglu/LavbeEtiraf/issues/326). **Asılılıq:** LAV-157. **Qəbul:** CF-04, CF-05, CF-06, CF-07, CF-08, CF-09, CF-10, CF-11, CF-12.
+
+[İctimai keçid](cloudflare/production.md) üçün ayrıca Worker qur. Əsas məzmunu, sonrakı dəyişiklikləri, tarixçəni və sayğacları qoru. Şəxsi giriş və administrator səlahiyyəti ayrılır. Pulsuz tarifdən kənara çıxma. Köhnə arxivə toxunma.

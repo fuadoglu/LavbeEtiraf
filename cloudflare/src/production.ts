@@ -1,0 +1,253 @@
+import app from "./index";
+import catalog from "../.generated/catalog.json";
+import { defaults, publisher } from "./ads-check";
+import { cleanupReads } from "./consent";
+import { type Settings } from "./ads-check";
+import { type Bindings } from "./data";
+import { maintenance } from "./housekeeping";
+import { isStatic } from "./pwa";
+import { sendIndexNow, usableIndexNowKey } from "./production-indexnow";
+import { productionRetention, redact } from "./retention";
+import { publishCalendar, sqlTime } from "./staff-calendar";
+import {
+    authorizeProduction,
+    productionOrigin as origin,
+} from "./workspace-runtime";
+
+type Production = {
+    DB: D1Database;
+    ASSETS: Fetcher;
+    PRODUCTION_MODE: "public-v1" | "readonly-v1";
+    PRODUCTION_HOST: string;
+    APP_KEY: string;
+    MFA_KEY: string;
+    DATABASE_SEAL: string;
+    OPERATOR_EMAIL: string;
+    OPERATOR_NAME?: string;
+    PRIVACY_EMAIL?: string;
+    OPERATOR_NOTICES?: Record<string, string> | string;
+    INDEXNOW_KEY?: string;
+    INDEXNOW_ENABLED?: string;
+    ADS_TXT_PUBLISHER?: string;
+};
+
+const host = new URL(origin).hostname;
+const key = /^base64:[A-Za-z0-9+/]{43}=$/;
+const secure = {
+    "Strict-Transport-Security": "max-age=604800",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy":
+        "camera=(), microphone=(), geolocation=(), payment=()",
+};
+const sensitive = {
+    "Cache-Control": "private, no-store",
+    "X-Robots-Tag": "noindex, nofollow, noarchive",
+};
+function failed(status: number) {
+    return new Response(null, {
+        status,
+        headers: {
+            ...secure,
+            ...sensitive,
+            ...(status === 503 ? { "Retry-After": "60" } : {}),
+        },
+    });
+}
+function configured(env: Production) {
+    return (
+        env.PRODUCTION_HOST === host &&
+        (env.PRODUCTION_MODE === "public-v1" ||
+            env.PRODUCTION_MODE === "readonly-v1") &&
+        !!env.DB &&
+        !!env.ASSETS &&
+        key.test(env.APP_KEY) &&
+        key.test(env.MFA_KEY) &&
+        env.APP_KEY !== env.MFA_KEY &&
+        /^[a-f0-9]{64}$/.test(env.DATABASE_SEAL) &&
+        !!env.OPERATOR_EMAIL &&
+        /^[^@\s]+@[^@\s]+$/.test(env.OPERATOR_EMAIL)
+    );
+}
+
+// The private Worker has its own identity. Never serve or schedule work on
+// a database that still admits a second writer, even with a valid seal.
+async function active(env: Production) {
+    return (
+        (await env.DB.prepare(
+            "SELECT 1 AS ok FROM workspace_identity WHERE host=? AND seal=? AND active=1 " +
+                "AND NOT EXISTS (SELECT 1 FROM workspace_identity WHERE active=1 AND host<>?)",
+        )
+            .bind(host, env.DATABASE_SEAL, host)
+            .first("ok")) === 1
+    );
+}
+
+// Build a fresh allowlisted capability object. Never pass through raw
+// deployment bindings, a supplied clock, a provider, or any lab flags.
+function runtime(env: Production, time: number): Bindings {
+    const notices = env.OPERATOR_NOTICES;
+    const bindings: Bindings = {
+        DB: env.DB,
+        ASSETS: env.ASSETS,
+        PRODUCTION: true,
+        PUBLIC_ANALYTICS: env.PRODUCTION_MODE === "public-v1",
+        CLOCK: sqlTime(time),
+        OPERATOR_EMAIL: env.OPERATOR_EMAIL,
+        OPERATOR_NAME: env.OPERATOR_NAME,
+        PRIVACY_EMAIL: env.PRIVACY_EMAIL,
+        OPERATOR_NOTICES:
+            typeof notices === "string" ? JSON.parse(notices) : notices,
+        TEST_KEY: env.APP_KEY,
+        TEST_MFA_KEY: env.MFA_KEY,
+    };
+    authorizeProduction(bindings, origin);
+    return bindings;
+}
+
+async function verificationFile(req: Request, env: Production, path: string) {
+    const id = env.ADS_TXT_PUBLISHER;
+    const token = env.INDEXNOW_KEY;
+    let body: string | null = null;
+    if (path === "/ads.txt") {
+        // A saved off/invalid state always wins over a deployment fallback.
+        // Publishing this ownership file never enables ad delivery.
+        const configured = await env.DB.prepare(
+            "SELECT ads_txt_enabled,adsense_client_id FROM staff_settings WHERE id=1",
+        ).first<Pick<Settings, "ads_txt_enabled" | "adsense_client_id">>();
+        const record = publisher({
+            ...defaults,
+            ...(configured ??
+                (id && /^pub-[0-9]{16}$/.test(id)
+                    ? { ads_txt_enabled: 1, adsense_client_id: "ca-" + id }
+                    : {})),
+        });
+        if (record !== catalog.discovery.samplePublisher) body = record;
+    } else if (usableIndexNowKey(token) && path === "/" + token + ".txt") {
+        body = token;
+    }
+    if (!body) return failed(404);
+    return new Response(req.method === "HEAD" ? null : body, {
+        headers: {
+            ...secure,
+            "Content-Type": catalog.discovery.textType,
+            "Cache-Control": "no-store",
+        },
+    });
+}
+
+const disabled =
+    /^\/(?:_ui|enter|storage|[^/]+\/(?:my\/transfer|moderation\/setup))(?:\/|$)/;
+const publicPath =
+    /^\/(?:|robots\.txt|sitemap(?:-[a-z0-9-]+)?\.xml|topic\/[\w-]+|[a-z-]+(?:\/(?:topics\/[\w-]+(?:\/[\w-]+)?|fiction(?:\/[\w-]+)?|confession\/[\da-f-]{36}|sitemap(?:-[1-9]\d*)?\.xml|manifest\.webmanifest))?)$/;
+
+async function handle(req: Request, env: Production, ctx: ExecutionContext) {
+    if (!configured(env)) return failed(503);
+    const url = new URL(req.url);
+    const path = url.pathname;
+    const read = req.method === "GET" || req.method === "HEAD";
+    if (
+        (url.hostname !== host && url.hostname !== "www." + host) ||
+        url.port ||
+        url.username ||
+        url.password ||
+        !["http:", "https:"].includes(url.protocol)
+    )
+        return failed(403);
+    // All supported route segments are ASCII slugs or application ids. Do
+    // not let the router and the admission check decode paths differently.
+    if (
+        !/^\/[\w./-]*$/.test(path) ||
+        path.includes("//") ||
+        disabled.test(path)
+    )
+        return failed(404);
+    if (url.origin !== origin) {
+        if (!read) return failed(403);
+        return new Response(null, {
+            status: 308,
+            headers: {
+                ...secure,
+                "Cache-Control": "private, no-store",
+                Location: origin + path + url.search,
+            },
+        });
+    }
+    if (!read && req.method !== "POST") return failed(405);
+    const readonly = env.PRODUCTION_MODE === "readonly-v1";
+    if (!read && readonly) return failed(503);
+    if (!read && !req.headers.get("CF-Connecting-IP")) return failed(403);
+    const asset = isStatic(path);
+    if (!asset && !(await active(env))) return failed(503);
+    if (path.endsWith(".txt") && path !== "/robots.txt")
+        return read ? verificationFile(req, env, path) : failed(405);
+
+    // A read-only rehearsal cannot authenticate a user or count a read.
+    if (readonly && req.headers.has("Cookie")) {
+        const headers = new Headers(req.headers);
+        headers.delete("Cookie");
+        req = new Request(req, { headers });
+    }
+    const response = await app.fetch(req, runtime(env, Date.now()), ctx);
+    const location = response.headers.get("Location");
+    if (location && new URL(location, origin).origin !== origin)
+        return failed(502);
+    const result = new Response(response.body, response);
+    const headers = result.headers;
+    for (const [name, value] of Object.entries(secure))
+        headers.set(name, value);
+    if (!read || (!asset && !publicPath.test(path)) || result.status >= 400)
+        for (const [name, value] of Object.entries(sensitive))
+            headers.set(name, value);
+    if (headers.has("Set-Cookie"))
+        headers.set("Cache-Control", "private, no-store");
+    if (readonly) headers.delete("Set-Cookie");
+    return result;
+}
+
+async function tick(env: Production, time: number) {
+    if (!configured(env) || !Number.isFinite(time) || !(await active(env)))
+        throw new Error("Inactive production database");
+    if (env.PRODUCTION_MODE === "readonly-v1") return;
+    const seconds = Math.floor(time / 60000) * 60;
+    const bindings = runtime(env, seconds * 1000);
+    const calendar = await publishCalendar(bindings, bindings.CLOCK!);
+    if (seconds % 3600 === 0) await maintenance(bindings, seconds);
+    const minute = bindings.CLOCK!.slice(11, 16);
+    if (minute === productionRetention.utc)
+        await redact(bindings, bindings.CLOCK!);
+    if (minute === catalog.readCleanup)
+        await cleanupReads(env.DB, bindings.CLOCK!);
+    // Leave D1 Free budget for calendar retries and daily cleanup.
+    if (
+        env.INDEXNOW_ENABLED === "1" &&
+        !calendar.failed &&
+        seconds % 3600 !== 0 &&
+        minute !== catalog.readCleanup &&
+        minute !== productionRetention.utc
+    )
+        await sendIndexNow(bindings, env.INDEXNOW_KEY);
+    await env.DB.prepare(
+        "INSERT INTO job_clock(singleton,tick) VALUES(1,?) ON CONFLICT(singleton) DO UPDATE SET tick=excluded.tick WHERE tick<excluded.tick",
+    )
+        .bind(seconds)
+        .run();
+}
+
+export default {
+    async fetch(req, env, ctx) {
+        try {
+            return await handle(req, env, ctx);
+        } catch {
+            return failed(503);
+        }
+    },
+    async scheduled(event, env) {
+        try {
+            await tick(env, event.scheduledTime);
+        } catch {
+            throw new Error("Production schedule unavailable");
+        }
+    },
+} satisfies ExportedHandler<Production>;
