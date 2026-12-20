@@ -40,7 +40,10 @@ for language in data['languages']:
     assert len(language['categories']) == 12
     assert sum(len(category['subtopics']) for category in language['categories'].values()) == 72
 hour,minute=map(int,data["readCleanup"].split(":"))
-assert f'"{minute} {hour} * * *"' in (ROOT/'cloudflare/wrangler.jsonc').read_text()
+# One trigger drives the twelve commands. Reader cleanup is dispatched by
+# its time in the catalog, which need not equal the external cron expression.
+assert 0 <= hour < 24 and 0 <= minute < 60
+assert '"* * * * *"' in (ROOT/'cloudflare/wrangler.jsonc').read_text()
 build(data["theme"])
 assets = json.loads((target.parent/'assets.json').read_text())
 for key,category in data["languages"][0]["categories"].items():
