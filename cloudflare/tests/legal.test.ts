@@ -1,0 +1,91 @@
+import { parseHTML } from "linkedom";
+import { expect, test } from "vitest";
+import catalog from "../.generated/catalog.json";
+import { lab, origin } from "./lab";
+
+const pages = [
+    "terms",
+    "community",
+    "privacy",
+    "cookies",
+    "illegal_content",
+    "data_request",
+    "operator",
+] as const;
+test("seven informational pages in every language have local sections and no invented operator data", async () => {
+    const { mf } = await lab();
+    try {
+        for (const l of catalog.languages) {
+            const base = "/" + l.segment + "/legal/";
+            for (const name of pages) {
+                const copy = l.legal[name];
+                const r = await mf.dispatchFetch(origin + base + name);
+                expect(r.status).toBe(200);
+                expect(r.headers.get("Cache-Control")).toContain("no-store");
+                expect(r.headers.get("X-Robots-Tag")).toBe(
+                    "noindex, nofollow, noarchive",
+                );
+                const { document: d } = parseHTML(await r.text());
+                expect(d.documentElement.lang).toBe(l.code);
+                expect(
+                    d
+                        .querySelector("meta[name=robots]")
+                        ?.getAttribute("content"),
+                ).toBe("noindex,nofollow");
+                const page = d.querySelector("main article.reading-page")!;
+                expect(page.querySelector("h1")?.textContent).toBe(copy.title);
+                const expected = copy.body
+                    .replaceAll(":site_name", catalog.site)
+                    .replaceAll(":site_domain", "localhost")
+                    .replaceAll(":retention_days", String(catalog.retention));
+                expect(page.querySelector("p")?.textContent).toBe(expected);
+                expect(page.textContent).not.toMatch(
+                    /:(site_name|site_domain|retention_days|consent_days)/,
+                );
+                const sections = Array.from(
+                    page.querySelectorAll(".legal-section"),
+                    (s) => ({
+                        heading: s.querySelector("h2")?.textContent,
+                        text: s.querySelector("p")?.textContent,
+                    }),
+                );
+                expect(sections).toEqual(
+                    "sections" in copy ? copy.sections : [],
+                );
+                expect(page.querySelector('a[href^="mailto:"]')).toBeNull();
+                if (name === "privacy" || name === "data_request")
+                    expect(page.textContent).toContain(l.legal.rights);
+                if (["privacy", "data_request", "operator"].includes(name))
+                    expect(page.textContent).toContain(
+                        l.legal.contact_unavailable,
+                    );
+                if (name === "privacy")
+                    expect(
+                        Array.from(page.querySelectorAll("a"), (a) =>
+                            a.getAttribute("href"),
+                        ),
+                    ).toEqual([base + "data_request", base + "cookies"]);
+                if (name === "cookies")
+                    expect(page.textContent).toContain(l.legalPage.preference);
+                const footer = d.querySelector(".site-footer-navigation")!;
+                expect(footer.querySelectorAll("a")).toHaveLength(6);
+                expect(footer.querySelector('a[href$="/operator"]')).toBeNull();
+                expect(
+                    footer
+                        .querySelector('a[aria-current="page"]')
+                        ?.getAttribute("href"),
+                ).toBe(name === "operator" ? undefined : origin + base + name);
+            }
+        }
+        for (const path of [
+            "/az/legal/unknown",
+            "/az/legal/contact_label",
+            "/az/legal/constructor",
+            "/zz/legal/privacy",
+        ]) {
+            expect((await mf.dispatchFetch(origin + path)).status).toBe(404);
+        }
+    } finally {
+        await mf.dispose();
+    }
+});

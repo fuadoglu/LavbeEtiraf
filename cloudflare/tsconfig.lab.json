@@ -1,0 +1,15 @@
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "types": ["@cloudflare/workers-types", "node"],
+        "allowImportingTsExtensions": true
+    },
+    "include": [
+        "scripts/bridge/worker.ts",
+        "tests/contention.test.ts",
+        "tests/jobs.test.ts",
+        "tests/profiles.test.ts",
+        "bench/index-options.ts",
+        "bench/queue-sample.ts"
+    ]
+}

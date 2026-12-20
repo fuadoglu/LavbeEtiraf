@@ -1,0 +1,99 @@
+{
+    "$schema": "node_modules/wrangler/config-schema.json",
+    "main": "src/index.tsx",
+    "compatibility_date": "2026-05-01",
+    "compatibility_flags": [
+        "nodejs_als"
+    ],
+    "workers_dev": false,
+    "preview_urls": false,
+    "assets": {
+        "directory": ".generated/static",
+        "binding": "ASSETS",
+        "run_worker_first": true,
+        "html_handling": "none"
+    },
+    "name": "lavbe-unbound",
+    "env": {
+        "staging": {
+            "name": "lavbe-staging",
+            "workers_dev": false,
+            "preview_urls": false,
+            "vars": {
+                "INDEX_HEADER_MODE": "private",
+                "CACHE_NAMESPACE": "lavbe-staging-v1",
+                "SCHEDULER_OWNER": "legacy"
+            },
+            "d1_databases": [
+                {
+                    "binding": "DB",
+                    "database_name": "lavbe-staging",
+                    "database_id": "<staging-database-id>",
+                    "migrations_dir": "migrations"
+                }
+            ],
+            "queues": {
+                "producers": [
+                    {
+                        "queue": "lavbe-staging-jobs",
+                        "binding": "WAKEUPS"
+                    }
+                ],
+                "consumers": [
+                    {
+                        "queue": "lavbe-staging-jobs",
+                        "max_batch_size": 1,
+                        "max_retries": 3,
+                        "dead_letter_queue": "lavbe-staging-dead"
+                    }
+                ]
+            },
+            "triggers": {
+                "crons": []
+            },
+            "observability": {
+                "enabled": false
+            }
+        },
+        "production": {
+            "name": "lavbe-production",
+            "workers_dev": false,
+            "preview_urls": false,
+            "vars": {
+                "INDEX_HEADER_MODE": "private",
+                "CACHE_NAMESPACE": "lavbe-production-v1",
+                "SCHEDULER_OWNER": "legacy"
+            },
+            "d1_databases": [
+                {
+                    "binding": "DB",
+                    "database_name": "lavbe-production",
+                    "database_id": "<production-database-id>",
+                    "migrations_dir": "migrations"
+                }
+            ],
+            "queues": {
+                "producers": [
+                    {
+                        "queue": "lavbe-production-jobs",
+                        "binding": "WAKEUPS"
+                    }
+                ],
+                "consumers": [
+                    {
+                        "queue": "lavbe-production-jobs",
+                        "max_batch_size": 1,
+                        "max_retries": 3,
+                        "dead_letter_queue": "lavbe-production-dead"
+                    }
+                ]
+            },
+            "triggers": {
+                "crons": []
+            },
+            "observability": {
+                "enabled": false
+            }
+        }
+    }
+}

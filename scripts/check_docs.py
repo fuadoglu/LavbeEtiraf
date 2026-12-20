@@ -20,11 +20,12 @@ EXPECTED_WORK_IDS = {"LAV-126"} | {
     for number in group
 } | {"LAV-111", "LAV-112", "LAV-113", "LAV-114", "LAV-115", "LAV-116", "LAV-117", "LAV-118", "LAV-119", "LAV-120", "LAV-121", "LAV-122", "LAV-123", "LAV-124"}
 EXPECTED_WORK_IDS.update({"LAV-127", "LAV-129", "LAV-130", "LAV-131", "LAV-132"})
+EXPECTED_WORK_IDS.update({"LAV-133", "LAV-134", "LAV-135", "LAV-136", "LAV-137", "LAV-138", "LAV-139", "LAV-140", "LAV-142", "LAV-144", "LAV-145", "LAV-146", "LAV-147", "LAV-148", "LAV-149", "LAV-150", "LAV-151", "LAV-152", "LAV-153", "LAV-154"})
 LINK = re.compile(r"!?\[[^\]\n]+\]\(([^)\s]+)\)")
 HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*#*\s*$", re.MULTILINE)
-ACCEPTANCE_ID = re.compile(r"\b(?:DOC|BAS|UI|LOC|OWN|ACC|MOD|AI|SEO|ADV|PWA|OPS|CFG|DISC|PAG|FEED|SEARCH|DEMO|BRAND|TAX|CAT|READ|FAV|SHARE)-\d{2}\b")
+ACCEPTANCE_ID = re.compile(r"\b(?:CF|DOC|BAS|UI|LOC|OWN|ACC|MOD|AI|SEO|ADV|PWA|OPS|CFG|DISC|PAG|FEED|SEARCH|DEMO|BRAND|TAX|CAT|READ|FAV|SHARE)-\d{2}\b")
 ACCEPTANCE_ROW = re.compile(r"^\| (" + ACCEPTANCE_ID.pattern + r") \|", re.MULTILINE)
-EXPECTED_WORK_IDS.update({"LAV-135", "LAV-141", "LAV-143"})
+EXPECTED_WORK_IDS.update({"LAV-141", "LAV-143"})
 ISSUE_HEADING = re.compile(r"^## (LAV-\d{3}) · .+$", re.MULTILINE)
 PLACEHOLDER = re.compile(r"\{([a-z][a-z0-9_]*)\}")
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")

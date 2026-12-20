@@ -1,0 +1,1454 @@
+{
+  "scope": "Selected synthetic scenarios only, not endpoint equivalence",
+  "vitest_success": true,
+  "routes": 119,
+  "summary": {
+    "PASS": 119
+  },
+  "checks": [
+    {
+      "id": "GET-root",
+      "scenarios": [
+        "reader.0"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-admin.preview",
+      "scenarios": [
+        "scheduler.0"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-admin.placeholder",
+      "scenarios": [
+        "scheduler.0"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-ads.txt",
+      "scenarios": [
+        "discovery.0"
+      ],
+      "scope": "PHP/Worker selected HTTP cases",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-ready",
+      "scenarios": [
+        "scheduler.0"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-robots",
+      "scenarios": [
+        "discovery.0"
+      ],
+      "scope": "PHP/Worker selected HTTP cases",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-scheduler-health",
+      "scenarios": [
+        "scheduler.0"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-sitemap.part",
+      "scenarios": [
+        "sitemap.2",
+        "oracle.GET.sitemap.part"
+      ],
+      "scope": "PHP/Worker selected HTTP cases",
+      "expected": 18,
+      "passed": 18,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-sitemap.index",
+      "scenarios": [
+        "sitemap.2",
+        "oracle.GET.sitemap.index"
+      ],
+      "scope": "PHP/Worker selected HTTP cases",
+      "expected": 2,
+      "passed": 2,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-storage.local",
+      "scenarios": [
+        "scheduler.0"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "PUT-storage.local.upload",
+      "scenarios": [
+        "scheduler.0"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-topic.legacy",
+      "scenarios": [
+        "discovery.0"
+      ],
+      "scope": "PHP/Worker selected HTTP cases",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-up",
+      "scenarios": [
+        "scheduler.0"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-indexnow.key",
+      "scenarios": [
+        "discovery.0"
+      ],
+      "scope": "PHP/Worker selected HTTP cases",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-home",
+      "scenarios": [
+        "oracle.GET.home"
+      ],
+      "scope": "PHP/Worker selected HTTP cases",
+      "expected": 17,
+      "passed": 17,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-appeals.create",
+      "scenarios": [
+        "appeal.0"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-appeals.store",
+      "scenarios": [
+        "appeal.1"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-participation.comment.status",
+      "scenarios": [
+        "reader.7"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-participation.comment.recovery.form",
+      "scenarios": [
+        "detail.form"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-participation.comment.recovery",
+      "scenarios": [
+        "detail.3"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-participation.comment.withdraw",
+      "scenarios": [
+        "reader.8"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-confessions.public",
+      "scenarios": [
+        "detail.0",
+        "oracle.GET.confessions.public"
+      ],
+      "scope": "PHP/Worker selected HTTP cases",
+      "expected": 18,
+      "passed": 18,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-confessions.ad-check",
+      "scenarios": [
+        "staff-settings.6"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-confessions.comments.create",
+      "scenarios": [
+        "detail.form"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-confessions.comments.store",
+      "scenarios": [
+        "detail.3"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-confessions.comments.reaction",
+      "scenarios": [
+        "detail.4"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-confessions.comment.response",
+      "scenarios": [
+        "detail.6"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-confessions.continuations.store",
+      "scenarios": [
+        "detail.5"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-confessions.support",
+      "scenarios": [
+        "reader.2"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-external-consent.update",
+      "scenarios": [
+        "consent.0"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-external-consent.check",
+      "scenarios": [
+        "consent.0"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-feed.ad-check",
+      "scenarios": [
+        "staff-settings.7",
+        "staff-settings.feed"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 2,
+      "passed": 2,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-fiction",
+      "scenarios": [
+        "oracle.GET.fiction"
+      ],
+      "scope": "PHP/Worker selected HTTP cases",
+      "expected": 17,
+      "passed": 17,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-locale.select",
+      "scenarios": [
+        "reader.1"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-reports.legal.create",
+      "scenarios": [
+        "report.1"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-legal.page",
+      "scenarios": [
+        "legal.0",
+        "oracle.GET.legal.page"
+      ],
+      "scope": "PHP/Worker selected HTTP cases",
+      "expected": 120,
+      "passed": 120,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-pwa.manifest",
+      "scenarios": [
+        "oracle.GET.pwa.manifest"
+      ],
+      "scope": "PHP/Worker selected HTTP cases",
+      "expected": 17,
+      "passed": 17,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-moderation.queue",
+      "scenarios": [
+        "staff-queue.0"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-moderation.appeals",
+      "scenarios": [
+        "staff-cases.1"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-moderation.appeals.show",
+      "scenarios": [
+        "staff-cases.1"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.appeals.decide",
+      "scenarios": [
+        "staff-cases.1"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.assignment",
+      "scenarios": [
+        "staff-queue.4"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-moderation.audit",
+      "scenarios": [
+        "staff-workspace.1"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-moderation.automation",
+      "scenarios": [
+        "staff-automation.1"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.automation.draft",
+      "scenarios": [
+        "staff-automation.2"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.automation.rule",
+      "scenarios": [
+        "staff-automation.1"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.automation.sample",
+      "scenarios": [
+        "staff-automation.4"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.automation.settings",
+      "scenarios": [
+        "staff-automation.1"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-moderation.bulk.create",
+      "scenarios": [
+        "staff-bulk.0"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.bulk.preview",
+      "scenarios": [
+        "staff-bulk.4"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.bulk.publish",
+      "scenarios": [
+        "staff-bulk.6",
+        "staff-bulk.10"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 2,
+      "passed": 2,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-moderation.calendar",
+      "scenarios": [
+        "staff-write.1"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.calendar.store",
+      "scenarios": [
+        "staff-write.1"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.calendar.cancel",
+      "scenarios": [
+        "staff-write.2"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-moderation.show",
+      "scenarios": [
+        "staff-stories.2"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.confessions.ads",
+      "scenarios": [
+        "staff-stories.8"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.decide",
+      "scenarios": [
+        "staff-stories.2",
+        "staff-stories.10"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 2,
+      "passed": 2,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.subtopic",
+      "scenarios": [
+        "staff-stories.7"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-moderation.grants",
+      "scenarios": [
+        "staff-grants.7"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.grants.store",
+      "scenarios": [
+        "staff-grants.4"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.grants.search",
+      "scenarios": [
+        "staff-grants.3"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.grants.revoke",
+      "scenarios": [
+        "staff-grants.4"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-moderation.growth",
+      "scenarios": [
+        "staff-growth.5"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.growth.import",
+      "scenarios": [
+        "staff-growth.8"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.growth.evidence.confirm",
+      "scenarios": [
+        "staff-growth.0"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.growth.evidence.export",
+      "scenarios": [
+        "staff-growth.0",
+        "staff-growth.2"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 2,
+      "passed": 2,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.growth.evidence.preview",
+      "scenarios": [
+        "staff-growth.0"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-moderation.login",
+      "scenarios": [
+        "staff-auth.0"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.login.submit",
+      "scenarios": [
+        "staff-auth.1",
+        "staff-auth.2"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 2,
+      "passed": 2,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.logout",
+      "scenarios": [
+        "staff-auth.5"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-moderation.mfa.challenge",
+      "scenarios": [
+        "staff-auth.2"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.mfa.confirm",
+      "scenarios": [
+        "staff-auth.2"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-moderation.mfa.enroll",
+      "scenarios": [
+        "staff-auth.2"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.mfa.verify",
+      "scenarios": [
+        "staff-auth.3"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-moderation.participation",
+      "scenarios": [
+        "staff-participation.0"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.participation.decide",
+      "scenarios": [
+        "staff-participation.1",
+        "staff-participation.3"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 2,
+      "passed": 2,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-moderation.profile",
+      "scenarios": [
+        "staff-profile.0"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.profile.email",
+      "scenarios": [
+        "staff-profile.3"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.profile.email.confirm",
+      "scenarios": [
+        "staff-profile.3"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.profile.name",
+      "scenarios": [
+        "staff-profile.1"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.profile.password",
+      "scenarios": [
+        "staff-profile.2"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-moderation.reports",
+      "scenarios": [
+        "staff-cases.0"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-moderation.reports.show",
+      "scenarios": [
+        "staff-cases.0"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.reports.decide",
+      "scenarios": [
+        "staff-cases.1"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.queue.search",
+      "scenarios": [
+        "staff-queue.2"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-moderation.settings",
+      "scenarios": [
+        "staff-settings.0"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.settings.update",
+      "scenarios": [
+        "staff-settings.2"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-moderation.setup",
+      "scenarios": [
+        "staff-grants.0"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.setup.store",
+      "scenarios": [
+        "staff-grants.0"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-moderation.confessions.create",
+      "scenarios": [
+        "staff-write.0"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-moderation.confessions.store",
+      "scenarios": [
+        "staff-write.0"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-my.index",
+      "scenarios": [
+        "reader.3",
+        "oracle.GET.my.index"
+      ],
+      "scope": "PHP/Worker selected HTTP cases",
+      "expected": 18,
+      "passed": 18,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-confessions.device",
+      "scenarios": [
+        "reader.3",
+        "oracle.GET.confessions.device"
+      ],
+      "scope": "PHP/Worker selected HTTP cases",
+      "expected": 18,
+      "passed": 18,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-confessions.device.forget",
+      "scenarios": [
+        "device-privacy.0"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-confessions.recovery.lookup",
+      "scenarios": [
+        "reader.9"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-legacy.start",
+      "scenarios": [
+        "transfer.0"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-legacy.verify",
+      "scenarios": [
+        "transfer.1"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-legacy.confirm",
+      "scenarios": [
+        "transfer.2"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-legacy.exit",
+      "scenarios": [
+        "transfer.2"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-legacy.select",
+      "scenarios": [
+        "transfer.1"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-confessions.status",
+      "scenarios": [
+        "reader.3"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-confessions.recovery.form",
+      "scenarios": [
+        "ownership.0"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-confessions.recovery",
+      "scenarios": [
+        "ownership.0"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-confessions.republish",
+      "scenarios": [
+        "reader.3"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-confessions.reviews",
+      "scenarios": [
+        "reader.3"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-confessions.revise",
+      "scenarios": [
+        "write.6"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-confessions.withdraw",
+      "scenarios": [
+        "reader.3"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-reader-consent.update",
+      "scenarios": [
+        "consent.0"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-reports.store",
+      "scenarios": [
+        "report.0"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-reports.create",
+      "scenarios": [
+        "report.0"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-search",
+      "scenarios": [
+        "oracle.GET.search"
+      ],
+      "scope": "PHP/Worker selected HTTP cases",
+      "expected": 17,
+      "passed": 17,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-search",
+      "scenarios": [
+        "oracle.POST.search"
+      ],
+      "scope": "PHP/Worker selected HTTP cases",
+      "expected": 17,
+      "passed": 17,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-sitemap.locale.page",
+      "scenarios": [
+        "sitemap.2",
+        "oracle.GET.sitemap.locale.page"
+      ],
+      "scope": "PHP/Worker selected HTTP cases",
+      "expected": 18,
+      "passed": 18,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-sitemap.locale",
+      "scenarios": [
+        "sitemap.2",
+        "oracle.GET.sitemap.locale"
+      ],
+      "scope": "PHP/Worker selected HTTP cases",
+      "expected": 18,
+      "passed": 18,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-confessions.supported",
+      "scenarios": [
+        "reader.2",
+        "oracle.GET.confessions.supported"
+      ],
+      "scope": "PHP/Worker selected HTTP cases",
+      "expected": 18,
+      "passed": 18,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-topic.show",
+      "scenarios": [
+        "oracle.GET.topic.show"
+      ],
+      "scope": "PHP/Worker selected HTTP cases",
+      "expected": 17,
+      "passed": 17,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-subtopic.show",
+      "scenarios": [
+        "oracle.GET.subtopic.show"
+      ],
+      "scope": "PHP/Worker selected HTTP cases",
+      "expected": 17,
+      "passed": 17,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "GET-confessions.create",
+      "scenarios": [
+        "write.0",
+        "oracle.GET.confessions.create"
+      ],
+      "scope": "PHP/Worker selected HTTP cases",
+      "expected": 18,
+      "passed": 18,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "POST-confessions.store",
+      "scenarios": [
+        "write.1"
+      ],
+      "scope": "Worker synthetic scenario only",
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "not_run": 0,
+      "result": "PASS"
+    }
+  ]
+}

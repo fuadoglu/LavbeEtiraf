@@ -1,0 +1,70 @@
+[
+  {
+    "size": 100000,
+    "baseWrites": 1196774,
+    "baseBytes": 77660160,
+    "baseMs": 43221
+  },
+  {
+    "added": 96774,
+    "plusWrites": 96774,
+    "extraBytes": 5115904,
+    "ftsMs": 26279
+  },
+  {
+    "revisionWrites": 1270966,
+    "linkedBytes": 137027584
+  },
+  {
+    "n": 357,
+    "elapsed": 132580,
+    "stats": [
+      {
+        "method": "current",
+        "reads": 2830122,
+        "mean": 7927.512605042017,
+        "p95": 9598
+      },
+      {
+        "method": "grams",
+        "reads": 1286117,
+        "mean": 3602.5686274509803,
+        "p95": 6127
+      },
+      {
+        "method": "gramsPacked",
+        "reads": 868453,
+        "mean": 2432.641456582633,
+        "p95": 4123
+      },
+      {
+        "method": "packed",
+        "reads": 2412458,
+        "mean": 6757.5854341736695,
+        "p95": 7594
+      }
+    ]
+  },
+  {
+    "rankedPages": 4
+  },
+  {
+    "length": 600,
+    "rows": 20,
+    "bytesPerBind": 13157,
+    "extraBytesPerDoc": 5939.2,
+    "writes": 20,
+    "time": 731
+  },
+  {
+    "length": 6000,
+    "rows": 20,
+    "bytesPerBind": 83416,
+    "extraBytesPerDoc": 24780.8,
+    "writes": 20,
+    "time": 3340
+  },
+  {
+    "withdrawWrites": 1
+  }
+]

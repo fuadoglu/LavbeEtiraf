@@ -1,0 +1,353 @@
+import { commentsGranted } from "./grants";
+import { visible, type Language, type Story } from "./data";
+export type ReaderStory = Story & {
+    status: string;
+    reviews_open: number;
+    response_expectation: string | null;
+    author_display_name: string | null;
+    public_updated_at: string | null;
+    unique_read_count: string | number;
+};
+export type DiscussionPage = {
+    comments_page: number;
+    continuations_page: number;
+    reply_page: number;
+    thread?: string;
+};
+export const uuid =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+export function pages(params: URLSearchParams): DiscussionPage | undefined {
+    const page: DiscussionPage = {
+        comments_page: 1,
+        continuations_page: 1,
+        reply_page: 1,
+    };
+    for (const [k, v] of params) {
+        if (!/(?:^|_)page(?:$|\[)/.test(k)) continue;
+        if (
+            k.includes("[") ||
+            params.getAll(k).length !== 1 ||
+            !/^[1-9]\d*$/.test(v) ||
+            !Number.isSafeInteger(Number(v) * 100)
+        )
+            return;
+        if (
+            k === "comments_page" ||
+            k === "continuations_page" ||
+            k === "reply_page"
+        )
+            page[k] = Number(v);
+    }
+    const thread = params.get("thread");
+    if (thread && uuid.test(thread) && params.getAll("thread").length === 1)
+        page.thread = thread;
+    return page;
+}
+export type Comment = {
+    public_id: string;
+    body: string;
+    author_alias: string;
+    published_at: string;
+    origin: string;
+    reaction_count: number;
+    reacted: number;
+    owned: number;
+    response: string | null;
+    preview?: string;
+    replies?: number;
+};
+export type Candidate = Pick<Story, "public_id" | "title" | "category_key"> & {
+    id: string | number;
+    active_supports: number;
+    unique_read_count: number | string;
+};
+export type Identity = { session: string | null; comments: (string | null)[] };
+export const liveComment = (alias: string) =>
+    alias +
+    ".status='public' AND " +
+    alias +
+    ".approved=1 AND " +
+    alias +
+    ".published_at<=?";
+const commentFields =
+    "m.public_id, m.author_alias, m.origin, m.published_at, m.body, m.reaction_count, CASE WHEN m.response_approved=1 THEN m.response END AS response, COALESCE(" +
+    commentsGranted +
+    ",0) AS owned, EXISTS(SELECT 1 FROM reader_comment_reactions a WHERE a.comment=m.id AND a.participant=? AND a.active=1) AS reacted";
+const previewColumns = [
+    "public_id",
+    "author_alias",
+    "origin",
+    "published_at",
+    "body",
+    "reaction_count",
+    "response",
+    "owned",
+    "reacted",
+]
+    .map((k) => "'" + k + "'," + k)
+    .join(",");
+export function detailQueries(
+    db: D1Database,
+    now: string,
+    language: Language,
+    storyId: number | string,
+    category: string,
+    page: DiscussionPage = {
+        comments_page: 1,
+        continuations_page: 1,
+        reply_page: 1,
+    },
+    identity: Identity = { session: null, comments: [null, null, null, "[]"] },
+): D1PreparedStatement[] {
+    const l = language.detail;
+    const ids = [...identity.comments, identity.session];
+    const statements = [
+        db
+            .prepare(
+                "SELECT count(*) AS roots, count(CASE WHEN m.origin!='ai' THEN 1 END) AS counted, (SELECT count(*) FROM reader_continuations n WHERE n.story=? AND " +
+                    liveComment("n") +
+                    ") AS series FROM reader_comments m WHERE m.story=? AND m.parent IS NULL AND " +
+                    liveComment("m"),
+            )
+            .bind(storyId, now, storyId, now),
+        db
+            .prepare(
+                "SELECT body,published_at FROM reader_continuations n WHERE story=? AND " +
+                    liveComment("n") +
+                    " ORDER BY published_at,id LIMIT ? OFFSET ?",
+            )
+            .bind(
+                storyId,
+                now,
+                l.continuations,
+                (page.continuations_page - 1) * l.continuations,
+            ),
+        db
+            .prepare(
+                "SELECT " +
+                    commentFields +
+                    ", (SELECT count(*) FROM reader_comments r WHERE r.story=m.story AND r.parent=m.id AND " +
+                    liveComment("r") +
+                    ") AS replies, " +
+                    "(SELECT json_group_array(json_object(" +
+                    previewColumns +
+                    ")) FROM (SELECT " +
+                    commentFields +
+                    " FROM reader_comments m WHERE m.story=? AND m.parent=root.id AND " +
+                    liveComment("m") +
+                    " ORDER BY m.published_at,m.id LIMIT ?)) AS preview " +
+                    "FROM reader_comments root JOIN reader_comments m ON m.id=root.id WHERE root.story=? AND root.parent IS NULL AND " +
+                    liveComment("root") +
+                    " ORDER BY root.published_at,root.id LIMIT ? OFFSET ?",
+            )
+            .bind(
+                ...ids,
+                now,
+                ...ids,
+                storyId,
+                now,
+                l.preview,
+                storyId,
+                now,
+                l.comments,
+                (page.comments_page - 1) * l.comments,
+            ),
+    ];
+    // Two bounded index scans per category, without a compound SELECT for
+    // every topic (D1 limits the number of UNION terms). Read only IDs until
+    // after the limit, preserving the recent and most-supported order.
+    const keys = Object.keys(language.categories).filter(
+        (key) => key !== category,
+    );
+    const query = (bySupport: boolean) =>
+        "SELECT s.id,s.public_id,s.title,s.category_key,s.active_supports,s.unique_read_count," +
+        (bySupport ? "1" : "0") +
+        " AS pass, j.key AS position FROM topics t " +
+        "CROSS JOIN json_each((SELECT json_group_array(id) FROM (SELECT id FROM stories WHERE locale=? AND category_key=t.topic AND " +
+        visible +
+        " ORDER BY " +
+        (bySupport ? "active_supports DESC," : "") +
+        "published_at DESC,id DESC LIMIT ?))) j " +
+        "JOIN stories s ON s.id=j.value";
+    statements.push(
+        db
+            .prepare(
+                "WITH topics(topic) AS (VALUES " +
+                    keys.map(() => "(?)").join(",") +
+                    ") " +
+                    query(false) +
+                    " UNION ALL " +
+                    query(true) +
+                    " ORDER BY pass,position",
+            )
+            .bind(
+                ...keys,
+                language.code,
+                now,
+                Math.floor(l.pool / 2),
+                language.code,
+                now,
+                l.pool,
+            ),
+    );
+    if (page.thread) {
+        const parent =
+            "p.story=? AND p.public_id=? AND p.parent IS NULL AND " +
+            liveComment("p");
+        statements.push(
+            db
+                .prepare(
+                    "SELECT (SELECT count(*) FROM reader_comments r WHERE r.story=p.story AND r.parent=p.id AND " +
+                        liveComment("r") +
+                        ") AS n FROM reader_comments p WHERE " +
+                        parent,
+                )
+                .bind(now, storyId, page.thread, now),
+            db
+                .prepare(
+                    "SELECT " +
+                        commentFields +
+                        " FROM reader_comments m JOIN reader_comments p ON p.id=m.parent AND p.story=m.story WHERE " +
+                        parent +
+                        " AND " +
+                        liveComment("m") +
+                        " ORDER BY m.published_at,m.id LIMIT ? OFFSET ?",
+                )
+                .bind(
+                    ...ids,
+                    storyId,
+                    page.thread,
+                    now,
+                    now,
+                    l.replies,
+                    (page.reply_page - 1) * l.replies,
+                ),
+        );
+    }
+    return statements;
+}
+export function description(body: string, limit: number) {
+    const text = body.replace(/[\s\u0085]+/gu, " ").trim();
+    const chars = Array.from(text);
+    if (chars.length <= limit) return text;
+    const prefix = chars.slice(0, limit + 1).join("");
+    for (const match of Array.from(
+        prefix.matchAll(/[.!?…]+(?=\s)|[。！？]+/gu),
+    ).reverse()) {
+        const sentence = prefix.slice(0, match.index + match[0].length);
+        const length = Array.from(sentence).length;
+        if (length > limit / 2 && length <= limit) return sentence;
+    }
+    const clipped = chars.slice(0, limit - 1),
+        boundary = clipped.lastIndexOf(" ");
+    return (
+        (boundary > limit / 2 ? clipped.slice(0, boundary) : clipped)
+            .join("")
+            .trimEnd() + "…"
+    );
+}
+
+export function discussionQuery(page: DiscussionPage) {
+    const params = new URLSearchParams();
+    if (page.comments_page > 1)
+        params.set("comments_page", String(page.comments_page));
+    if (page.continuations_page > 1)
+        params.set("continuations_page", String(page.continuations_page));
+    if (page.thread) {
+        params.set("thread", page.thread);
+        if (page.reply_page > 1)
+            params.set("reply_page", String(page.reply_page));
+    }
+    return params.size ? "?" + params.toString() : "";
+}
+
+export type History = Map<string, string[]>;
+const terms = (title: string) =>
+    new Set((title ?? "").toLowerCase().match(/[\p{L}\p{M}]{4,}/gu));
+export function selectCandidates(
+    candidates: Candidate[],
+    story: ReaderStory,
+    l: Language,
+    history: History,
+) {
+    const d = l.detail,
+        limit = d.recommendations;
+    const related =
+        (d.related as Record<string, string[]>)[story.category_key] ?? [];
+    const source = terms(story.title);
+    const pool = new Map<string, Candidate>();
+    for (const row of candidates) {
+        if (
+            row.category_key === story.category_key ||
+            row.public_id === story.public_id
+        )
+            continue;
+        const key = String(row.id);
+        if (pool.has(key)) continue;
+        const categoryLimit = Array.from(pool.values()).filter(
+            (v) => v.category_key === row.category_key,
+        ).length;
+        if (categoryLimit < d.pool) pool.set(key, row);
+    }
+    const rank = (row: Candidate) => {
+        const support = row.active_supports,
+            reads = Number(row.unique_read_count);
+        const common = Array.from(terms(row.title)).filter((t) =>
+            source.has(t),
+        ).length;
+        return (
+            common +
+            d.weight * (support / (support + d.supportPrior)) +
+            (1 - d.weight) * (reads / (reads + d.readPrior))
+        );
+    };
+    const selected: Candidate[] = [];
+    const hasCategory = (key: string) =>
+        selected.some((v) => v.category_key === key);
+    for (const visited of [false, true]) {
+        const remaining = new Map(
+            [...pool].filter(([id]) => history.has(id) === visited),
+        );
+        for (const id of history.get(String(story.id)) ?? []) {
+            const item = remaining.get(id);
+            if (
+                item &&
+                !hasCategory(item.category_key) &&
+                selected.length < limit
+            )
+                selected.push(item);
+        }
+        if (selected.length === limit) break;
+        const groups = new Map<string, Candidate>();
+        const mixed = Array.from(remaining.values())
+            .map((row) => ({ row, order: Math.random() }))
+            .sort((a, b) => a.order - b.order);
+        for (const { row } of mixed) {
+            if (hasCategory(row.category_key)) continue;
+            const best = groups.get(row.category_key);
+            if (!best || rank(row) > rank(best))
+                groups.set(row.category_key, row);
+        }
+        const adjacent: Candidate[] = [],
+            discovery: Candidate[] = [];
+        for (const row of groups.values())
+            (related.includes(row.category_key) ? adjacent : discovery).push(
+                row,
+            );
+        const slots = limit - selected.length;
+        const reserve =
+            discovery.length > 0 &&
+            limit > 1 &&
+            selected.every((v) => related.includes(v.category_key))
+                ? 1
+                : 0;
+        selected.push(
+            ...[
+                ...adjacent.splice(0, slots - reserve),
+                ...discovery,
+                ...adjacent,
+            ].slice(0, slots),
+        );
+    }
+    return selected;
+}
