@@ -52,3 +52,7 @@ LAVBE_FULL_CRAWL=1 ./node_modules/.bin/vitest run tests/parity.test.ts --maxWork
 `npm run build` tamamlandıqdan sonra `./node_modules/.bin/vitest run tests/appeal.test.ts tests/transfer.test.ts tests/transfer-compat.test.ts tests/reader.test.ts --maxWorkers=1 --testTimeout=90000 --hookTimeout=90000` ilə seçilmiş axınları işə sal. 0012–0014 miqrasiyalarını birlikdə tətbiq et. D1 sınağı Laravel-in yerli PHP bcrypt yoxlamasına uyğunluğu təsdiqləyir. Yeni asılılıq yalnız cloudflare qovluğuna aiddir.
 
 Müqayisə üçün yalnız yaddaşdakı sintetik hesab, qərar, etiraf və rəy işlədilir. scripts/transfer-compat.php ayrıca operator giriş nöqtəsi deyil. Testin ötürdüyü məlumatı fayla, jurnala və CI artefaktına çıxarma. Sessiyaları və bərpa kodlarını saxlamadan yekun nəticəni qeyd et. Geri dönüş üçün əvvəlki lokal versiyanı və onun boş sxemini yenidən qur. İstehsal bazasının dəyişdirilməsi nəzərdə tutulmur.
+
+### Sintetik heyət
+
+Dəvət üçün `issueStaffInvitation` yalnız lokal test operatorundan çağırılır. Yalnız `@example.invalid` ünvanı keçərlidir. Yeni hesabın aktivləşməsi rol yaratmır. Giriş sessiyası, MFA təsdiqi və səlahiyyətlər ayrıca yoxlanır. Məktub simulyasiyası `staff_mail` cədvəlində qısa müddətli şifrəli məzmun saxlayır. Açarlar hər sınaqda yaddaşda yaranır. Dəvət, MFA, profil və səlahiyyət ssenariləri üçün `npm run build` ardından `./node_modules/.bin/vitest run tests/staff-*.test.ts --maxWorkers=2 --testTimeout=90000 --hookTimeout=90000` işlət. Bu sınaqda real hesab, parol, e-poçt və MFA sirri istifadə etmə.

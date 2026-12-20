@@ -295,6 +295,9 @@ deviceRoutes.post("/:locale/my/device/forget", async (c) => {
             "DELETE FROM transfer_proofs WHERE session_hash=?",
         ).bind(creds.stories[0]),
         c.env.DB.prepare(
+            "DELETE FROM staff_sessions WHERE browser_hash=?",
+        ).bind(creds.stories[0]),
+        c.env.DB.prepare(
             "DELETE FROM reader_participants WHERE session_hash=?",
         ).bind(creds.stories[0]),
     ]);

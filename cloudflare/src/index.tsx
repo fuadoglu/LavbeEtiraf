@@ -1,3 +1,4 @@
+import { staffRoutes } from "./staff";
 import { scheduled } from "./housekeeping";
 import { bodyLimit } from "hono/body-limit";
 import { consent } from "./consent";
@@ -105,7 +106,9 @@ app.route("/", sitemapRoutes);
 app.route("/", discoveryRoutes);
 app.use("*", contextStorage());
 app.use("*", bodyLimit({ maxSize: 131072, onError: (c) => c.body(null, 413) }));
+app.use("/:locale/moderation/*", privateForm);
 app.use("*", protect);
+app.route("/", staffRoutes);
 app.route("/", searchPage);
 app.route("/", write);
 app.use("/:locale/appeal/*", privateForm);

@@ -35,6 +35,7 @@ export type Bindings = {
     INDEX_HEADER_MODE?: string;
     DISCOVERY_SAMPLE?: "ads" | "key" | "both";
     CLOCK?: string;
+    TEST_MFA_KEY?: string;
     TEST_KEY?: string;
 };
 export async function counts(db: D1Database, now: string) {

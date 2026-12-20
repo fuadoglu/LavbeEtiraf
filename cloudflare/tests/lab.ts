@@ -52,6 +52,8 @@ export async function lab(
                       LAB: "synthetic",
                       INDEX_HEADER_MODE: mode,
                       CLOCK: now,
+                      TEST_MFA_KEY:
+                          "base64:" + randomBytes(32).toString("base64"),
                       TEST_KEY:
                           key ?? "base64:" + randomBytes(32).toString("base64"),
                   }

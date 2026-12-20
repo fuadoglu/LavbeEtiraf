@@ -72,3 +72,11 @@
 - Köhnə oxucu hesabı üçün yalnız uyğun yazı seçildikdə və kod təsdiqləndikdə sahiblik köçürülür. Dəyişmiş parol, keçmiş heyət səlahiyyəti, vaxtı bitmiş sübut və paralel təsdiqlər ayrıca sınaqdan keçir. Real Worker CPU-da parol yoxlamasının tutumu təsdiqlənməyib.
 - Bərpa uğurla bitəndə sessiya dəyişir. Digər etibarlı sahibliyi, dəstək və reaksiyaları eyni tranzaksiyada daşıyır. Köhnə sessiyanın müəllif adı ilə yeni əməliyyat qəbul olunmur. Uğursuz bərpada yeni kuki verilmir. Eyni brauzerin iki tabı və ayrı cihazlar yoxlanıb.
 - Sınaqda 0012–0014 lokal sxemi və sintetik qərarlar var. Real qərar tarixçəsi, şəxsi məlumatların tam miqrasiyası, paylaşılmış autentifikasiya və istehsalda ehtiyat nüsxədən qayıdış ayrıca təsdiq tələb edir. Əsas köçürmə məşqindəki ictimai görünüşlərdən sessiya və şəxsi bərpa məlumatı alınmır.
+
+## CF-07 · Heyət girişinin birinci mərhələsi
+
+LAV-144, [#297](https://github.com/fuadoglu/LavbeEtiraf/issues/297), baza [fcedbf5](https://github.com/fuadoglu/LavbeEtiraf/commit/fcedbf5). Lokal sintetik heyət üçün dəvət və parol yeniləmə, giriş, QR ilə MFA qurulması, təkrar təsdiq, bərpa kodları, çıxış, dil icazələri, profil, audit və səlahiyyətlə məhdud siyahı. 116 marşrutdan 76-da ən az bir yoxlanılan davranış var (65,5%). 40 marşrut NOT RUN. Bu rəqəm bütün qəbul şərtlərinin icrası demək deyil.
+
+- PASS · Sintetik operator vasitəsilə yalnız test domeninə şifrələnmiş çatdırılma. Eyni dəvət və bərpa kodunun təkrar qəbulu, paralel icazə ləğvi, MFA vaxtı, profil versiyası, dil sərhədi, 17 dildə şəxsi başlıqlar və keş qadağası sınaqla yoxlanır.
+- Yeni heyət cədvəlləri yalnız laboratoriyadadır. TEST_MFA_KEY ayrıca yaradılır. Dəvət alanın özünə səlahiyyət vermək, kodu HTTP ilə əldə etmək və real e-poçt göndərmək mümkün deyil. Geri dönüş üçün bu sintetik D1 nüsxəsini ayır və əvvəlki lokal Worker-i əvvəlki sxemlə sına.
+- NOT RUN · Bütün redaksiya qərarları, təqvim, kütləvi yayım, inteqrasiya idarəetməsi, tam audit filtrləri, real heyət sxemi ilə qarşılıqlı köçürmə. Əvvəlki geri dönüş məşqi bu yeni cədvəlləri əhatə etmir. Staging, real identifikatorlar, real e-poçt və canlı keçid BLOCKED.

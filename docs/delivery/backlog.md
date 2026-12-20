@@ -838,3 +838,9 @@ Dil seçimi və axtarışda yazılan mətni qoru. Təsdiqlənməmiş versiyalar�
 **Issue:** [#293](https://github.com/fuadoglu/LavbeEtiraf/issues/293). **Asılılıq:** LAV-140. **Qəbul:** CF-06, MOD-02, OWN-02, OWN-06, OWN-10.
 
 Etirazı son gizlətmə qərarı və təsdiqlənmiş sahib ilə bağla. Köhnə hesabdan yalnız seçilən yazını köçür. Bərpa zamanı əvvəlki sessiyanı, təkrarı və paralel təsdiqləri sına. [Məhdudiyyətlər](cloudflare/status.md) yerli sınaqla istehsal qərarını ayırır.
+
+## LAV-144 · Heyət girişi, dəvət, profil və dil səlahiyyətləri
+
+**Issue:** [#297](https://github.com/fuadoglu/LavbeEtiraf/issues/297). **Asılılıq:** LAV-142. **Qəbul:** CF-07, MOD-07, MOD-12, MOD-19.
+
+Yerli sintetik mühitdə heyət sessiyasını oxucu brauzerinə bağla. Dəvət avtomatik səlahiyyət vermir. MFA, bərpa, təkrar təsdiq, profil, dil icazəsi, audit və son administratorun qorunması paralel sorğularda da işləməlidir. Əlaqə və kodlar kənar xidmətə getmir.

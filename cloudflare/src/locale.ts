@@ -102,6 +102,14 @@ localeRoutes.post("/:locale/language", async (c) => {
         const data = new URL(raw, "https://example.invalid").searchParams;
         const cat = data.get("category") ?? "",
             child = data.get("subtopic") ?? "";
+        if (
+            resource === "moderation" &&
+            !sub &&
+            !extra &&
+            (key === undefined ||
+                ["profile", "grants", "audit", "login", "setup"].includes(key))
+        )
+            return home + "/moderation" + (key ? "/" + key : "");
         if (resource === "write" && key === undefined) {
             if (!Object.hasOwn(selected.categories, cat))
                 return home + "/write";

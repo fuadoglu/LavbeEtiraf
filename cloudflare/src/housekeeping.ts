@@ -22,7 +22,22 @@ export async function scheduled(
     )
         throw Error("Invalid synthetic clock");
     const batch = catalog.languages[0]!.consent.batch;
+    const epoch = Math.floor(event.scheduledTime / 1000);
     await env.DB.batch([
+        env.DB.prepare(
+            "DELETE FROM staff_sessions WHERE rowid IN (SELECT rowid FROM staff_sessions WHERE expires_at<=? ORDER BY expires_at LIMIT ?)",
+        ).bind(epoch, batch),
+        ...["staff_invitations", "staff_profile_pending", "staff_mail"].map(
+            (table) =>
+                env.DB.prepare(
+                    "DELETE FROM " +
+                        table +
+                        " WHERE rowid IN (SELECT rowid FROM " +
+                        table +
+                        " WHERE expires<=? ORDER BY expires LIMIT ?)",
+                ).bind(epoch, batch),
+        ),
+
         env.DB.prepare(
             "DELETE FROM transfer_proofs WHERE rowid IN (SELECT rowid FROM transfer_proofs WHERE expires<=? ORDER BY expires LIMIT ?)",
         ).bind(Math.floor(event.scheduledTime / 1000), batch),

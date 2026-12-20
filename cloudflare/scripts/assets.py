@@ -17,7 +17,7 @@ def build(theme):
         shutil.rmtree(destination)
     manifest = json.loads((PUBLIC / 'build/manifest.json').read_text())
     entry = lambda key: '/build/' + manifest['resources/' + key]['file']
-    assets = {'css': [entry('css/app.css'), entry('css/lavbe.css')], 'js': entry('js/app.js')}
+    assets = {'staff': entry('css/staff.css'), 'css': [entry('css/app.css'), entry('css/lavbe.css')], 'js': entry('js/app.js')}
     files = ['sw.js', 'offline.html', 'offline-copy.json', 'favicon.ico']
     for directory in ['icons', 'build/assets']:
         for source in sorted((PUBLIC / directory).rglob('*')):
