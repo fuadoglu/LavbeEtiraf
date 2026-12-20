@@ -93,7 +93,9 @@ class IndexNowDispatcher
                 ->where('attempts', $attempts)->whereNotNull('claimed_until');
             $outcome = [
                 'claimed_until' => null, 'response_code' => $code,
-                'last_error_code' => $code === null ? 'connection' : 'http_'.$code,
+                'last_error_code' => match ($code) {
+                    null => 'connection',400 => 'request_invalid',403 => 'key_denied',422 => 'url_mismatch',default => 'http_'.$code,
+                },
             ];
             if (in_array($code, [200, 202], true)) {
                 $outcome['last_error_code'] = null;
@@ -120,7 +122,13 @@ class IndexNowDispatcher
         return DB::table('moderation_outbox AS o')
             ->joinSub($targets, 'targets', 'targets.public_id', '=', 'o.target_public_id')
             ->leftJoin('indexnow_deliveries AS d', 'd.moderation_outbox_id', '=', 'o.id')
-            ->whereIn('o.event_type', self::EVENT_TYPES);
+            ->whereIn('o.event_type', self::EVENT_TYPES)
+            ->where(fn (Query $q) => $q->whereNotNull('d.delivered_at')
+                ->orWhereNotIn('o.event_type', ['publish', 'update_continuation', 'restore'])
+                ->orWhereNotExists(fn (Query $newer) => $newer->selectRaw('1')->from('moderation_outbox AS removal')
+                    ->whereColumn('removal.target_public_id', 'o.target_public_id')
+                    ->whereColumn('removal.id', '>', 'o.id')
+                    ->whereIn('removal.event_type', ['withdraw', 'hide', 'terminal_delete'])));
     }
 
     private function candidates(int $limit): Query
@@ -138,6 +146,7 @@ class IndexNowDispatcher
                     ->join('indexnow_deliveries AS sent', 'sent.moderation_outbox_id', '=', 'prior.id')
                     ->whereColumn('prior.target_public_id', 'o.target_public_id')
                     ->where('sent.delivered_at', '>', $recent)))
+            ->orderByRaw("CASE WHEN o.event_type IN ('withdraw','terminal_delete','hide') THEN 0 ELSE 1 END")
             ->orderBy('o.id')->limit($limit);
     }
 

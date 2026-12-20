@@ -356,6 +356,26 @@ class IndexNowDeliveryTest extends TestCase
         $this->assertNotNull($lease->fresh()->claimed_until);
     }
 
+    public function test_removal_preempts_a_pending_publication_and_terminal_errors_keep_a_safe_reason(): void
+    {
+        config(['app.url' => 'https://lavbe.example', 'services.indexnow.key' => 'test-key-1234']);
+        Http::fakeSequence()->pushStatus(422)->pushStatus(403)->pushStatus(400);
+        $first = Confession::factory()->create();
+        $this->outbox($first);
+        $removed = Confession::factory()->create();
+        $this->outbox($removed);
+        $removed->update(['status' => 'withdrawn']);
+        $this->outbox($removed, 'withdraw');
+        $this->outbox(Confession::factory()->create());
+        foreach (['url_mismatch', 'key_denied', 'request_invalid'] as $reason) {
+            $this->artisan('lavbe:indexnow --limit=1')->assertFailed();
+            $this->assertDatabaseHas('indexnow_deliveries', ['last_error_code' => $reason]);
+        }
+        $this->artisan('lavbe:indexnow')->assertSuccessful();
+        Http::assertSentCount(3);
+        $this->assertSame(['https://lavbe.example/az/confession/'.$removed->public_id], Http::recorded()[0][0]['urlList']);
+    }
+
     private function outbox(Confession $confession, string $action = 'publish'): ModerationOutbox
     {
         return ModerationOutbox::query()->create([

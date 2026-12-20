@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Confession;
 use App\Models\ModerationAudit;
 use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Search\InspectionBudget;
 use App\Support\Search\SearchConsoleClient;
 use App\Support\Search\SearchInsights;
 use App\Support\Search\TopicDemand;
@@ -49,7 +50,7 @@ final class SyncSearchConsole extends Command
 
         $first = Carbon::parse($month.'-01', $now->timezone);
         $last = $first->copy()->endOfMonth()->min($now);
-        $remaining = max(0, (int) config('services.search_console.inspection_limit'));
+        $remaining = $inspect ? InspectionBudget::remaining($client->siteKey()) : 0;
         $rows = [];
         $countries = [];
         $inspections = [];
@@ -95,6 +96,11 @@ final class SyncSearchConsole extends Command
                     foreach ($stories as $story) {
                         if (! Confession::query()->public()->whereKey($story->id)->where('visibility_version', $story->visibility_version)->exists()) {
                             throw new RuntimeException;
+                        }
+                        if (! InspectionBudget::reserve($client->siteKey())) {
+                            $this->error('Daily inspection budget exhausted.');
+
+                            return self::FAILURE;
                         }
                         $result = $client->inspect($prefix.'/confession/'.$story->public_id, $token);
                         $row['indexed_pages'] += (int) $result['indexed'];
