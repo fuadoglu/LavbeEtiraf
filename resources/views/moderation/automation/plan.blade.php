@@ -53,6 +53,22 @@
                     @if($row['unknown']) · {{ __('automation.unknown') }} {{ $row['unknown'] }} @endif
                 </p>
             @endif
+            @if(isset($row['signals']))
+                @php($signals = $row['signals'])
+                <details class="studio-brief">
+                    <summary>{{ __('ai_budget.reduction') }} · {{ $signals['reduction'] }}</summary>
+                    <div>
+                        <strong>{{ __('automation.'.($controls->story_rotation ? 'language' : 'pair')) }}</strong>
+                        <dl class="studio-stats">
+                            @foreach(['week' => 7, 'total' => 30] as $period => $days)
+                                <div><dt>{{ __('ai_budget.people_window', ['days' => $days]) }}</dt><dd>{{ $signals[$period] }}</dd></div>
+                            @endforeach
+                            <div><dt>{{ __('placements.traffic') }} · {{ $signals['month'] }}</dt><dd>{{ $signals['views'] }}</dd></div>
+                            <div><dt>{{ $topics[$topic] }} · {{ __('insights.published', ['days' => 30]) }}</dt><dd>{{ $signals['coverage'] }}</dd></div>
+                        </dl>
+                    </div>
+                </details>
+            @endif
             <figure class="studio-week">
                 <figcaption>{{ __('studio.weekly') }}</figcaption>
                 <ol>

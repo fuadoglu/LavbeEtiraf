@@ -7,15 +7,22 @@
         <span class="moderation-pill">{{ __('automation.cents') }}</span>
     </header>
     <p class="field-description">{{ __('ai_budget.estimate_hint') }}</p>
+    @if($costs->isNotEmpty())
+        <dl class="studio-stats">
+            <div><dt>{{ __('ai_budget.committed') }}</dt><dd>{{ $estimate($costs->sum('committed')) }}</dd></div>
+            <div><dt>{{ __('automation.published') }} · {{ __('automation.confession') }}</dt><dd>{{ $costs->sum('published') }}</dd></div>
+            <div><dt>{{ __('ai_budget.unit') }}</dt><dd>{{ $estimate(\App\Support\Automation\Budget::unitCost($costs)) }}</dd></div>
+        </dl>
+    @endif
     @forelse($costs as $code => $summary)
         <details class="studio-brief">
             <summary>{{ $languages[$code] }} · {{ __('ai_budget.estimate') }} {{ $estimate($summary['estimate']) }}</summary>
             <div>
                 <dl class="studio-stats">
-                    @foreach(['calls', 'reserved', 'published', 'unit'] as $metric)
+                    @foreach(['calls', 'committed', 'published', 'unit'] as $metric)
                         <div>
                             <dt>{{ __($metric === 'published' ? 'automation.published' : 'ai_budget.'.$metric) }}</dt>
-                            <dd>{{ $metric === 'unit' ? $estimate($summary[$metric]) : $summary[$metric] }}</dd>
+                            <dd>{{ in_array($metric,['unit','committed'],true) ? $estimate($summary[$metric]) : $summary[$metric] }}</dd>
                         </div>
                     @endforeach
                 </dl>

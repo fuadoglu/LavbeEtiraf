@@ -72,7 +72,7 @@ final class Budget
         $rows = self::usage($month)
             ->leftJoin('ai_production_tasks as t', 'u.production_task_id', '=', 't.id')
             ->select(['u.locale', 'u.kind', 'u.purpose', 'u.status', 't.status as outcome', 't.editor_assessment'])
-            ->selectRaw('COUNT(*) AS calls, SUM(u.reserved_cents) AS reserved,
+            ->selectRaw('COUNT(*) AS calls, SUM(u.reserved_cents) AS reserved, SUM('.self::CHARGE.') AS committed,
                 CASE WHEN COUNT(*) = COUNT(u.estimated_microcents) THEN SUM(u.estimated_microcents) END AS estimate')
             ->groupBy('u.locale', 'u.kind', 'u.purpose', 'u.status', 't.status', 't.editor_assessment')
             ->orderBy('u.locale')->orderBy('u.kind')->orderBy('u.purpose')->orderBy('u.status')->orderBy('t.status')->orderBy('t.editor_assessment')
@@ -89,11 +89,24 @@ final class Budget
             return [
                 'calls' => $rows->sum('calls'),
                 'reserved' => $rows->sum('reserved'),
+                'committed' => $rows->sum('committed'),
                 'estimate' => $rows->whereNull('estimate')->isEmpty() ? $rows->sum('estimate') : null,
                 'published' => $published,
+                'story_calls' => $stories->sum('calls'),
+                'story_cost' => $stories->whereNull('estimate')->isEmpty() ? $stories->sum('estimate') : null,
                 'unit' => $unit,
                 'rows' => $rows,
             ];
         });
+    }
+
+    /** Recalculate the weighted unit cost across locales including unsuccessful languages. */
+    public static function unitCost(Collection $report): ?float
+    {
+        $stories = $report->where('story_calls', '>', 0);
+        $published = $stories->sum('published');
+
+        return $published && $stories->whereNull('story_cost')->isEmpty()
+            ? $stories->sum('story_cost') / $published : null;
     }
 }

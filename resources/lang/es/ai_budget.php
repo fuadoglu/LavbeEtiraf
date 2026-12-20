@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'people_window' => 'Publicaciones humanas en los últimos :days días',
+    'reduction' => 'Plazas reducidas por actividad previa',
+    'flagged' => 'Pendientes de revisión adicional',
+    'unrated_tasks' => 'Tareas sin terminar',
+    'duration' => 'Tiempo medio de respuesta (ms)',
     'sample_rule' => 'La publicación automática requiere :count valoraciones editoriales positivas consecutivas por idioma y tipo de contenido en los últimos :days días.',
     'committed' => 'Consumo y reservas pendientes',
     'monthly' => 'Presupuesto mensual',

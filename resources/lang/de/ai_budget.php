@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'people_window' => 'Menschliche Beiträge der letzten :days Tage',
+    'reduction' => 'Wegen früherer Aktivität entfallene Plätze',
+    'flagged' => 'Zur Prüfung markiert',
+    'unrated_tasks' => 'Offene Aufgaben',
+    'duration' => 'Mittlere Antwortzeit (ms)',
     'sample_rule' => 'Für die automatische Veröffentlichung sind je Sprache und Inhaltstyp :count positive redaktionelle Bewertungen in Folge in den letzten :days Tagen nötig.',
     'committed' => 'Verbrauch und offene Reservierungen',
     'monthly' => 'Monatsbudget',

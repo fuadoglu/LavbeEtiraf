@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'people_window' => 'Berichten van mensen in de afgelopen :days dagen',
+    'reduction' => 'Plaatsen geschrapt door eerdere activiteit',
+    'flagged' => 'Gemarkeerd voor controle',
+    'unrated_tasks' => 'Onvoltooide taken',
+    'duration' => 'Gemiddelde reactietijd (ms)',
     'sample_rule' => 'Automatisch publiceren vereist per taal en type inhoud :count positieve beoordelingen op rij in de afgelopen :days dagen.',
     'committed' => 'Verbruik en openstaande reserveringen',
     'monthly' => 'Maandbudget',

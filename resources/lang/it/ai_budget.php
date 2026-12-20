@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'people_window' => 'Post scritti da persone negli ultimi :days giorni',
+    'reduction' => 'Posti rimossi per attività precedente',
+    'flagged' => 'Da verificare',
+    'unrated_tasks' => 'Attività incomplete',
+    'duration' => 'Tempo medio di risposta (ms)',
     'sample_rule' => 'La pubblicazione automatica richiede :count valutazioni redazionali positive consecutive per lingua e tipo di contenuto negli ultimi :days giorni.',
     'committed' => 'Consumi e importi riservati',
     'monthly' => 'Budget mensile',

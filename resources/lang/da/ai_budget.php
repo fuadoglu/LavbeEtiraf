@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'people_window' => 'Indlæg fra mennesker de seneste :days dage',
+    'reduction' => 'Pladser fjernet på grund af tidligere aktivitet',
+    'flagged' => 'Markeret til gennemgang',
+    'unrated_tasks' => 'Uafsluttede opgaver',
+    'duration' => 'Gennemsnitlig svartid (ms)',
     'sample_rule' => 'Automatisk udgivelse kræver :count positive redaktionelle vurderinger i træk pr. sprog og indholdstype inden for de seneste :days dage.',
     'committed' => 'Forbrug og udestående reservationer',
     'monthly' => 'Månedsbudget',

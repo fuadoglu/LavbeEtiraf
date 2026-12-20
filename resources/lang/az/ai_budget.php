@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'people_window' => 'Son :days gündə insan yazıları',
+    'reduction' => 'Əvvəlki aktivliyə görə azaldılan yerlər',
+    'flagged' => 'Əlavə baxış tələb edənlər',
+    'unrated_tasks' => 'Tamamlanmamış işlər',
+    'duration' => 'Orta cavab vaxtı (ms)',
     'sample_rule' => 'Avtomatik yayım üçün hər dil və məzmun növü üzrə son :days gündə ardıcıl :count müsbət redaktor rəyi lazımdır.',
     'committed' => 'İstifadə və açıq rezervlər',
     'monthly' => 'Aylıq büdcə',

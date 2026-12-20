@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'people_window' => '최근 :days일 동안 사람이 작성한 글',
+    'reduction' => '이전 활동에 따라 줄인 게시 수',
+    'flagged' => '추가 검토 필요',
+    'unrated_tasks' => '미완료 작업',
+    'duration' => '평균 응답 시간(ms)',
     'sample_rule' => '자동 게시하려면 언어와 콘텐츠 유형별로 최근 :days일 동안 편집자의 긍정 평가가 :count회 연속 필요합니다.',
     'committed' => '사용 금액 및 보류 금액',
     'monthly' => '월 예산',

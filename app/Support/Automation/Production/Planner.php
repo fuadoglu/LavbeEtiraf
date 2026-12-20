@@ -208,19 +208,19 @@ final class Planner
                 || $this->due(min($row['target'], $row['ceiling'])) <= $row['ai'] + $row['reserved']) {
                 continue;
             }
-            $rank = [$row['attempts'], $history[$locale][$category][$kind] ?? 0, hash_hmac('sha256', "order|$today|$locale|$category|$kind", (string) config('app.key'))];
+            $rank = [$row['attempts'], $history[$locale][$category][$kind] ?? 0, -($row['signals']['priority'] ?? 0), hash_hmac('sha256', "order|$today|$locale|$category|$kind", (string) config('app.key'))];
             $groups[$locale][] = [$rank, $row];
         }
         $queue = [];
         foreach ($groups as $locale => $candidates) {
             sort($candidates);
             foreach ($candidates as $turn => [$_, $row]) {
-                $queue[] = [$attempts[$locale] + $turn, $totals[$locale] ?? 0, hash('sha256', "$today|$locale|$turn"), $row];
+                $queue[] = [$attempts[$locale] + $turn, $totals[$locale] ?? 0, -($row['signals']['priority'] ?? 0), hash('sha256', "$today|$locale|$turn"), $row];
             }
         }
         sort($queue);
 
-        return array_column($queue, 3);
+        return array_map(static fn (array $entry) => end($entry), $queue);
     }
 
     /** Read-only projection; target remains stable before and after the scheduler runs. */
@@ -232,6 +232,7 @@ final class Planner
             $stored[$item->kind][$item->locale][$item->category] = (int) $item->target;
         }
         $counts = $this->supply();
+        $demand = new EditorialDemand($this->start());
         $rotation = Engine::controls()->story_rotation ? app(StoryCalendar::class) : null;
         $calendar = [];
         $rows = [];
@@ -251,6 +252,12 @@ final class Planner
                 // A real submission takes precedence even when the general target is higher.
                 $open = $row['subject'] && ! ($row['pending'] || $row['guest'] || $row['staff'] || $row['ai']);
                 $capacity = $open ? min(1, $capacity) : 0;
+            }
+            if ($kind === 'confession') {
+                $signals = $demand->signals($locale, $category, $rotation !== null);
+                $adjusted = EditorialDemand::reduce($capacity, $signals, $this->draw("history|$day|$locale|$category", 0, 629));
+                $row['signals'] = $signals + ['reduction' => $capacity - $adjusted];
+                $capacity = $adjusted;
             }
             $remaining = max(0, $capacity - $row['reserved']);
             $rows[] = $row + compact('target', 'capacity', 'remaining', 'saved');

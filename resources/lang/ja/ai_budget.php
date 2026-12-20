@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'people_window' => '過去:days日間の人による投稿',
+    'reduction' => '過去の投稿に応じて減らした枠',
+    'flagged' => '要確認',
+    'unrated_tasks' => '未完了のタスク',
+    'duration' => '平均応答時間（ミリ秒）',
     'sample_rule' => '自動公開には、言語とコンテンツの種類ごとに、過去:days日間に編集者による肯定的な評価が連続:count件必要です。',
     'committed' => '使用額と仮押さえ額',
     'monthly' => '月間予算',
