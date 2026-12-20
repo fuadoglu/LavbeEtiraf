@@ -79,7 +79,7 @@ Mətn forması, seçilən dil və mövzu, yaş bildirişi, idempotent göndəri�
 
 **Asılılıq:** LAV-004. **Qəbul:** MOD-01, MOD-04.
 
-Moderator identifikasiyası `users` hesabına bağlı olur, amma adi hesab özü-özünə moderator deyil. Moderator grant-ı aktivləşdirilmiş və auditlənmiş roldur; etirafın `locale` dəyərinə görə ayrıca dil grant-ı tələb olunur. Sonrakı LAV-083 qərarına əsasən aktiv `admin/*` qrantı bütün 17 dildə moderasiya və yazı icazəsi verir; `users` sətrində təkcə admin flag-i icazə yaratmır. MFA təsdiqi sessiyaya bağlı server-side timestamp/assurance kimi saxlanır, TOTP sirri şifrəli saxlanır; moderator panelinə və hər qərara yaxın zamanda təzə MFA yoxlaması lazımdır. Dil/rol grant-ı dəyişməsi üçün aktiv admin, təzə MFA və səbəb tələb olunur.
+Moderator identifikasiyası `users` hesabına bağlı olur, amma adi hesab özü-özünə moderator deyil. Moderator grant-ı aktivləşdirilmiş və auditlənmiş roldur; etirafın `locale` dəyərinə görə ayrıca dil grant-ı tələb olunur. Sonrakı LAV-083 qərarına əsasən aktiv `admin/*` qrantı bütün 17 dildə moderasiya və yazı icazəsi verir; `users` sətrində təkcə admin flag-i icazə yaratmır. Server MFA təsdiqini sessiyaya bağlayır və TOTP sirrini şifrəli saxlayır. Paneldə hər sorğu üçün LAV-125 üzrə uyğun təsdiq müddəti yoxlanır. Dil və rol səlahiyyətini yalnız aktiv admin səbəb göstərməklə dəyişə bilər.
 
 Qərar POST-u `target_id`, `target_type`, `revision_id`, `expected_lock_version`, `decision`, səbəb və təsadüfi idempotency key daşıyır. Server grant, MFA, cari active revision, həmin revision-ın qərara açıq vəziyyətini və lock version-u eyni tranzaksiyada yenidən yoxlayır; köhnə tab `409` alır. Moderator baxışında cari pending mətn, əvvəlki public revision (varsa), locale/kateqoriya və siyasət konteksti göstərilir; qonaq session/cookie/recovery dəyərləri, xam IP və e-poçt göstərilmir. Düzəliş istə/rədd üçün müəllifə göstərilən səbəb tələb olunur; yalnız daxili qeyd müəllif cavabına düşmür.
 
@@ -87,7 +87,7 @@ Audit append-only qərar qeydi kimi aktor ID-si, grant snapshot-ı, target/revis
 
 MVP qərarları: `approve`, `request_changes`, `reject`, `hide`, `restore` və `terminal_delete` ayrı əmrlərdir. `approve` yalnız cari pending revision-a açıq pointer verir; `request_changes`/`reject` əvvəlki public pointer-ı saxlayır; `hide` public pointer-ı oxudan çıxarır və `visibility_version` artırır; `restore` yalnız əvvəl təsdiqlənmiş revision-ı ayrıca cari məzmun/reklam baxışından sonra göstərə bilər; `terminal_delete` terminal status verir və açıq məzmunu silir, mətnsiz audit markerini saxlayır. Müəllif `withdrawn` vəziyyətinə keçirəndə köhnə approval əmri etibarsız qalır. Bir moderator öz grant-ını yarada və ya başqa istifadəçinin MFA qurğusunu dəyişə bilməz.
 
-**Sübut:** OWN-01 pending-only invariantı qorunur; MySQL integration testlərdə language grant mismatch=404/403 policy, MFA yoxdursa/vaxtı keçibsə 403, köhnə revision/lock version=409, qərar idempotency replay, audit redaksiyası, approve/revoke-outbox transaction atomikliyi, moderator icazə dəyişikliyi audit-i, və geri çəkmə–approve, hide–approve, double-approve yarışlarının nəticəsi yoxlanır. Hər yarışda yalnız bir cari expected-version əmri uğur qazanır, stale qərar public məzmunu bərpa etmir. İstehsal moderator hesabı və TOTP secret seed edilmir; ilkin hesablar ayrıca səlahiyyətli əməliyyat addımıdır.
+**Sübut:** OWN-01 pending-only invariantı qorunur; MySQL integration testlərdə language grant mismatch=404/403 policy, MFA yoxdursa və ya vaxtı keçibsə qorunan sorğunun təsdiq səhifəsinə yönləndirilməsi, köhnə revision/lock version=409, qərar idempotency replay, audit redaksiyası, approve/revoke-outbox transaction atomikliyi, moderator icazə dəyişikliyi audit-i, və geri çəkmə–approve, hide–approve, double-approve yarışlarının nəticəsi yoxlanır. Hər yarışda yalnız bir cari expected-version əmri uğur qazanır, stale qərar public məzmunu bərpa etmir. İstehsal moderator hesabı və TOTP secret seed edilmir; ilkin hesablar ayrıca səlahiyyətli əməliyyat addımıdır.
 
 ## LAV-006 · Açıq etiraf və texniki SEO
 
@@ -113,7 +113,7 @@ Ayrı rəy formu, rəyə birbaşa cavab, müəllif cavabı, eyni hekayədə dava
 
 **Asılılıq:** LAV-005, LAV-007. **Qəbul:** MOD-02, MOD-04.
 
-Etiraf/rəy üçün fərqli şikayət hədəfi, hədəf+kanal üzrə birləşən şikayət qrupu, reporter və eyni fakt üzrə tək göndəriş; yeni fakt həmin qrupa əlavə olunur və bağlanmış işi açır, səbəblər, təhdid üçün server hesablı təcili prioritet və ayrıca hüquqi bildiriş növbəsi. Kütləvi şikayət məzmunu avtomatik gizlətmir. Moderator dili/MFA yoxlaması ilə şikayət kontekstini görür və səbəbli dismiss/hide qərarı verir; audit və görünürlük eyni tranzaksiyadadır. Gizlədilən etiraf və rəy sahibi həmin hide auditinə yalnız bir dəfə etiraz edə, moderator isə etirazı uphold/restore edə bilər; uyğun başqa təsdiqlənmiş moderator olduqda ilkin qərar verən şəxs yenidən baxmır. İzahlar şifrələnir, reporter identity HMAC olur, xam IP/session/token auditə düşmür. Hüquqi səbəblər ayrıca növbəyə düşür; hüquqi operator/SLA faktı burada təsdiqlənmir. **Sübut:** SQLite feature suite 4 test/49 assertion ilə hədəf və kanal ayrımını, hesab üzrə deduplikanı, təhdid prioritetini, şifrəli izahı, məzmunun dəyişməməsini, təzə MFA/dil grant-ını, dismiss/hide auditini və sahibə bağlı tək etiraz/bərpanı yoxlayır. Ayrılmış MariaDB-də təmiz migration və `composer test:mysql` 7 test/85 assertion keçdi; prosesslərarası eyni hesab şikayəti bir göndəriş/group count yaradır.
+Etiraf/rəy üçün fərqli şikayət hədəfi, hədəf+kanal üzrə birləşən şikayət qrupu, reporter və eyni fakt üzrə tək göndəriş; yeni fakt həmin qrupa əlavə olunur və bağlanmış işi açır, səbəblər, təhdid üçün server hesablı təcili prioritet və ayrıca hüquqi bildiriş növbəsi. Kütləvi şikayət məzmunu avtomatik gizlətmir. Moderator dili/MFA yoxlaması ilə şikayət kontekstini görür və səbəbli dismiss/hide qərarı verir; audit və görünürlük eyni tranzaksiyadadır. Gizlədilən etiraf və rəy sahibi həmin hide auditinə yalnız bir dəfə etiraz edə, moderator isə etirazı uphold/restore edə bilər; uyğun başqa təsdiqlənmiş moderator olduqda ilkin qərar verən şəxs yenidən baxmır. İzahlar şifrələnir, reporter identity HMAC olur, xam IP/session/token auditə düşmür. Hüquqi səbəblər ayrıca növbəyə düşür; hüquqi operator/SLA faktı burada təsdiqlənmir. **Sübut:** SQLite feature suite 4 test/49 assertion ilə hədəf və kanal ayrımını, hesab üzrə deduplikanı, təhdid prioritetini, şifrəli izahı, məzmunun dəyişməməsini, qüvvədə olan MFA təsdiqini və dil icazəsini, dismiss/hide auditini və sahibə bağlı tək etiraz/bərpanı yoxlayır. Ayrılmış MariaDB-də təmiz migration və `composer test:mysql` 7 test/85 assertion keçdi; prosesslərarası eyni hesab şikayəti bir göndəriş/group count yaradır.
 
 **Tarixi yoxlama qeydi.** 2026-11-19: LAV-008 feature suite 4 test/49 assertion keçdi. `composer test` 48 test/416 assertion keçdi. Təmiz migrations ayrılmış MariaDB `lavbe_lav008_test` bazasında uğurla tətbiq olundu; `composer test:mysql` 7 test/85 assertion keçdi, o cümlədən eyni hesabdan paralel report göndərişi bir submission və qrup sayında bir artım yaradır. UI mətnləri az/en paketlərindədir; qalan 15 dil LAV-010-da tamamlanır. Brauzer cihaz sınağı, hüquqi operator/SLA və production server/provider aktivləşdirməsi buraxılış qapılarındadır.
 
@@ -463,7 +463,7 @@ Moderatorun bütün səlahiyyətli səhifələrini oxucu üçün dar yazı sütu
 
 **Issue:** [#170](https://github.com/fuadoglu/LavbeEtiraf/issues/170). **Asılılıq:** LAV-078, LAV-001, LAV-008. **Qəbul:** UI-30, OWN-01, MOD-01.
 
-Moderator iş sahəsində etiraf yazma bölməsini mövcud yazı forması ilə paylaş. İlkin LAV-079 mərhələsində yazı pending baxışdan keçirdi; LAV-083 heyət üçün bu qərarı birbaşa auditli yayımla əvəz edir. Panel route-u həm oxunuşda, həm göndərişdə aktiv səlahiyyət və təzə MFA tələb etsin. Daxil olmuş hesabın etirafı ona bağlansın, qonaq bərpa axını dəyişməsin. Göndərişdən sonra status və növbə keçidləri görünsün. **Sübut:** PHP feature testləri, 17 dil və sənəd yoxlaması, frontend build, mobil/desktop baxışı və MySQL CI.
+Moderator iş sahəsində etiraf yazma bölməsini mövcud yazı forması ilə paylaş. İlkin LAV-079 mərhələsində yazı pending baxışdan keçirdi; LAV-083 heyət üçün bu qərarı birbaşa auditli yayımla əvəz edir. Panel route-u həm oxunuşda, həm göndərişdə aktiv səlahiyyət və qüvvədə olan MFA təsdiqi tələb etsin. Daxil olmuş hesabın etirafı ona bağlansın, qonaq bərpa axını dəyişməsin. Göndərişdən sonra status və növbə keçidləri görünsün. **Sübut:** PHP feature testləri, 17 dil və sənəd yoxlaması, frontend build, mobil/desktop baxışı və MySQL CI.
 
 ## LAV-080 · Lokal moderator MFA fasiləsi və forma məsafəsi
 
@@ -705,6 +705,12 @@ Heyət panelinin naviqasiyası, başlıqları, formaları və bütün cihaz enl�
 
 Əvvəl boş dillərin axtarışa çıxmasını, xarici mühitə çıxışı, razılığın geri alınmasını, yayım məlumatlarını və bərpanı yoxla. Sonra idarəetmə, büdcə, ölçmə və reklamı, ardınca planlı nəşr, axtarış, tövsiyə və hesabatı inkişaf etdir. Canlı xidmətlər və hostinq ayrıca qərar tələb edir.
 
+## LAV-127 · Heyətin giriş xətalarından sonra düzgün səhifəyə qayıdış
+
+**Issue:** [#264](https://github.com/fuadoglu/LavbeEtiraf/issues/264). **Asılılıq:** LAV-119. **Qəbul:** MOD-19, PWA-02, UI-31.
+
+Manifest sorğusunu sessiyadan ayır. Yanlış şifrə və koddan sonra [giriş formasını](../moderation-privacy.md) dil və xəta mesajı ilə birlikdə qoru. Hər dilin manifestini yoxla.
+
 ## LAV-128 · Admin panelində model və xərc nəzarəti
 
 **Issue:** [#266](https://github.com/fuadoglu/LavbeEtiraf/issues/266). **Asılılıq:** LAV-120. **Qəbul:** AI-09.
@@ -717,11 +723,25 @@ Heyət panelinin naviqasiyası, başlıqları, formaları və bütün cihaz enl�
 
 17 dil üçün ölkə üzrə axtarış ifadələrini araşdır, menyu adı ilə SEO başlığını ayır. Sabit 12 kateqoriyanı qoruyaraq onların altında avtomatik alt mövzu seçimi, redaktor düzəlişi və ilk açıq yazıdan oxuma keçidi yarat. Yazısız mövzuları da ideya kimi göstər. İndeksləməyə yalnız kifayət qədər fərqli, açıq yazısı olan səhifələri təklif et. Etiraf və axtarış formalarına könüllü alt mövzu seçimi əlavə et. Yazı seçimində moderator düzəlişini, müəllif seçimini və sonra avtomatik uyğunluğu nəzərə al.
 
+## LAV-126 · Yayımlanmış etiraflar və ilk girişdə kuki seçimləri
+
+**Issue:** [#262](https://github.com/fuadoglu/LavbeEtiraf/issues/262). **Asılılıq:** LAV-119, LAV-120. **Qəbul:** MOD-18, UI-42, UI-32, ADV-10, READ-04, SEARCH-01.
+
+Heyət menyusunda [yayımlanmış etirafları](../moderation-privacy.md) ayrıca göstər. Dil icazələrini, son dərcdən başlayan sıralamanı, filtrləri və açıq versiyaya keçidi yoxla.
+
+İlk girişdə oxu statistikası, Google Analytics və Google reklamları üçün [ortaq seçim](../architecture/traffic-and-privacy.md) təklif et. Bildirişin təkrarını, toplu qəbul və imtinanı, fərdi seçimlərin dəyişdirilməsini və axtarışa qayıdışı sına. Reklamın faktiki göstərilməsi ayrıca [buraxılış yoxlaması](operations.md) tələb edir.
+
 ## LAV-122 · Kateqoriya başlıqlarında xatirə dəftəri rəsmləri
 
 **Issue:** [#254](https://github.com/fuadoglu/LavbeEtiraf/issues/254). **Asılılıq:** LAV-121. **Qəbul:** UI-43.
 
 12 kateqoriyanın hər birinə [iki fərqli akvarel rəsmi](../ui/illustrations.md) əlavə et. Başlıqda və alt mövzuya keçəndə eyni cüt görünsün. Səhifə yalnız həmin mövzunun rəsmlərini yükləsin. Mətnin, keçidlərin və ana səhifənin mövcud görünüşünü qoru.
+
+## LAV-125 · Admin və moderator üçün giriş təsdiqinin müddəti
+
+**Issue:** [#260](https://github.com/fuadoglu/LavbeEtiraf/issues/260). **Asılılıq:** LAV-005, LAV-083. **Qəbul:** MOD-01, MOD-12, MOD-13, MOD-17, ADV-04, UI-31.
+
+[Heyətin giriş təsdiqini](../moderation-privacy.md) gündəlik işlərdə son uğurlu MFA yoxlamasından 8 saat keçənədək qüvvədə saxla. Sessiyada hərəkət bu vaxtı uzatmasın. Köhnə sessiyalara avtomatik əlavə vaxt vermə. Həssas dəyişikliklər və daimi silmə üçün 5 dəqiqəlik həddi qoru. Avtomatlaşdırmanın təcili dayandırılmasına adi təsdiqlə icazə ver. Müddətlərin sərhədini, icazənin itirilməsini, təsdiqdən sonra təhlükəsiz qayıdışı və 17 dildə göstərilən izahı yoxla.
 
 ## LAV-123 · İctimai buraxılış öncəsi yoxlama və düzəlişlər
 
@@ -734,3 +754,9 @@ Toplu planı, CSV-ni, qərar ekranını və növbə filtrini ortaq alt mövzu ka
 İlkin admin və moderator girişində MFA üçün [yerli QR kod](../moderation-privacy.md) göstər. Google Authenticator ilə skanı, əl ilə girişi və səhifə yeniləndikdə eyni açarın işləməsini yoxla. UI-31 və MOD-01 üzrə yalnız sintetik nümunədən istifadə et.
 
 PWA-02 üzrə domen keçidində köhnə tətbiqin service worker və ikon keşlərini yenilə. CDN üzərindən versiyalı ünvanların buraxılış paketi ilə eyniliyini yoxla.
+
+## LAV-124 · Google Analytics və AdSense üçün ayrı razılıq
+
+**Issue:** [#258](https://github.com/fuadoglu/LavbeEtiraf/issues/258). **Asılılıq:** LAV-123. **Qəbul:** ADV-02, ADV-07, ADV-08, ADV-09, OPS-10.
+
+Cookiebot seçimini saxla. Google rejimində GA4-ü oxucunun ayrıca analitika seçiminə, reklamı isə həm Lavbe-dəki icazəyə, həm də Google-un razılıq nəticəsinə bağla. [İnteqrasiyaları](../seo-ads-analytics.md) ayrı-ayrılıqda işə salmağı və dayandırmağı yoxla. Hesab və domen təsdiqini, real şəbəkə sınağını və reklam göstərimini avtomatik testlərdən ayrı sənədləşdir.

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Confession;
+use App\Support\Analytics\ExternalTags;
 use App\Support\Analytics\UniqueReadCounter;
 use App\Support\Lavbe\AuthorAlias;
 use App\Support\Lavbe\LocaleRegistry;
@@ -89,7 +90,7 @@ class UniqueConfessionReadsTest extends TestCase
         $readerId = $read->getCookie(UniqueReadCounter::COOKIE_NAME)?->getValue();
         $this->assertNotNull($readerId);
         $this->assertSame(1, $confession->fresh()->unique_read_count);
-        $this->assertStringNotContainsString(__('consent.banner_title'), $read->getContent());
+        $this->assertStringNotContainsString(__('consent.all_title'), $read->getContent());
 
         $revoked = $this->withCookie(UniqueReadCounter::COOKIE_NAME, $readerId)
             ->post('/az/reader-consent', ['choice' => 'decline', 'return_to' => $path])
@@ -119,13 +120,20 @@ class UniqueConfessionReadsTest extends TestCase
         foreach ($filters as $name => $value) {
             $this->assertSame($value, $consentForm->query('input[@name="'.$name.'"]', $form)->item(0)->getAttribute('value'));
         }
-        foreach (['decline' => 'declined', 'accept' => 'accepted'] as $choice => $stored) {
-            $this->post('/az/search', $filters + ['choice' => $choice])->assertOk()
+        foreach (['decline' => 'declined', 'accept' => 'accepted', 'accept_all' => 'accepted', 'decline_all' => 'declined'] as $choice => $stored) {
+            $response = $this->post('/az/search', $filters + ['choice' => $choice])->assertOk()
                 ->assertSee('Synthetic notice earlier')->assertDontSee('Synthetic notice latest')
                 ->assertDontSee('class="reader-consent-banner"', false)
                 ->assertCookie(config('analytics.reader_consent_cookie_name'), $stored)
                 ->assertHeader('Cache-Control', 'no-store, private')->assertHeaderMissing('Location')
                 ->assertSessionMissing('_old_input');
+            foreach ([ExternalTags::ANALYTICS_COOKIE, ExternalTags::ADS_COOKIE] as $name) {
+                if (str_ends_with($choice, '_all')) {
+                    $response->assertCookie($name, $stored);
+                } else {
+                    $response->assertCookieMissing($name);
+                }
+            }
         }
     }
 
@@ -158,7 +166,7 @@ class UniqueConfessionReadsTest extends TestCase
             'https://example.test/az?sort=weekly' => '/az',
             '//example.test/az' => '/az',
             '/de?sort=weekly' => '/az',
-            '/az/legal/cookies?sort=weekly' => '/az/legal/cookies',
+            '/az/legal/cookies?sort=weekly' => '/az/legal/cookies#cookie-choices',
             '/az/missing-route' => '/az/missing-route',
             '/az/report/community/comment/00000000-0000-4000-8000-000000000001' => '/az',
         ] as $source => $destination) {

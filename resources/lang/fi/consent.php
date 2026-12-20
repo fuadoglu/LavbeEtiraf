@@ -1,13 +1,17 @@
 <?php
 
 return [
+    'all_title' => 'Valitse evästeasetukset',
+    'all_short' => 'Sallitko evästeet lukutilastoja, Google Analyticsia ja Google-mainoksia varten?',
+    'all_body' => 'Luvallasi voimme käyttää evästeitä yksilöllisten lukukertojen laskemiseen, käyntien analysointiin Google Analyticsilla ja Google-mainosten näyttämiseen mainontaan sopivilla sivuilla. Voit jatkaa lukemista, vaikka hylkäisit evästeet. Valintoja voi muuttaa milloin tahansa evästeasetuksissa.',
+    'allow_all' => 'Salli kaikki',
+    'decline_all' => 'Hylkää kaikki',
+    'manage' => 'Muokkaa valintoja',
     'external_title' => 'Ulkoisten palvelujen suostumus',
     'external_body' => 'Valitse analytiikka ja mainokset erikseen. Sivusto toimii myös ilman suostumusta.',
     'external_analytics' => 'Google Analytics',
     'external_ads' => 'Google-mainokset',
     'preference_cookie_notice' => 'Välttämätön asetus eväste tallentaa salli- tai kiellä-valintasi :consent_days päivän ajan; se ei mittaa lukemista.',
-    'banner_title' => 'Saammeko laskea lukukertoja?',
-    'banner_body' => 'Luvallasi laskemme julkisten kirjoitusten käynnit omalla evästeellämme enintään :retention_days päivän ajan. Voit jatkaa lukemista myös ilman lupaa.',
     'allow' => 'Salli',
     'decline' => 'Hylkää',
     'settings_title' => 'Lukutilastojen valinta',

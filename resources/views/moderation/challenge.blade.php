@@ -3,7 +3,7 @@
 @section('title', __('moderation.challenge_title'))
 
 @section('content')
-    <x-moderation-auth :title="__('moderation.challenge_title')" :intro="__('moderation.challenge_body')">
+    <x-moderation-auth :title="__('moderation.challenge_title')" :intro="__('moderation.challenge_body', ['hours' => config('moderation.mfa_session_hours')])">
         @if($retryAction)
             <x-status tone="warning">{{ __('moderation.mfa_retry_action') }}</x-status>
         @endif

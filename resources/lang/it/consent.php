@@ -1,13 +1,17 @@
 <?php
 
 return [
+    'all_title' => 'Scegli le tue preferenze sui cookie',
+    'all_short' => 'Consenti i cookie per le statistiche di lettura, Google Analytics e gli annunci Google?',
+    'all_body' => 'Con il tuo consenso possiamo usare i cookie per contare le letture uniche, analizzare le visite con Google Analytics e mostrare annunci Google sulle pagine idonee. Puoi continuare a leggere anche se rifiuti e modificare le tue scelte in qualsiasi momento nelle impostazioni dei cookie.',
+    'allow_all' => 'Consenti tutti',
+    'decline_all' => 'Rifiuta tutti',
+    'manage' => 'Gestisci preferenze',
     'external_title' => 'Consenso ai servizi esterni',
     'external_body' => 'Scegli separatamente analisi e annunci. Il sito funziona anche se rifiuti.',
     'external_analytics' => 'Google Analytics',
     'external_ads' => 'Annunci Google',
     'preference_cookie_notice' => 'Un cookie necessario per le preferenze conserva la scelta di consenso o rifiuto per :consent_days giorni; non misura la lettura.',
-    'banner_title' => 'Possiamo conteggiare le visite di lettura?',
-    'banner_body' => 'Con il tuo consenso, contiamo le visite alle confessioni pubbliche con un nostro cookie per un massimo di :retention_days giorni. Puoi continuare a leggere anche se rifiuti.',
     'allow' => 'Consenti',
     'decline' => 'Rifiuta',
     'settings_title' => 'Scelta delle statistiche di lettura',

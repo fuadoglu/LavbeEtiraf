@@ -23,7 +23,7 @@ class EditorialCalendarTest extends TestCase
         ModeratorGrant::query()->create(['user_id' => $user->id, 'role' => $role,
             'locale' => $role === 'admin' ? '*' : 'az', 'reason' => 'Synthetic calendar']);
         ModeratorMfa::query()->create(['user_id' => $user->id, 'confirmed_at' => now()]);
-        $this->actingAs($user)->withSession(['moderator.mfa_user_id' => $user->id, 'moderator.mfa_verified_at' => time()]);
+        $this->actingAs($user)->withSession($this->verifiedStaffSession($user));
     }
 
     private function payload(): array

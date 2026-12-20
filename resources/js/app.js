@@ -37,6 +37,37 @@
 
     const root = document.documentElement;
     const siteHeader = document.querySelector('.site-header');
+    const notice = document.querySelector('[data-cookie-notice]');
+    if (notice) {
+        // This display flag grants no permissions. Only explicit form submissions can do that.
+        const key = 'lavbe-cookie-notice-until';
+        const dismiss = () => notice.remove();
+        const showOnce = () => {
+            if (document.visibilityState !== 'visible') return;
+            document.removeEventListener('visibilitychange', showOnce);
+            const day = Math.floor(Date.now() / 86400000);
+            try {
+                if (Number(localStorage.getItem(key)) > day) return dismiss();
+                localStorage.setItem(key, String(day + Number(notice.dataset.cookieNotice)));
+            } catch { /* Storage blocked: keep the form available. */ }
+            document.body.append(notice);
+            notice.dataset.floating = '';
+            notice.addEventListener('click', event => {
+                if (event.target.closest('[data-dismiss-notice]')) dismiss();
+            });
+            notice.addEventListener('keydown', event => {
+                if (event.key === 'Escape') dismiss();
+            });
+            window.addEventListener('pageshow', event => {
+                if (event.persisted) dismiss();
+            });
+            window.addEventListener('storage', event => {
+                if (event.key === key && event.newValue) dismiss();
+            });
+        };
+        document.addEventListener('visibilitychange', showOnce);
+        showOnce();
+    }
     const feedTopicPicker = document.querySelector('[data-feed-topic-picker]');
     feedTopicPicker?.addEventListener('keydown', (event) => {
         if (event.key !== 'Escape' || !feedTopicPicker.open) return;
@@ -67,6 +98,11 @@
         }
 
         function updateReadingInsets() {
+            if (notice?.isConnected) {
+                const nav = document.querySelector('.primary-nav');
+                const height = nav && window.getComputedStyle(nav).position === 'fixed' ? nav.getBoundingClientRect().height : 0;
+                notice.style.setProperty('--notice-nav', `${height}px`);
+            }
             const { top, bottom } = readingViewport();
             root.style.setProperty('--page-scroll-start', `${top}px`);
             root.style.setProperty('--page-scroll-end', `${root.clientHeight - bottom}px`);

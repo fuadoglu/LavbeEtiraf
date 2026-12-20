@@ -99,7 +99,7 @@ class AdminSiteWorkflowTest extends TestCase
         $this->withCookie(ExternalTags::ANALYTICS_COOKIE, 'accepted')->get('/en/confession/'.$english->public_id)->assertDontSee('googletagmanager.com');
         $english->forceFill(['reviews_open' => false])->save();
 
-        $this->post('/en/external-consent', ['purpose' => 'ads', 'choice' => 'decline'])->assertRedirect('/en/legal/cookies');
+        $this->post('/en/external-consent', ['purpose' => 'ads', 'choice' => 'decline'])->assertRedirect('/en/legal/cookies#cookie-choices');
         $this->withCookie(ExternalTags::ADS_COOKIE, 'declined')->get('/en/confession/'.$english->public_id)->assertDontSee('googlesyndication.com');
 
         $english->forceFill(['visibility_version' => $english->visibility_version + 1])->save();
