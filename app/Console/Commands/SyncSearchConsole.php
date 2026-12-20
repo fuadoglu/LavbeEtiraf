@@ -20,6 +20,7 @@ final class SyncSearchConsole extends Command
 {
     protected $signature = 'lavbe:search-console {month : YYYY-MM} {--locale=}
                             {--countries : Also fetch clicks and impressions by country for each language}
+                            {--daily : Include preliminary and finalized Pacific days for each language}
                             {--topics : Include the opt-in topic sample for a single locale}
                             {--inspect : Check all current public story URLs within the configured limit}';
 
@@ -53,6 +54,8 @@ final class SyncSearchConsole extends Command
         $remaining = $inspect ? InspectionBudget::remaining($client->siteKey()) : 0;
         $rows = [];
         $countries = [];
+        $performance = [];
+        $dailyScopes = [];
         $inspections = [];
         try {
             $token = $client->accessToken();
@@ -68,13 +71,24 @@ final class SyncSearchConsole extends Command
                 ];
                 $totals = $this->reportRows($client, $payload, $token);
                 $stats = $totals[0] ?? null;
+                $scope = ['site_key' => $client->siteKey(), 'locale' => $language['code']];
+                if ($this->option('daily')) {
+                    $days = $this->days($client, $payload, $token);
+                    if ($days) {
+                        $dailyScopes[] = $scope;
+                        foreach ($days as $day => $measurement) {
+                            $performance[] = $scope + ['period' => $day, 'fetched_at' => now()] + $measurement;
+                        }
+                    }
+                }
                 // No returned data must not silently replace an earlier report with zeros.
                 if ($stats === null && ! $inspect) {
                     continue;
                 }
                 $row = ['locale' => $language['code'], 'month' => $month, 'search_updated_at' => now()];
                 if ($stats !== null) {
-                    $row += $stats;
+                    $row += ['clicks' => $stats['clicks'], 'impressions' => $stats['impressions']];
+                    $performance[] = $scope + ['period' => $month, 'fetched_at' => now(), 'incomplete' => false] + $stats;
                     if ($topics) {
                         $sample = $demand->sample($language, $payload, $token);
                     }
@@ -115,10 +129,17 @@ final class SyncSearchConsole extends Command
             return self::FAILURE;
         }
 
-        if ($rows) {
-            $saved = DB::transaction(function () use ($rows, $month, $countries, $inspections, $client, $sample): bool {
+        if ($rows || $performance) {
+            $saved = DB::transaction(function () use ($rows, $month, $countries, $inspections, $client, $sample, $dailyScopes, $performance): bool {
                 if (! SearchInsights::record($client->siteKey(), $inspections)) {
                     return false;
+                }
+                // Never combine days from different snapshots when a newer report omits a day.
+                foreach ($dailyScopes as $scope) {
+                    DB::table('growth_search_performance')->where($scope)->where('period', 'like', $month.'-%')->delete();
+                }
+                foreach (array_chunk($performance, 80) as $chunk) {
+                    DB::table('growth_search_performance')->upsert($chunk, ['site_key', 'period', 'locale']);
                 }
                 foreach ($rows as $row) {
                     DB::table('growth_months')->upsert([$row], ['month', 'locale'],
@@ -164,6 +185,54 @@ final class SyncSearchConsole extends Command
         return self::SUCCESS;
     }
 
+    // Search Analytics omits dates without rows. Do not fabricate zero-traffic days.
+    private function days(SearchConsoleClient $client, array $payload, #[\SensitiveParameter] string $token): array
+    {
+        $report = $client->analytics(array_replace($payload, [
+            'dimensions' => ['date'], 'dataState' => 'all', 'rowLimit' => 32,
+        ]), $token);
+        $rows = array_key_exists('rows', $report) ? $report['rows'] : [];
+        $aggregation = $report['responseAggregationType'] ?? null;
+        $meta = $report['metadata'] ?? [];
+        if (! is_array($rows) || ! array_is_list($rows) || count($rows) > 31
+            || ($aggregation !== 'byPage' && ($aggregation !== null || ! $rows))
+            || ! is_array($meta)) {
+            throw new RuntimeException;
+        }
+        $inRange = static fn ($day) => is_string($day) && preg_match('/^20\d{2}-\d{2}-\d{2}$/D', $day)
+            && $day >= $payload['startDate'] && $day <= $payload['endDate'];
+        $partial = $meta['firstIncompleteDate'] ?? $meta['first_incomplete_date'] ?? null;
+        if ($partial !== null && ! $inRange($partial)) {
+            throw new RuntimeException;
+        }
+        $result = [];
+        foreach ($rows as $row) {
+            $keys = $row['keys'] ?? null;
+            if (! is_array($keys) || count($keys) !== 1 || ! $inRange($keys[0] ?? null) || isset($result[$keys[0]])) {
+                throw new RuntimeException;
+            }
+            $day = $keys[0];
+            $result[$day] = SearchConsoleClient::counts($row) + [
+                'position' => $this->position($row), 'incomplete' => $partial !== null && $day >= $partial,
+            ];
+        }
+
+        return $result;
+    }
+
+    private function position(array $row): ?float
+    {
+        $position = $row['position'] ?? null;
+        if ($position === null || ! $row['impressions']) {
+            return null;
+        }
+        if ((! is_float($position) && ! is_int($position)) || ! is_finite($position) || $position <= 0 || $position >= 100000000) {
+            throw new RuntimeException;
+        }
+
+        return (float) $position;
+    }
+
     private function reportRows(SearchConsoleClient $client, array $payload, #[\SensitiveParameter] string $token): array
     {
         $report = $client->analytics($payload, $token);
@@ -182,7 +251,7 @@ final class SyncSearchConsole extends Command
         foreach ($rows as $row) {
             $counts = SearchConsoleClient::counts($row);
             if (! $countries) {
-                $result[] = $counts;
+                $result[] = $counts + ['position' => $this->position($row)];
 
                 continue;
             }

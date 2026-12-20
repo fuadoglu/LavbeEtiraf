@@ -117,6 +117,7 @@ final class AutomateSearch extends Command
             $status = $this->callSilent('lavbe:search-console', [
                 'month' => $month, '--locale' => $locale, '--countries' => true,
                 '--topics' => (bool) config('seo.topic_demand_enabled'),
+                '--daily' => (bool) config('services.search_console.daily'),
             ]);
             if ($status !== self::SUCCESS) {
                 return false;

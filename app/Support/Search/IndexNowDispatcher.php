@@ -43,6 +43,7 @@ class IndexNowDispatcher
 
         $deliveries = $this->claim($batch);
         $failed = $delivered = $retried = 0;
+        $siteKey = EvidenceStore::siteKey();
         $urls = [];
         $locales = app(LocaleRegistry::class);
         foreach ($deliveries as $key => $delivery) {
@@ -99,7 +100,7 @@ class IndexNowDispatcher
             ];
             if (in_array($code, [200, 202], true)) {
                 $outcome['last_error_code'] = null;
-                $delivered += $records->update($outcome + ['delivered_at' => now()]);
+                $delivered += $records->update($outcome + ['delivered_at' => now(), 'site_key' => $siteKey]);
             } elseif (($code === null || $code === 408 || $code === 429 || $code >= 500)
                 && $attempts < (int) config('services.indexnow.max_attempts')) {
                 $delay = max($retryAfter, $this->backoff($attempts));
@@ -110,6 +111,14 @@ class IndexNowDispatcher
         }
 
         return compact('delivered', 'retried', 'failed');
+    }
+
+    /** Unbound historical receipts are not evidence for this origin. They remain delivered for dispatch. */
+    public function reportingEvents(): Query
+    {
+        return $this->events()->where(fn (Query $events) => $events->whereNull('d.delivered_at')
+            ->orWhere(fn (Query $receipts) => $receipts->where('d.site_key', EvidenceStore::siteKey())
+                ->whereIn('d.response_code', [200, 202])));
     }
 
     /** Both dispatch and the admin backlog exclude private, never-published audit events. */

@@ -1113,3 +1113,37 @@
 .calendar-item > div { flex: 1 1 18rem; min-inline-size: 0; overflow-wrap: anywhere; }
 .calendar-item strong { display: block; }
 .moderation-compose input[type="datetime-local"] { box-sizing: border-box; min-inline-size: 0; max-inline-size: 100%; }
+
+.growth-panel .evidence-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    align-items: end;
+    gap: var(--staff-form-gap);
+}
+
+.evidence-panel :is(.form-field, select, input, button, .growth-country > *) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+}
+
+.evidence-table {
+    max-inline-size: 100%;
+    overflow: auto;
+}
+
+.evidence-table table {
+    border-collapse: collapse;
+    text-align: start;
+    inline-size: 100%;
+}
+
+.evidence-table :is(th, td) {
+    text-align: start;
+    vertical-align: top;
+    min-inline-size: 6rem;
+    padding: .65rem .45rem;
+    border-block-end: 1px solid var(--line);
+}
+
+.evidence-table caption { text-align: start; }
+.evidence-panel [id] { scroll-margin-block-start: var(--staff-sticky-start); }

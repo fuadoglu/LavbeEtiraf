@@ -208,7 +208,7 @@ final class GrowthTest extends TestCase
         Http::preventStrayRequests();
         Confession::factory()->create(['locale' => 'az', 'category_key' => 'family', 'origin' => 'guest']);
         Confession::factory()->create(['locale' => 'az', 'category_key' => 'family', 'origin' => 'ai']);
-        DB::table('seo_check_results')->insert(['locale' => 'az', 'checked_at' => now(), 'checked' => 2,
+        DB::table('seo_check_results')->insert(['origin_hash' => hash('sha256', app(SearchConsoleClient::class)->origin()), 'locale' => 'az', 'checked_at' => now(), 'checked' => 2,
             'unavailable' => 0, 'wrong_canonical' => 1, 'not_indexable' => 0, 'missing_link' => 0, 'sitemap_errors' => 0]);
         JobStatus::record('cache', true);
         JobStatus::record('cache', false);

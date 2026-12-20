@@ -43,13 +43,13 @@ class RequireFreshModeratorMfa
 
     private function needsReverification(Request $request): bool
     {
-        if ($request->isMethodSafe() || LocalMfaBypass::enabled()
+        if (($request->isMethodSafe() && ! $request->routeIs('moderation.growth', 'moderation.growth.evidence.*')) || LocalMfaBypass::enabled()
             || now()->timestamp - (int) $request->session()->get('moderator.mfa_verified_at') <= (int) config('moderation.mfa_fresh_seconds')) {
             return false;
         }
 
         return $request->routeIs('moderation.profile.*', 'moderation.grants.store', 'moderation.grants.revoke',
-            'moderation.settings.update', 'moderation.automation.rule')
+            'moderation.settings.update', 'moderation.growth', 'moderation.growth.import', 'moderation.growth.evidence.*', 'moderation.automation.rule')
             || ($request->routeIs('moderation.automation.settings') && $request->input('action') !== 'stop')
             || ($request->routeIs('moderation.decide') && $request->input('decision') === 'terminal_delete');
     }

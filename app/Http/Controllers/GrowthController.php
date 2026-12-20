@@ -8,6 +8,8 @@ use App\Support\Analytics\ExternalTags;
 use App\Support\Analytics\JobStatus;
 use App\Support\Analytics\MonthlyReports;
 use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Search\DiscoveryHealth;
+use App\Support\Search\EvidenceReport;
 use App\Support\Search\IndexNowDispatcher;
 use App\Support\Search\SearchConsoleClient;
 use App\Support\Search\SearchInsights;
@@ -16,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class GrowthController extends Controller
 {
@@ -36,7 +39,7 @@ final class GrowthController extends Controller
             ->where('checks.checked_at', '>=', now()->subDays(7))
             ->selectRaw('confessions.locale, COUNT(*) as checked_count, SUM(checks.indexed) as indexed_count')
             ->groupBy('confessions.locale')->get()->keyBy('locale');
-        $checks = DB::table('seo_check_results')->get()->keyBy('locale');
+        $checks = DB::table('seo_check_results')->where('origin_hash', hash('sha256', app(SearchConsoleClient::class)->origin()))->get()->keyBy('locale');
         $counts = Confession::query()->public()
             ->selectRaw('locale, category_key, COUNT(*) AS items, SUM(CASE WHEN origin = ? THEN 1 ELSE 0 END) AS fiction', ['ai'])
             ->groupBy('locale', 'category_key')->get()->groupBy('locale');
@@ -65,14 +68,14 @@ final class GrowthController extends Controller
         $insightLocale = $countryReport['language'] ?? app()->getLocale();
         $searchInsights = app(SearchInsights::class)->report($insightLocale, $month, $countryReport['country'], $coverage[$insightLocale]['topics']);
         $indexNowReady = $dispatcher->configurationIsValid();
-        $delivery = $dispatcher->events()
+        $delivery = $dispatcher->reportingEvents()
             ->selectRaw('MAX(d.delivered_at) AS last_delivery, COUNT(d.failed_at) AS failed,
                 COUNT(CASE WHEN d.delivered_at IS NULL AND d.failed_at IS NULL THEN 1 END) AS pending,
                 COUNT(CASE WHEN d.next_attempt_at IS NOT NULL AND d.attempts > 0 THEN 1 END) AS retrying,
                 MIN(CASE WHEN d.delivered_at IS NULL AND d.failed_at IS NULL THEN o.occurred_at END) AS oldest')
             ->first();
         $failedLocales = $delivery->failed
-            ? $dispatcher->events()->whereNotNull('d.failed_at')->distinct()->pluck('targets.locale')->all() : [];
+            ? $dispatcher->reportingEvents()->whereNotNull('d.failed_at')->distinct()->pluck('targets.locale')->all() : [];
         $issues = [];
         foreach ($coverage as $code => $data) {
             $check = $data['check'];
@@ -93,9 +96,38 @@ final class GrowthController extends Controller
         $adBlock = $tags->anySettingsBlock($settings);
         $analyticsBlock = $tags->analyticsBlock($settings);
 
+        $report = app(EvidenceReport::class);
+        $filters = $report->filters($request);
+        $observations = $report->dashboard($filters);
+        $observations['details']?->appends(array_filter(['month' => $month, 'country' => $countryReport['country']]));
+        $health = app(DiscoveryHealth::class)->summary($filters['language'] ?? null, $filters['category'] ?? null, $month);
+        if (isset($filters['problem'])) {
+            $health['issues'] = array_values(array_filter($health['issues'], static fn (array $issue) => $issue['type'] === $filters['problem']));
+        }
+
         return view('moderation.growth', compact(
+            'observations', 'health', 'filters',
             'month', 'coverage', 'categories', 'delivery', 'jobs', 'adBlock', 'analyticsBlock', 'settings', 'countryReport', 'issues', 'searchInsights', 'providerCost',
         ));
+    }
+
+    public function export(Request $request, EvidenceReport $report): StreamedResponse
+    {
+        $rows = $report->export($report->filters($request));
+
+        return response()->streamDownload(static function () use ($rows) {
+            $file = fopen('php://output', 'wb');
+            fputcsv($file, ['engine', 'source', 'confidence', 'locale', 'category', 'version', 'url', 'signal', 'observed_at', 'value'], ',', '"', '', "\r\n");
+            foreach ($rows as $row) {
+                $fields = array_map(static function ($field) {
+                    $text = (string) $field;
+
+                    return preg_match('/^[\x00-\x20]*[=+@-]|^[\t\r\n]/u', $text) ? "'".$text : $text;
+                }, $row);
+                fputcsv($file, $fields, ',', '"', '', "\r\n");
+            }
+            fclose($file);
+        }, 'search-observations.csv', ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
     }
 
     public function import(Request $request, string $locale, MonthlyReports $reports): RedirectResponse
