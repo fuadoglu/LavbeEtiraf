@@ -1,3 +1,4 @@
+import { Pagination } from "./search-page";
 import { Banner } from "./consent";
 import type { Child } from "hono/jsx";
 import { Feed, ReaderHeader, Icon } from "./feed";
@@ -5,7 +6,7 @@ import { query } from "./navigation";
 import assets from "../.generated/assets.json";
 import { raw } from "hono/html";
 import catalog from "../.generated/catalog.json";
-import { iso, type Language, type Story, type Topic } from "./data";
+import { iso, languages, type Language, type Story, type Topic } from "./data";
 import { preview } from "./search";
 type Context = { language: Language; origin: string };
 export type Metadata = Context & {
@@ -186,6 +187,50 @@ export async function Byline({
         </header>
     );
 }
+function Activity({ l, r }: { l: Language; r: Story }) {
+    const counts = [
+        ["eye", l.detail.unique_reads, r.unique_read_count ?? 0],
+        [
+            "message-circle",
+            l.detail.public_comments,
+            r.public_comment_count ?? 0,
+        ],
+        ["heart", l.detail.support_count, r.active_supports],
+    ] as const;
+    const stats = counts.filter(([, , value]) => Number(value) > 0);
+    if (!r.has_continuation && !stats.length) return null;
+    return (
+        <footer class="story-card-footer">
+            {!!r.has_continuation && (
+                <span class="story-activity">
+                    <Icon name="message-circle" cls="icon-small" />
+                    {l.participation.has_continuation}
+                </span>
+            )}
+            {!!stats.length && (
+                <div class="story-stats">
+                    {stats.map(([icon, label, count]) => {
+                        const number = BigInt(count).toLocaleString("en-US");
+                        return (
+                            <span
+                                class="story-stat"
+                                role="img"
+                                aria-label={label.replace(":count", number)}
+                                data-support-stat={
+                                    icon === "heart" ? "" : undefined
+                                }
+                            >
+                                <Icon name={icon} cls="icon-small" />
+                                <span aria-hidden="true">{number}</span>
+                            </span>
+                        );
+                    })}
+                </div>
+            )}
+        </footer>
+    );
+}
+
 export function Cards({
     language: l,
     origin,
@@ -193,7 +238,9 @@ export function Cards({
     search,
     cat,
     sort,
+    notice,
 }: {
+    notice?: Child;
     language: Language;
     origin: string;
     rows: Story[];
@@ -204,44 +251,72 @@ export function Cards({
     const base = origin + "/" + l.segment;
     return (
         <>
-            {rows.map((r) => {
+            {rows.map((r, index) => {
                 const match = search
                     ? preview(r.body, search, l.code, catalog.excerpt)
                     : null;
                 return (
-                    <article class="story-card" lang={l.code}>
-                        <Byline r={r} l={l} base={base} cat={cat} sort={sort} />
-                        <h2 class="story-title">
-                            <a
-                                href={
-                                    origin +
-                                    "/" +
-                                    l.segment +
-                                    "/confession/" +
-                                    r.public_id
+                    <>
+                        <article class="story-card" lang={r.locale}>
+                            <Byline
+                                r={r}
+                                l={l}
+                                base={base}
+                                cat={cat}
+                                sort={sort}
+                            />
+                            <h2 class="story-title">
+                                <a
+                                    href={
+                                        origin +
+                                        "/" +
+                                        (languages.find(
+                                            (x) => x.code === r.locale,
+                                        )?.segment ?? l.segment) +
+                                        "/confession/" +
+                                        r.public_id
+                                    }
+                                >
+                                    <span>
+                                        {r.title ||
+                                            l.detail.untitled_confession}
+                                    </span>
+                                </a>
+                            </h2>
+                            <p
+                                class={
+                                    match
+                                        ? "story-excerpt search-match-excerpt"
+                                        : "story-excerpt"
                                 }
                             >
-                                <span>{r.title}</span>
-                            </a>
-                        </h2>
-                        <p class="story-excerpt">
-                            {match ? (
-                                <>
-                                    {match.before}
-                                    <mark>{match.match}</mark>
-                                    {match.after}
-                                </>
-                            ) : (
-                                r.body
-                            )}
-                        </p>
-                        <div class="story-end">
-                            <span class="story-open" aria-hidden="true">
-                                {l.ui.read}
-                                <Icon name="arrow-left" cls="icon-small" />
-                            </span>
-                        </div>
-                    </article>
+                                {match ? (
+                                    <>
+                                        {match.before}
+                                        <mark>{match.match}</mark>
+                                        {match.after}
+                                    </>
+                                ) : (
+                                    Array.from(
+                                        r.body
+                                            .replace(/[\s\u0085]+/gu, " ")
+                                            .trim(),
+                                    )
+                                        .slice(0, catalog.excerpt)
+                                        .join("")
+                                        .trimEnd()
+                                )}
+                            </p>
+                            <div class="story-end">
+                                <span class="story-open" aria-hidden="true">
+                                    {l.ui.read}
+                                    <Icon name="arrow-left" cls="icon-small" />
+                                </span>
+                                <Activity l={l} r={r} />
+                            </div>
+                        </article>
+                        {index === Math.min(1, rows.length - 1) && notice}
+                    </>
                 );
             })}
         </>
@@ -259,6 +334,7 @@ type Props = Context & {
     sort?: string;
     available?: string[];
     page?: number;
+    lastPage?: number;
     meta?: Metadata;
 };
 export function Page({
@@ -276,8 +352,11 @@ export function Page({
     sort,
     available = [],
     page = 1,
+    lastPage = 1,
 }: Props) {
     const base = origin + "/" + l.segment;
+    const inFeed = !!meta && !!sort && custom == null;
+    const notice = <Banner l={l} />;
     const content = (
         <>
             {" "}
@@ -290,26 +369,11 @@ export function Page({
                     language={l}
                     origin={origin}
                     rows={rows}
+                    notice={inFeed ? notice : undefined}
                     search={search}
                     cat={meta?.cat}
                     sort={sort}
                 />
-            )}
-            {sort && page > 1 && meta && (
-                <a
-                    rel="prev"
-                    href={meta.url.split("?")[0] + query(sort, page - 1)}
-                >
-                    {l.page.replace("{n}", String(page - 1))}
-                </a>
-            )}
-            {meta?.next && (
-                <a rel="next" href={meta.next}>
-                    {l.page.replace(
-                        "{n}",
-                        new URL(meta.next).searchParams.get("page")!,
-                    )}
-                </a>
             )}
         </>
     );
@@ -417,6 +481,18 @@ export function Page({
                                         sort={sort}
                                         description={meta.description}
                                         populated={rows.length > 0}
+                                        emptyNotice={notice}
+                                        pagination={
+                                            <Pagination
+                                                l={l}
+                                                page={page}
+                                                last={lastPage}
+                                                href={(n) =>
+                                                    meta.url.split("?")[0] +
+                                                    query(sort, n)
+                                                }
+                                            />
+                                        }
                                         available={available}
                                         heading={heading}
                                     >
@@ -428,7 +504,7 @@ export function Page({
                             </>
                         )}
                     </main>
-                    <Banner l={l} />
+                    {!inFeed && notice}
                     <footer class="site-footer">
                         <div class="site-footer-inner">
                             <a

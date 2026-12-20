@@ -1,3 +1,6 @@
+import type { Child } from "hono/jsx";
+import { ReportFields } from "./report";
+import { completedStaffDraft } from "./staff-draft";
 import { recordStory } from "./ads-check";
 import { countRead } from "./consent";
 import { Hono, type Context } from "hono";
@@ -176,6 +179,36 @@ function Stats({
         </div>
     );
 }
+function ReportDialog({
+    id,
+    title,
+    close,
+    children,
+}: {
+    id: string;
+    title: string;
+    close: string;
+    children: Child;
+}) {
+    return (
+        <dialog id={id} class="dialog" aria-labelledby={id + "-title"}>
+            <div class="dialog-panel">
+                <header class="dialog-header">
+                    <h2 id={id + "-title"}>{title}</h2>
+                    <button
+                        type="button"
+                        class="icon-button"
+                        data-dialog-close=""
+                        aria-label={close}
+                    >
+                        <Icon name="x" />
+                    </button>
+                </header>
+                <div class="dialog-content">{children}</div>
+            </div>
+        </dialog>
+    );
+}
 function Controls({
     l,
     base,
@@ -185,6 +218,7 @@ function Controls({
     count,
     title,
     canonical,
+    inlineReports,
 }: {
     l: Language;
     base: string;
@@ -194,11 +228,28 @@ function Controls({
     count: number;
     title: string;
     canonical: string;
+    inlineReports: boolean;
 }) {
     const d = l.detail,
         community = base + "/report/confession/" + id,
         legal = base + "/legal/report/confession/" + id;
     const dialog = "confession-report-options-dialog";
+    const choices = [
+        {
+            channel: "community",
+            id: "confession-report-dialog",
+            href: community,
+            label: d.community_title,
+            icon: "message-circle",
+        },
+        {
+            channel: "legal",
+            id: "confession-legal-dialog",
+            href: legal,
+            label: d.legal_title,
+            icon: "triangle-alert",
+        },
+    ] as const;
     return (
         <div
             class="confession-controls"
@@ -253,40 +304,41 @@ function Controls({
                     <a href={legal}>{d.legal_title}</a>
                 </div>
             </noscript>
-            <dialog
-                id={dialog}
-                class="dialog"
-                aria-labelledby={dialog + "-title"}
-            >
-                <div class="dialog-panel">
-                    <header class="dialog-header">
-                        <h2 id={dialog + "-title"}>{d.report_action}</h2>
-                        <button
-                            type="button"
-                            class="icon-button"
-                            data-dialog-close=""
-                            aria-label={d.close}
+            <ReportDialog id={dialog} title={d.report_action} close={d.close}>
+                <nav class="report-choice-actions" aria-label={d.report_action}>
+                    {choices.map((choice) => (
+                        <a
+                            class="button button-secondary"
+                            href={choice.href}
+                            data-dialog-open={
+                                inlineReports ? choice.id : undefined
+                            }
                         >
-                            <Icon name="x" />
-                        </button>
-                    </header>
-                    <div class="dialog-content">
-                        <nav
-                            class="report-choice-actions"
-                            aria-label={d.report_action}
-                        >
-                            <a class="button button-secondary" href={community}>
-                                <Icon name="message-circle" cls="icon-small" />
-                                {d.community_title}
-                            </a>
-                            <a class="button button-secondary" href={legal}>
-                                <Icon name="triangle-alert" cls="icon-small" />
-                                {d.legal_title}
-                            </a>
-                        </nav>
-                    </div>
-                </div>
-            </dialog>
+                            <Icon name={choice.icon} cls="icon-small" />
+                            {choice.label}
+                        </a>
+                    ))}
+                </nav>
+            </ReportDialog>
+            {inlineReports &&
+                choices.map((choice) => (
+                    <ReportDialog
+                        id={choice.id}
+                        title={choice.label}
+                        close={d.close}
+                    >
+                        <p>
+                            {l.report.target_confession}: <bdi>{title}</bdi>
+                        </p>
+                        <ReportFields
+                            l={l}
+                            base={base}
+                            channel={choice.channel}
+                            suffix={"/confession/" + encodeURIComponent(id)}
+                            csrf={csrf}
+                        />
+                    </ReportDialog>
+                ))}
         </div>
     );
 }
@@ -383,8 +435,14 @@ detail.get("/:locale/confession/:id", async (c) => {
         cat,
         sub,
     };
+    const cleared = await completedStaffDraft(c);
     const content = (
-        <article class="confession-detail" aria-labelledby="confession-title">
+        <article
+            class="confession-detail"
+            aria-labelledby="confession-title"
+            data-clear-confession-draft={cleared?.scope}
+            data-submission={cleared?.submission}
+        >
             <nav class="confession-breadcrumb" aria-label={l.ui.breadcrumb}>
                 <a href={base}>{l.title}</a>
                 {category && (
@@ -465,6 +523,8 @@ detail.get("/:locale/confession/:id", async (c) => {
                     csrf,
                     active,
                     count,
+                    // Keep sensitive fields on dedicated first-party routes in tag-enabled profiles.
+                    inlineReports: !c.env.TEST_TAGS,
                     title,
                     canonical,
                 }}

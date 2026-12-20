@@ -51,3 +51,32 @@ Giriş səhifəsi, MFA və panel ortaq başlıqdan istifadə edir. Yığım zama
 - Dil menyusunda uyğunluq tapılmayan sorğu vəziyyət mətnini göstərir. Escape menyunu bağlayır. Rəng seçimi girişdən panelə keçəndə saxlanır.
 - JavaScript aktivdirsə, eni 900 pikselədək olan ekranda heyət menyusu yığcam açılır. Daha geniş ekranda yan menyu görünür. JavaScript söndürüldükdə naviqasiya açıq qalır.
 - Ayrı yoxlama mühitində sintetik admin girişi, MFA, 14 menyu keçidi, cari bölmə, menyunun ölçüyə reaksiyası və çıxış Chromium və WebKit ilə yoxlandı. Hər bölmədə 320, 390, 901 və 1440 piksel enlərində üfüqi daşma ölçüldü. Fiziki cihaz yoxlaması ayrıca qalır.
+
+## LAV-157 · Səhifə və əməliyyatların müqayisəsi
+
+[Marşrut siyahısı](parity.csv) 59 GET, 59 POST və bir PUT sorğusunu əhatə edir. Eyni marşrutu üç ayrı səviyyədə yoxla.
+
+1. Laravel sorğularını yaddaşda işləyən SQLite ilə icra et. Worker sınağını `LAVBE_FULL_CRAWL=1 npm run test:evidence` ilə işə sal. `.generated/scenarios.json` hər marşrutun seçilmiş funksional sınaqlarını ümumiləşdirir. [Əhatə sənədində](coverage.md) ssenarilərin sərhədləri verilir.
+2. Ayrı, qapalı QA mühitində 119 metod və yolu sorğula. Girişsiz yazma sorğusunda CSRF dəyəri göndərilmir. Qorunan əməliyyatda uğurlu cavab, xarici yönləndirmə və şəxsi məzmunun keşlənməsi xətadır. Laravel-in sınaq sürücüsü ilə CSRF tətbiq edən uzaq mühitdə status kodları fərqlənə bilər. Dəvət və köhnə hesab keçidi, demo, reklam, IndexNow və birbaşa fayl yazılması qapalı mühitdə əlçatan deyil. Planlayıcının vəziyyəti son uğurlu icradan asılıdır.
+3. Əməliyyatları səlahiyyətli sessiya ilə təkrarla. Yalnız ayrıca QA bazasında uydurma qonaq, admin və məhdud dilli moderator istifadə et. Təsdiq, dərc, təkrar göndəriş, icazə rəddi, iki sətirlik CSV, vaxtından qabaq görünməyən təqvim yazısı və vaxtı çatanda tək dərc ayrıca yoxlanır. Əsas iş mühitində yalnız oxu və giriş ekranı yoxlanır.
+
+### Oxucu
+
+- 17 dilin hər birində lent, həftəlik və məşhur sıralama, axtarış, yazı, dəstək, cihaz, heyət girişi, yeddi hüquqi səhifə və 12 mövzunun 72 alt mövzusunu aç. Boş əsas mövzu 200, açıq etirafı olmayan alt mövzu 404 qaytarır. Xəta səhifəsi sorğudakı məxfi dəyərləri göstərmədən həmin dildə geri keçid verir. JSON və xidmət yoxlamalarının cavab formatı qorunur.
+- Kartdakı tarix və mövzu interfeysin dilindədir. Etirafın keçidi öz dilini saxlayır. Rəy siyahısında status və müəllif kodu görünür. Şəxsi mətn yalnız ayrıca səlahiyyətli baxışda açılır.
+- Şikayət növü seçimindən aidiyyəti dialoqa keçidi, Escape ilə bağlanmanı, fokusun geri qayıtmasını və JavaScript olmadan ayrıca formaya keçidi yoxla.
+
+### Heyət
+
+- Adminin 14, bir dillə məhdud moderatorun 8 əsas menyu keçidini, cari bölməni və dar ekranda naviqasiyanı yoxla. Dil dəyişəndə və MFA yenilənəndə yalnız tanınan yollar, səhifə, mövzu və təsdiqlənmiş filtr dəyərləri saxlanır. Sərbəst mətn başqa ünvana daşınmır.
+- Növbədə təsdiqdən sonra filtrlər saxlanır. Sonuncu sətir yoxa çıxarsa boş səhifədən çıxış qalır. Təqvim UTC göstərir. Qaralama razılıqla saxlanır və ayrıca müəllifə və formaya aiddir. Uğurlu göndəriş yalnız həmin göndərişə aid qaralamanı təmizləyir.
+- Minifikasiya olunmuş Worker və statik faylları iş mühiti ilə müqayisə et. Yoxlama bitdikdə yalnız QA ünvanını və onun dəqiqəlik tapşırığını bağla. İctimai yayıma keçid, köhnə bazanın köçürülməsi, fiziki cihaz sınağı və xarici xidmətlərin real göndərişləri ayrıca qalır.
+
+Heyət səhifəsində tətbiq manifesti interfeysin dilinə uyğun gəlməlidir. Hazırkı bölmənin ikonu SVG və 32 piksel ölçülü PNG kimi verilir. Apple cihazları üçün əsas lələk ikonu saxlanır. Şəxsi URL, seçim filtrləri və giriş vəziyyəti manifestə yazılmır.
+
+### Uzaq sınaqda müşahidələr
+
+- 17 dildə 1 683 ünvan yoxlandı. Bunlardan 204-ü kateqoriya, 1 224-ü alt mövzu, 119-u hüquqi səhifə, 136-sı lent və digər əsas ekranlardır. Bir alt mövzu sintetik etiraflarla dolu, qalan 1 223 alt mövzu boş idi.
+- Chromium və WebKit ayrı-ayrılıqda 133 oxucu görünüşünü yoxladı. Admin və moderator menyuları 320, 390, 901 və 1 440 piksel enlərində yoxlandı. 17 dildə adminin 14 bölməsi və avtomatlaşdırmanın 3 əlavə bölməsi üçün 289 cavab alındı. Həmin HTML sənədləri brauzerdə 320 və 1 024 piksel enlərində ayrıca yoxlandı.
+- Dəqiqəlik tapşırığın ilk qoşulmasında 18:59 UTC yazısı 19:04-də dərc edildi. Növbəti 19:07 UTC yazısı həmin dəqiqədə yayımlandı. Hər ikisi bir dəfə dərc edildi. Təqvimi istifadəyə verməzdən əvvəl təkcə qurulu cədvəli yoxlamaq kifayət etmir. `/scheduler-health` cavabının 204 olduğunu və planlaşdırılmış sınaq yazısının dəqiqəsində tək nüsxə şəklində yayımlandığını yoxla.
+- 13 sintetik etirafla lent, kateqoriya və alt mövzu səhifələrinin hər birində birinci səhifədə 12, ikinci səhifədə 1 yazı göründü. Təkrarlanan keçid tapılmadı. 14 heyət bölməsində manifest və ikonların 28 fərqli resursu yoxlandı.

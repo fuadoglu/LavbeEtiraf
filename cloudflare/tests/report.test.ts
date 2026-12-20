@@ -105,6 +105,81 @@ async function start(legal = false, comment = false) {
     return { post, action };
 }
 
+test("story report dialogs post independent community and legal forms without losing the first-party fallback", async () => {
+    const response = await env.mf.dispatchFetch(
+        base + "/confession/" + storyId,
+    );
+    expect(response.status).toBe(200);
+    const { document } = parseHTML(await response.text());
+    const cookie = response.headers
+        .getSetCookie()
+        .map((s) => s.split(";")[0])
+        .join("; ");
+    const keys = new Set<string>();
+    for (const channel of ["community", "legal"] as const) {
+        const legal = channel === "legal";
+        const fallback =
+            base + (legal ? "/legal" : "") + "/report/confession/" + storyId;
+        const link = document.querySelector(
+            '.report-choice-actions a[href="' + fallback + '"]',
+        );
+        const dialog = document.getElementById(
+            link!.getAttribute("data-dialog-open")!,
+        );
+        expect(dialog?.querySelector("bdi")?.textContent).toBe(story.title);
+        expect(dialog?.querySelector("unsafe")).toBeNull();
+        expect(!!dialog?.querySelector(".status-warning")).toBe(legal);
+        const form = dialog!.querySelector("form.write-form")!;
+        expect(form.querySelector("textarea")?.hasAttribute("required")).toBe(
+            legal,
+        );
+        expect(form.querySelector("textarea")?.id).toBe("details-" + channel);
+        expect(form.querySelector("select")?.id).toBe("reason_code-" + channel);
+        const action = form.getAttribute("action")!;
+        expect(action).toBe(
+            base + "/report/" + channel + "/confession/" + storyId,
+        );
+        const data = new URLSearchParams({
+            reason_code: "privacy",
+            details: privateDetails,
+        });
+        for (const field of form.querySelectorAll('input[type="hidden"]'))
+            data.set(field.getAttribute("name")!, field.getAttribute("value")!);
+        keys.add(data.get("idempotency_key")!);
+        const result = await env.mf.dispatchFetch(action, {
+            method: "POST",
+            headers: {
+                Origin: origin,
+                Cookie: cookie,
+                "Content-Type": "application/x-www-form-urlencoded",
+            },
+            body: data.toString(),
+        });
+        privateHeaders(result);
+        expect(result.status).toBe(202);
+        expect((await result.text()).includes(privateDetails)).toBe(false);
+    }
+    expect(keys.size).toBe(2);
+});
+test("tag-enabled stories keep both destinations but never embed report fields", async () => {
+    const tagged = await lab([story], true, testKey, "compare", "both");
+    try {
+        const response = await tagged.mf.dispatchFetch(
+            base + "/confession/" + storyId,
+        );
+        const { document } = parseHTML(await response.text());
+        expect(
+            document.querySelectorAll(".report-choice-actions a[href]"),
+        ).toHaveLength(2);
+        expect(
+            document.querySelector(".report-choice-actions [data-dialog-open]"),
+        ).toBeNull();
+        expect(document.querySelector('textarea[name="details"]')).toBeNull();
+    } finally {
+        await tagged.mf.dispose();
+    }
+});
+
 test("parallel reports deduplicate, conflicting re-use fails, a new fact reopens only its group", async () => {
     const { post } = await start();
     const outcomes = await Promise.all([post(), post()]);

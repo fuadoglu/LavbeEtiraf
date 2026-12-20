@@ -1,3 +1,4 @@
+import { browserProblem } from "./problem";
 import { admitted } from "./workspace-runtime";
 import { adChecks, recordFeed } from "./ads-check";
 import { staffRoutes } from "./staff";
@@ -22,6 +23,7 @@ import {
     subtopicQuery,
     alternates,
     byNewest,
+    cardQuery,
     eligible,
     lang,
     visible,
@@ -111,6 +113,7 @@ app.route("/", operations);
 app.route("/", sitemapRoutes);
 app.route("/", discoveryRoutes);
 app.use("*", contextStorage());
+app.use("*", browserProblem);
 // URL encoding can use three bytes per UTF-8 byte. Handlers also enforce
 // the smaller limit on the decoded CSV file before parsing records.
 app.use("*", (c, next) =>
@@ -190,19 +193,20 @@ app.on(
             sort === "popular"
                 ? " ORDER BY active_supports*?+commenters*? DESC,published_at DESC,id DESC LIMIT ? OFFSET ?"
                 : byNewest;
+        const scope = " FROM stories WHERE locale=? AND " + visible + where;
+        const filters = [
+            language.code,
+            now,
+            ...(cat ? [cat] : []),
+            ...(sub ? [sub] : []),
+            ...(sort === "weekly" ? [monday(now)] : []),
+        ];
         const rows = (
-            await c.env.DB.prepare(
-                "SELECT * FROM stories WHERE locale=? AND " +
-                    visible +
-                    where +
-                    order,
-            )
+            await c.env.DB.prepare(cardQuery("SELECT *" + scope + order))
                 .bind(
-                    language.code,
                     now,
-                    ...(cat ? [cat] : []),
-                    ...(sub ? [sub] : []),
-                    ...(sort === "weekly" ? [monday(now)] : []),
+                    now,
+                    ...filters,
                     ...(sort === "popular"
                         ? [catalog.weights.support, catalog.weights.commenter]
                         : []),
@@ -235,6 +239,15 @@ app.on(
             : [];
         const more = rows.length > catalog.size;
         if (more) rows.pop();
+        // The final page already determines the total. For earlier pages the
+        // last link must use the exact same locale, topic, visibility and week.
+        const lastPage = more
+            ? Math.ceil(
+                  ((await c.env.DB.prepare("SELECT count(*) AS total" + scope)
+                      .bind(...filters)
+                      .first<number>("total")) ?? 0) / catalog.size,
+              )
+            : page;
         await recordFeed(c, language, { sort, page, cat, sub }, rows);
         const source = topic ?? category;
         const heading = source?.label ?? language.title;
@@ -270,6 +283,7 @@ app.on(
                     returnTo: pathname + query(sort, page),
                     available,
                     page,
+                    lastPage,
                 }}
             />,
         );

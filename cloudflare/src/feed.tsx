@@ -168,7 +168,17 @@ export function ReaderHeader({
                             (active ? " is-active" : "")
                         }
                         href={base + route}
-                        aria-current={active ? "page" : undefined}
+                        aria-current={
+                            active
+                                ? route === "/my" &&
+                                  ![
+                                      "/" + l.segment + "/my",
+                                      "/" + l.segment + "/my/device",
+                                  ].includes(path)
+                                    ? "location"
+                                    : "page"
+                                : undefined
+                        }
                     >
                         <Icon name={String(icon)} />
                         <span>{label}</span>
@@ -264,6 +274,8 @@ export function Feed(
         description: string;
         available: string[];
         populated: boolean;
+        pagination?: Child;
+        emptyNotice?: Child;
         children: Child;
     },
 ) {
@@ -363,18 +375,21 @@ export function Feed(
                             <span>
                                 {Object.entries(topic.subtopics)
                                     .filter(([key]) => !available.includes(key))
-                                    .map(([key, item]) => (
-                                        <a
-                                            href={
-                                                base +
-                                                "/write?category=" +
-                                                cat +
-                                                "&subtopic=" +
-                                                key
-                                            }
-                                        >
-                                            {item.label}
-                                        </a>
+                                    .map(([key, item], index) => (
+                                        <>
+                                            {index > 0 && " · "}
+                                            <a
+                                                href={
+                                                    base +
+                                                    "/write?category=" +
+                                                    cat +
+                                                    "&subtopic=" +
+                                                    key
+                                                }
+                                            >
+                                                {item.label}
+                                            </a>
+                                        </>
                                     ))}
                             </span>
                         </div>
@@ -433,12 +448,15 @@ export function Feed(
                         </nav>
                     </div>
                     {populated ? (
-                        <div
-                            class="confession-feed feed-list"
-                            aria-label={l.title}
-                        >
-                            {children}
-                        </div>
+                        <>
+                            <div
+                                class="confession-feed feed-list"
+                                aria-label={l.title}
+                            >
+                                {children}
+                            </div>
+                            {props.pagination}
+                        </>
                     ) : (
                         <div class="empty-state">
                             <span class="empty-mark" aria-hidden="true"></span>
@@ -469,6 +487,7 @@ export function Feed(
                             </a>
                         </div>
                     )}
+                    {!populated && props.emptyNotice}
                 </div>
             </div>
         </section>

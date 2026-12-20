@@ -64,7 +64,7 @@ if (($argv[1] ?? '') === 'catalog') {
             ];
         }
         $ui = [];
-        foreach (['lavbe' => ['categories', 'all_categories', 'topics_button', 'sort_label', 'sort_popular_short', 'feed_subtitle', 'feed_empty', 'category_empty', 'feed_weekly_empty', 'feed_empty_description', 'breadcrumb', 'pagination'], 'topics' => ['all', 'browse'], 'ui' => ['back'], 'navigation' => ['theme_night', 'theme_day', 'read']] as $group => $names) {
+        foreach (['lavbe' => ['categories', 'all_categories', 'topics_button', 'sort_label', 'sort_popular_short', 'feed_subtitle', 'feed_empty', 'category_empty', 'feed_weekly_empty', 'feed_empty_description', 'breadcrumb', 'pagination'], 'topics' => ['all', 'browse'], 'ui' => ['back', 'missing', 'missing_body', 'service_unavailable', 'session_expired', 'forbidden'], 'navigation' => ['theme_night', 'theme_day', 'read']] as $group => $names) {
             foreach ($names as $name) {
                 $path = $group.'.'.$name;
                 if (! app('translator')->hasForLocale($path, $locale)) {

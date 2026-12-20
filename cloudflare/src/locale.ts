@@ -10,6 +10,7 @@ import {
 } from "./data";
 import { query } from "./navigation";
 import catalog from "../.generated/catalog.json";
+import { destination } from "./staff-destination";
 import { legacy } from "./ownership";
 
 const aliases: Record<string, string> = catalog.routing.language_aliases;
@@ -108,29 +109,23 @@ localeRoutes.post("/:locale/language", async (c) => {
             (sub === "enroll" || sub === "challenge")
         )
             return home + "/moderation/mfa/" + sub;
-        if (
-            resource === "moderation" &&
-            !sub &&
-            !extra &&
-            (key === undefined ||
-                [
-                    "profile",
-                    "grants",
-                    "audit",
-                    "login",
-                    "setup",
-                    "calendar",
-                    "write",
-                    "bulk-write",
-                    "growth",
-                    "settings",
-                    "automation",
-                    "participation",
-                    "reports",
-                    "appeals",
-                ].includes(key))
-        )
-            return home + "/moderation" + (key ? "/" + key : "");
+        if (resource === "moderation") {
+            if (!sub && (key === "login" || key === "setup"))
+                return home + "/moderation/" + key;
+            if (
+                ((!key ||
+                    /^(profile|grants|audit|calendar|write|bulk-write|growth|settings|automation|participation|reports|appeals)$/.test(
+                        key,
+                    )) &&
+                    !sub) ||
+                (key &&
+                    /^(reports|appeals|confessions)$/.test(key) &&
+                    sub &&
+                    /^[1-9]\d{0,18}$/.test(sub))
+            )
+                return destination(selected, path + "?" + data);
+            return home;
+        }
         if (resource === "write" && key === undefined) {
             if (!Object.hasOwn(selected.categories, cat))
                 return home + "/write";

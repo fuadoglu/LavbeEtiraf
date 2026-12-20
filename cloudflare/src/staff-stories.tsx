@@ -272,7 +272,14 @@ async function decide(ctx: Scope, f: Fields) {
         return c.text(l.write.content_language_invalid, 422);
     const destination = locale ?? s.locale;
     if (!staff.locales.includes(destination)) return c.notFound();
-    const acceptance = () => c.redirect(back, 303);
+    const acceptance = () => {
+        if (action !== "approve" || f.next !== "1")
+            return c.redirect(back, 303);
+        const target = new URL(back, c.req.url);
+        if ((target.searchParams.get("state") ?? "review") === "review")
+            target.searchParams.set("next", "1");
+        return c.redirect(target.pathname + target.search, 303);
+    };
     const stale = () => c.text(l.write.validation_refresh, 409);
     const command = await recoveryHash(
         c,
@@ -927,6 +934,14 @@ async function show(ctx: Scope, r: Revision) {
                                     class="button button-primary"
                                 >
                                     {t.approve}
+                                </button>
+                                <button
+                                    class="button button-secondary"
+                                    type="submit"
+                                    name="next"
+                                    value="1"
+                                >
+                                    {l.panel.next}
                                 </button>
                             </form>
                             <details class="workspace-inline-details panel-reject">

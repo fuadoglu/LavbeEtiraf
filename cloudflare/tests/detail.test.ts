@@ -386,6 +386,25 @@ describe("Public confession detail", () => {
                 body: "x".repeat(d.commentLength + 1),
             });
             expect(oversized.status).toBe(422);
+            expect(oversized.headers.get("Cache-Control")).toContain(
+                "no-store",
+            );
+            expect(oversized.headers.get("X-Robots-Tag")).toContain("noindex");
+            const error = parseHTML(await oversized.text()).document;
+            expect(
+                error.querySelector('main [role="alert"]')?.textContent,
+            ).toBe(
+                l.validation.max.string.replace(
+                    ":max",
+                    String(d.commentLength),
+                ),
+            );
+            expect(
+                error.querySelector('main a[href$="#comments"]'),
+            ).not.toBeNull();
+            expect(error.body.textContent).not.toContain(
+                "x".repeat(d.commentLength + 1),
+            );
             const stored = await db
                 .prepare(
                     "SELECT count(*) n,status,approved,recovery_hash FROM reader_comments",
@@ -564,6 +583,41 @@ describe("Confession author participation", () => {
             ).document;
         return { db, mf, owner, root, post, read };
     }
+    test("missing confirmation keeps continuation text private and permits correction", async () => {
+        const { db, mf, owner, post } = await setup();
+        try {
+            const fields = {
+                body: "Synthetic continuation",
+                confirm_continuation: "1",
+                idempotency_key: key(),
+            };
+            const invalid = await post("/continuations", owner, {
+                ...fields,
+                confirm_continuation: "0",
+            });
+            expect(invalid.status).toBe(422);
+            const error = parseHTML(await invalid.text()).document;
+            expect(
+                error.querySelector('main [role="alert"]')?.textContent,
+            ).toBe(l.validation.accepted);
+            expect(
+                error.querySelector(
+                    'main a[href$="#owner-continuation-heading"]',
+                ),
+            ).not.toBeNull();
+            expect(error.body.textContent).not.toContain(fields.body);
+            expect(
+                await db
+                    .prepare("SELECT count(*) n FROM reader_continuations")
+                    .first("n"),
+            ).toBe(0);
+            expect((await post("/continuations", owner, fields)).status).toBe(
+                201,
+            );
+        } finally {
+            await mf.dispose();
+        }
+    });
     test("only the current owner can submit a continuation, and approval is separate", async () => {
         const { db, mf, owner, post, read } = await setup();
         try {

@@ -178,6 +178,16 @@ test("concurrent support, old command replay, private multi-locale pagination an
     };
     const first = await list(a),
         second = await list(a, 2);
+    const english = parseHTML(
+        await (await a.get("/az/supported")).text(),
+    ).document.querySelector('.story-card[lang="en"]');
+    expect(
+        english?.querySelector(".story-title a")?.getAttribute("href"),
+    ).toContain("/en/confession/");
+    expect(english?.querySelector("time")?.getAttribute("lang")).toBe("az");
+    expect(
+        english?.querySelector(".story-topic")?.getAttribute("href"),
+    ).toContain("/az/topics/family");
     expect(first).toContain(stories.at(-1)!.title);
     expect(second).toContain(stories[0].title);
     expect(await list(b)).not.toContain("Synthetic item");
@@ -212,8 +222,18 @@ test("private records across languages, re-review only, idempotency, forgetting 
             "main",
         )!.textContent!;
     expect(await page("/az/my")).toContain(stories[0].title);
-    expect(await page("/fr/my/device?section=comments")).toContain(
-        "Private comment",
+    const comments = await page("/fr/my/device?section=comments");
+    expect(comments).toContain("Lab");
+    expect(comments).not.toContain("Private comment");
+    const owned = parseHTML(await (await a.get("/fr/my")).text()).document;
+    const card = owned.querySelector(
+        ".device-confession-list article.feed-card",
+    )!;
+    expect(card.querySelector("h2 a")?.getAttribute("href")).toBe(
+        "/az/my/" + id,
+    );
+    expect(card.querySelector("time")?.textContent).toBe(
+        stories[0].published_at.slice(0, 10),
     );
     expect((await b.get(base)).status).toBe(404);
     expect(await page(base)).toContain(stories[0].body);
@@ -595,10 +615,24 @@ test("successful recovery rotates just the claimant's session and preserves thei
     }
     expect((await b.get(separate)).status).toBe(200);
     expect((await a.get(separate, current)).status).toBe(404);
-    const saved = async (headers: Record<string, string>) =>
-        (
-            await (await a.get("/az/my?section=comments", headers)).text()
-        ).includes(post.body);
+    const owned = await env.db
+        .prepare(
+            "SELECT public_id,author_alias FROM reader_comments WHERE body=?",
+        )
+        .bind(post.body)
+        .first<{ public_id: string; author_alias: string }>();
+    expect(owned).toBeTruthy();
+    const saved = async (headers: Record<string, string>) => {
+        const listing = await (
+            await a.get("/az/my?section=comments", headers)
+        ).text();
+        expect(listing.includes(post.body)).toBe(false);
+        const link = parseHTML(listing).document.querySelector(
+            'main a[href$="/comment/' + owned!.public_id + '"]',
+        );
+        if (link) expect(link.textContent).toContain(owned!.author_alias);
+        return !!link;
+    };
     expect(await saved({})).toBe(false);
     expect(await saved(current)).toBe(true);
     const replay = await a.post(story + "/comments", post, current);

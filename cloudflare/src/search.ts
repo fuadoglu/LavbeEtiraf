@@ -1,6 +1,6 @@
 // Same normalization is used on ingestion and for every lookup. Trigrams are only a candidate filter.
 import catalog from "../.generated/catalog.json";
-import { visible } from "./data";
+import { cardQuery, visible } from "./data";
 import exceptions from "../.generated/fold.json";
 const special: Record<string, string> = exceptions;
 export function fold(text: string, code: string) {
@@ -97,7 +97,7 @@ export function searchQuery(
         (subtopic ? " AND subtopic=?" : "");
     return db
         .prepare(
-            `WITH ranked AS (
+            cardQuery(`WITH ranked AS (
             SELECT public_id, count(*) OVER () AS search_total, ${titleRank} AS title_hit
             FROM stories
             WHERE locale=? AND ${visible}${scope}${match?.sql ?? ""}
@@ -106,9 +106,11 @@ export function searchQuery(
         )
         SELECT s.*, r.search_total
         FROM ranked r CROSS JOIN stories s ON s.public_id=r.public_id
-        ORDER BY r.title_hit DESC, s.published_at DESC, s.id DESC`,
+        ORDER BY r.title_hit DESC, s.published_at DESC, s.id DESC`),
         )
         .bind(
+            now,
+            now,
             ...(match ? [match.text] : []),
             locale,
             now,

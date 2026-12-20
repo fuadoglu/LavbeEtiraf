@@ -536,3 +536,51 @@ test("SLA counts, durable report identities and assignments are scoped to the pa
         await count("reader_appeals WHERE staff_assignee_id=?", actor.id),
     ).toBe(1);
 });
+
+test("approve and next keeps the authorized filtered position, skips other languages and recovers after the last row", async () => {
+    const actor = await member("en");
+    for (const locale of ["en", "az", "en"]) {
+        const item = await story(locale, "unpublished");
+        await revision(item.id, anonymous());
+    }
+    const listing = await queue(actor, "?language=en&topic=family");
+    expect(listing.urls).toHaveLength(2);
+    const doc = parse(await (await actor.request(listing.urls[0]!)).text());
+    const approve = doc
+        .querySelector('button[name="next"][value="1"]')
+        ?.closest("form");
+    expect(approve).not.toBeNull();
+    const inputs = Object.fromEntries(
+        Array.from(approve!.querySelectorAll("input[type=hidden]"), (node) => [
+            node.getAttribute("name")!,
+            node.getAttribute("value")!,
+        ]),
+    );
+    delete inputs._token;
+    const decided = await actor.request(approve!.getAttribute("action")!, {
+        ...inputs,
+        next: "1",
+        category_key: "family",
+    });
+    expect(decided.status).toBe(303);
+    const returned = decided.headers.get("Location")!;
+    expect(returned).toContain("next=1");
+    const next = await actor.request(returned);
+    expect(next.status).toBe(302);
+    const destination = new URL(next.headers.get("Location")!, origin);
+    expect(destination.pathname).toBe(
+        new URL(listing.urls[1]!, origin).pathname,
+    );
+    expect(destination.searchParams.get("back[position]")).toBe("1");
+    expect(destination.searchParams.get("back[topic]")).toBe("family");
+    expect(destination.searchParams.get("back[language]")).toBe("en");
+    const stale = await actor.request(
+        path + "?state=review&queue_page=2&position=1&next=1",
+    );
+    expect(stale.status).toBe(302);
+    expect(stale.headers.get("Location")).toContain("queue_page=1");
+    expect(
+        (await actor.request(path + "?next=https%3A%2F%2Fexample.invalid"))
+            .status,
+    ).toBe(404);
+});

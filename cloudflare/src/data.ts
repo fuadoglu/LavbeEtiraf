@@ -17,6 +17,9 @@ export type Story = {
     public_id: string;
     public_updated_at?: string | null;
     active_supports: number;
+    unique_read_count?: number | string;
+    public_comment_count?: number;
+    has_continuation?: number;
     author_alias: string | null;
     locale: string;
     category_key: string;
@@ -47,6 +50,16 @@ export const visibleAs = (table: "stories" | "s") =>
     approvedEdition(table);
 export const visible = visibleAs("stories");
 export const iso = (v: string) => v.replace(" ", "T") + "+00:00";
+// Activity belongs to the already ranked, bounded page. Replies, AI comments,
+// pending revisions and future publications must not inflate public card counts.
+export const cardQuery = (pageSql: string) => `SELECT card.*,
+    (SELECT count(*) FROM reader_comments m WHERE m.story=card.id
+        AND m.parent IS NULL AND m.origin!='ai' AND m.status='public'
+        AND m.approved=1 AND m.published_at<=?) AS public_comment_count,
+    EXISTS(SELECT 1 FROM reader_continuations n WHERE n.story=card.id
+        AND n.status='public' AND n.approved=1 AND n.published_at<=?) AS has_continuation
+    FROM (${pageSql}) card`;
+
 export const byNewest = " ORDER BY published_at DESC,id DESC LIMIT ? OFFSET ?";
 export type Bindings = {
     DB: D1Database;

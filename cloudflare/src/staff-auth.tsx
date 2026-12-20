@@ -13,6 +13,7 @@ import {
     sessionHash,
     readerLimitSql,
 } from "./session";
+import { destination } from "./staff-destination";
 import { StaffPage } from "./staff-shell";
 import { Icon } from "./feed";
 import { audit } from "./staff-effects";
@@ -145,85 +146,6 @@ export async function currentStaff(c: C): Promise<Staff | null> {
     };
 }
 
-// Save only known GET paths and typed filters, never form values or arbitrary URLs.
-function destination(l: Language, raw: string | null) {
-    const home = base(l);
-    if (!raw?.startsWith(home)) return home;
-    const [path, query] = raw.slice(home.length).split("?");
-    if (
-        !/^(?:\/(?:profile|settings|calendar|audit|grants|growth|automation|write|bulk-write|participation|reports|appeals)|\/(?:reports|appeals|confessions)\/[1-9]\d{0,18})?$/.test(
-            path!,
-        )
-    )
-        return home;
-    const params = new URLSearchParams(query),
-        safe = new URLSearchParams();
-    const filters: Record<string, RegExp> = {
-        page: /^[1-9]\d{0,5}$/,
-        state: /^(review|public|hidden|withdrawn|closed|ads|pending|resolved|draft|reserved|published|skipped|failed|expired|urgent|sample)$/,
-        assignment:
-            /^(all|mine|unassigned|staff-(?:[1-9]\d{0,18}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}))$/,
-        section: /^(plan|drafts|review|settings)$/,
-        priority: /^(urgent|legal|normal)$/,
-        kind: /^(confession|comment)$/,
-        month: /^\d{4}-(0[1-9]|1[012])$/,
-        country: /^[A-Z]{3}$/,
-        from: /^\d{4}-\d{2}-\d{2}$/,
-        until: /^\d{4}-\d{2}-\d{2}$/,
-    };
-    // Only typed queue fields can survive reauthentication. A lookup is a
-    // random handle, never search text, and is bound to this login in D1.
-    const queueFields: Record<string, RegExp> = {
-        lookup: /^[a-f0-9]{32}$/,
-        queue_page: /^[1-9]\d{0,8}$/,
-        position: /^[1-9]\d{0,5}$/,
-        assignment: filters.assignment!,
-        state: /^(review|public|hidden|withdrawn|closed|ads)$/,
-    };
-    const review = path?.startsWith("/confessions/");
-    for (const [key, value] of params) {
-        const back = review
-            ? key.match(
-                  /^back\[(lookup|queue_page|position|assignment|state|language|topic|subtopic)\]$/,
-              )?.[1]
-            : undefined;
-        if (back || !path) {
-            const name = back ?? key;
-            if (
-                (Object.hasOwn(queueFields, name) &&
-                    queueFields[name]!.test(value)) ||
-                (name === "language" &&
-                    languages.some((item) => item.code === value)) ||
-                (name === "topic" && Object.hasOwn(l.categories, value)) ||
-                (name === "subtopic" &&
-                    Object.values(l.categories).some((item) =>
-                        Object.hasOwn(item.subtopics, value),
-                    ))
-            )
-                safe.set(key, value);
-            if (back) continue;
-        }
-        if (
-            review &&
-            ((key === "revision_id" && /^[1-9]\d{0,18}$/.test(value)) ||
-                (key === "published" && value === "1"))
-        )
-            safe.set(key, value);
-
-        if (
-            (Object.hasOwn(filters, key) && filters[key]!.test(value)) ||
-            (key === "language" &&
-                languages.some((lang) => lang.code === value)) ||
-            (key === "topic" && Object.hasOwn(l.categories, value)) ||
-            (key === "subtopic" &&
-                Object.values(l.categories).some((t) =>
-                    Object.hasOwn(t.subtopics, value),
-                ))
-        )
-            safe.set(key, value);
-    }
-    return home + path + (safe.size ? "?" + safe : "");
-}
 export async function staffChallenge(
     c: C,
     returnPath?: string,

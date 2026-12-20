@@ -251,12 +251,32 @@ function Field({
     );
 }
 
-function Composer({
+export function Composer({
     l,
     csrf,
     input,
     errors,
-}: { l: Language; csrf: string } & Validation) {
+    staff,
+}: {
+    l: Language;
+    csrf: string;
+    staff?: {
+        scope: string;
+        marker: string;
+        action: string;
+        choices: Language[];
+        preferred: string;
+        calendar?:
+            | {
+                  value: string;
+                  min: string;
+                  max: string;
+                  window: string;
+                  error?: string | undefined;
+              }
+            | undefined;
+    };
+} & Validation) {
     const t = l.write,
         rules = l.legal.community;
     const key =
@@ -273,23 +293,29 @@ function Composer({
         autofocus: focus === field,
     });
     return (
-        <section class="write-page composer-page" aria-labelledby="write-title">
-            <header class="page-heading">
-                <h1 id="write-title">{t.write_title}</h1>
-                <div class="write-disclosure" role="note">
-                    <Icon name="shield-check" />
-                    <p>
-                        <strong>{t.write_anonymous}</strong>{" "}
-                        {t.write_public_search_notice}
-                    </p>
-                </div>
-            </header>
+        <section
+            class={staff ? "moderation-compose" : "write-page composer-page"}
+            aria-labelledby={staff ? "moderation-page-title" : "write-title"}
+        >
+            {!staff && (
+                <header class="page-heading">
+                    <h1 id="write-title">{t.write_title}</h1>
+                    <div class="write-disclosure" role="note">
+                        <Icon name="shield-check" />
+                        <p>
+                            <strong>{t.write_anonymous}</strong>{" "}
+                            {t.write_public_search_notice}
+                        </p>
+                    </div>
+                </header>
+            )}
             <form
                 class="write-form confession-write-form"
-                data-confession-draft="guest"
-                data-default-content-language={l.code}
+                data-confession-draft={staff?.scope ?? "guest"}
+                data-draft-marker={staff?.marker}
+                data-default-content-language={staff?.preferred ?? l.code}
                 method="post"
-                action={path(l)}
+                action={staff?.action ?? path(l)}
             >
                 <input
                     type="hidden"
@@ -363,13 +389,15 @@ function Composer({
                             name="content_locale"
                             required
                         >
-                            {languages.map((lang) => (
+                            {(staff?.choices ?? languages).map((lang) => (
                                 <option
                                     value={lang.code}
                                     lang={lang.code}
                                     selected={
                                         lang.code ===
-                                        (input.content_locale ?? l.code)
+                                        (input.content_locale ??
+                                            staff?.preferred ??
+                                            l.code)
                                     }
                                 >
                                     {lang.native}
@@ -380,6 +408,7 @@ function Composer({
                     </div>
                 </Field>
                 <TopicPicker
+                    required={!!staff}
                     focus={focus}
                     l={l}
                     category={input.category_key}
@@ -560,22 +589,58 @@ function Composer({
                         {errors.age_confirmed}
                     </p>
                 )}
-                <label class="age-confirmation">
-                    <input
-                        type="checkbox"
-                        name="remember_device"
-                        value="1"
-                        checked={accepts(input.remember_device)}
-                    />
-                    <span>{t.write_remember_device}</span>
-                </label>
-                {errors.remember_device && (
-                    <p class="field-description" role="alert">
-                        {errors.remember_device}
-                    </p>
+                {staff ? (
+                    staff.calendar ? (
+                        <Field
+                            name="publish_at"
+                            label={l.calendar.time + " (UTC)"}
+                            hint={staff.calendar.window}
+                            error={staff.calendar.error}
+                        >
+                            <input
+                                type="datetime-local"
+                                name="publish_at"
+                                id="publish_at"
+                                required
+                                value={staff.calendar.value}
+                                min={staff.calendar.min}
+                                max={staff.calendar.max}
+                                autofocus={focus === "publish_at"}
+                                aria-invalid={
+                                    staff.calendar.error ? "true" : "false"
+                                }
+                                aria-describedby="publish_at-description"
+                            />
+                        </Field>
+                    ) : (
+                        <p class="write-review-note">
+                            {l.moderation.staff_publish_notice}
+                        </p>
+                    )
+                ) : (
+                    <>
+                        <label class="age-confirmation">
+                            <input
+                                type="checkbox"
+                                name="remember_device"
+                                value="1"
+                                checked={accepts(input.remember_device)}
+                            />
+                            <span>{t.write_remember_device}</span>
+                        </label>
+                        {errors.remember_device && (
+                            <p class="field-description" role="alert">
+                                {errors.remember_device}
+                            </p>
+                        )}
+                    </>
                 )}
                 <button class="button button-primary" type="submit">
-                    {t.write_submit}
+                    {staff
+                        ? staff.calendar
+                            ? l.calendar.plan
+                            : l.moderation.staff_publish
+                        : t.write_submit}
                 </button>
             </form>
             <dialog

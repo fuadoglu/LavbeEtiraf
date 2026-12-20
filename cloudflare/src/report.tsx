@@ -168,8 +168,6 @@ function reportForm(
     const legal = channel === "legal";
     const t = l.report;
     const detail = l.detail;
-    const reasonId = "reason_code-" + channel,
-        detailsId = "details-" + channel;
     const suffix = "/" + type + "/" + encodeURIComponent(id);
     return (
         <section class="write-page">
@@ -187,6 +185,42 @@ function reportForm(
                     </bdi>
                 </p>
             </header>
+            <ReportFields
+                {...{ l, base, channel, suffix, csrf, reason, errors }}
+            />
+            {!legal && (
+                <a href={base + "/legal/report" + suffix}>
+                    {detail.legal_title}
+                </a>
+            )}
+        </section>
+    );
+}
+
+// Both the dialog and the standalone route post to the same private handler.
+export function ReportFields({
+    l,
+    base,
+    channel,
+    suffix,
+    csrf,
+    reason = "",
+    errors = {},
+}: {
+    l: Language;
+    base: string;
+    channel: Channel;
+    suffix: string;
+    csrf: string;
+    reason?: string;
+    errors?: Errors;
+}) {
+    const legal = channel === "legal";
+    const t = l.report;
+    const reasonId = "reason_code-" + channel,
+        detailsId = "details-" + channel;
+    return (
+        <>
             {legal && (
                 <div
                     role="status"
@@ -287,12 +321,7 @@ function reportForm(
                     {legal ? t.submit_legal : t.submit}
                 </button>
             </form>
-            {!legal && (
-                <a href={base + "/legal/report" + suffix}>
-                    {detail.legal_title}
-                </a>
-            )}
-        </section>
+        </>
     );
 }
 

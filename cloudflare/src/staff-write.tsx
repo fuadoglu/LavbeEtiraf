@@ -4,8 +4,8 @@ import { languages, lang } from "./data";
 import type { ReaderApp, ReaderContext } from "./grants";
 import { currentStaff } from "./staff-auth";
 import { StaffPage } from "./staff-shell";
-import { validateStory } from "./write";
-import { TopicPicker } from "./search-page";
+import { Composer, validateStory } from "./write";
+import { Pagination } from "./search-page";
 import { csrfToken, recoveryHash } from "./session";
 import { freshToken } from "./session";
 import {
@@ -14,7 +14,19 @@ import {
     publicationStatements,
     type PublicationRow,
 } from "./staff-publish";
-import { cancelSchedule, schedule, scheduleTime } from "./staff-calendar";
+import {
+    completedStaffDraft,
+    draftMarker,
+    draftScope,
+    publishedRedirect,
+} from "./staff-draft";
+import {
+    epoch,
+    calendarPage,
+    cancelSchedule,
+    schedule,
+    scheduleTime,
+} from "./staff-calendar";
 
 export const staffWrite = new Hono<ReaderApp>();
 const base = "/:locale/moderation";
@@ -31,11 +43,11 @@ async function composer(c: ReaderContext, timed: boolean) {
     const home = "/" + l.segment + "/moderation",
         path = home + (timed ? "/calendar" : "/write");
     const t = l.write,
-        m = l.moderation,
         ttl = l.calendar,
         now = c.get("now"),
         db = c.env.DB;
     const csrf = csrfToken(c);
+    const scope = await draftScope(c, staff.id, timed);
     const page = Number(c.req.query("page") ?? 1),
         size = catalog.staff.pageSize;
     if (
@@ -93,7 +105,7 @@ async function composer(c: ReaderContext, timed: boolean) {
             );
             if (when)
                 return (await schedule(c, staff, row, key, when))
-                    ? c.redirect(path, 303)
+                    ? publishedRedirect(c, path, scope, input.idempotency_key!)
                     : c.text(t.write_conflict_body, 409);
             const gate = canPublishNow(staff, row.locale);
             const replay = async () =>
@@ -133,187 +145,81 @@ async function composer(c: ReaderContext, timed: boolean) {
                 }
             }
             if (!id) return c.text(t.write_unavailable, 503);
-            return c.redirect("/" + lang.segment + "/confession/" + id, 303);
+            return publishedRedirect(
+                c,
+                "/" + lang.segment + "/confession/" + id,
+                scope,
+                input.idempotency_key!,
+            );
         }
     }
-    const entries = timed
-        ? (
-              await db
-                  .prepare(
-                      "SELECT id,publish_at,locale,category_key FROM staff_calendar WHERE status='scheduled' ORDER BY publish_at,id LIMIT ? OFFSET ?",
-                  )
-                  .bind(size + 1, (page - 1) * size)
-                  .all<{
-                      id: number;
-                      publish_at: string;
-                      locale: string;
-                      category_key: string;
-                  }>()
-          ).results
-        : [];
+    const entries = timed ? await calendarPage(c, staff, page, size) : [];
     if (page > 1 && !entries.length) return c.notFound();
     const title = timed ? ttl.title : t.write_title;
-    const [beforeRules, afterRules] = t.write_age.split(":rules");
+    const receipt = timed ? await completedStaffDraft(c) : undefined;
+    const submitted = receipt?.scope === scope ? receipt : undefined;
+    if (errors.idempotency_key || !input.idempotency_key)
+        input.idempotency_key = freshToken();
+    const marker = await draftMarker(c, scope, input.idempotency_key);
+    const stamp = (delta: number) =>
+        new Date(epoch(now) + delta).toISOString().slice(0, 16);
+    const total = entries[0]?.total ?? 0;
     return c.html(
         <StaffPage l={l} staff={staff} title={title} csrf={csrf}>
-            <form
-                method="post"
-                action={path}
-                class="moderation-card write-form"
-            >
-                <p>{timed ? period : m.staff_publish_notice}</p>
-                <input type="hidden" name="_token" value={csrf} />
-                <input
-                    type="hidden"
-                    name="idempotency_key"
-                    value={
-                        errors.idempotency_key
-                            ? freshToken()
-                            : input.idempotency_key || freshToken()
-                    }
-                />
-                {Object.keys(errors).length > 0 && (
-                    <ul role="alert">
-                        {Object.values(errors).map((error) => (
-                            <li>{error}</li>
-                        ))}
-                    </ul>
-                )}
-                <label class="form-field">
-                    <span>{t.content_language}</span>
-                    <select name="content_locale" required>
-                        {choices.map((item) => (
-                            <option
-                                value={item.code}
-                                selected={item.code === input.content_locale}
-                                lang={item.code}
-                            >
-                                {item.native}
-                            </option>
-                        ))}
-                    </select>
-                </label>
-                <TopicPicker
-                    l={l}
-                    required
-                    category={input.category_key ?? ""}
-                    subtopic={input.subtopic_key ?? ""}
-                />
-                <label class="form-field">
-                    <span>{t.write_subject}</span>
-                    <input
-                        required
-                        name="title"
-                        dir="auto"
-                        maxlength={t.titleLimit}
-                        value={input.title ?? ""}
-                    />
-                </label>
-                <label class="form-field">
-                    <span>{t.write_body}</span>
-                    <textarea
-                        required
-                        name="body"
-                        dir="auto"
-                        rows={10}
-                        maxlength={t.bodyLimit}
+            {staff.admin && (
+                <div class="moderation-actions">
+                    <a
+                        class="button button-secondary"
+                        href={home + (timed ? "/write" : "/calendar")}
                     >
-                        {input.body ?? ""}
-                    </textarea>
-                </label>
-                <label class="form-field">
-                    <span>{t.author_name_label}</span>
-                    <input
-                        name="author_display_name"
-                        dir="auto"
-                        maxlength={t.authorLimit}
-                        value={input.author_display_name ?? ""}
-                    />
-                    <small>{t.author_name_hint}</small>
-                </label>
-                <label class="form-field">
-                    <span>{t.write_expectation}</span>
-                    <select name="response_expectation">
-                        <option value="">—</option>
-                        {(["share", "similar", "advice"] as const).map(
-                            (key) => (
-                                <option
-                                    value={key}
-                                    selected={
-                                        input.response_expectation === key
-                                    }
-                                >
-                                    {
-                                        t[
-                                            ("write_" + key) as
-                                                | "write_share"
-                                                | "write_similar"
-                                                | "write_advice"
-                                        ]
-                                    }
-                                </option>
-                            ),
-                        )}
-                    </select>
-                </label>
-                <input type="hidden" name="reviews_open" value="0" />
-                <label class="check-field">
-                    <input
-                        type="checkbox"
-                        name="reviews_open"
-                        value="1"
-                        checked={input.reviews_open !== "0"}
-                    />
-                    <span>{t.reviews_open}</span>
-                </label>
-                {timed && (
-                    <label class="form-field">
-                        <span>{ttl.time} (UTC)</span>
-                        <input
-                            type="datetime-local"
-                            required
-                            name="publish_at"
-                            value={raw}
-                        />
-                    </label>
-                )}
-                <label class="check-field">
-                    <input
-                        type="checkbox"
-                        name="age_confirmed"
-                        value="1"
-                        required
-                    />
-                    <span>
-                        {beforeRules}
-                        <a
-                            href={"/" + l.segment + "/legal/community"}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                        >
-                            {t.write_rules}
-                        </a>
-                        {afterRules}
-                    </span>
-                </label>
-                <button class="button button-primary" type="submit">
-                    {timed ? ttl.plan : m.staff_publish}
-                </button>
-            </form>
+                        {timed ? t.write_title : ttl.title}
+                    </a>
+                </div>
+            )}
+            {submitted && (
+                <p
+                    class="moderation-panel"
+                    role="status"
+                    data-clear-confession-draft={submitted.scope}
+                    data-submission={submitted.submission}
+                >
+                    {ttl.scheduled}
+                </p>
+            )}
             {timed && (
-                <section>
-                    <h2>{ttl.scheduled}</h2>
-                    {entries.slice(0, size).map((row) => (
+                <section class="moderation-panel">
+                    <h2>
+                        {ttl.scheduled} · {total}
+                    </h2>
+                    {entries.map((row) => (
                         <form
-                            class="moderation-card"
+                            class="calendar-item"
                             method="post"
                             action={path + "/" + row.id + "/cancel"}
                         >
                             <input type="hidden" name="_token" value={csrf} />
-                            <p>
-                                {row.publish_at} UTC · {row.locale} ·{" "}
-                                {l.categories[row.category_key]?.label}
-                            </p>
+                            <div>
+                                <time
+                                    datetime={row.when.replace(" ", "T") + "Z"}
+                                >
+                                    {row.when} UTC
+                                </time>{" "}
+                                · {row.locale} ·{" "}
+                                {l.categories[row.category]?.label}
+                                {row.subtopic && (
+                                    <>
+                                        {" "}
+                                        ·{" "}
+                                        {
+                                            l.categories[row.category]
+                                                ?.subtopics[row.subtopic]?.label
+                                        }
+                                    </>
+                                )}
+                                <strong dir="auto">
+                                    {row.title ?? ttl.blocked}
+                                </strong>
+                            </div>
                             <button
                                 class="button button-secondary"
                                 type="submit"
@@ -322,21 +228,38 @@ async function composer(c: ReaderContext, timed: boolean) {
                             </button>
                         </form>
                     ))}
-                    <nav aria-label={l.ui.pagination}>
-                        {page > 1 && (
-                            <a rel="prev" href={"?page=" + (page - 1)}>
-                                {page - 1}
-                            </a>
-                        )}{" "}
-                        <span aria-current="page">{page}</span>{" "}
-                        {entries.length > size && (
-                            <a rel="next" href={"?page=" + (page + 1)}>
-                                {page + 1}
-                            </a>
-                        )}
-                    </nav>
+                    <Pagination
+                        l={l}
+                        page={page}
+                        last={Math.ceil(total / size)}
+                        href={(n) => (n === 1 ? path : path + "?page=" + n)}
+                    />
                 </section>
             )}
+            <Composer
+                l={l}
+                csrf={csrf}
+                input={input}
+                errors={errors}
+                staff={{
+                    scope,
+                    marker,
+                    action: path,
+                    choices,
+                    preferred: preferred.code,
+                    calendar: timed
+                        ? {
+                              value: raw,
+                              min: stamp(60000),
+                              max: stamp(
+                                  catalog.staff.calendar.days * 86400000,
+                              ),
+                              window: period,
+                              error: errors.publish_at,
+                          }
+                        : undefined,
+                }}
+            />
         </StaffPage>,
         Object.keys(errors).length ? 422 : 200,
     );

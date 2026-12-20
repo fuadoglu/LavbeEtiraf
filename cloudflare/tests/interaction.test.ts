@@ -155,6 +155,43 @@ for (const [engine, width] of [
                             ".confession-report-button",
                         ),
                 );
+                for (const channel of ["community", "legal"]) {
+                    await trigger.click();
+                    await page
+                        .locator(".report-choice-actions a")
+                        .nth(channel === "legal" ? 1 : 0)
+                        .click();
+                    const fields = page.locator(
+                        "dialog[open] #details-" + channel,
+                    );
+                    await fields.waitFor();
+                    expect(
+                        await fields.evaluate((el) =>
+                            el
+                                .closest("dialog")
+                                ?.contains(document.activeElement),
+                        ),
+                    ).toBe(true);
+                    expect(
+                        await dialog.evaluate((el) => {
+                            const box = el.getBoundingClientRect();
+                            return (
+                                box.left >= 0 &&
+                                box.top >= 0 &&
+                                box.right <= innerWidth &&
+                                box.bottom <= innerHeight
+                            );
+                        }),
+                    ).toBe(true);
+                    await dialog.locator("[data-dialog-close]").click();
+                    await page.waitForFunction(
+                        () =>
+                            !document.querySelector("dialog[open]") &&
+                            document.activeElement?.matches(
+                                ".confession-report-button",
+                            ),
+                    );
+                }
                 await page.evaluate(() =>
                     Object.defineProperty(navigator, "share", {
                         value: async (d: ShareData) => {

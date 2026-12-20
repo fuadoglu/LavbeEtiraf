@@ -1,3 +1,4 @@
+import { destination } from "./staff-destination";
 import { getContext } from "hono/context-storage";
 import type { Child } from "hono/jsx";
 import assets from "../.generated/assets.json";
@@ -70,6 +71,7 @@ export function StaffPage({
     const active = groups
         .flatMap(([, items]) => items)
         .find(([uri]) => uri.split("?section=")[0] === current);
+    const pageIcon = active?.[2] ?? "shield-check";
     return (
         <html lang={l.code} dir={l.dir} data-theme="day">
             <head>
@@ -81,13 +83,24 @@ export function StaffPage({
                 <meta name="robots" content="noindex, nofollow, noarchive" />
                 <title>{title + " · " + catalog.site}</title>
                 <link
+                    rel="manifest"
+                    href={"/" + l.segment + "/manifest.webmanifest"}
+                />
+                <link
+                    rel="apple-touch-icon"
+                    href="/icons/lavbe-feather-192.png"
+                />
+                <link
+                    rel="icon"
+                    type="image/png"
+                    sizes="32x32"
+                    href={"/icons/page-favicons/" + pageIcon + ".png"}
+                />
+                <link
                     rel="icon"
                     type="image/svg+xml"
-                    href={
-                        "/icons/lucide/" +
-                        (active?.[2] ?? "shield-check") +
-                        ".svg"
-                    }
+                    sizes="any"
+                    href={"/icons/lucide/" + pageIcon + ".svg"}
                 />
                 <meta name="color-scheme" content="light dark" />
                 <meta
@@ -145,7 +158,15 @@ export function StaffPage({
                             <LanguageMenu
                                 l={l}
                                 csrf={csrf}
-                                returnTo={c.req.path}
+                                returnTo={
+                                    staff
+                                        ? destination(
+                                              l,
+                                              c.req.path +
+                                                  new URL(c.req.url).search,
+                                          )
+                                        : c.req.path
+                                }
                             />
                             <ThemeToggle l={l} />
                         </div>

@@ -42,8 +42,13 @@ test("moderator publishes directly only in assigned languages with explicit 18+ 
     ).toBe(1);
     expect((await actor.request(calendar)).status).toBe(404);
     const data = form();
-    data.idempotency_key=html.querySelector("input[name=idempotency_key]")?.getAttribute("value")??"";
-    expect(data.idempotency_key.length).toBeGreaterThanOrEqual(catalog.languages[0]!.write.keyMin);
+    data.idempotency_key =
+        html
+            .querySelector("input[name=idempotency_key]")
+            ?.getAttribute("value") ?? "";
+    expect(data.idempotency_key.length).toBeGreaterThanOrEqual(
+        catalog.languages[0]!.write.keyMin,
+    );
     expect(
         (await actor.request(path, { ...data, content_locale: "de" })).status,
     ).toBe(404);
@@ -171,5 +176,130 @@ test("tamper and overdue protection bound retries with no partial publication", 
             )
             .first("n"),
     ).toBe(2);
+    expect(await count("stories")).toBe(0);
+});
+
+test("staff compose keeps opt-in drafts isolated, confirms only the submitted form and keeps the rules dialog in context", async () => {
+    const member = await staffFixture(env, { admin: false, locales: ["az"] });
+    const admin = await staffFixture(env);
+    const closed = async (actor: typeof admin, url: string) =>
+        parseHTML(await (await actor.request(url)).text()).document;
+    const editor = await closed(member, path);
+    const formNode = editor.querySelector("[data-confession-draft]")!;
+    const scope = formNode.getAttribute("data-confession-draft");
+    const marker = formNode.getAttribute("data-draft-marker");
+    expect(scope).toMatch(/^[a-f0-9]{64}$/);
+    expect(marker).toMatch(/^[a-f0-9]{64}$/);
+    expect(formNode.getAttribute("data-default-content-language")).toBe("az");
+    expect(
+        editor
+            .querySelector("select[name=content_locale] option[selected]")
+            ?.getAttribute("value"),
+    ).toBe("az");
+    expect(editor.querySelector("[name=remember_device]")).toBeNull();
+    expect(
+        editor.querySelector("[data-draft-opt-in]")?.hasAttribute("checked"),
+    ).toBe(false);
+    expect(editor.querySelectorAll(".topic-guide li").length).toBe(12);
+    expect(
+        editor
+            .querySelector("[data-character-count]")
+            ?.getAttribute("data-max"),
+    ).toBe(String(catalog.languages[0]!.write.bodyLimit));
+    expect(
+        editor
+            .querySelector("[data-dialog-open]")
+            ?.getAttribute("data-dialog-open"),
+    ).toBe("community-rules-dialog");
+    expect(
+        editor.querySelector(
+            "dialog#community-rules-dialog [data-dialog-close]",
+        ),
+    ).not.toBeNull();
+    expect(
+        (await closed(admin, path))
+            .querySelector("[data-confession-draft]")
+            ?.getAttribute("data-confession-draft"),
+    ).not.toBe(scope);
+    const fields = {
+        ...form(),
+        idempotency_key: editor
+            .querySelector("[name=idempotency_key]")!
+            .getAttribute("value")!,
+    };
+    const bad = await member.request(path, { ...fields, title: "" });
+    expect(bad.status).toBe(422);
+    const invalid = parseHTML(await bad.text()).document;
+    expect(
+        invalid.querySelector("[name=title][aria-invalid=true]"),
+    ).not.toBeNull();
+    expect(invalid.querySelector("[data-clear-confession-draft]")).toBeNull();
+    const published = await member.request(path, fields);
+    const detail = published.headers.get("Location")!;
+    expect(published.status).toBe(303);
+    const confirmation = (await closed(member, detail)).querySelector(
+        "[data-clear-confession-draft]",
+    );
+    expect(confirmation?.getAttribute("data-clear-confession-draft")).toBe(
+        scope,
+    );
+    expect(confirmation?.getAttribute("data-submission")).toBe(marker);
+    expect(
+        (await closed(member, detail)).querySelector(
+            "[data-clear-confession-draft]",
+        ),
+    ).toBeNull();
+    expect(
+        (await closed(admin, detail)).querySelector(
+            "[data-clear-confession-draft]",
+        ),
+    ).toBeNull();
+});
+
+test("calendar shows only scheduled metadata and isolates calendar drafts from immediate publishing", async () => {
+    const admin = await staffFixture(env);
+    const compose = parseHTML(
+        await (await admin.request(path)).text(),
+    ).document;
+    const page = parseHTML(
+        await (await admin.request(calendar)).text(),
+    ).document;
+    const calendarScope = page
+        .querySelector("[data-confession-draft]")
+        ?.getAttribute("data-confession-draft");
+    expect(calendarScope).not.toBe(
+        compose
+            .querySelector("[data-confession-draft]")
+            ?.getAttribute("data-confession-draft"),
+    );
+    expect(
+        page.querySelector(
+            "input[name=publish_at][type=datetime-local][required][min][max]",
+        ),
+    ).not.toBeNull();
+    const planned = {
+        ...form(),
+        publish_at: days,
+        idempotency_key: page
+            .querySelector("[name=idempotency_key]")!
+            .getAttribute("value")!,
+    };
+    const saved = await admin.request(calendar, planned);
+    expect(saved.status).toBe(303);
+    const listing = parseHTML(
+        await (await admin.request(calendar)).text(),
+    ).document;
+    expect(
+        listing
+            .querySelector("[data-clear-confession-draft]")
+            ?.getAttribute("data-clear-confession-draft"),
+    ).toBe(calendarScope);
+    expect(listing.querySelector(".calendar-item strong")?.textContent).toBe(
+        planned.title,
+    );
+    expect(
+        listing.querySelector(".calendar-item time")?.getAttribute("datetime"),
+    ).toBe(days + ":00Z");
+    expect(listing.body.textContent?.includes(planned.body)).toBe(false);
     expect(await count("stories")).toBe(0);
 });

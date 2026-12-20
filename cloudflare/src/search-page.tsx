@@ -158,7 +158,12 @@ export function Pagination(props: Pager) {
             );
         if ("href" in props)
             return (
-                <a class={cls} href={props.href(n)} aria-label={label}>
+                <a
+                    class={cls}
+                    href={props.href(n)}
+                    aria-label={label}
+                    rel={control ? (n < page ? "prev" : "next") : undefined}
+                >
                     {control ?? n}
                 </a>
             );

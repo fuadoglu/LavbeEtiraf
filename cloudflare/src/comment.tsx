@@ -398,6 +398,35 @@ function screen(
         status,
     );
 }
+function discussionError(
+    c: C,
+    l: Language,
+    id: string,
+    anchor: string,
+    message: string,
+    status: 409 | 422 = 422,
+) {
+    return screen(
+        c,
+        l,
+        l.detail.request_failed,
+        <>
+            <p class="status status-error" role="alert">
+                {message}
+            </p>
+            <a href={baseURL(c, l) + "/confession/" + id + "#" + anchor}>
+                {l.detail.back_to_story}
+            </a>
+        </>,
+        status,
+    );
+}
+function textIssue(l: Language, body: string | undefined, limit: number) {
+    if (!body) return l.validation.required;
+    if (Array.from(body).length > limit)
+        return l.validation.max.string.replace(":max", String(limit));
+    return l.write.validation_refresh;
+}
 async function fields(c: C) {
     try {
         const data = await c.req.raw.formData(),
@@ -501,14 +530,12 @@ comments.post("/:locale/confession/:id/comments", async (c) => {
         Array.from(body).length > l.detail.commentLength ||
         (parent && !uuid.test(parent))
     )
-        return screen(
+        return discussionError(
             c,
             l,
-            l.detail.request_failed,
-            <a href={baseURL(c, l) + "/confession/" + story + "#comments"}>
-                {l.detail.back_to_story}
-            </a>,
-            422,
+            story,
+            "comments",
+            textIssue(l, body, l.detail.commentLength),
         );
     const session = await sessionHash(c, false);
     if (!session) return c.body(null, 403);
@@ -570,7 +597,14 @@ comments.post("/:locale/confession/:id/comments", async (c) => {
         .first<{ body: string; public_id: string; parent: string | null }>();
     if (existing) {
         if (existing.body !== body || existing.parent !== parent)
-            return c.body(null, 409);
+            return discussionError(
+                c,
+                l,
+                story,
+                "comments",
+                l.write.validation_refresh,
+                409,
+            );
         return receipt(c, l, existing.public_id, undefined, story);
     }
     const closed = await db
@@ -1040,7 +1074,15 @@ comments.post("/:locale/confession/:id/continuations", async (c) => {
         body.includes("\0") ||
         Array.from(body).length > l.detail.continuationLength
     )
-        return c.body(null, 422);
+        return discussionError(
+            c,
+            l,
+            id,
+            "owner-continuation-heading",
+            f?.confirm_continuation !== "1"
+                ? l.validation.accepted
+                : textIssue(l, body, l.detail.continuationLength),
+        );
     const scope = [id, l.code, c.get("now"), ...(await grants(c)).stories];
     const command = await recoveryHash(
         c,
@@ -1062,7 +1104,15 @@ comments.post("/:locale/confession/:id/continuations", async (c) => {
             .bind(command, ...scope)
             .first();
         if (!replay) return c.notFound();
-        if (replay.body !== body) return c.body(null, 409);
+        if (replay.body !== body)
+            return discussionError(
+                c,
+                l,
+                id,
+                "owner-continuation-heading",
+                l.write.validation_refresh,
+                409,
+            );
     }
     const base = baseURL(c, l);
     return screen(
@@ -1101,7 +1151,13 @@ comments.post(
             (f.response_comment_public_id !== undefined &&
                 f.response_comment_public_id !== comment)
         )
-            return c.body(null, 422);
+            return discussionError(
+                c,
+                l,
+                id,
+                "comment-" + comment,
+                textIssue(l, body, l.detail.responseLength),
+            );
         const now = c.get("now"),
             command = await recoveryHash(
                 c,
@@ -1143,7 +1199,15 @@ comments.post(
                 .bind(command, ...args)
                 .first();
             if (!row) return c.notFound();
-            if (row.body !== body) return c.body(null, 409);
+            if (row.body !== body)
+                return discussionError(
+                    c,
+                    l,
+                    id,
+                    "comment-" + comment,
+                    l.write.validation_refresh,
+                    409,
+                );
         }
         return c.redirect(
             baseURL(c, l) + "/confession/" + id + "#comment-" + comment,

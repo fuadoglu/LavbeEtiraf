@@ -777,6 +777,9 @@ async function queue(c: ReaderContext) {
             else input[k] = v;
         }
     }
+    const advance =
+        !post && input.next === "1" && (input.state ?? "review") === "review";
+    if (advance) delete input.next;
     const filter = clean(l, input);
     if (
         Object.entries(input).some(([k, v]) => v !== "" && filter[k] !== v) ||
@@ -860,8 +863,32 @@ async function queue(c: ReaderContext) {
     ]);
     const rows = (results?.results ?? []) as Card[],
         metrics = summary.flatMap((entry) => entry.results) as Metric[];
-    if (!allowed?.results.length || (page > 1 && !rows.length))
-        return c.notFound();
+    if (!allowed?.results.length) return c.notFound();
+    if (page > 1 && !rows.length) {
+        // Returning from the final row after a decision can empty this page.
+        // Recalculate the last page without reintroducing the private search text.
+        if (post || (!advance && !filter.position)) return c.notFound();
+        const total = await db
+            .prepare(contextSql(sql) + list.sql)
+            .bind(...params, ...list.args, 1, 0)
+            .first<number>("total");
+        const last = Math.max(1, Math.ceil((total ?? 0) / policy.pageSize));
+        const back = new URLSearchParams(filter);
+        back.set("queue_page", String(last));
+        if (advance) back.set("next", "1");
+        return c.redirect(home(l) + "?" + back, 302);
+    }
+    if (advance && rows.length) {
+        const position = Math.min(rows.length, Number(filter.position ?? 1));
+        const next = rows[position - 1]!;
+        return c.redirect(
+            home(l) +
+                "/confessions/" +
+                next.id +
+                detailParams(filter, next.revision, position),
+            302,
+        );
+    }
     const csrf = csrfToken(c),
         title = live ? t.published_title : t.queue_title;
     const last = Math.ceil((rows[0]?.total ?? 0) / policy.pageSize);

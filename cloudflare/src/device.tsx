@@ -3,7 +3,7 @@ import { WriteRevision } from "./write";
 import { recoverComment } from "./comment";
 import { Hono } from "hono";
 import type { Child } from "hono/jsx";
-import { lang, languages, isWorkspace, type Language } from "./data";
+import { lang, languages, isWorkspace, iso, type Language } from "./data";
 import {
     grants,
     granted,
@@ -112,13 +112,13 @@ deviceRoutes.on("GET", ["/:locale/my", "/:locale/my/device"], async (c) => {
         page = Number(c.req.query("page") ?? 1);
     if (page < 1 || !Number.isSafeInteger(page * size)) return c.notFound();
     const sql = comments
-        ? "SELECT m.public_id,s.locale,m.status,NULL AS review,substr(m.body,1,160) title FROM reader_comments m JOIN stories s ON s.id=m.story WHERE " +
+        ? "SELECT m.public_id,s.locale,m.status,NULL AS review,m.author_alias AS title,m.created_at FROM reader_comments m JOIN stories s ON s.id=m.story WHERE " +
           commentsGranted +
           " AND m.status!='deleted' AND s.deleted_at IS NULL AND s.status!='deleted' ORDER BY m.id DESC"
         : privateStory + " ORDER BY s.id DESC";
     const items = (
         await c.env.DB.prepare(
-            "SELECT public_id,locale,status,review,title,COUNT(*) OVER() total FROM (" +
+            "SELECT public_id,locale,status,review,title,created_at,COUNT(*) OVER() total FROM (" +
                 sql +
                 ") LIMIT ? OFFSET ?",
         )
@@ -127,7 +127,7 @@ deviceRoutes.on("GET", ["/:locale/my", "/:locale/my/device"], async (c) => {
                 size,
                 (page - 1) * size,
             )
-            .all<Owned & { total: number }>()
+            .all<Owned & { total: number; created_at: string | null }>()
     ).results;
     const last = Math.ceil((items[0]?.total ?? 0) / size);
     if (page > 1 && !items.length) return c.notFound();
@@ -192,24 +192,52 @@ deviceRoutes.on("GET", ["/:locale/my", "/:locale/my/device"], async (c) => {
                 </div>
             ) : (
                 <>
-                    <ul class="device-list">
+                    <div class="device-confession-list">
                         {items.map((item) => (
-                            <li class="device-item">
-                                <a
-                                    href={
-                                        (comments
-                                            ? "/" +
-                                              localized(item.locale).segment +
-                                              "/comment/"
-                                            : base + "/my/") + item.public_id
-                                    }
-                                >
-                                    <bdi lang={item.locale}>{item.title}</bdi>
-                                </a>
-                                <span>{state(l, item)}</span>
-                            </li>
+                            <article class="feed-card">
+                                <p class="device-confession-status">
+                                    {state(l, item)}
+                                    {item.created_at && (
+                                        <>
+                                            {" "}
+                                            ·{" "}
+                                            <time
+                                                datetime={iso(item.created_at)}
+                                            >
+                                                {item.created_at.slice(0, 10)}
+                                            </time>
+                                        </>
+                                    )}
+                                </p>
+                                <h2>
+                                    <a
+                                        href={
+                                            "/" +
+                                            localized(item.locale).segment +
+                                            (comments ? "/comment/" : "/my/") +
+                                            item.public_id
+                                        }
+                                        lang={
+                                            comments ? undefined : item.locale
+                                        }
+                                    >
+                                        {comments ? (
+                                            <>
+                                                {l.participation.manage_comment}{" "}
+                                                · <bdi>{item.title}</bdi>
+                                            </>
+                                        ) : (
+                                            <bdi>
+                                                {item.title ||
+                                                    l.detail
+                                                        .untitled_confession}
+                                            </bdi>
+                                        )}
+                                    </a>
+                                </h2>
+                            </article>
                         ))}
-                    </ul>
+                    </div>
                     <Pagination
                         l={l}
                         page={page}

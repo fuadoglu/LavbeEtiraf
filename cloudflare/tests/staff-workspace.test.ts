@@ -75,6 +75,20 @@ test("private audit pages have one heading, localized navigation and bounded row
         expect(r.headers.get("X-Robots-Tag")).toContain("noindex");
         const html = await r.text(),
             doc = parseHTML(html).document;
+        const asset = (selector: string) =>
+            doc.querySelector("head " + selector)?.getAttribute("href");
+        expect(asset('link[rel="manifest"]')).toBe(
+            "/" + l.segment + "/manifest.webmanifest",
+        );
+        expect(asset('link[rel="apple-touch-icon"]')).toBe(
+            "/icons/lavbe-feather-192.png",
+        );
+        expect(asset('link[rel="icon"][type="image/png"]')).toBe(
+            "/icons/page-favicons/calendar-days.png",
+        );
+        expect(asset('link[rel="icon"][type="image/svg+xml"]')).toBe(
+            "/icons/lucide/calendar-days.svg",
+        );
         const styles = Array.from(
             doc.querySelectorAll('link[rel="stylesheet"]'),
             (node) => node.getAttribute("href"),
@@ -87,6 +101,8 @@ test("private audit pages have one heading, localized navigation and bounded row
                 .querySelector(".workspace-nav-icon .icon")
                 ?.getAttribute("data-icon");
             expect(name).toMatch(/^[a-z0-9-]+$/);
+            const png = "/icons/page-favicons/" + name + ".png";
+            expect(existsSync(".generated/static" + png), png).toBe(true);
             const path = "/icons/lucide/" + name + ".svg";
             expect(existsSync(".generated/static" + path), path).toBe(true);
             expect(

@@ -928,3 +928,9 @@ Sınaq xidmətini yalnız daxili RPC çağırışı ilə aç. 17 dilin lent və 
 **Issue:** [#322](https://github.com/fuadoglu/LavbeEtiraf/issues/322). **Asılılıq:** LAV-155. **Qəbul:** CF-04, CF-05, CF-06, CF-07, CF-08, CF-10, CF-11.
 
 Sahibin ayrıca tapşırığı ilə [boş D1 bazası və dinamik Worker](cloudflare/workspace.md) qur. İlk admin girişində MFA tələb et. Qonağın yazı, rəy, davam və dəstəyini, moderator təsdiqini, adminin birbaşa, toplu və planlı yayımını ayrıca yoxlama bazasında sına. İstehsal məlumatı, domen dəyişikliyi, ödəniş və xarici göndərişlər həcmin xaricindədir.
+
+## LAV-157 · Cloudflare-də oxucu və heyət səhifələrinin Laravel ilə müqayisəsi
+
+**Issue:** [#324](https://github.com/fuadoglu/LavbeEtiraf/issues/324). **Asılılıq:** LAV-156. **Qəbul:** CF-01, CF-04, CF-05, CF-06, CF-07, CF-08, CF-09, CF-10, CF-11.
+
+[Qapalı mühitdə](cloudflare/workspace.md) 119 marşrutun cavabını və rol üzrə davranışları ayrıca yoxla. Oxucu kartları, səhifələmə, cihaz məxfiliyi, şikayətlər, heyətin yazı və təqvim formaları, növbə, dil və geri keçidlər üzrə fərqləri aradan qaldır. Yazma sınaqlarını ayrıca sintetik bazada apar. Əsas domen, köhnə məlumatlar və ödənişli xidmətlər dəyişmir.

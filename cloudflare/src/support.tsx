@@ -1,8 +1,7 @@
-import { supportQuery } from "./data";
+import { cardQuery, supportQuery } from "./data";
 import { Hono, type Context } from "hono";
 import {
     lang,
-    languages,
     type Language,
     type Bindings,
     type Story,
@@ -141,11 +140,15 @@ supportRoutes.get("/:locale/supported", async (c) => {
     const rows = sid
         ? (
               await c.env.DB.prepare(
-                  "SELECT s.*,count(*) OVER() total FROM (SELECT story,changed_at FROM support WHERE device_hash=? AND active=1 ORDER BY changed_at DESC,story DESC LIMIT ?) p JOIN stories s ON s.id=p.story WHERE " +
-                      visibleAs("s") +
-                      " ORDER BY p.changed_at DESC,s.id DESC LIMIT ? OFFSET ?",
+                  cardQuery(
+                      "SELECT s.*,count(*) OVER() total FROM (SELECT story,changed_at FROM support WHERE device_hash=? AND active=1 ORDER BY changed_at DESC,story DESC LIMIT ?) p JOIN stories s ON s.id=p.story WHERE " +
+                          visibleAs("s") +
+                          " ORDER BY p.changed_at DESC,s.id DESC LIMIT ? OFFSET ?",
+                  ),
               )
                   .bind(
+                      c.get("now"),
+                      c.get("now"),
                       sid,
                       catalog.reader.maxSupported,
                       c.get("now"),
@@ -202,15 +205,11 @@ supportRoutes.get("/:locale/supported", async (c) => {
                         <>
                             <p class="muted">{copy.supported_hint}</p>
                             <div class="confession-feed feed-list">
-                                {rows.map((r) => (
-                                    <Cards
-                                        language={languages.find(
-                                            (x) => x.code === r.locale,
-                                        )!}
-                                        origin={origin}
-                                        rows={[r]}
-                                    />
-                                ))}
+                                <Cards
+                                    language={l}
+                                    origin={origin}
+                                    rows={rows}
+                                />
                             </div>
                             <Pagination
                                 l={l}

@@ -150,6 +150,69 @@ export async function cancelSchedule(
 const activeGrant =
     "EXISTS(SELECT 1 FROM staff_grants g JOIN staff_users u ON u.id=g.user_id JOIN staff_mfa m ON m.user_id=u.id WHERE g.id=x.grant_id AND g.user_id=x.actor AND g.role='admin' AND g.locale='*' AND g.active=1 AND g.revoked_at IS NULL AND u.activated_at IS NOT NULL AND u.verified_at IS NOT NULL AND u.disabled_at IS NULL AND m.confirmed_at IS NOT NULL)";
 const due = "x.status='scheduled' AND x.publish_at<=?";
+async function readScheduled(entry: Entry, key: Promise<CryptoKey>) {
+    const parts = entry.payload.split(".");
+    if (parts.length !== 2) throw Error("Invalid payload");
+    const decoded = await crypto.subtle.decrypt(
+        {
+            name: "AES-GCM",
+            iv: parse(parts[0]!),
+            additionalData: binding(entry),
+        },
+        await key,
+        parse(parts[1]!),
+    );
+    const row = JSON.parse(new TextDecoder().decode(decoded)) as PublicationRow;
+    if (
+        row.locale !== entry.locale ||
+        row.category_key !== entry.category_key ||
+        (await fingerprint(row, entry.publish_at)) !== entry.fingerprint
+    )
+        throw Error("Stale payload");
+
+    return row;
+}
+
+// Render only the authenticated metadata that lets an administrator distinguish
+// two posts planned for the same time. An unreadable item remains cancellable.
+export async function calendarPage(
+    c: ReaderContext,
+    staff: Staff,
+    page: number,
+    size: number,
+) {
+    const entries = await c.env.DB.prepare(
+        "SELECT x.*,COUNT(*) OVER() AS total FROM staff_calendar x WHERE x.status='scheduled' AND EXISTS(" +
+            activeAdminSql +
+            " AND u.id=?) ORDER BY x.publish_at,x.id LIMIT ? OFFSET ?",
+    )
+        .bind(...currentAdmin(staff), size, (page - 1) * size)
+        .all<Entry & { total: number }>();
+    if (!entries.results.length) return [];
+    const key = sealKey(c.env);
+    return Promise.all(
+        entries.results.map(async (entry) => {
+            let title: string | undefined, subtopic: string | null | undefined;
+            try {
+                const row = await readScheduled(entry, key);
+                title = row.title;
+                subtopic = row.subtopic_key;
+            } catch {
+                // Never emit ciphertext or an exception in the staff view.
+            }
+            return {
+                id: entry.id,
+                locale: entry.locale,
+                category: entry.category_key,
+                when: entry.publish_at,
+                total: entry.total,
+                title,
+                subtopic,
+            };
+        }),
+    );
+}
+
 export async function publishCalendar(env: Bindings, now: string) {
     if (!enabledRuntime(env) || !Number.isFinite(epoch(now)) || !env.TEST_KEY)
         throw Error("Synthetic clock required");
@@ -171,6 +234,8 @@ export async function publishCalendar(env: Bindings, now: string) {
         )
         .all<Entry>();
     const result = { published: 0, blocked: 0, failed: 0 };
+    let key: Promise<CryptoKey> | undefined;
+    const cipher = () => (key ??= sealKey(env));
     for (const entry of pending.results) {
         const block = async () => {
             const [changed] = await db.batch([
@@ -193,26 +258,7 @@ export async function publishCalendar(env: Bindings, now: string) {
             continue;
         }
         try {
-            const parts = entry.payload.split(".");
-            if (parts.length !== 2) throw Error("Invalid payload");
-            const decoded = await crypto.subtle.decrypt(
-                {
-                    name: "AES-GCM",
-                    iv: parse(parts[0]!),
-                    additionalData: binding(entry),
-                },
-                await sealKey(env),
-                parse(parts[1]!),
-            );
-            const row = JSON.parse(
-                new TextDecoder().decode(decoded),
-            ) as PublicationRow;
-            if (
-                row.locale !== entry.locale ||
-                row.category_key !== entry.category_key ||
-                (await fingerprint(row, entry.publish_at)) !== entry.fingerprint
-            )
-                throw Error("Stale payload");
+            const row = await readScheduled(entry, cipher());
             const { statements, publicId } = await preparePublication(
                 env,
                 now,

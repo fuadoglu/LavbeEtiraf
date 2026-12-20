@@ -118,6 +118,47 @@ test('staff drafts restore only in their own account and role scope', () => {
     assert.equal(setup(initial).nodes.title.value, '');
 });
 
+test('a staff success receipt only removes the exact pending draft in its submitting tab', () => {
+    const scope = 'staff-first';
+    const marker = 'staff-marker';
+    const key = 'lavbe-confession-draft:' + scope;
+    const pendingKey = 'lavbe-pending-confession-draft:' + scope;
+    const { nodes, stored } = setup({}, scope);
+    nodes.form.dataset.draftMarker = marker;
+    nodes.body.value = 'Synthetic content';
+    nodes.optIn.checked = true;
+    nodes.form.listeners.submit();
+    const submitted = stored.get(key);
+    assert.equal(JSON.parse(submitted).submission, marker);
+    const storage = (map) => ({
+        getItem: (name) => map.get(name) ?? null,
+        removeItem: (name) => map.delete(name),
+    });
+    const confirm = (pending, receipt) => {
+        const document = {
+            documentElement: {},
+            querySelector: (selector) => selector === '[data-clear-confession-draft]'
+                ? { dataset: { clearConfessionDraft: scope, submission: receipt } } : null,
+            querySelectorAll: () => [], addEventListener() {},
+        };
+        const tab = new Map([[pendingKey, pending]]);
+        vm.runInNewContext(source, {
+            document, navigator: {}, window: {}, localStorage: storage(stored), sessionStorage: storage(tab),
+        });
+        return tab.get(pendingKey);
+    };
+    assert.equal(confirm('other-tab', marker), 'other-tab');
+    assert.equal(confirm(marker, 'older-submission'), marker);
+    assert.equal(stored.get(key), submitted);
+    nodes.body.value = 'A later edit';
+    nodes.body.listeners.input({ isComposing: false });
+    assert.equal(confirm(marker, marker), undefined);
+    assert.equal(JSON.parse(stored.get(key)).body, 'A later edit');
+    stored.set(key, submitted);
+    assert.equal(confirm(marker, marker), undefined);
+    assert.equal(stored.has(key), false);
+});
+
 test('an opted-in draft retains its content language across reload and resets it on clear', () => {
     const { nodes, stored } = setup();
     nodes.body.value = 'Um texto particular';
