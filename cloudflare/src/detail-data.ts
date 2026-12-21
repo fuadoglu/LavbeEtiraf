@@ -1,3 +1,4 @@
+import catalog from "../.generated/catalog.json";
 import { commentsGranted } from "./grants";
 import { visible, visibleAs, type Language, type Story } from "./data";
 export type ReaderStory = Story & {
@@ -160,27 +161,27 @@ export function detailQueries(
     const keys = Object.keys(language.categories).filter(
         (key) => key !== category,
     );
-    // One indexed jump around the locale's ID range. A golden-ratio step
-    // avoids always linking to immediate neighbours or the same daily batch.
-    // Bound the candidate IDs before checking revisions. Gaps and removals
-    // simply fall back to the two existing lists. No reader tracking needed.
+    // Move one feed page forward within the language, then wrap. Global IDs
+    // have large holes between batches. An arithmetic offset in ID space
+    // sends entire languages to the same few posts. Read at most one page
+    // plus the fallback slots, then recheck each candidate's public revision.
     // The migration reader exposes padded BIGINTs via a read-only view.
     // Never coerce those keys into numeric offsets or require table indexes on a view.
     const numericId =
         typeof storyId === "number" && Number.isSafeInteger(storyId);
     const eligibleIds =
         " FROM stories INDEXED BY discover_locale_id WHERE locale=? AND status='public' AND approved=1 AND deleted_at IS NULL";
-    const step = (3 - Math.sqrt(5)) / 2;
+    const span = catalog.size + l.recommendations;
     const rotation =
-        ", bounds(lo,hi) AS (SELECT (SELECT min(id)" +
+        ", ahead AS (SELECT id" +
         eligibleIds +
-        "),(SELECT max(id)" +
+        " AND id>? ORDER BY id LIMIT ?)" +
+        ", wrapped AS (SELECT id" +
         eligibleIds +
-        "))" +
-        ", sample AS MATERIALIZED (SELECT id" +
-        eligibleIds +
-        " AND id >= (SELECT lo + ((? - lo + 1 + CAST((hi-lo)*? AS INTEGER)) % (hi-lo+1)) FROM bounds) ORDER BY id LIMIT ?) " +
-        "SELECT s.id,s.public_id,s.title,s.category_key,s.active_supports,s.unique_read_count,-1 AS pass,s.id AS position " +
+        " AND id<? ORDER BY id LIMIT ?)" +
+        ", sample AS MATERIALIZED (SELECT id FROM ahead UNION ALL SELECT id FROM wrapped LIMIT ? OFFSET ?) " +
+        "SELECT s.id,s.public_id,s.title,s.category_key,s.active_supports,s.unique_read_count,-1 AS pass," +
+        "row_number() OVER (ORDER BY s.id<?,s.id) AS position " +
         "FROM sample a CROSS JOIN stories s ON s.id=a.id WHERE " +
         visibleAs("s") +
         " UNION ALL ";
@@ -211,11 +212,14 @@ export function detailQueries(
                 ...(numericId
                     ? [
                           language.code,
-                          language.code,
+                          storyId,
+                          span,
                           language.code,
                           storyId,
-                          step,
+                          span,
                           l.recommendations,
+                          catalog.size,
+                          storyId,
                           now,
                       ]
                     : []),

@@ -857,3 +857,58 @@ test("the transfer view keeps exact string keys and does not require the rotatio
         await mf.dispose();
     }
 }, 90000);
+
+test("the reserved slot covers older language batches even with large gaps in IDs", async () => {
+    const { detailQueries, selectCandidates } =
+        await import("../src/detail-data");
+    const { insert, values } = await import("./lab");
+    const topics = Object.keys(l.categories);
+    const sample = topics.flatMap((key, i) =>
+        Array.from({ length: 6 }, (_, j) => ({
+            ...row(key),
+            id: 100000 * i + 1 + j,
+        })),
+    );
+    const { db, mf } = await lab();
+    try {
+        const sql = insert
+            .replace("stories (", "stories (id,")
+            .replace("VALUES (", "VALUES (?,");
+        const chosen = new Set<string>();
+        for (let start = 0; start < sample.length; start += 12) {
+            await db.batch(
+                sample
+                    .slice(start, start + 12)
+                    .map((r) => db.prepare(sql).bind(r.id, ...values(r))),
+            );
+        }
+        for (let start = 0; start < sample.length; start += 12) {
+            const chunk = sample.slice(start, start + 12);
+            const responses = await db.batch<
+                import("../src/detail-data").Candidate
+            >(
+                chunk.map(
+                    (r) => detailQueries(db, now, l, r.id, r.category_key)[3]!,
+                ),
+            );
+            for (const [j, result] of responses.entries()) {
+                const current = chunk[j]!;
+                const selected = selectCandidates(
+                    result.results,
+                    current as import("../src/detail-data").ReaderStory,
+                    l,
+                    new Map(),
+                );
+                expect(selected).toHaveLength(3);
+                expect(selected[0]!.pass).toBe(-1);
+                expect(selected[0]!.category_key).not.toEqual(
+                    current.category_key,
+                );
+                chosen.add(selected[0]!.public_id);
+            }
+        }
+        expect(chosen.size).toBe(sample.length);
+    } finally {
+        await mf.dispose();
+    }
+}, 90000);
