@@ -638,6 +638,12 @@ test("never confirms an unapproved revision even with inconsistent publication f
     await upload(actor, heading + "\n" + line());
     expect(await count("staff_growth_previews")).toBe(0);
     await run("UPDATE write_revisions SET status='approved' WHERE story=1");
+    // Approval flags cannot publish a snapshot that differs from the live edition.
+    await upload(actor, heading + "\n" + line());
+    expect(await count("staff_growth_previews")).toBe(0);
+    await run(
+        "UPDATE stories SET title='Pending title',body='Pending body' WHERE id=1",
+    );
     const fields = await prepare(actor, line());
     await run("UPDATE stories SET public_updated_at=? WHERE id=1", now);
     await actor.request(confirm, fields);

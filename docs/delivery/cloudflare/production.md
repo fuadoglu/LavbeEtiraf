@@ -65,3 +65,21 @@ python3 -B scripts/package_production.py --config "$PRIVATE_CONFIG" --notices re
 Yığım skripti şəbəkəyə yayım etmir. O, `dist/entry.js` faylını və ayrıca statik faylları yaradır. Tək aktiv versiya, onun faktiki JS modulu, statik fayllar, bağlama adları, D1 hədəfi və dəqiqəlik planlayıcı yoxlanılır. Əvvəlki versiyaya qayıtmaq tələb olunarsa, yalnız uyğun kod və aktivlər bərpa olunur. Məlumat bazası köhnə vəziyyətə qaytarılmır.
 
 [Şəxsi brauzer qaydası](../../moderation-privacy.md) paneldə tətbiq kodundan sonra 30 günlük təsdiq seçimi verir. Server mövcud sessiya cədvəlindən istifadə edir. Bu dəyişiklik üçün D1 miqrasiyası və ya canlı hesabların dəyişdirilməsi tələb olunmur.
+
+## Ölçmə və axtarış · LAV-161
+
+Bu buraxılışdan əvvəl `0031_observability.sql` miqrasiyasını mövcud bazaya bir dəfə tətbiq et. Yeni cədvəllər əvvəlki kodla uyğundur. Geri dönüş zamanı əvvəlki Worker və statik faylları bərpa et. Müşahidələri və istifadəçi məlumatlarını silmə.
+
+### Search Console üçün təhlükəsiz qoşulma
+
+1. Google Cloud layihəsində Search Console API-ni aktiv et. Bu layihə üçün ayrıca xidmət hesabı yarat. Domen sahibinin təsdiqlədiyi `sc-domain:lavbe.com` və ya `https://lavbe.com/` resursuna yalnız oxuma imkanı ver. Başqa saytlara, Cloud layihəsinə və ya hesab idarəsinə rol vermə.
+2. Təsdiqlənmiş xidmət hesabının JSON açarını qorunan fayldan mövcud ictimai Worker-in `SEARCH_CONSOLE_ACCOUNT` adlı **secret** sahəsinə ötür. Məsələn, əvvəlcədən yoxlanmış paket qovluğunda `node_modules/.bin/wrangler secret put SEARCH_CONSOLE_ACCOUNT --config wrangler.jsonc < "$PRIVATE_ACCOUNT_FILE"` işlə. Bu, ayrıca Worker buraxılışı yarada bilər. Açarı repoya, panel formasına, loga, adi dəyişənə və ya çata yazma. Köhnə açarı yalnız yoxlamadan sonra ləğv et.
+3. Növbəti planlı icranı paneldə yoxla. Secret yoxdursa heç bir sorğu göndərilmir. Xidmət yalnız Google-un siyahısındakı dəqiq domen və ya HTTPS kökünü seçir. Sabit Google ünvanlarına imzalanmış qısa müddətli sorğu ilə `webmasters.readonly` icazəsi alınır. Yönləndirmə izləmir. Sorğular yalnız açıq etirafları əhatə edir. Xidmət səhvləri cavab mətni olmadan qruplaşdırılır. Açarı silmək planlı sorğuları dayandırır.
+4. Hər 15 dəqiqədə bir yoxlama, ən çox 96 gündəlik cəhd və əlavə tətbiq həddi var. Eyni vaxt üçün tək D1 icazəsi alınır. İlkin 24, 72 və 168 saatlıq pəncərələrə üstünlük verilir. KO, JA və EN üzrə 12 mövzu dövr edir. Tarix keçibsə müşahidə real vaxtla saxlanır. Səhifə versiyası dəyişibsə köhnə sübut həmin səhifəyə aid edilmir. API Google indeksinin vəziyyətini göstərir. Canlı baxış və Page indexing ixracı üçün provayderin ayrıca hesabatını istifadə et.
+5. Google performans günləri Sakit okean vaxtı, xidmət və növbə vaxtları UTC-dir. Dörd gün əvvəlki yekun gün dil növbəsi üzrə ölkə və cihaz kəsimlərində alınır. Sıfır sətir və ya icazə xətası əvvəlki günü silmir. Hər nəticə qismən ola bilər. CSV üçün “Axtarış” panelindəki formatdan və önizləmədən istifadə et. Axtarış sözlərini və şəxsi URL-ləri idxal etmə. Qəbul edilən hostdan kənar cavab URL-ləri yüklənmir.
+
+### Razılıq və reklam
+
+Unikal oxu, könüllü daxili sayım, GA4, reklam və tövsiyə tarixçəsi ayrı seçimlərdir. GA4 yalnız uyğun səthdə işləyir. Aktiv vaxt və son hissənin görünməsi ayrı hadisələrdir. Sessiya üzrə tövsiyə tarixçəsi ilkin vəziyyətdə bağlıdır. `APPROVED_LOCAL_COUNTS` yalnız ayrıca məxfilik qərarından sonra `v1` kimi təyin oluna bilər. Hətta bu halda brauzerdə ayrıca razılıq tələb olunur. Günlük 10 000 uyğun cavab həddi və 90 günlük saxlama tətbiq edilir. Bu rəqəm unikal insan sayı deyil.
+
+`APPROVED_GOOGLE_ADS` ilkin olaraq yoxdur. Şəbəkə təsdiqi, düzgün nəşriyyatçı, saytın öz Google CMP mesajı, təsdiqlənmiş slotlar, müstəqil məzmun uyğunluğu və ayrıca buraxılış qərarı olmadan `certified-v1` təyin etmə. Canlıda yalnız razılıqlı, uyğun lentdə bir reklam nəzərdə tutulur. Yüklənmədən əvvəl imzalanmış sorğu, məzmun versiyası və CMP cavabı yoxlanılır. Eyni yerləşdirmədə telefon və masaüstü üçün uyğun slot seçilir. Şəxsi, müəllifə məxsus, müzakirəli və fərdi etiraf səhifələrinə reklam əlavə edilmir. Paneldən söndürmə, imtina və ayar versiyası yenidən yoxlanmalıdır. Ödəniş, reklam baxışı və gəlir üçün yalnız provayderin faktiki hesabatı əsasdır.

@@ -1,4 +1,6 @@
-import { enabledRuntime } from "./data";
+import { serviceStatus } from "./service-status";
+import { localEnabled } from "./local-counts";
+import { visibleAs, enabledRuntime } from "./data";
 import { getContext } from "hono/context-storage";
 import { isHosted } from "./data";
 import { publicAnalytics } from "./public-analytics";
@@ -362,9 +364,7 @@ function parseObservation(
     };
 }
 
-const evidenceScope =
-    "s.status='public' AND s.approved=1 AND s.deleted_at IS NULL AND s.published_at<=? AND " +
-    "(s.public_revision IS NULL OR EXISTS(SELECT 1 FROM write_revisions r WHERE r.story=s.id AND r.revision=s.public_revision AND r.status='approved'))";
+const evidenceScope = visibleAs("s");
 const publicIdentity =
     "CAST(s.id AS TEXT) id,CAST(s.visibility_version AS TEXT) version,CAST(coalesce(s.public_revision,0) AS TEXT) revision,s.published_at published,s.public_updated_at updated";
 async function snapshot(ctx: Screen, items: RecordItem[]) {
@@ -1900,7 +1900,7 @@ function TrafficPanel({ data, ctx, q }: Panel) {
                 <h2>
                     {p.traffic} · {data.period} {q.language}
                 </h2>
-                {c.env.TEST_TRAFFIC !== "aggregate" && (
+                {!localEnabled(c) && c.env.TEST_TRAFFIC !== "aggregate" && (
                     <span class="moderation-pill moderation-pill--inactive">
                         {l.moderation.workspace_disabled}
                     </span>
@@ -2188,10 +2188,20 @@ endpoint("GET", async (ctx) => {
     const state = await readSettings(c),
         ad = adBlock(c, state),
         analytics = analyticsBlock(c, state);
+    const status = await serviceStatus(
+        c,
+        l,
+        ctx.site,
+        state,
+        data.period,
+        q.language ?? "",
+        !!q.details && staff.fresh,
+    );
     const total = (key: "items" | "approved") =>
         [...data.stats.values()].reduce((sum, row) => sum + row[key], 0);
     return c.html(
         <StaffPage l={l} title={g.title} staff={staff} csrf={csrfToken(c)}>
+            {status}
             <section class="moderation-panel growth-panel">
                 <header class="moderation-panel-heading">
                     <h2>{g.health}</h2>
@@ -2214,7 +2224,7 @@ endpoint("GET", async (ctx) => {
                     <div>
                         <dt>{m.settings_ads}</dt>
                         <dd>
-                            {isHosted(c.env)
+                            {isHosted(c.env) && !c.env.SERVICES?.ads
                                 ? m.workspace_disabled
                                 : ad
                                   ? g[ad]
@@ -2238,7 +2248,9 @@ endpoint("GET", async (ctx) => {
                 <details open={data.delivery.failed > 0}>
                     <summary>
                         IndexNow ·{" "}
-                        {isHosted(c.env) ? m.workspace_disabled : g.jobs}
+                        {isHosted(c.env) && !c.env.SERVICES?.indexnow
+                            ? m.workspace_disabled
+                            : g.jobs}
                     </summary>
                     <dl class="growth-stats">
                         {(

@@ -16,6 +16,7 @@ const productionBindings = new Set<keyof Bindings>([
     "ASSETS",
     "PRODUCTION",
     "PUBLIC_ANALYTICS",
+    "SERVICES",
     "CLOCK",
     "TEST_KEY",
     "TEST_MFA_KEY",

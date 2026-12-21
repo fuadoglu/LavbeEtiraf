@@ -50,6 +50,8 @@ async function recommend(
         " ",
     );
     if (
+        (c.env.PRODUCTION &&
+            getCookie(c, "__Host-lavbe-suggestions") !== "accepted") ||
         !c.env.TEST_KEY ||
         c.req.method !== "GET" ||
         /prefetch|prerender/i.test(agent)
@@ -592,6 +594,7 @@ detail.get("/:locale/confession/:id", async (c) => {
             replies.length ||
             page.thread
         ),
+        !!author,
     );
     return c.html(
         <Page

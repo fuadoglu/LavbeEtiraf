@@ -1,4 +1,9 @@
-import { publicAnalytics, measurementScript } from "./public-analytics";
+import { markVisit, privateSignal } from "./local-counts";
+import {
+    placementScript,
+    publicAnalytics,
+    measurementScript,
+} from "./public-analytics";
 import { Hono } from "hono";
 import { getCookie } from "hono/cookie";
 import catalog from "../.generated/catalog.json";
@@ -60,12 +65,15 @@ export async function readSettings(c: C): Promise<Settings> {
     );
 }
 
-// These switches exist only on Miniflare fixtures. A request can neither
-// enable a provider nor cause an outbound request, even with explicit consent.
+// Miniflare can only simulate tags. Production requires a separate deployment approval.
 const simulated = (c: C) =>
     c.env.LAB === "synthetic" &&
     (c.env.TEST_TAGS === "analytics" || c.env.TEST_TAGS === "both");
-const cmp = (c: C) => simulated(c) && c.env.TEST_TAGS === "both";
+const liveAds = (c: C) => publicAnalytics(c) && c.env.SERVICES?.ads === true;
+const cmp = (c: C) =>
+    (simulated(c) && c.env.TEST_TAGS === "both") || liveAds(c);
+const adConsent = (c: C) =>
+    cmp(c) && consent(c, "ads") && (!liveAds(c) || !privateSignal(c));
 const traffic = (c: C) =>
     c.env.LAB === "synthetic" && c.env.TEST_TRAFFIC === "aggregate";
 const cookies = catalog.languages[0]!.consent.cookies;
@@ -100,7 +108,7 @@ export function analyticsBlock(c: C, s: Settings) {
     return null;
 }
 export function adBlock(c: C, s: Settings, surface: Surface = "story") {
-    if (!cmp(c)) return "environment";
+    if (!cmp(c) || (liveAds(c) && surface === "story")) return "environment";
     if (!s.ads_enabled) return "ads";
     if (!s[`${surface}_slot_enabled`]) return "slot";
     const mobile = s[`mobile_${surface}_slot_id`];
@@ -117,7 +125,7 @@ function analyticsRequest(c: C) {
         consent(c, "analytics") &&
         (simulated(c) ||
             (publicAnalytics(c) &&
-                !getCookie(c, "__Host-lavbe-staff") &&
+                !privateSignal(c) &&
                 c.req.header("Sec-GPC") !== "1" &&
                 c.req.header("DNT") !== "1"))
     );
@@ -131,7 +139,7 @@ export async function externalPermissions(c: C) {
             active &&
             !analyticsBlock(c, settings) &&
             (!version || version === String(settings.lock_version)),
-        ads: cmp(c) && consent(c, "ads"),
+        ads: adConsent(c),
     };
 }
 
@@ -291,7 +299,7 @@ function sink(c: C, analytics: boolean, version?: string, check?: string) {
 }
 async function requested(c: C) {
     const analytics = analyticsRequest(c),
-        ads = cmp(c) && consent(c, "ads");
+        ads = adConsent(c);
     return {
         analytics,
         ads,
@@ -300,10 +308,14 @@ async function requested(c: C) {
     };
 }
 export async function recordFeed(c: C, l: Language, feed: Feed, rows: Story[]) {
+    markVisit(c, l, feed.sub ? "subtopic" : feed.cat ? "topic" : "home");
     if (feed.sub || !eligible(c)) return;
     const { analytics, ads, totals, s } = await requested(c);
     const surface = feed.cat ? "topic" : "home";
-    const version = ads ? await feedVersion(c, l, s, surface, rows) : undefined;
+    const version =
+        ads && (!liveAds(c) || !new URL(c.req.url).search)
+            ? await feedVersion(c, l, s, surface, rows)
+            : undefined;
     let check: string | undefined;
     if (version) {
         const path = feedPath(
@@ -312,13 +324,24 @@ export async function recordFeed(c: C, l: Language, feed: Feed, rows: Story[]) {
             unix() + 60 * catalog.staff.feedCheckMinutes,
         );
         check = path + "&signature=" + (await signature(c, path));
-        c.header("X-Lab-Ad-After", String(catalog.staff.feedAfter));
+        if (!liveAds(c))
+            c.header("X-Lab-Ad-After", String(catalog.staff.feedAfter));
     }
     if (totals)
         await aggregate(c, l, "public_traffic_months", surface, !!version);
     const measured = analytics && !analyticsBlock(c, s);
     if (publicAnalytics(c)) {
-        return measured ? measurementScript(c, l, s, surface) : undefined;
+        const tracking = measured
+            ? measurementScript(c, l, s, surface)
+            : undefined;
+        if (version && check && liveAds(c))
+            return (
+                <>
+                    {tracking}
+                    {placementScript(c, l, s, surface, version, check)}
+                </>
+            );
+        return tracking;
     }
     sink(c, measured, version, check);
 }
@@ -327,7 +350,9 @@ export async function recordStory(
     l: Language,
     story: ReaderStory,
     discussion = false,
+    author = false,
 ) {
+    if (!author) markVisit(c, l, "story");
     if (
         publicAnalytics(c) &&
         (discussion || story.reviews_open || new URL(c.req.url).search)
@@ -360,10 +385,7 @@ export async function recordStory(
     );
 }
 const checkable = (c: C) =>
-    eligible(c) &&
-    cmp(c) &&
-    consent(c, "ads") &&
-    !!c.req.header("X-Ad-Version");
+    eligible(c) && adConsent(c) && !!c.req.header("X-Ad-Version");
 function complete(c: C, status: 204 | 403 | 404) {
     return c.body(null, status, {
         "Cache-Control": "private, no-store",

@@ -266,3 +266,16 @@ test("one bounded request per minute leaves excess events for the next tick", as
     expect(calls).toHaveLength(2);
     expect(await count("receipt")).toBe(cap + 1);
 });
+
+test("a 429 without retry-after cools down all pending URLs for at least one hour", async () => {
+    await publish();
+    answer = async () => new Response(null, { status: 429 });
+    await run(0);
+    await publish();
+    await run(30);
+    expect(calls).toHaveLength(1);
+    answer = async () => new Response(null, { status: 200 });
+    await run(60);
+    expect(calls).toHaveLength(2);
+    expect(await count("receipt")).toBe(2);
+});

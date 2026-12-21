@@ -174,7 +174,17 @@ export async function sendIndexNow(env: Bindings, token?: string) {
     const changes = entries.map(({ row, url }) => {
         const retry =
             !!url && temporary && row.attempts + 1 < policy.maxAttempts;
-        const wait = Math.max(pause, waitSeconds(row.attempts));
+        // No guidance on a 429: cool down the entire origin rather than probe every minute.
+        const wait =
+            code === 429 && !pause
+                ? Math.min(
+                      policy.retryMax,
+                      Math.max(
+                          waitSeconds(row.attempts),
+                          3600 * 2 ** Math.min(row.attempts, 3),
+                      ),
+                  )
+                : Math.max(pause, waitSeconds(row.attempts));
         if (url && code === 429) delay = Math.max(delay, wait);
         return {
             id: row.id,

@@ -11,6 +11,7 @@ import { contextStorage } from "hono/context-storage";
 import { appeal } from "./appeal";
 import { transfer } from "./transfer";
 import { report } from "./report";
+import { finishVisit } from "./local-counts";
 import { deviceRoutes } from "./device";
 import { legal } from "./legal";
 import { manifest, isStatic } from "./pwa";
@@ -98,6 +99,7 @@ app.use("*", async (c, next) => {
         c.header("Cache-Control", "private, no-store");
     c.header("Referrer-Policy", "no-referrer");
     c.header("Content-Security-Policy", measurementPolicy(c));
+    await finishVisit(c);
 });
 app.get("/:locale/manifest.webmanifest", (c) => {
     const language = lang(c.req.param("locale"));

@@ -1,3 +1,4 @@
+import { scheduledSearch } from "./search-console";
 import { Context } from "hono";
 import app from "./index";
 import type { ReaderApp } from "./grants";
@@ -30,6 +31,9 @@ type Production = {
     PRIVACY_EMAIL?: string;
     OPERATOR_NOTICES?: Record<string, string> | string;
     INDEXNOW_KEY?: string;
+    SEARCH_CONSOLE_ACCOUNT?: string;
+    APPROVED_LOCAL_COUNTS?: string;
+    APPROVED_GOOGLE_ADS?: string;
     INDEXNOW_ENABLED?: string;
     ADS_TXT_PUBLISHER?: string;
 };
@@ -140,6 +144,18 @@ function runtime(env: Production, time: number): Bindings {
         DB: env.DB,
         ASSETS: env.ASSETS,
         PRODUCTION: true,
+        SERVICES: {
+            gsc: !!env.SEARCH_CONSOLE_ACCOUNT,
+            indexnow:
+                env.INDEXNOW_ENABLED === "1" &&
+                usableIndexNowKey(env.INDEXNOW_KEY),
+            local:
+                env.PRODUCTION_MODE === "public-v1" &&
+                env.APPROVED_LOCAL_COUNTS === "v1",
+            ads:
+                env.PRODUCTION_MODE === "public-v1" &&
+                env.APPROVED_GOOGLE_ADS === "certified-v1",
+        },
         PUBLIC_ANALYTICS: env.PRODUCTION_MODE === "public-v1",
         CLOCK: sqlTime(time),
         OPERATOR_EMAIL: env.OPERATOR_EMAIL,
@@ -271,6 +287,12 @@ async function tick(env: Production, time: number) {
     const bindings = runtime(env, seconds * 1000);
     const calendar = await publishCalendar(bindings, bindings.CLOCK!);
     if (seconds % 3600 === 0) await maintenance(bindings, seconds);
+    if (Math.floor(seconds / 60) % 1440 === 1 && bindings.SERVICES?.local)
+        await bindings.DB.prepare(
+            "DELETE FROM reader_daily WHERE day<date(?,'-90 days')",
+        )
+            .bind(bindings.CLOCK!)
+            .run();
     const minute = bindings.CLOCK!.slice(11, 16);
     if (minute === productionRetention.utc)
         await redact(bindings, bindings.CLOCK!);
@@ -285,6 +307,7 @@ async function tick(env: Production, time: number) {
         minute !== productionRetention.utc
     )
         await sendIndexNow(bindings, env.INDEXNOW_KEY);
+    await scheduledSearch(bindings, env.SEARCH_CONSOLE_ACCOUNT).catch(() => {});
     await env.DB.prepare(
         "INSERT INTO job_clock(singleton,tick) VALUES(1,?) ON CONFLICT(singleton) DO UPDATE SET tick=excluded.tick WHERE tick<excluded.tick",
     )

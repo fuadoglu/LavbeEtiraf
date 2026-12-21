@@ -946,3 +946,9 @@ Sahibin ayrıca tapşırığı ilə [boş D1 bazası və dinamik Worker](cloudfl
 **Issue:** [#330](https://github.com/fuadoglu/LavbeEtiraf/issues/330). **Asılılıq:** LAV-158. **Qəbul:** MOD-17, CF-04, CF-07, CF-12, LOC-01.
 
 [İctimai Worker paketini](cloudflare/production.md) repodan bərpa et və yayım nüsxəsi ilə müqayisə et. Canlı verilənlər və giriş sirləri Git-dən kənarda qalır. Heyətə şəxsi brauzer seçimi ver. Müddətin dəyişməməsini, ləğvi, həssas əməliyyatları, fərqli hesabı və 17 dilin mətnlərini yoxla.
+
+## LAV-161 · Məxfilik, faktiki ölçmə və axtarış sübutu
+
+**Issue:** [#332](https://github.com/fuadoglu/LavbeEtiraf/issues/332). **Asılılıq:** LAV-160. **Qəbul:** CF-07, CF-08, CF-09, CF-12, SEO-12, SEO-13, SEO-14, SEO-20, SEO-21.
+
+Razılığın ləğvini, həssas səhifələrin təcridini və IndexNow limitlərini yoxla. Operator panelində sübut, əhatə, mənbə, gecikmə və səbəb ayrı görünsün. GSC avtomatlaşdırmasını yalnız təsdiqli property və icazə ilə işlət.

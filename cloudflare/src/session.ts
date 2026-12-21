@@ -181,6 +181,7 @@ export function forgetSession(c: C) {
         device,
         "lavbe_device",
         "__Host-lavbe-recent",
+        "__Host-lavbe-suggestions",
         "__Host-lavbe-write-validation",
         "__Host-lavbe-transfer-notice",
         "__Host-lavbe-staff-notice",
