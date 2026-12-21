@@ -1,5 +1,5 @@
 // Local Miniflare only. Run from a disposable, prebuilt cloudflare/ tree via
-// node --import tsx bench/lighthouse.mjs [preflight|baseline|probe|fonts|control]
+// node --import tsx bench/lighthouse.mjs [preflight|baseline|probe|fonts|control|ux]
 // Lighthouse and Puppeteer resolve from a separate local installation in LH_MODULES.
 // Do not point this harness at a deployed origin. Never persists browser artifacts.
 import {
@@ -91,6 +91,7 @@ for (const [locale, [title, text]] of Object.entries(copies)) {
 }
 const allow = new Set([
     ...Object.values(paths),
+    "/", "/az/write",
     ...Object.keys(copies).map((l) => "/" + l + "/manifest.webmanifest"),
     "/favicon.ico",
     "/offline.html",
@@ -154,7 +155,7 @@ async function bridge(mf) {
                 redirect: "manual",
             });
             let bytes = Buffer.from(await reply.arrayBuffer());
-            if (reply.status !== 200) misses++;
+            if (reply.status !== 200 && !(url.pathname === "/" && [301,302,307,308].includes(reply.status))) misses++;
             for (const [key, value] of reply.headers)
                 if (
                     ![
@@ -280,7 +281,7 @@ async function audit(browser, path, device="mobile", warm=false) {
             !blocked &&
                 !misses &&
                 !lhr.runtimeError &&
-                lhr.finalDisplayedUrl === origin + path &&
+                (lhr.finalDisplayedUrl === origin + path || (path === "/" && ["/az", "/en"].includes(new URL(lhr.finalDisplayedUrl).pathname) && new URL(lhr.finalDisplayedUrl).origin === origin)) &&
                 lhr.configSettings.formFactor === device,
             "audit",
         );
@@ -303,6 +304,7 @@ async function audit(browser, path, device="mobile", warm=false) {
         }
         const resources=lhr.audits["resource-summary"]?.details?.items||[];
         for(const kind of ["stylesheet","script","image"]) sample[kind]=resources.find(r=>r.resourceType===kind)?.transferSize||0;
+        if(mode==="ux")sample.requests=lhr.audits["network-requests"].details.items.length;
         sample.long_tasks=lhr.audits["long-tasks"]?.details?.items?.length||0;
         sample.quirks=lhr.audits.doctype?.score===0?1:0;
         sample.labelMismatch=lhr.audits["label-content-name-mismatch"]?.score===0?1:0;
@@ -371,7 +373,7 @@ async function main() {
                 "preflight",
                 "baseline",
                 "probe",
-                "preview","matrix",
+                "preview","matrix","ux",
                 "fonts",
                 "control",
             ].includes(mode) &&
@@ -457,6 +459,21 @@ async function main() {
                 )
                     delete paths[key];
             }
+        }
+        if(mode==="ux") {
+            const pages={},profiles=[];
+            for (const device of ["mobile","desktop"]) {
+                profile=null;
+                for (let i=1;i<=3;i++) for(const path of ["/", "/az",paths["az/story"],"/az/write"]) {
+                    stage=device+(path===paths["az/story"]?"/article":path);
+                    const r=await audit(browser,path,device);
+                    (pages[stage]??=[]).push(r);
+                    console.error(stage,i,r.sample.performance);
+                }
+                profiles.push({device,...profile})
+            }
+            console.log(JSON.stringify({metadata,profiles,blocked,misses,pages:Object.fromEntries(Object.entries(pages).map(([k,v])=>[k,summarize(v)]))}));
+            return;
         }
         if(mode==="matrix") {
             const pages={}, profiles=[];
@@ -604,7 +621,7 @@ async function probe(browser) {
                 window.phase = "fonts";
                 return {
                     notice: !!document.querySelector(
-                        "[data-cookie-notice][data-floating]",
+                        "[data-cookie-notice][data-ready]",
                     ),
                     fonts: document.fonts.status,
                 };

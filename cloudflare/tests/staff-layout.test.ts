@@ -162,9 +162,9 @@ test("Chromium applies the staff layout from login through the mobile queue", as
         await page.setViewportSize({ width: 900, height: 844 });
         expect(await menu.isVisible()).toBe(true);
         expect(
-            await page.evaluate(
-                () => document.documentElement.scrollWidth <= innerWidth,
-            ),
+            await page
+                .locator("html")
+                .evaluate((root) => root.scrollWidth <= root.clientWidth),
         ).toBe(true);
         await page.setViewportSize({ width: 901, height: 844 });
         await navigation.waitFor();

@@ -41,9 +41,11 @@ export async function lab(
     tagMode?: "analytics" | "both",
     trafficMode?: "aggregate",
     automation?: "synthetic",
+    https = false,
 ) {
     const mf = new Miniflare(
         convertV4MiniflareOptions({
+            https,
             modules: true,
             scriptPath: ".generated/dist/index.js",
             compatibilityDate: "2026-05-01",
