@@ -24,6 +24,7 @@ return [
     'workspace_publish' => 'Publiceren',
     'workspace_admin' => 'Beheer',
     'workspace_navigation' => 'Teamnavigatie',
+    'workspace_find' => 'Onderdeel zoeken',
     'workspace_urgent' => 'Dringende meldingen',
     'workspace_filters' => 'Zoeken en filteren',
     'workspace_filter' => 'Filteren',

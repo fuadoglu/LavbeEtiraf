@@ -132,10 +132,126 @@ test("Chromium applies the staff layout from login through the mobile queue", as
         const menu = page.locator("[data-moderation-menu] > summary");
         await menu.click();
         expect(await navigation.isVisible()).toBe(true);
-        await menu.press("Escape");
+        const finder = navigation.locator("input[type=search]");
+        const visible = navigation.locator("a:visible");
+        expect(await visible.count()).toBe(14);
+        await finder.fill("zzz");
+        expect(await visible.count()).toBe(0);
+        expect(
+            await navigation.locator('[role="status"]').textContent(),
+        ).toMatch(/0$/);
+        await finder.press("Escape");
+        expect(await visible.count()).toBe(14);
+        await finder.fill("reyler");
+        expect(await visible.count()).toBe(1);
+        expect(await visible.first().getAttribute("href")).toBe(
+            "/az/moderation/participation",
+        );
+        await finder.press("Escape");
+        await finder.press("Escape");
         expect(await navigation.isVisible()).toBe(false);
+        await menu.click();
+        await finder.fill("zzz");
+        await finder.press("Tab");
+        expect(await navigation.isVisible()).toBe(false);
+        expect(
+            await page
+                .locator(".moderation-logout button")
+                .evaluate((el) => el.matches(":focus")),
+        ).toBe(true);
         await page.setViewportSize({ width: 901, height: 844 });
         await navigation.waitFor();
+        expect(await visible.count()).toBe(14);
+        expect(await page.locator(".workspace-heading-actions a").count()).toBe(
+            2,
+        );
+        await finder.fill("SEO");
+        await finder.press("Enter");
+        await page.waitForURL(home + "/growth");
+        expect(
+            await navigation
+                .locator('[aria-current="page"]')
+                .getAttribute("href"),
+        ).toBe("/az/moderation/growth");
+
+        await page.setViewportSize({ width: 1024, height: 550 });
+        await page.goto(home + "/profile");
+        await expect
+            .poll(() =>
+                page.locator(".moderation-menu").evaluate((rail) => {
+                    const active = rail.querySelector(
+                        ".moderation-navigation [aria-current]",
+                    );
+                    return (
+                        !!active &&
+                        active.getBoundingClientRect().bottom <=
+                            rail.getBoundingClientRect().bottom
+                    );
+                }),
+            )
+            .toBe(true);
+        await page.setViewportSize({ width: 320, height: 740 });
+        for (const suffix of [
+            "/growth",
+            "/settings",
+            "/participation",
+            "/automation",
+        ]) {
+            expect((await page.goto(home + suffix))?.status()).toBe(200);
+            expect(
+                await page
+                    .locator("html")
+                    .evaluate((el) => el.scrollWidth - el.clientWidth),
+            ).toBeLessThanOrEqual(0);
+            expect(
+                await page
+                    .locator(".workspace-jump-links a")
+                    .evaluateAll((links) =>
+                        links.every(
+                            (link) =>
+                                !!link.ownerDocument.getElementById(
+                                    link.getAttribute("href")!.slice(1),
+                                ),
+                        ),
+                    ),
+            ).toBe(true);
+            if (suffix === "/settings") {
+                await page.locator('a[href="#publisher-heading"]').click();
+                expect(
+                    await page
+                        .locator("#publisher-heading")
+                        .evaluate((el) => el.matches(":focus")),
+                ).toBe(true);
+                expect(
+                    await page
+                        .locator(".workspace-jump-links button")
+                        .evaluate(
+                            (el) =>
+                                el.getAttribute("form") ===
+                                el.ownerDocument.querySelector(
+                                    ".workspace-settings-form",
+                                )!.id,
+                        ),
+                ).toBe(true);
+            }
+        }
+        const table = page.locator(".workspace-table-wrap");
+        expect(await table.locator("tbody tr").count()).toBe(12);
+        expect(await table.locator("a[aria-current]").count()).toBe(1);
+        expect(
+            await table.evaluate((el) => {
+                const first = el.querySelector("tbody th")!;
+                const left = first.getBoundingClientRect().left;
+                el.scrollLeft = el.scrollWidth;
+                return (
+                    el.scrollLeft > 0 &&
+                    Math.abs(first.getBoundingClientRect().left - left) < 1
+                );
+            }),
+        ).toBe(true);
+        await table.locator("tbody a").nth(1).click();
+        await page.waitForURL(/#plan-editor$/);
+        expect(await page.locator("#plan-editor").isVisible()).toBe(true);
         expect(errors).toEqual([]);
     } finally {
         await browser.close();

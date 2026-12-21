@@ -43,6 +43,28 @@ test("restricted staff pages reject anonymous visitors and recheck grant revocat
     const listing = await member.request(staffPath + "?state=public");
     expect(listing.status).toBe(200);
     const page = await listing.text();
+    const doc = parseHTML(page).document;
+    expect(
+        Array.from(doc.querySelectorAll(".moderation-navigation a"), (a) =>
+            a.getAttribute("href"),
+        ),
+    ).toEqual(
+        [
+            "",
+            "?state=public",
+            "/participation",
+            "/reports",
+            "/appeals",
+            "/write",
+            "/bulk-write",
+            "/automation?section=review",
+        ].map((suffix) => staffPath + suffix),
+    );
+    expect(
+        doc
+            .querySelector(".moderation-navigation [aria-current]")
+            ?.getAttribute("href"),
+    ).toBe(staffPath + "?state=public");
     expect(page.includes("Sample card az")).toBe(true);
     expect(page.includes("Sample card en")).toBe(false);
     expect((await member.request(staffPath + "/audit")).status).toBe(404);
@@ -95,7 +117,38 @@ test("private audit pages have one heading, localized navigation and bounded row
         );
         expect(styles).toEqual(assets.staffCss);
         const links = doc.querySelectorAll(".moderation-navigation a");
-        expect(links.length).toBeGreaterThan(5);
+        const home = "/" + l.segment + "/moderation";
+        expect(Array.from(links, (a) => a.getAttribute("href"))).toEqual(
+            [
+                "",
+                "?state=public",
+                "/participation",
+                "/reports",
+                "/appeals",
+                "/write",
+                "/bulk-write",
+                "/calendar",
+                "/automation",
+                "/grants",
+                "/settings",
+                "/growth",
+                "/audit",
+                "/profile",
+            ].map((suffix) => home + suffix),
+        );
+        expect(
+            doc.querySelector("details[data-moderation-menu][open]"),
+        ).toBeTruthy();
+        const finder = doc.querySelector("[data-staff-finder][hidden] input");
+        expect(finder?.getAttribute("aria-label")).toBe(
+            l.moderation.workspace_find,
+        );
+        expect(finder?.hasAttribute("name")).toBe(false);
+        expect(
+            doc
+                .querySelector(".moderation-navigation [aria-current]")
+                ?.getAttribute("href"),
+        ).toBe(home + "/audit");
         for (const link of links) {
             const name = link
                 .querySelector(".workspace-nav-icon .icon")

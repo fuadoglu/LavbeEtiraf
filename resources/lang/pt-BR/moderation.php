@@ -24,6 +24,7 @@ return [
     'workspace_publish' => 'Publicação',
     'workspace_admin' => 'Administração',
     'workspace_navigation' => 'Menu da equipe',
+    'workspace_find' => 'Buscar seção',
     'workspace_urgent' => 'Denúncias urgentes',
     'workspace_filters' => 'Busca e filtros',
     'workspace_filter' => 'Filtrar',

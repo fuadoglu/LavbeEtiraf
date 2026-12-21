@@ -230,9 +230,26 @@ function render(
                     {t.workspace_integrations_pending}
                 </p>
             )}
+            <nav class="workspace-jump-links" aria-label={t.settings_title}>
+                <a href="#ga4-heading">{t.settings_ga4}</a>
+                <a href="#publisher-heading">ads.txt</a>
+                {surfaces.map((surface) => (
+                    <a href={"#ads-" + surface}>
+                        {surface === "story" ? t.settings_ads : p[surface]}
+                    </a>
+                ))}
+                <button
+                    form="staff-settings"
+                    type="submit"
+                    class="button button-primary"
+                >
+                    {t.settings_save}
+                </button>
+            </nav>
             <form
                 method="post"
                 action={url + "/settings"}
+                id="staff-settings"
                 class="workspace-settings-form"
             >
                 <input
@@ -252,7 +269,9 @@ function render(
                         aria-labelledby="ga4-heading"
                     >
                         <header class="moderation-panel-heading">
-                            <h2 id="ga4-heading">{t.settings_ga4}</h2>
+                            <h2 id="ga4-heading" tabindex={-1}>
+                                {t.settings_ga4}
+                            </h2>
                             {pill(
                                 reason === "workspace_disabled"
                                     ? t.workspace_disabled
@@ -270,7 +289,9 @@ function render(
                         aria-labelledby="publisher-heading"
                     >
                         <header class="moderation-panel-heading">
-                            <h2 id="publisher-heading">ads.txt</h2>
+                            <h2 id="publisher-heading" tabindex={-1}>
+                                ads.txt
+                            </h2>
                             {fileVisible ? (
                                 <a
                                     href="/ads.txt"
@@ -300,7 +321,7 @@ function render(
                             aria-labelledby={"ads-" + surface}
                         >
                             <header class="moderation-panel-heading">
-                                <h2 id={"ads-" + surface}>
+                                <h2 id={"ads-" + surface} tabindex={-1}>
                                     {story ? t.settings_ads : p[surface]}
                                 </h2>
                                 {pill(reason ? g[reason] : null)}

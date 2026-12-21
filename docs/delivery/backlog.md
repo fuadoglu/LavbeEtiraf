@@ -941,6 +941,12 @@ Sahibin ayrıca tapşırığı ilə [boş D1 bazası və dinamik Worker](cloudfl
 
 [İctimai keçid](cloudflare/production.md) üçün ayrıca Worker qur. Əsas məzmunu, sonrakı dəyişiklikləri, tarixçəni və sayğacları qoru. Şəxsi giriş və administrator səlahiyyəti ayrılır. Pulsuz tarifdən kənara çıxma. Köhnə arxivə toxunma.
 
+## LAV-159 · Heyət panelində axtarış və gündəlik işlər
+
+**Issue:** [#328](https://github.com/fuadoglu/LavbeEtiraf/issues/328). **Asılılıq:** LAV-158. **Qəbul:** UI-29, UI-35, UI-36, UI-37, UI-38, CF-04, CF-05.
+
+[Cloudflare heyət panelində](cloudflare/production.md) bütün keçidləri, sayğacları, filtrləri və qərarları saxla. Menyuda bölmə axtarışını, növbədən əməliyyata keçidi və uzun səhifələrdə istiqamətlənməni asanlaşdır. 17 dil, hər iki rol, dar ekran, klaviatura və JavaScript-siz ilkin HTML üzrə yoxla.
+
 ## LAV-160 · Cloudflare paketinin bərpası və şəxsi brauzerdə MFA
 
 **Issue:** [#330](https://github.com/fuadoglu/LavbeEtiraf/issues/330). **Asılılıq:** LAV-158. **Qəbul:** MOD-17, CF-04, CF-07, CF-12, LOC-01.

@@ -1,14 +1,22 @@
 import { description } from "./detail-data";
 import { serviceStatus } from "./service-status";
 import { localEnabled } from "./local-counts";
-import { visibleAs, enabledRuntime } from "./data";
 import { getContext } from "hono/context-storage";
-import { isHosted } from "./data";
 import { publicAnalytics } from "./public-analytics";
 import { Hono } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import catalog from "../.generated/catalog.json";
-import { lang, languages, iso, type Language } from "./data";
+import {
+    enabledRuntime,
+    visibleAs,
+    isHosted,
+    isWorkspace,
+    lang,
+    languages,
+    iso,
+    type Bindings,
+    type Language,
+} from "./data";
 import type { ReaderApp, ReaderContext } from "./grants";
 import { csrfToken, digest, recoveryHash } from "./session";
 import {
@@ -111,6 +119,13 @@ type Upload = (ctx: Screen) => Promise<Response>;
 function reportingOrigin(c: ReaderContext) {
     return isHosted(c.env) ? new URL(c.req.url).origin : settings.growthOrigin;
 }
+
+export function indexNowSummary(env: Bindings, l: Language) {
+    // Production exposes delivery history here, not the scheduler's credentials
+    // or switch. Only the workspace is guaranteed to have sending disabled.
+    return isWorkspace(env) ? l.moderation.workspace_disabled : l.growth.jobs;
+}
+
 function endpoint(path: string, handle: Upload) {
     const execute = async (c: ReaderContext) => {
         const l = lang(c.req.param("locale") ?? ""),
@@ -1462,7 +1477,7 @@ function EvidencePanel({ ctx, data, q }: Panel) {
     ];
     return (
         <>
-            <div id="visibility">
+            <div>
                 <header class="moderation-panel-heading">
                     <h2>{e.title}</h2>
                 </header>
@@ -1756,7 +1771,11 @@ function StaffOutcomes({ ctx, data, q }: Panel) {
     const { l, base } = ctx,
         t = l.staff_outcomes;
     return (
-        <section class="moderation-panel growth-panel" id="staff-outcomes">
+        <section
+            class="moderation-panel growth-panel"
+            id="staff-outcomes"
+            tabindex={-1}
+        >
             <header class="moderation-panel-heading">
                 <h2>
                     {t.title} · {data.period} UTC
@@ -1815,7 +1834,11 @@ function Reports({ ctx, data, q, flash }: Panel & { flash: string }) {
         e = l.evidence;
     const { period } = data;
     return (
-        <section class="moderation-panel growth-panel">
+        <section
+            class="moderation-panel growth-panel"
+            id="reports"
+            tabindex={-1}
+        >
             <header class="moderation-panel-heading">
                 <h2>{g.search_console} · AdSense</h2>
             </header>
@@ -1955,7 +1978,11 @@ function TrafficPanel({ data, ctx, q }: Panel) {
         p = l.placements,
         g = l.growth;
     return (
-        <section class="moderation-panel growth-panel">
+        <section
+            class="moderation-panel growth-panel"
+            id="traffic"
+            tabindex={-1}
+        >
             <header class="moderation-panel-heading">
                 <h2>
                     {p.traffic} · {data.period} {q.language}
@@ -2005,7 +2032,11 @@ function CoveragePanel({ data, ctx, q }: Panel) {
         e = l.evidence,
         g = l.growth;
     return (
-        <section class="moderation-panel growth-panel" id="coverage">
+        <section
+            class="moderation-panel growth-panel"
+            id="coverage"
+            tabindex={-1}
+        >
             <header class="moderation-panel-heading">
                 <h2>
                     SEO ·{" "}
@@ -2384,8 +2415,21 @@ endpoint("GET", async (ctx) => {
         [...data.stats.values()].reduce((sum, row) => sum + row[key], 0);
     return c.html(
         <StaffPage l={l} title={g.title} staff={staff} csrf={csrfToken(c)}>
+            <nav class="workspace-jump-links" aria-label={g.title}>
+                <a href="#sources">{l.telemetry.sources}</a>
+                <a href="#health">{g.health}</a>
+                <a href="#visibility">{l.evidence.title}</a>
+                <a href="#reports">{g.search_console} · AdSense</a>
+                <a href="#coverage">SEO</a>
+                {!q.category && <a href="#traffic">{l.placements.traffic}</a>}
+                <a href="#staff-outcomes">{l.staff_outcomes.title}</a>
+            </nav>
             {status}
-            <section class="moderation-panel growth-panel">
+            <section
+                class="moderation-panel growth-panel"
+                id="health"
+                tabindex={-1}
+            >
                 <header class="moderation-panel-heading">
                     <h2>{g.health}</h2>
                     <a
@@ -2429,12 +2473,7 @@ endpoint("GET", async (ctx) => {
                 </dl>
                 <p class="field-description">{g.consent}</p>
                 <details open={data.delivery.failed > 0}>
-                    <summary>
-                        IndexNow ·{" "}
-                        {isHosted(c.env) && !c.env.SERVICES?.indexnow
-                            ? m.workspace_disabled
-                            : g.jobs}
-                    </summary>
+                    <summary>IndexNow · {indexNowSummary(c.env, l)}</summary>
                     <dl class="growth-stats">
                         {(
                             [
@@ -2453,7 +2492,11 @@ endpoint("GET", async (ctx) => {
                     </dl>
                 </details>
             </section>
-            <section class="moderation-panel growth-panel">
+            <section
+                class="moderation-panel growth-panel"
+                id="visibility"
+                tabindex={-1}
+            >
                 <EvidencePanel {...panel} />
                 {form}
             </section>

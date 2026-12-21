@@ -134,6 +134,22 @@ test("the queue separates pending revisions, published copies, closed decisions 
         .run();
     const pending = await queue(actor);
     expect(pending.titles).toEqual([newDraft]);
+    const kinds = (list: string) =>
+        [...pending.doc.querySelectorAll(list + " [data-kind]")].map((node) =>
+            node.getAttribute("data-kind"),
+        );
+    expect(kinds(".queue-snapshot")).toEqual([
+        "review",
+        "urgent",
+        "reports",
+        "appeals",
+    ]);
+    expect(kinds(".queue-breakdown")).toEqual([
+        "comments",
+        "continuations",
+        "author_responses",
+    ]);
+    expect(pending.doc.querySelector(".queue-reset")).toBeNull();
     expect(
         pending.urls[0]?.startsWith(
             path + "/confessions/" + current.id + "?revision_id=2",
@@ -148,10 +164,16 @@ test("the queue separates pending revisions, published copies, closed decisions 
             ?.getAttribute("href"),
     ).toBe("/pt-br/confession/" + visible.public_id);
     expect(published.doc.querySelector(".workspace-metrics")).toBeNull();
+    expect(published.doc.querySelector(".queue-reset")).toBeNull();
     expect(published.titles.includes(scheduled.title)).toBe(false);
     const publishedDetail = await actor.request(published.urls[1]!);
     expect(publishedDetail.status).toBe(200);
     const body = await publishedDetail.text();
+    expect(
+        parse(body)
+            .querySelector(".moderation-navigation [aria-current]")
+            ?.getAttribute("href"),
+    ).toBe(path + "?state=public");
     expect(body.includes(current.title) && !body.includes(newDraft)).toBe(true);
     expect((await queue(actor, "?state=hidden")).titles).toEqual([
         hidden.title,
@@ -204,6 +226,15 @@ test("17-language public queue always links to the content locale and rejects mi
         expect(
             doc.querySelector("#topic option[selected]")?.getAttribute("value"),
         ).toBe("family");
+        const reset = doc.querySelector(".queue-reset");
+        expect(reset?.getAttribute("href")).toBe(
+            "/" + l.segment + "/moderation?state=public",
+        );
+        expect(reset?.textContent?.trim()).toBe(l.evidence.reset);
+        expect(doc.querySelectorAll(".queue-filter-list bdi").length).toBe(3);
+        const stamp = doc.querySelector(".workspace-queue-row time");
+        expect(stamp?.textContent).toMatch(/[0-9]/);
+        expect(stamp?.textContent).not.toMatch(/\bM\d{2}\b/);
     }
     for (const filter of [
         "q=test",
@@ -244,6 +275,12 @@ test("17-language public queue always links to the content locale and rejects mi
         (l) => !catalog.staff.excludedAds.includes(l.code),
     );
     expect(ads.titles.length).toBe(eligible.length);
+    expect(
+        ads.doc.querySelector(".queue-breakdown [data-kind='ads']"),
+    ).not.toBeNull();
+    expect(ads.doc.querySelector(".queue-reset")?.getAttribute("href")).toBe(
+        path,
+    );
     await env.db
         .prepare("UPDATE stories SET ad_decision='rejected' WHERE locale=?")
         .bind(eligible[0]!.code)
@@ -270,6 +307,14 @@ test("private search keeps literal title, numeric ID and public ID matching, bou
         topic: "family",
     });
     const link = result.urls[0]!;
+    expect(result.doc.querySelector(".queue-reset")?.getAttribute("href")).toBe(
+        path + "?state=public",
+    );
+    expect(
+        result.doc
+            .querySelector(".moderation-navigation a[aria-current='page']")
+            ?.getAttribute("href"),
+    ).toBe(path + "?state=public");
     const lookup = new URL(link, origin).searchParams.get("back[lookup]")!;
     expect(/^[a-f0-9]{32}$/.test(lookup)).toBe(true);
     expect(
@@ -481,7 +526,10 @@ test("SLA counts, durable report identities and assignments are scoped to the pa
     const gid = await group(item.id);
     await group(outside.id);
     const dashboard = await queue(actor);
-    const urgent = dashboard.doc.querySelector("[data-kind='urgent']");
+    const urgent = dashboard.doc.querySelector(
+        ".queue-snapshot [data-kind='urgent']",
+    );
+    expect(urgent?.querySelectorAll("time").length).toBe(2);
     expect(urgent?.getAttribute("data-overdue")).toBe("1");
     expect(urgent?.querySelector("strong")?.textContent).toBe("1");
     expect(

@@ -369,7 +369,11 @@ async function page(c: Context, staff: Staff, l: Language, q: Query) {
                     {t.back_to_queue}
                 </a>
             )}
-            <form method="get" action={current} class="moderation-filters">
+            <form
+                method="get"
+                action={current}
+                class="moderation-filters workspace-toolbar"
+            >
                 <label class="form-field" for="type">
                     {l.panel.type}
                     <select id="type" name="type">

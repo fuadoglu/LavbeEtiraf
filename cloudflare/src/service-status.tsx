@@ -91,7 +91,12 @@ export async function serviceStatus(
         </div>
     );
     return (
-        <section class="moderation-panel growth-panel" data-service-status="">
+        <section
+            class="moderation-panel growth-panel"
+            id="sources"
+            tabindex={-1}
+            data-service-status=""
+        >
             <h2>{t.sources} · UTC</h2>
             <dl class="growth-stats">
                 {row("Google Search Console", state)}

@@ -24,6 +24,7 @@ return [
     'workspace_publish' => 'Yayım',
     'workspace_admin' => 'İdarəetmə',
     'workspace_navigation' => 'Heyət menyusu',
+    'workspace_find' => 'Bölmə axtar',
     'workspace_urgent' => 'Təcili şikayətlər',
     'workspace_filters' => 'Axtarış və filtrlər',
     'workspace_filter' => 'Filtrlə',

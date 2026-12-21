@@ -1,0 +1,87 @@
+/* The first four queues share the assignment filter. The secondary grid
+   includes the advertising queue only for administrators. */
+.queue-tools {
+    display: grid;
+    gap: var(--staff-action-gap);
+    grid-template-columns: minmax(0, 1fr);
+}
+.queue-tools .workspace-metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--staff-action-gap);
+}
+.queue-tools .queue-breakdown {
+    margin-block-start: var(--staff-action-gap);
+}
+.queue-tools .workspace-metric {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    align-items: center;
+    gap: .3rem .65rem;
+    padding: .75rem .875rem;
+    min-block-size: var(--staff-control-size);
+}
+.queue-tools .workspace-metric strong {
+    color: var(--action);
+    font-size: var(--staff-title-size);
+}
+.queue-tools .workspace-metric-label {
+    flex: 1 1 5rem;
+    color: var(--text);
+    text-wrap: pretty;
+}
+.queue-metric-time {
+    flex: 1 1 100%;
+    min-inline-size: 0;
+    font-size: .775rem;
+    line-height: 1.4;
+    color: var(--muted);
+}
+.queue-metric-time time { display: inline-block; font-variant-numeric: tabular-nums; }
+.queue-tools .workspace-metric--urgent { background: color-mix(in srgb, var(--danger) 5%, var(--surface)); }
+.queue-tools .workspace-metric--urgent :is(strong, b) { color: var(--danger); }
+.queue-tools .workspace-metric:hover { background: var(--ink-wash); }
+.queue-tools .panel-summary > summary > span:not(.icon) { flex: 1; text-align: start; }
+.queue-tools .panel-summary > summary .icon { flex-shrink: 0; }
+.queue-results .queue-filter-list {
+    flex-basis: 100%;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .35rem;
+    min-inline-size: 0;
+    font-size: .85rem;
+}
+.queue-filter-list bdi {
+    max-inline-size: 100%;
+    border: 1px solid var(--line);
+    border-radius: var(--staff-control-radius);
+    padding: .25rem .6rem;
+    background: var(--surface);
+}
+.queue-filter-list .queue-reset {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    padding-inline: .4rem;
+    min-block-size: var(--staff-control-size);
+    font-weight: 600;
+    color: var(--action);
+    text-underline-offset: .2em;
+}
+.queue-reset .icon { flex: none; }
+.workspace-queue-row .moderation-open .icon { flex: none; }
+.workspace-queue-row .moderation-card-meta time { font-variant-numeric: tabular-nums; }
+
+@container workspace (width > 44rem) {
+    .queue-breakdown:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container workspace (max-width: 44rem) {
+    .queue-breakdown > :nth-child(3):last-child { grid-column: 1 / -1; }
+    .queue-tools .workspace-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .queue-tools .workspace-metric { padding: .625rem; gap: .3rem .5rem; }
+    .queue-tools .workspace-metric strong { font-size: 1.35rem; }
+}
+@container workspace (max-width: 27rem) {
+    .queue-tools .panel-overview .panel-summary > summary { gap: .35rem; padding-inline: .55rem; }
+}
