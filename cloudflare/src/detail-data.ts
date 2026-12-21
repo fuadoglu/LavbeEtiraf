@@ -164,6 +164,10 @@ export function detailQueries(
     // avoids always linking to immediate neighbours or the same daily batch.
     // Bound the candidate IDs before checking revisions. Gaps and removals
     // simply fall back to the two existing lists. No reader tracking needed.
+    // The migration reader exposes padded BIGINTs via a read-only view.
+    // Never coerce those keys into numeric offsets or require table indexes on a view.
+    const numericId =
+        typeof storyId === "number" && Number.isSafeInteger(storyId);
     const eligibleIds =
         " FROM stories INDEXED BY discover_locale_id WHERE locale=? AND status='public' AND approved=1 AND deleted_at IS NULL";
     const step = (3 - Math.sqrt(5)) / 2;
@@ -196,7 +200,7 @@ export function detailQueries(
                 "WITH topics(topic) AS (VALUES " +
                     keys.map(() => "(?)").join(",") +
                     ")" +
-                    rotation +
+                    (numericId ? rotation : "") +
                     query(false) +
                     " UNION ALL " +
                     query(true) +
@@ -204,13 +208,17 @@ export function detailQueries(
             )
             .bind(
                 ...keys,
-                language.code,
-                language.code,
-                language.code,
-                storyId,
-                step,
-                l.recommendations,
-                now,
+                ...(numericId
+                    ? [
+                          language.code,
+                          language.code,
+                          language.code,
+                          storyId,
+                          step,
+                          l.recommendations,
+                          now,
+                      ]
+                    : []),
                 language.code,
                 now,
                 Math.floor(l.pool / 2),

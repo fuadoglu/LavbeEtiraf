@@ -829,3 +829,31 @@ test("standalone comment and recovery forms enforce visibility, existence and pr
         await mf.dispose();
     }
 });
+
+test("the transfer view keeps exact string keys and does not require the rotation index", async () => {
+    const main = row("family"),
+        other = row("work");
+    const { db, mf } = await lab([main, other]);
+    try {
+        const { detailQueries } = await import("../src/detail-data");
+        await db.prepare("ALTER TABLE stories RENAME TO backing").run();
+        await db
+            .prepare(
+                "CREATE VIEW stories AS SELECT printf('%020d',9007199254740992+id) id,public_id,locale,category_key,active_supports,unique_read_count,title,body,status,deleted_at,published_at,approved,ever_public,public_revision,author_display_name FROM backing",
+            )
+            .run();
+        const rows = await detailQueries(
+            db,
+            now,
+            l,
+            "00009007199254740993",
+            "family",
+        )[3]!.all<{ id: string }>();
+        expect(rows.results.map((r) => r.id)).toEqual([
+            "00009007199254740994",
+            "00009007199254740994",
+        ]);
+    } finally {
+        await mf.dispose();
+    }
+}, 90000);
