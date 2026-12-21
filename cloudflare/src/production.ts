@@ -1,3 +1,4 @@
+import { frameDocument, measurementOrigin } from "./measurement-frame";
 import { scheduledSearch } from "./search-console";
 import { Context } from "hono";
 import app from "./index";
@@ -228,6 +229,37 @@ async function handle(req: Request, env: Production, ctx: ExecutionContext) {
         disabled.test(path)
     )
         return failed(404);
+    // Only the standalone, credentialless measurement document can run
+    // on the alias. No user state or application routes are forwarded.
+    if (url.origin !== origin && path.endsWith("/external-consent/frame")) {
+        const l = lang(path.split("/")[1] ?? "");
+        if (
+            !l ||
+            url.href !==
+                measurementOrigin +
+                    "/" +
+                    l.segment +
+                    "/external-consent/frame" ||
+            env.PRODUCTION_MODE !== "public-v1" ||
+            req.method !== "GET" ||
+            req.headers.get("Sec-Fetch-Dest") !== "iframe" ||
+            req.headers.get("Sec-Fetch-Site") !== "same-site" ||
+            req.headers.has("Cookie") ||
+            req.headers.get("Sec-GPC") === "1" ||
+            req.headers.get("DNT") === "1"
+        )
+            return failed(404);
+        if (!(await active(env))) return failed(503);
+        const frame = frameDocument(l.segment, l.code, catalog.site, true);
+        const headers = new Headers({ ...secure, ...sensitive });
+        headers.delete("X-Frame-Options");
+        headers.set("Content-Security-Policy", frame.policy);
+        headers.set("Content-Type", "text/html; charset=utf-8");
+        headers.set("Cache-Control", "private, no-store, no-transform");
+        headers.set("Cross-Origin-Resource-Policy", "same-site");
+        headers.set("Origin-Agent-Cluster", "?1");
+        return new Response(frame.html, { headers });
+    }
     // A Google FILE challenge must never verify an alias via our redirects.
     if (/^\/google[0-9a-f]{16}\.html$/.test(path)) {
         if (

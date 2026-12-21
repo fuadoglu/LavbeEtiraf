@@ -41,6 +41,7 @@ Sahib əsas bazadan köçürməni və pulsuz Cloudflare keçidini təsdiqləyib.
 - GA4 yalnız yazı rejimində, uyğun səhifədə, cihazın açıq razılığı və paneldə etibarlı aktiv ayar olduqda işləyir. Skripti yükləməzdən əvvəl razılıq və ayar versiyası eyni domendən yenidən yoxlanılır. Ölçmədə səhifənin növü və dili saxlanılır. Etirafın başlığı, identifikatoru, sorğu sətri və xam istinad ünvanı göndərilmir. Yalnız siyahıda olan axtarış xidmətinin təmiz kök ünvanı qəbul edilir. Razılığın geri götürülməsi yeni hadisələri dayandırır.
 - `ads.txt` paneldə yadda saxlanmış açarı və nəşriyyatçı kodunu yoxlayır. Söndürülmüş seçim üstün tutulur. Faylın dərc edilməsi reklamı açmır.
 - IndexNow üçün əvvəlcə `INDEXNOW_KEY` ilə eyni məzmunun ictimai HTTPS ünvanında təsdiq faylından oxunduğunu yoxla. Yalnız bundan sonra yazı rejimində `INDEXNOW_ENABLED=1` ver. Planlayıcı çatdırılmış qeydləri saxlayır. Yeni açıq ünvanları və əvvəllər açıq olub geri çəkilmiş ünvanları birbaşa IndexNow-a təqdim edir. Xəta halında təkrar cəhdlərin sayını və vaxtını məhdudlaşdırır.
+- GA4 üçün `www` üzərində yalnız dilə uyğun, ayrıca `credentialless` çərçivə ünvanı açılır. Birbaşa keçid, HTTP, kuki və əlavə parametr rədd edilir. `www` üzərində ayrıca tətbiq yerləşdirmə. Bu seçim Google sayt sahibliyi vermir. DNS dəyişmir. [Ölçmə qaydasını](measurement-search.md) yoxla.
 - Canlı Google Analytics qəbulu, reklam təsdiqi və axtarış indeksinin faktiki vəziyyəti ayrı-ayrı provayder yoxlamalarıdır.
 
 ## Heyət paneli · LAV-159
