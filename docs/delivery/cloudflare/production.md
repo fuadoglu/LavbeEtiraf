@@ -2,12 +2,12 @@
 
 [İş #326](https://github.com/fuadoglu/LavbeEtiraf/issues/326) · [Qəbul matrisi](../acceptance.md) · [Bərpa qaydası](runbook.md).
 
-Sahib əsas bazadan köçürməni və pulsuz Cloudflare keçidini təsdiqləyib. Domen qeydiyyatçısı dəyişmir. Əvvəlki arxiv bu işə daxil deyil. Buraxılış statusunu yalnız faktiki host, aktiv D1 bağlantısı və HTTP yoxlamaları ilə müəyyən et.
+İlkin keçid pulsuz planda aparılıb. LAV-167 zamanı sahib Workers Paid planına keçib. Domen qeydiyyatçısı dəyişmir. Əvvəlki arxiv bu işə daxil deyil. Buraxılış statusunu yalnız faktiki host, aktiv D1 bağlantısı və HTTP yoxlamaları ilə müəyyən et.
 
 ## İcra mühitləri
 
 - İctimai xidmət yalnız `src/production.ts` girişindən işləyir. `src/index.tsx` ayrıca yerləşdirilmir. Qapalı mühitin kodu, sınaq rejimi və saxta provayderlər ictimai sorğuya hüquq vermir. Yalnız əsas HTTPS ünvanı qəbul olunur. WWW və HTTP üçün oxu sorğuları eyni yol ilə əsas ünvana qaytarılır.
-- `wrangler.production.jsonc` yerli şablondur. Həqiqi hesab, DB və yayım konfiqurasiyasını repodan kənarda saxla. Workers.dev, önbaxış, jurnal toplama və avtomatik marşrutlar şablonda bağlıdır. Aktivlərdən əvvəl Worker işləməlidir. Pulsuz planı dəyişmə. CPU və D1 göstəricilərini trafik artdıqca yenidən ölç.
+- `wrangler.production.jsonc` yerli şablondur. Həqiqi hesab, DB və yayım konfiqurasiyasını repodan kənarda saxla. Workers.dev, önbaxış, jurnal toplama və avtomatik marşrutlar şablonda bağlıdır. Aktivlərdən əvvəl Worker işləməlidir. Sahibin seçdiyi planı dəyişmə. CPU və D1 göstəricilərini trafik artdıqca yenidən ölç.
 - `APP_KEY`, `MFA_KEY`, `OPERATOR_EMAIL`, `DATABASE_SEAL` Worker sirləri ilə ötürülür. D1-dəki mövcud admin açarlarını qoru. Hər mühit ayrıca baza möhürü alır. Özəl giriş ünvanını ictimai əlaqə kimi göstərmə. `OPERATOR_NAME`, `PRIVACY_EMAIL` və 17 dildə `OPERATOR_NOTICES` ver. Böyük bildiriş faylını yerləşdirmə zamanı ayrıca, aktivlərə daxil olmayan modul kimi bağla.
 - Admin paneli istifadəçi girişi və MFA tələb edir. Daxili hesab ləqəbi ilə giriş, xarici poçtla dəvət, köhnə hesab köçürməsi və laboratoriya idarəetməsi bağlıdır. AI və ödənişli xidmətləri aktivləşdirmə. Reklamın göstərilməsi ilə nəşriyyatçının texniki təsdiq faylını ayır.
 - Təsdiqlənmiş saxlanma müddətləri rədd edilmiş mətn və silinmiş yazının iştirakı üçün 30 gün, bağlanmış işlərin izahları üçün 90 gündür. Açıq şikayət, etiraz və saxlama qərarı olduqda aid məlumat qorunur. Oxucu məlumatı ayrıca təmizlənir.
@@ -117,7 +117,7 @@ Unikal oxu, könüllü daxili sayım, GA4, reklam və tövsiyə tarixçəsi ayr�
 
 ### Əməliyyat ardıcıllığı
 
-- Hazırkı paketi, aktiv versiyanı, D1 əlaqəsini və pulsuz planı yoxla. `0031_observability.sql`, `0032_sparse_topics.sql` və `0033_reader_rotation.sql` yalnız əlavə cədvəl və indekslər yaradır. İctimai tətbiqdən əvvəl sıra ilə tətbiq et. Köhnə arxivi və istifadəçi mətnlərini dəyişmə.
+- Hazırkı paketi, aktiv versiyanı, D1 əlaqəsini və aktiv planı yoxla. `0031_observability.sql`, `0032_sparse_topics.sql` və `0033_reader_rotation.sql` yalnız əlavə cədvəl və indekslər yaradır. İctimai tətbiqdən əvvəl sıra ilə tətbiq et. Köhnə arxivi və istifadəçi mətnlərini dəyişmə.
 - `cloudflare` qovluğunda `node_modules/.bin/tsx bench/reader-load.ts` yalnız müvəqqəti D1-də 1 000, 10 000, 50 000 və 100 000 qeyd işlədir. Alt mövzusu olmayan bazada sitemap üçün 2 sorğuda 3 001/30 001/150 001/300 001 əvəzinə 2 001/20 001/100 001/200 001 oxu, sıfır yazı alındı. Hədd sınağı 21 sətir, son səhifə üçün dəqiq ümumi say hələ də xətti xərcdir. Host CPU ölçümü Worker prosessor vaxtını əvəz etmir.
 - `node_modules/.bin/tsx bench/link-graph.ts` sınağında 12 kateqoriya üzrə 720 sintetik qeyddən heç bir tövsiyə almayanların sayı 708-dən 0-a, ən uzun yol 60-dan 30 addıma, ən köhnə yazıya yol 60-dan 3 addıma düşdü. Bir tövsiyə sorğusu orta hesabla 550 əvəzinə 591 sətir oxudu. Aralıq versiyada qlobal ID diapazonu seyrək dillərdə bəzi keçidləri eyni yazılara yönəldirdi. Yekun seçim eyni dilin indeksində bir səhifə irəli gedir və sona çatanda əvvələ qayıdır. Böyük ID boşluqları olan 72 sintetik qeydin hər biri ən azı bir keçid aldı. Mətn tipli böyük ID-lərin istifadə olunduğu köçürmə görünüşü adi iki seçim siyahısını saxlayır. Bu seçim real link sayını saxlamır. Cari dil üzrə indeksli keçid bir yeri əvvəlki yazılara ayırır. Həqiqi klik təsiri ölçülməyib.
 - Mövzu prioriteti cari AZ boşluqları, TR pul mövzusu və sonra faktiki Google göstərimləri ilə təsdiqlənən mövzulardır. `grief` valideynlik açarı və əvvəlki ünvanlar qorunur. Mənşəyi dəqiq təsdiqlənməyən köhnə yazılar avtomatik oxucu yazısı sayılmır. Mümkün gələcək önizləmə yalnız təsdiqlənmiş redaksiya mənbəyi üçün başlığın altında kiçik mənbə sətridir. Ona ayrıca məhsul qərarı lazımdır.
@@ -127,3 +127,39 @@ Unikal oxu, könüllü daxili sayım, GA4, reklam və tövsiyə tarixçəsi ayr�
 ### LAV-164 üçün keçid ardıcıllığı
 
 [Ölçmə, axtarış və köhnə ünvanlar](measurement-search.md) üzrə müstəqil qəbul protokolunu tətbiq et. İctimai buraxılışdan əvvəl D1 üçün bərpa nöqtəsini və əvvəlki Worker versiyasını qeydə al. Əvvəlcə yalnız əlavə cədvəl yaradan `0034_search_reporting.sql` miqrasiyasını sınaq surətində və təsdiqlənmiş buraxılışda tətbiq et. `search_daily` olmadan yeni admin hesabatını yayımlama. Sonra eyni commit-dən paket yığ. Geriyə dönüş zamanı köhnə Worker-i qaytar və yeni cədvəli saxla. Köhnə müşahidələri silmə.
+
+## LAV-167 · Sorğu sərfi və büdcə
+
+[İş #344](https://github.com/fuadoglu/LavbeEtiraf/issues/344) · CF-02, CF-10, SEO-19. Sxem və xidmət dəyişmir. Geri dönüş üçün əvvəlki Worker paketini qaytar. Yeni indeks, daimi sayğac və məzmun keşi əlavə edilməyib.
+
+### Hər buraxılışda lokal yoxlama
+
+`cloudflare/` daxilində kilidlənmiş asılılıqlarla `npm run build` və `npm run bench:d1` işlə. `npm run check` bu sınağı da çağırır. Müqayisə üçün eyni sınaq skriptini və eyni asılılıqları əvvəlki və yeni Worker mənbələri ilə işlət. Lokal D1-də 790 sintetik yazı, 17 dil, hər dildə səkkiz dolu mövzu, bir təsdiqli versiya və sınaq əməkdaşı var. Ölçmə hazırlıqdan sonra başlayır. Hər yol üçün SQL əmrlərinin sayı, `meta.rows_read` və `meta.rows_written` toplanır. Giriş yoxlamaları daxildir. Hər ssenaridə sıfır yazı, 50-dən çox olmayan SQL əmri və [ayrı oxu həddi](../../../cloudflare/bench/d1-budget.ts) tələb edilir.
+
+| Ssenari | Əvvəl oxunan sətir | İndi oxunan sətir | İndi SQL sayı |
+| --- | ---: | ---: | ---: |
+| Sitemap indeksi | 3950 | 36 | 2 |
+| Bir dilin XML hissəsi | 4044 | 3259 | 6 |
+| İlk lent | 181 | 181 | 3 |
+| Boş həftəlik lent | 35 | 1 | 1 |
+| İkinci səhifə | 205 | 173 | 3 |
+| Mövzu | 202 | 202 | 3 |
+| Etiraf səhifəsi | 431 | 394 | 7 |
+| Dərc olunmuş yazıların növbəsi | 3996 | 1975 | 5 |
+| SEO və gəlir paneli | 14308 | 12722 | 30 |
+| Boş müzakirə növbəsi | 812 | 16 | 3 |
+| Search Console üçün dil növbəsində uyğun URL seçimi | 2370 | 142 | 1 |
+
+- İndeks yalnız tam ədəd açarlarının diapazonu bütün mümkün ünvanların bir hissəyə sığdığını sübut etdikdə dil üzrə mövcudluğu yoxlayır. Digər hallarda hissələrin sayını hesablamaq üçün dəqiq sayım qalır. Dil XML-i üçün əks dil keçidləri yalnız göstərilən səhifələrə hesablanır. Hədlər fərqli mətnlərə əsaslanır. Bu nümunədə dil XML-i üç əlavə SQL əmri ilə daha az sətir oxuyur.
+- Səhifələmə dəqiq qalır. Böyük səhifə nömrələri və tam sayım dil üzrə yazı sayı ilə bahalaşır. SEO panelinin tam statistikasını, axtarışı və tövsiyələri kataloq böyüdükcə ayrıca ölç. Search Console dil növbəsində uyğun URL tapmasa ümumi seçimə qayıdır.
+- IndexNow hadisələri tranzaksiyada növbəyə düşür. Adi çatdırılma əvvəlki dəqiqəlik cədvəldədir. Çatışmayan qeydlərin bərpa sorğusu UTC ilə saatın 01, 16, 31 və 46-cı dəqiqələrində işləyir. Böyük geriləmiş növbənin bərpası bir neçə dövr çəkə bilər. Host üzrə gözləmə və paralel göndərmə kilidi qorunur.
+- Keçid, geri çəkilmə, `hreflang`, mövzu hədləri, görünürlük və əməkdaş icazələrini tam sınaq dəsti ilə yoxla. Sxem və idxal üçün bütövlük yoxlamaları qalır. Adi monitorinqdə ağır diaqnostikanı təkrarlamadan aqreqat telemetriyadan istifadə et.
+
+### Aylıq izləmə
+
+[Workers Standard](https://developers.cloudflare.com/workers/platform/pricing/) üçün baza ayda 5 ABŞ dollarıdır. Hesab üzrə 10 milyon sorğu və 30 milyon CPU millisaniyəsi daxildir. [D1](https://developers.cloudflare.com/d1/platform/pricing/) üçün 25 milyard oxunan və 50 milyon yazılan sətir, 5 GB saxlama daxildir. Hədləri qərar zamanı provayderdə yenidən yoxla.
+
+1. Hesab dövrü üzrə bütün Worker və bazaların cəmini götür. CPU mikrosaniyələrini 1000-ə böl. Saxlamanı ayrıca ölç. Sətirlərlə yanaşı SQL çağırışlarını da müqayisə et. [D1 analitikası](https://developers.cloudflare.com/d1/observability/metrics-analytics/) üzrə sorğu seçməsini hesabın yekun sərfinə əlavə etmə.
+2. Dövrün proqnozu üçün indiki sərfin üzərinə son tam günlərin orta sərfini qalan günlərin sayına vurub əlavə et. Ən sıx günlə ikinci proqnoz qur. Buraxılışdan əvvəl və sonra bərabər müddət, mümkün qədər oxşar trafik və hər min sorğuya düşən sətir sayı üzrə müqayisə apar.
+3. Proqnoz hər hansı daxil edilmiş həcmin 70 faizinə çatırsa ən çox sərf edən sorğu qruplarını ayır. 90 faizdə qeyri-təcili diaqnostika və idxalı təxirə sal, avtomatlaşdırılmış trafik və bahalı filtr sorğularını yoxla. Geri çəkilmə, moderasiya, bərpa və giriş nəzarətini saxlamaq vacibdir. Bu rəqəmlər əməliyyat tövsiyəsidir. Avtomatik dayandırma aktivləşdirilmir.
+4. [Workers xərc məhdudiyyəti](https://developers.cloudflare.com/workers/platform/spend-management/) xidmətin əlçatanlığına təsir edə bilər və D1 üçün ayrıca sərt hədd vermir. Tarif dəyişməsi, ödənişli əlavə və avtomatik dayandırma ayrıca sahib qərarı tələb edir.

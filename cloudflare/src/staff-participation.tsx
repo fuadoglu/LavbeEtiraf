@@ -122,7 +122,7 @@ function permission(staff: Staff, language?: string) {
     };
 }
 const source =
-    " FROM staff_participation_items p JOIN stories s ON s.id=p.story LEFT JOIN reader_comments m ON m.id=p.parent AND m.story=s.id ";
+    " FROM staff_participation_items p CROSS JOIN stories s ON s.id=p.story LEFT JOIN reader_comments m ON m.id=p.parent AND m.story=s.id ";
 const visibleParent =
     "m.status='public' AND m.approved=1 AND m.published_at<=?";
 function eligible(c: Context, staff: Staff, q: Query, write = false) {

@@ -1,5 +1,7 @@
 # Alternativ icra mühiti üzrə qərar
 
+**LAV-167.** Sahib Workers Paid planına keçib. Cari [ölçmə və xərc qaydası](production.md) aylıq hesab limitlərinə əsaslanır. İlkin Free ssenariləri tarixi müqayisə üçün qalır. Plan və ödəniş ayarlarına müdaxilə bu işə daxil deyil.
+
 **LAV-158.** Sahib ayrıca D1 miqrasiyası və pulsuz ictimai keçid tapşırıb. [Keçid qaydası](production.md) bu işə aiddir. Aşağıdakı əvvəlki qərarlar lokal sınaqların tarixçəsidir. Kodun hazırlanması domenin dəyişdiyini təsdiqləmir.
 
 **Lokal qərar — CONDITIONAL.** CF-01 və CF-02 üzrə yoxlanmış nümunələr növbəti lokal model və məlumat sınaqlarına imkan verir. Tam axtarışla aylıq 500 min baxış ssenarisində pulsuz oxuma kvotası aşılır. Real CPU və disk sərfi ölçülməyib. **Canlı keçid — NO-GO.** Tam rol, redaksiya, brauzer və geriyə sinxronizasiya yoxlamaları açıqdır.

@@ -17,6 +17,8 @@
         "tests/staff-password.test.ts",
         "tests/workspace.test.ts",
         "bench/index-options.ts",
-        "bench/queue-sample.ts"
+        "bench/queue-sample.ts",
+        "bench/d1-budget.ts",
+        "bench/load.ts"
     ]
 }

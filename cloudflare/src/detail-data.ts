@@ -155,9 +155,8 @@ export function detailQueries(
                 (page.comments_page - 1) * l.comments,
             ),
     ];
-    // Two bounded index scans per category, without a compound SELECT for
-    // every topic (D1 limits the number of UNION terms). Read only IDs until
-    // after the limit, preserving the recent and most-supported order.
+    // Carry the small public projection through each ordered seek. Hydrating
+    // the IDs afterwards would read each matching story a second time.
     const keys = Object.keys(language.categories).filter(
         (key) => key !== category,
     );
@@ -185,30 +184,48 @@ export function detailQueries(
         "FROM sample a CROSS JOIN stories s ON s.id=a.id WHERE " +
         visibleAs("s") +
         " UNION ALL ";
-    const query = (bySupport: boolean) =>
-        "SELECT s.id,s.public_id,s.title,s.category_key,s.active_supports,s.unique_read_count," +
-        (bySupport ? "1" : "0") +
-        " AS pass, j.key AS position FROM topics t " +
-        "CROSS JOIN json_each((SELECT json_group_array(id) FROM (SELECT id FROM stories WHERE locale=? AND category_key=t.topic AND " +
+    const recentLimit = Math.floor(l.pool / 2);
+    const seek = (bySupport: boolean) =>
+        "(SELECT json_group_array(json_array(id,public_id,title,active_supports,unique_read_count)) FROM (" +
+        "SELECT id,public_id,title,active_supports,unique_read_count FROM stories WHERE locale=? AND category_key=t.topic AND " +
         visible +
         " ORDER BY " +
         (bySupport ? "active_supports DESC," : "") +
-        "published_at DESC,id DESC LIMIT ?))) j " +
-        "JOIN stories s ON s.id=j.value";
+        "published_at DESC,id DESC LIMIT ?))";
+    const unpack = (pass: number, items: string) =>
+        "SELECT json_extract(j.value,'$[0]') id,json_extract(j.value,'$[1]') public_id," +
+        "json_extract(j.value,'$[2]') title,t.topic category_key,json_extract(j.value,'$[3]') active_supports," +
+        "json_extract(j.value,'$[4]') unique_read_count," +
+        pass +
+        " AS pass,j.key AS position FROM recent t CROSS JOIN json_each(" +
+        items +
+        ") j";
+    // A short first page already contains the entire category. Keep both
+    // passes for the historical string-key transfer view.
+    const supported = numericId
+        ? "CASE WHEN json_array_length(t.items)<=? THEN '[]' ELSE " +
+          seek(true) +
+          " END"
+        : seek(true);
     statements.push(
         db
             .prepare(
                 "WITH topics(topic) AS (VALUES " +
                     keys.map(() => "(?)").join(",") +
-                    ")" +
-                    (numericId ? rotation : "") +
-                    query(false) +
-                    " UNION ALL " +
-                    query(true) +
+                    "), recent AS MATERIALIZED (SELECT t.topic," +
+                    seek(false) +
+                    " AS items FROM topics t)" +
+                    (numericId ? rotation : " ") +
+                    unpack(0, "t.items") +
+                    " WHERE j.key < ? UNION ALL " +
+                    unpack(1, supported) +
                     " ORDER BY pass,position",
             )
             .bind(
                 ...keys,
+                language.code,
+                now,
+                recentLimit + 1,
                 ...(numericId
                     ? [
                           language.code,
@@ -223,9 +240,8 @@ export function detailQueries(
                           now,
                       ]
                     : []),
-                language.code,
-                now,
-                Math.floor(l.pool / 2),
+                recentLimit,
+                ...(numericId ? [recentLimit] : []),
                 language.code,
                 now,
                 l.pool,

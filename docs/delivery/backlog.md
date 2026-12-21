@@ -988,3 +988,9 @@ Ayrıca təsdiqlənən HTTPS resursu üçün Google faylı yalnız öz ünvanın
 **Issue:** [#342](https://github.com/fuadoglu/LavbeEtiraf/issues/342). **Asılılıq:** LAV-165. **Qəbul:** UI-03, UI-06, UI-07, UI-08, UI-09, UI-10, UI-11, UI-15, UI-16, UI-17, UI-18, UI-19, UI-24, UI-25, UI-26, UI-27, UI-28, UI-32, UI-39, UI-40, CFG-02, LOC-01, LOC-02, LOC-03, LOC-04, LOC-05, LOC-06, LOC-07, LOC-08, PWA-03, ADV-02, ADV-03.
 
 Yazı səhifəsinə təkrar keçidi, Unicode limitlərini və könüllü qaralamanı sına. Mobil menyu, ilk razılıq, redaktor və müzakirə keçidinin [ölçmələrini](ui-writing-166.md) sintetik lokal mühitdə təkrarla.
+
+## LAV-167 · D1 oxunuşları və aylıq xərc
+
+**Issue:** [#344](https://github.com/fuadoglu/LavbeEtiraf/issues/344). **Asılılıq:** LAV-166. **Qəbul:** CF-02, CF-10, SEO-19.
+
+Sitemap, lent, tövsiyələr, moderasiya, Search Console və IndexNow üçün təkrar oxunuşları azalt. Eyni sintetik məlumatla D1 sətir sərfini [ölç](cloudflare/production.md). Nəticələrin görünürlüğü, səhifələmə, rol sərhədləri, geri çəkilmə və göndərmə qaydalarını sına. Hesab üzrə aylıq proqnozu sintetik ölçülərdən ayrı saxla.

@@ -186,9 +186,6 @@ app.on(
             return c.notFound();
         const now = c.get("now"),
             path = pathname.slice(language.segment.length + 1);
-        const stats = await eligible(c.env.DB, now, path, cat, sub);
-        const current = stats.find((r) => r.code === language.code);
-        if (!current?.n && sub) return c.notFound();
         const where =
             (cat ? " AND category_key=?" : "") +
             (sub ? " AND subtopic=?" : "") +
@@ -205,6 +202,48 @@ app.on(
             ...(sub ? [sub] : []),
             ...(sort === "weekly" ? [monday(now)] : []),
         ];
+        const redirect =
+            legacy ||
+            searchParams.get("page") === "1" ||
+            searchParams.get("sort") === "new";
+        // Reciprocal hreflang exists only on canonical first pages.
+        // Subtopic admission always checks the current locale, even for
+        // a weekly feed without any publications during the current week.
+        const stats =
+            sub || (!redirect && sort === "new")
+                ? await eligible(
+                      c.env.DB,
+                      now,
+                      path,
+                      cat,
+                      sub,
+                      !redirect && sort === "new" && page === 1
+                          ? undefined
+                          : language,
+                  )
+                : [];
+        const current = stats.find((r) => r.code === language.code);
+        if (!current?.n && sub) return c.notFound();
+        if (redirect) {
+            // Page one is valid even when the feed is empty. Further pages
+            // must exist but no card, ranking or discussion metadata is needed.
+            if (
+                page > 1 &&
+                !(await c.env.DB.prepare(
+                    "SELECT 1" + scope + " LIMIT 1 OFFSET ?",
+                )
+                    .bind(...filters, (page - 1) * catalog.size)
+                    .first())
+            )
+                return c.notFound();
+            return c.redirect(
+                origin +
+                    pathname +
+                    (legacy ? "/topics/" + cat : "") +
+                    query(sort, page, searchParams),
+                301,
+            );
+        }
         const rows = (
             await c.env.DB.prepare(cardQuery("SELECT *" + scope + order))
                 .bind(
@@ -220,19 +259,6 @@ app.on(
                 .all<Story>()
         ).results;
         if (page > 1 && !rows.length) return c.notFound();
-        if (
-            legacy ||
-            searchParams.get("page") === "1" ||
-            searchParams.get("sort") === "new"
-        ) {
-            return c.redirect(
-                origin +
-                    pathname +
-                    (legacy ? "/topics/" + cat : "") +
-                    query(sort, page, searchParams),
-                301,
-            );
-        }
         const options = cat
             ? subtopicQuery(c.env.DB, now, language, cat)
             : undefined;

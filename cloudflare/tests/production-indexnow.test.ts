@@ -279,3 +279,19 @@ test("a 429 without retry-after cools down all pending URLs for at least one hou
     expect(calls).toHaveLength(2);
     expect(await count("receipt")).toBe(2);
 });
+
+test("a missing receipt is repaired on the offset slot while normal publications go out immediately", async () => {
+    await publish();
+    await sql("DELETE FROM discovery_outbox");
+    await publish();
+    // 02:09 UTC. The new row is already enqueued by the D1 trigger.
+    await run(0);
+    expect(await count("receipt")).toBe(1);
+    await run(6);
+    expect(await count("receipt")).toBe(1);
+    await run(7);
+    expect(await count("receipt")).toBe(2);
+    await run(22);
+    expect(calls).toHaveLength(2);
+    expect(await count("receipt")).toBe(2);
+});

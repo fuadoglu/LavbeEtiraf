@@ -1063,7 +1063,6 @@ async function dashboard(ctx: Screen, q: Fields) {
     const staffPage = Number(q.staff_page || 1);
     const queries = [
         db.prepare(guard).bind(...auth(ctx)),
-        report.eligible,
         report.groups,
         db
             .prepare(coverageQuery)
@@ -1157,9 +1156,15 @@ async function dashboard(ctx: Screen, q: Fields) {
                 .prepare(reviewQuery)
                 .bind(...scope.args, catalog.excerpt + 16, limits.per_page),
         );
+    // Only a version filter can narrow the evidence denominator beyond
+    // the authorized locale totals already computed in this snapshot.
+    if (q.version) queries.push(report.eligible);
+    const snapshot = await db.batch<Record<string, unknown>>(queries);
+    const versionCount = q.version
+        ? Number(snapshot.pop()!.results[0]!.amount)
+        : undefined;
     const [
         admin,
-        eligible,
         groups,
         topics,
         stats,
@@ -1175,9 +1180,8 @@ async function dashboard(ctx: Screen, q: Fields) {
         outcome,
         observations,
         review,
-    ] = (await db.batch(queries)) as unknown as [
+    ] = snapshot as unknown as [
         FieldRows<unknown>,
-        FieldRows<{ amount: number }>,
         FieldRows<Group>,
         FieldRows<Coverage>,
         FieldRows<Stats>,
@@ -1226,7 +1230,9 @@ async function dashboard(ctx: Screen, q: Fields) {
         outcome: outcome.results,
         countriesPage,
         countriesLast,
-        eligible: eligible.results[0]!.amount,
+        eligible:
+            versionCount ??
+            stats.results.reduce((sum, row) => sum + row.items, 0),
         groups: groups.results,
         stats: group(stats.results),
         samples: group(samples.results),

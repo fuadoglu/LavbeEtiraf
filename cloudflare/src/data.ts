@@ -107,8 +107,10 @@ export const isHosted = (env: Bindings) =>
 export const enabledRuntime = (env: Bindings) =>
     (env.LAB === "synthetic" && !env.WORKSPACE && !env.PRODUCTION) ||
     isHosted(env);
-export async function counts(db: D1Database, now: string) {
-    const base = " FROM stories WHERE " + visible;
+export async function counts(db: D1Database, now: string, locale?: string) {
+    const base =
+        " FROM stories WHERE " + (locale ? "locale=? AND " : "") + visible;
+    const args = locale ? [locale, now] : [now];
     // Total visible stories, including repetitions, define the fixed story slices.
     // Eligibility for an individual landing uses distinct normalized texts only.
     const queries = [
@@ -125,7 +127,7 @@ export async function counts(db: D1Database, now: string) {
         sub: string | null;
         total: number;
         n: number;
-    }>(queries.map((sql) => db.prepare(sql).bind(now)));
+    }>(queries.map((sql) => db.prepare(sql).bind(...args)));
     const totals = new Map<string, number>();
     for (const r of category!.results)
         totals.set(r.locale, (totals.get(r.locale) ?? 0) + r.total);
@@ -166,11 +168,13 @@ export function thresholdQuery(
     now: string,
     cat?: string,
     sub?: string,
+    only?: Language,
 ) {
     const limit = sub ? catalog.subMin : cat ? catalog.categoryMin : 1;
+    const locales = only ? [only] : languages;
     const sql =
         "WITH locales(code) AS (VALUES " +
-        languages.map(() => "(?)").join(",") +
+        locales.map(() => "(?)").join(",") +
         ") SELECT code,(SELECT count(*) FROM (SELECT " +
         (cat ? "DISTINCT content_hash" : "1") +
         " FROM stories WHERE locale=code AND " +
@@ -181,7 +185,7 @@ export function thresholdQuery(
     return db
         .prepare(sql)
         .bind(
-            ...languages.map((l) => l.code),
+            ...locales.map((l) => l.code),
             now,
             ...(cat ? [cat] : []),
             ...(sub ? [sub] : []),
@@ -194,8 +198,9 @@ export async function eligible(
     path: string,
     cat?: string,
     sub?: string,
+    only?: Language,
 ): Promise<Stats> {
-    const result = await thresholdQuery(db, now, cat, sub).all<{
+    const result = await thresholdQuery(db, now, cat, sub, only).all<{
         code: string;
         n: number;
     }>();
