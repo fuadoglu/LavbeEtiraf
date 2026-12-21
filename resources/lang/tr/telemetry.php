@@ -16,4 +16,7 @@ return [
     'active' => 'Aktif okuma',
     'ad' => 'Reklam',
     'coverage' => 'Yalnızca uygun sayfalar. Yazarın görüntülemeleri, tartışmalar ve açık yorum formları GA4 ölçümüne dahil edilmez.',
+    'inbound' => 'İtiraflardan bağlantılar',
+    'duplicates' => 'Benzerlikleri incele',
+    'unverified' => 'Kaynak doğrulanmadı',
 ];

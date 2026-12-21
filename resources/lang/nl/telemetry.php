@@ -16,4 +16,7 @@ return [
     'active' => 'Actief lezen',
     'ad' => 'Advertentie',
     'coverage' => 'Alleen geschikte pagina’s. GA4 sluit auteursweergaven, discussies en open reactieformulieren uit.',
+    'inbound' => 'Links vanuit verhalen',
+    'duplicates' => 'Mogelijke duplicaten controleren',
+    'unverified' => 'Herkomst niet bevestigd',
 ];

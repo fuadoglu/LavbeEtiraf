@@ -829,3 +829,86 @@ test("standalone comment and recovery forms enforce visibility, existence and pr
         await mf.dispose();
     }
 });
+
+test("the transfer view keeps exact string keys and does not require the rotation index", async () => {
+    const main = row("family"),
+        other = row("work");
+    const { db, mf } = await lab([main, other]);
+    try {
+        const { detailQueries } = await import("../src/detail-data");
+        await db.prepare("ALTER TABLE stories RENAME TO backing").run();
+        await db
+            .prepare(
+                "CREATE VIEW stories AS SELECT printf('%020d',9007199254740992+id) id,public_id,locale,category_key,active_supports,unique_read_count,title,body,status,deleted_at,published_at,approved,ever_public,public_revision,author_display_name FROM backing",
+            )
+            .run();
+        const rows = await detailQueries(
+            db,
+            now,
+            l,
+            "00009007199254740993",
+            "family",
+        )[3]!.all<{ id: string }>();
+        expect(rows.results.map((r) => r.id)).toEqual([
+            "00009007199254740994",
+            "00009007199254740994",
+        ]);
+    } finally {
+        await mf.dispose();
+    }
+}, 90000);
+
+test("the reserved slot covers older language batches even with large gaps in IDs", async () => {
+    const { detailQueries, selectCandidates } =
+        await import("../src/detail-data");
+    const { insert, values } = await import("./lab");
+    const topics = Object.keys(l.categories);
+    const sample = topics.flatMap((key, i) =>
+        Array.from({ length: 6 }, (_, j) => ({
+            ...row(key),
+            id: 100000 * i + 1 + j,
+        })),
+    );
+    const { db, mf } = await lab();
+    try {
+        const sql = insert
+            .replace("stories (", "stories (id,")
+            .replace("VALUES (", "VALUES (?,");
+        const chosen = new Set<string>();
+        for (let start = 0; start < sample.length; start += 12) {
+            await db.batch(
+                sample
+                    .slice(start, start + 12)
+                    .map((r) => db.prepare(sql).bind(r.id, ...values(r))),
+            );
+        }
+        for (let start = 0; start < sample.length; start += 12) {
+            const chunk = sample.slice(start, start + 12);
+            const responses = await db.batch<
+                import("../src/detail-data").Candidate
+            >(
+                chunk.map(
+                    (r) => detailQueries(db, now, l, r.id, r.category_key)[3]!,
+                ),
+            );
+            for (const [j, result] of responses.entries()) {
+                const current = chunk[j]!;
+                const selected = selectCandidates(
+                    result.results,
+                    current as import("../src/detail-data").ReaderStory,
+                    l,
+                    new Map(),
+                );
+                expect(selected).toHaveLength(3);
+                expect(selected[0]!.pass).toBe(-1);
+                expect(selected[0]!.category_key).not.toEqual(
+                    current.category_key,
+                );
+                chosen.add(selected[0]!.public_id);
+            }
+        }
+        expect(chosen.size).toBe(sample.length);
+    } finally {
+        await mf.dispose();
+    }
+}, 90000);

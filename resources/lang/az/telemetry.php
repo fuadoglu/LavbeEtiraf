@@ -16,4 +16,7 @@ return [
     'active' => 'Aktiv oxu',
     'ad' => 'Reklam',
     'coverage' => 'Yalnız uyğun səhifələr. Açıq rəy forması, müəllif və müzakirə olan səhifələr GA4 ilə ölçülmür.',
+    'inbound' => 'Etiraflardan keçidlər',
+    'duplicates' => 'Oxşarlığı yoxla',
+    'unverified' => 'Mənşə təsdiqlənməyib',
 ];

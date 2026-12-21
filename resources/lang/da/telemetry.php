@@ -16,4 +16,7 @@ return [
     'active' => 'Aktiv læsning',
     'ad' => 'Annonce',
     'coverage' => 'Kun egnede sider. GA4 udelader forfatterbesøg, diskussioner og åbne kommentarformularer.',
+    'inbound' => 'Links fra fortællinger',
+    'duplicates' => 'Gennemgå mulige dubletter',
+    'unverified' => 'Ubekræftet oprindelse',
 ];

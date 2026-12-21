@@ -16,4 +16,7 @@ return [
     'active' => 'Leitura ativa',
     'ad' => 'Publicidade',
     'coverage' => 'Apenas páginas elegíveis. O GA4 exclui visitas do autor, discussões e formulários de comentários abertos.',
+    'inbound' => 'Links dos relatos',
+    'duplicates' => 'Verificar possíveis duplicatas',
+    'unverified' => 'Origem não confirmada',
 ];
