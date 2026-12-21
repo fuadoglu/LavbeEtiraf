@@ -115,8 +115,7 @@ export async function counts(db: D1Database, now: string) {
             base +
             " GROUP BY locale,category_key",
         "SELECT locale, category_key AS cat, subtopic AS sub, 0 AS total, count(DISTINCT content_hash) AS n" +
-            " FROM stories INDEXED BY discover_subtopics WHERE " +
-            visible +
+            base +
             " AND subtopic IS NOT NULL GROUP BY locale,category_key,subtopic",
     ];
     const [category, subtopic] = await db.batch<{
