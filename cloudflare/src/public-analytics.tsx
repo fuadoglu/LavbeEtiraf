@@ -1,4 +1,4 @@
-import { engines, framePolicy } from "./measurement-frame";
+import { engines, framePolicy, measurementOrigin } from "./measurement-frame";
 import { raw } from "hono/html";
 import catalog from "../.generated/catalog.json";
 import { publicRequest, productionOrigin } from "./workspace-runtime";
@@ -48,7 +48,9 @@ export function measurementPolicy(c: C) {
         "default-src 'none'; worker-src 'self'; script-src 'self'" +
         scripts +
         (state?.ads || state?.measure
-            ? "; frame-src" + (state?.measure ? " 'self'" : "") + ads
+            ? "; frame-src" +
+              (state?.measure ? " 'self' " + measurementOrigin : "") +
+              ads
             : "") +
         (state?.ads ? "; style-src-attr 'unsafe-inline'" : "") +
         "; style-src 'self'; img-src 'self' data:" +
@@ -210,16 +212,18 @@ const measure = String.raw`
   function start() {
     script = document.createElement('iframe');
     script.hidden = true;
-    script.setAttribute('sandbox', 'allow-scripts');
+    const remote = 'credentialless' in script && own.dataset.frameOrigin;
+    if (remote) script.credentialless = true;
+    script.setAttribute('sandbox', remote ? 'allow-scripts allow-same-origin' : 'allow-scripts');
     script.setAttribute('aria-hidden', 'true');
     script.referrerPolicy = 'no-referrer';
-    script.src = '/' + segment + '/external-consent/frame';
+    script.src = (remote || '') + '/' + segment + '/external-consent/frame';
     script.onload = () => {
       if (stopped || port) return;
       const pipe = new MessageChannel();
       port = pipe.port1;
-      // The sandbox has an opaque origin. Only the dedicated port carries events.
-      script.contentWindow.postMessage('lavbe-measure', '*', [pipe.port2]);
+      // Only the opaque fallback requires a wildcard target.
+      script.contentWindow.postMessage('lavbe-measure', remote || '*', [pipe.port2]);
       activate();
     };
     if (document.body) document.body.appendChild(script);
@@ -334,6 +338,7 @@ export function measurementScript(
             data-code={l.code}
             data-segment={l.segment}
             data-origin={productionOrigin}
+            data-frame-origin={measurementOrigin}
             data-site={catalog.site}
             data-engines={JSON.stringify(engines)}
             data-surface={surface}

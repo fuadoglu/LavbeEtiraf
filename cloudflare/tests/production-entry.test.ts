@@ -16,6 +16,7 @@ const origin = "https://lavbe.com";
 const host = new URL(origin).hostname;
 const key = () => "base64:" + randomBytes(32).toString("base64");
 const token = randomBytes(16).toString("hex");
+const googleFile = "google" + randomBytes(8).toString("hex") + ".html";
 const seal = randomBytes(32).toString("hex");
 const operator = randomUUID() + "@operator.invalid";
 const appKey = key();
@@ -36,6 +37,7 @@ async function sandbox(readonly = false) {
             bindings: {
                 PRODUCTION_MODE: readonly ? "readonly-v1" : "public-v1",
                 PRODUCTION_HOST: host,
+                GOOGLE_SITE_FILE: googleFile,
                 DATABASE_SEAL: seal,
                 APP_KEY: appKey,
                 MFA_KEY: key(),
@@ -201,6 +203,30 @@ test("canonical HTTPS redirects only safe methods and rejects unrelated origins"
         expect((await get(p)).status).toBe(404);
     expect((await visit(origin + "/az/write", "PUT")).status).toBe(405);
 });
+test("Google verification is confined to the exact public HTTPS file", async () => {
+    const url = origin + "/" + googleFile;
+    const res = await visit(url);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toContain("no-store");
+    expect(res.headers.get("X-Robots-Tag")).toContain("noindex");
+    expect(res.headers.has("Set-Cookie")).toBe(false);
+    expect(await res.text()).toBe("google-site-verification: " + googleFile);
+    const head = await visit(url, "HEAD");
+    expect(head.status).toBe(200);
+    expect(await head.text()).toBe("");
+    expect((await visit(url, "POST")).status).toBe(405);
+    for (const other of [
+        url + "?other",
+        url.replace("https:", "http:"),
+        url.replace("://", "://www."),
+        origin + "/google" + token.slice(0, 16) + ".html",
+    ]) {
+        const denied = await visit(other);
+        expect(denied.status).toBe(404);
+        expect(denied.headers.has("Location")).toBe(false);
+    }
+});
+
 test("the selected D1 must be the only admitted database identity", async () => {
     expect((await get("/ready")).status).toBe(200);
     try {
@@ -424,6 +450,7 @@ test("cutover read-only mode suppresses write requests, state cookies, schedulin
         for (const file of [
             "/ads.txt",
             "/" + catalog.discovery.sampleKey + ".txt",
+            "/" + googleFile,
         ])
             expect((await session.dispatchFetch(origin + file)).status).toBe(
                 404,
@@ -619,6 +646,44 @@ async function analyticsFixture(readonly = false) {
         });
     return { ...site, read };
 }
+test("measurement alias only admits an isolated, cookieless HTTPS frame", async () => {
+    const url = "https://www.lavbe.com/az/external-consent/frame";
+    const headers = {
+        "Sec-Fetch-Site": "same-site",
+        "Sec-Fetch-Dest": "iframe",
+    };
+    const res = await mf.dispatchFetch(url, { headers, redirect: "manual" });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Security-Policy")).toContain(
+        "frame-ancestors " + origin + ";",
+    );
+    expect(res.headers.get("Cache-Control")).toContain("no-store");
+    expect(res.headers.has("Set-Cookie")).toBe(false);
+    expect(await res.text()).toContain(
+        'data-frame-origin="https://www.lavbe.com"',
+    );
+    for (const extra of [
+        { DNT: "1" },
+        { "Sec-GPC": "1" },
+        { "Sec-Fetch-Site": "cross-site" },
+        { "Sec-Fetch-Dest": "document" },
+        { Cookie: analyticsCookie },
+    ] as Record<string, string>[]) {
+        const result = await mf.dispatchFetch(url, {
+            headers: { ...headers, ...extra },
+            redirect: "manual",
+        });
+        expect(result.status).toBe(404);
+    }
+    for (const other of [url + "?x", url.replace("https:", "http:")]) {
+        const result = await mf.dispatchFetch(other, {
+            headers,
+            redirect: "manual",
+        });
+        expect(result.status).toBe(404);
+    }
+});
+
 test("ad verification follows staff settings independently of delivery, and read-only suppresses analytics", async () => {
     const { session, storage, read } = await analyticsFixture(true);
     try {
@@ -861,6 +926,17 @@ test("GA4 requires consent, eligible anonymous pages, and a matching active sett
                 "https://www.googletagmanager.com/gtag/js?id=" + measurement,
             );
             expect(appended[0]?.referrerPolicy).toBe("no-referrer");
+            const consent = childConsole.dataLayer.filter(
+                (entry) => entry[0] === "consent",
+            );
+            expect(consent).toHaveLength(1);
+            expect(consent[0]?.[1]).toBe("default");
+            expect(consent[0]?.[2]).toEqual({
+                analytics_storage: "denied",
+                ad_storage: "denied",
+                ad_user_data: "denied",
+                ad_personalization: "denied",
+            });
             const events = childConsole.dataLayer.filter(
                 (entry) => entry[0] === "event",
             );
@@ -1065,6 +1141,21 @@ test("GA-02/03/04: isolated browser traffic, real interaction, revalidation and 
     const fake = String.raw`
  let hidden=false;
  try{parent.document.body.innerText}catch(e){hidden=e.name==='SecurityError'}
+ // A real tag reads document.cookie during initialization. In an opaque
+ // frame the native getter throws, and a tag expecting storage drops the hit.
+ if(document.cookie !== '') throw Error('Cookies exposed');
+ document.cookie='OTHER=CANARY; path=/';
+ if(document.cookie !== '') throw Error('Unexpected cookie accepted');
+ document.cookie='_ga=CANARY; path=/';
+ if(window.credentialless) {
+   if(window.origin !== 'https://www.lavbe.com' || document.cookie !== '_ga=CANARY') throw Error('Invalid isolated state');
+   if(!window.dataLayer.some(e=>e[0]==='consent' && e[2].analytics_storage==='granted')) throw Error('Missing grant');
+ } else {
+   if(document.cookie !== '') throw Error('Cookie persisted');
+   let isolatedStorage = false;
+   try { localStorage.getItem('CANARY'); } catch(e) { isolatedStorage = e.name==='SecurityError'; }
+   if(!isolatedStorage) throw Error('Storage accessible');
+ }
  const queue=window.dataLayer, config=queue.find(r=>r[0]==='config')[2];
  function batch(items){
  const data=items.filter(r=>r[0]==='event').map(r=>({name:r[1],fields:r[2],hidden,manual:config.send_page_view===false,ignore:config.ignore_referrer}));
@@ -1076,19 +1167,33 @@ test("GA-02/03/04: isolated browser traffic, real interaction, revalidation and 
         await ctx.route("**/*", async (route) => {
             const request = route.request(),
                 url = new URL(request.url());
-            if (url.origin === origin) {
+            const remote =
+                url.origin === "https://www.lavbe.com" &&
+                url.pathname.endsWith("/external-consent/frame");
+            if (url.origin === origin || remote) {
                 if (fail && url.pathname.endsWith("/check"))
                     return route.abort();
                 const h = await request.allHeaders();
-                const response = await read(url.pathname + url.search, {
-                    Cookie: granted ? analyticsCookie : "",
-                    "Sec-Fetch-Dest":
-                        h["sec-fetch-dest"] ??
-                        (url.pathname.endsWith("/frame")
-                            ? "iframe"
-                            : "document"),
-                    "Sec-Fetch-Site": h["sec-fetch-site"] ?? "same-origin",
-                });
+                const response = remote
+                    ? await session.dispatchFetch(url.href, {
+                          redirect: "manual",
+                          headers: {
+                              "Sec-Fetch-Site":
+                                  h["sec-fetch-site"] ?? "same-site",
+                              "Sec-Fetch-Dest": h["sec-fetch-dest"] ?? "iframe",
+                              ...(h.cookie ? { Cookie: h.cookie } : {}),
+                          },
+                      })
+                    : await read(url.pathname + url.search, {
+                          Cookie: granted ? analyticsCookie : "",
+                          "Sec-Fetch-Dest":
+                              h["sec-fetch-dest"] ??
+                              (url.pathname.endsWith("/frame")
+                                  ? "iframe"
+                                  : "document"),
+                          "Sec-Fetch-Site":
+                              h["sec-fetch-site"] ?? "same-origin",
+                      });
                 const headers = Object.fromEntries(response.headers);
                 for (const k of [
                     "content-length",
@@ -1230,6 +1335,9 @@ test("GA-02/03/04: isolated browser traffic, real interaction, revalidation and 
             },
         });
         expect(loaders).toBe(5);
+        expect(
+            (await ctx.cookies()).some((c) => c.name.startsWith("_ga")),
+        ).toBe(false);
         expect(events.filter((e) => e.name === "page_view")).toHaveLength(5);
         expect(unexpected).toEqual([]);
     } finally {
