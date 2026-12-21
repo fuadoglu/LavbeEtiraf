@@ -22,7 +22,7 @@ final class StaffOutcomesTest extends TestCase
         ModeratorGrant::query()->create(['user_id' => $actor->id, 'role' => $role,
             'locale' => $role === 'admin' ? '*' : 'en', 'reason' => 'Synthetic moderation test']);
         ModeratorMfa::query()->create(['user_id' => $actor->id, 'confirmed_at' => now()]);
-        $this->actingAs($actor)->withSession(['moderator.mfa_user_id' => $actor->id, 'moderator.mfa_verified_at' => time()]);
+        $this->actingAs($actor)->withSession(['moderator.mfa_user_id' => $actor->id, 'moderator.mfa_verified_at' => now()->timestamp]);
 
         return $actor;
     }
@@ -93,7 +93,8 @@ final class StaffOutcomesTest extends TestCase
 
     public function test_only_admin_can_see_localized_paged_staff_outcomes_without_private_data(): void
     {
-        $this->freezeTime();
+        // Keep the test clock distinct from wall time, including for MFA.
+        $this->travelTo(now()->subDay());
         config(['lavbe.pagination.moderation' => 1]);
         $moderator = $this->staff('moderator');
         $this->decision($moderator, 'appeal', 'restore_appeal');

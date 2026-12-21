@@ -199,10 +199,45 @@ test("monthly imports, observations, detail and export require administration an
         catalog.mfa.freshSeconds + 10,
         actor.id,
     );
-    expect((await actor.request(download, {})).status).not.toBe(200);
-    await actor.request(confirm, fields);
+    const challenge = staffPath + "/mfa/challenge";
+    for (const response of [
+        await actor.request(download, {}),
+        await actor.request(confirm, fields),
+        await upload(actor, heading + "\n" + line()),
+        await upload(
+            actor,
+            "locale,indexed_pages,impressions,clicks\nen,,100,10",
+            month,
+        ),
+    ]) {
+        expect(response.status).toBe(303);
+        expect(response.headers.get("location")).toBe(challenge);
+    }
     expect(await count("growth_observations")).toBe(0);
-    expect(await count("staff_growth_previews")).toBeLessThanOrEqual(1);
+    expect(await count("growth_months")).toBe(0);
+    expect(await count("staff_growth_previews")).toBe(1);
+
+    await observation(1, "indexed");
+    const summary = await doc(actor, scope);
+    expect(summary.querySelector("[data-eligible]")?.textContent).toBe("2");
+    expect(summary.querySelector('[data-signal="indexed"]')).toBeTruthy();
+    expect(summary.querySelector("#visibility-details")).toBeNull();
+    expect(summary.toString().includes(a.public_id)).toBe(false);
+
+    const path = base + "?details=1&observations_page=1";
+    const detail = await actor.request(path);
+    expect(detail.status).toBe(302);
+    expect(detail.headers.get("location")).toBe(challenge);
+    const resumed = await actor.request(staffPath + "/mfa/verify", {
+        code: actor.recovery[0]!,
+    });
+    expect(resumed.headers.get("location")).toBe(path);
+    const page = await doc(actor, "?details=1&observations_page=1");
+    expect(page.querySelectorAll("#visibility-details article")).toHaveLength(
+        1,
+    );
+    await run("UPDATE staff_grants SET active=0 WHERE user_id=?", actor.id);
+    expect((await actor.request(base)).status).not.toBe(200);
 });
 
 test("rejects wrong host, private or future path, untrusted field, invalid time and conflicting rows without echoing the input", async () => {
@@ -363,7 +398,7 @@ test("coverage counts distinct approved texts, preserving separate category and 
     );
     expect(scoped.querySelector("#traffic")).toBeNull();
     expect(scoped.querySelector('a[href="#traffic"]')).toBeNull();
-    expect(scoped.querySelectorAll(".workspace-jump-links a")).toHaveLength(5);
+    expect(scoped.querySelectorAll(".workspace-jump-links a")).toHaveLength(6);
     expect(
         scoped
             .querySelector("[data-category-gap]")
@@ -375,6 +410,22 @@ test("coverage counts distinct approved texts, preserving separate category and 
             ?.getAttribute("data-gap"),
     ).toBe(String(catalog.subMin - 1));
     expect(scoped.querySelectorAll("[data-problem]")).toHaveLength(1);
+    expect(
+        scoped.querySelector(
+            "[data-subtopic=mother] [data-eligibility=noindex]",
+        )?.textContent,
+    ).toContain(catalog.languages[0]!.telemetry.inbound + " 2");
+    expect(scoped.querySelector("[data-possible-duplicate]")).toBeNull();
+    const fresh = await doc(actor, scope + "&details=1");
+    expect(fresh.querySelectorAll("[data-possible-duplicate]")).toHaveLength(1);
+    for (const s of [a, b])
+        expect(
+            fresh.querySelector("[data-possible-duplicate]")?.innerHTML,
+        ).toContain(s.public_id);
+    for (const s of [hidden, future])
+        expect(
+            fresh.querySelector("[data-possible-duplicate]")?.innerHTML,
+        ).not.toContain(s.public_id);
     expect(scoped.querySelector("[data-inspection=en]")?.textContent).toBe(
         catalog.languages[0]!.growth.unknown,
     );
@@ -578,6 +629,7 @@ test("all supported language codes use their canonical URL segment and localized
         const nav = d.querySelector("nav.workspace-jump-links");
         expect(nav?.getAttribute("aria-label")).toBe(language.growth.title);
         const targets = [
+            "#sources",
             "#health",
             "#visibility",
             "#reports",
@@ -641,6 +693,12 @@ test("never confirms an unapproved revision even with inconsistent publication f
     await upload(actor, heading + "\n" + line());
     expect(await count("staff_growth_previews")).toBe(0);
     await run("UPDATE write_revisions SET status='approved' WHERE story=1");
+    // Approval flags cannot publish a snapshot that differs from the live edition.
+    await upload(actor, heading + "\n" + line());
+    expect(await count("staff_growth_previews")).toBe(0);
+    await run(
+        "UPDATE stories SET title='Pending title',body='Pending body' WHERE id=1",
+    );
     const fields = await prepare(actor, line());
     await run("UPDATE stories SET public_updated_at=? WHERE id=1", now);
     await actor.request(confirm, fields);

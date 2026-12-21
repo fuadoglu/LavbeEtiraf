@@ -1,3 +1,4 @@
+import { localEnabled, privateSignal } from "./local-counts";
 import { externalPermissions } from "./ads-check";
 import { Hono, type Context } from "hono";
 import { getContext } from "hono/context-storage";
@@ -13,7 +14,10 @@ import { query } from "./navigation";
 type App = { Bindings: Bindings; Variables: { now: string } };
 type C = Context<App>;
 const preferences = catalog.languages[0]!.consent;
-const names = preferences.cookies;
+const names = {
+    ...preferences.cookies,
+    suggestions: "__Host-lavbe-suggestions",
+};
 const options = {
     secure: true,
     httpOnly: true,
@@ -21,7 +25,7 @@ const options = {
     path: "/",
 } as const;
 const day = 86400;
-const external = ["analytics", "ads", "traffic"] as const;
+const external = ["analytics", "ads", "traffic", "suggestions"] as const;
 const searchResults = new WeakMap<C, SearchFields>();
 const answered = new WeakSet<C>();
 function status(c: C, name: string) {
@@ -40,6 +44,14 @@ function apply(c: C, choice: string) {
     if (choice === "accept_all" || choice === "decline_all") {
         save(c, names.analytics, allow);
         save(c, names.ads, allow);
+    }
+    if (choice === "decline_all") {
+        for (const name of [names.traffic, names.suggestions])
+            save(c, name, false);
+        deleteCookie(c, "__Host-lavbe-recent", {
+            ...options,
+            sameSite: "Strict",
+        });
     }
     if (!allow) deleteCookie(c, names.reader, options);
     answered.add(c);
@@ -135,9 +147,15 @@ consent.post("/:locale/external-consent", async (c) => {
     if (
         purpose === "traffic" &&
         form.choice === "accept" &&
-        c.env.TEST_TRAFFIC !== "aggregate"
+        c.env.TEST_TRAFFIC !== "aggregate" &&
+        !localEnabled(c)
     )
         return c.body(null, 404);
+    if (purpose === "suggestions" && form.choice === "decline")
+        deleteCookie(c, "__Host-lavbe-recent", {
+            ...options,
+            sameSite: "Strict",
+        });
     save(c, names[purpose], form.choice === "accept");
     return c.redirect("/" + l.segment + "/legal/cookies#cookie-choices", 303);
 });
@@ -320,13 +338,16 @@ export function ConsentControls({ l }: { l: Language }) {
                 <h2 id="external-consent-title">{t.choices}</h2>
                 <p>{t.external_body}</p>
                 {external.map((purpose) => {
+                    if (purpose === "suggestions" && !c.env.PRODUCTION)
+                        return null;
                     const name = names[purpose];
                     const choice = status(c, name);
                     const traffic = purpose === "traffic";
                     if (
                         traffic &&
                         choice === "unset" &&
-                        c.env.TEST_TRAFFIC !== "aggregate"
+                        c.env.TEST_TRAFFIC !== "aggregate" &&
+                        !localEnabled(c)
                     )
                         return null;
                     return (
@@ -353,15 +374,18 @@ export function ConsentControls({ l }: { l: Language }) {
                                     value={purpose}
                                 />
                                 <p id={"choice-" + purpose}>
-                                    {traffic
-                                        ? t.traffic
-                                        : purpose === "analytics"
-                                          ? t.external_analytics
-                                          : t.external_ads}{" "}
+                                    {purpose === "suggestions"
+                                        ? l.telemetry.history
+                                        : traffic
+                                          ? t.traffic
+                                          : purpose === "analytics"
+                                            ? t.external_analytics
+                                            : t.external_ads}{" "}
                                     · {t[choice]}
                                 </p>
                                 {(!traffic ||
-                                    c.env.TEST_TRAFFIC === "aggregate") &&
+                                    c.env.TEST_TRAFFIC === "aggregate" ||
+                                    localEnabled(c)) &&
                                     button(true, name, t.allow, purpose)}
                                 {button(false, name, t.decline, purpose)}
                             </form>
@@ -375,7 +399,11 @@ export function ConsentControls({ l }: { l: Language }) {
 
 export async function countRead(c: C, story: ReaderStory) {
     const old = getCookie(c, names.reader);
-    if (!preferences.enabled || status(c, names.reads) !== "accepted") {
+    if (
+        (c.env.PRODUCTION && privateSignal(c)) ||
+        !preferences.enabled ||
+        status(c, names.reads) !== "accepted"
+    ) {
         if (old !== undefined) deleteCookie(c, names.reader, options);
         return story.unique_read_count;
     }

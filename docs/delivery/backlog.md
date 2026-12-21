@@ -946,3 +946,27 @@ Sahibin ayrıca tapşırığı ilə [boş D1 bazası və dinamik Worker](cloudfl
 **Issue:** [#328](https://github.com/fuadoglu/LavbeEtiraf/issues/328). **Asılılıq:** LAV-158. **Qəbul:** UI-29, UI-35, UI-36, UI-37, UI-38, CF-04, CF-05.
 
 [Cloudflare heyət panelində](cloudflare/production.md) bütün keçidləri, sayğacları, filtrləri və qərarları saxla. Menyuda bölmə axtarışını, növbədən əməliyyata keçidi və uzun səhifələrdə istiqamətlənməni asanlaşdır. 17 dil, hər iki rol, dar ekran, klaviatura və JavaScript-siz ilkin HTML üzrə yoxla.
+
+## LAV-160 · Cloudflare paketinin bərpası və şəxsi brauzerdə MFA
+
+**Issue:** [#330](https://github.com/fuadoglu/LavbeEtiraf/issues/330). **Asılılıq:** LAV-158. **Qəbul:** MOD-17, CF-04, CF-07, CF-12, LOC-01.
+
+[İctimai Worker paketini](cloudflare/production.md) repodan bərpa et və yayım nüsxəsi ilə müqayisə et. Canlı verilənlər və giriş sirləri Git-dən kənarda qalır. Heyətə şəxsi brauzer seçimi ver. Müddətin dəyişməməsini, ləğvi, həssas əməliyyatları, fərqli hesabı və 17 dilin mətnlərini yoxla.
+
+## LAV-161 · Məxfilik, faktiki ölçmə və axtarış sübutu
+
+**Issue:** [#332](https://github.com/fuadoglu/LavbeEtiraf/issues/332). **Asılılıq:** LAV-160. **Qəbul:** CF-07, CF-08, CF-09, CF-12, SEO-12, SEO-13, SEO-14, SEO-20, SEO-21.
+
+Razılığın ləğvini, həssas səhifələrin təcridini və IndexNow limitlərini yoxla. Operator panelində sübut, əhatə, mənbə, gecikmə və səbəb ayrı görünsün. GSC avtomatlaşdırmasını yalnız təsdiqli property və icazə ilə işlət.
+
+## LAV-162 · Standart HTML, canonical URL, sürət və əlçatanlıq
+
+**Issue:** [#333](https://github.com/fuadoglu/LavbeEtiraf/issues/333). **Asılılıq:** LAV-161. **Qəbul:** CF-04, CF-05, CF-09, CF-10, SEO-08, SEO-09, SEO-19, LOC-01.
+
+Standart sənəd rejimini, GET və HEAD normallaşdırmasını, həqiqi 404 cavablarını, 17 dil, klaviatura, mobil, razılıq, həftə keçidi, D1 və səhifə sürətini sına.
+
+## LAV-163 · Məzmun əhatəsi, daxili keçidlər və buraxılış nəzarəti
+
+**Issue:** [#334](https://github.com/fuadoglu/LavbeEtiraf/issues/334). **Asılılıq:** LAV-162. **Qəbul:** CF-05, CF-10, CF-12, SEO-06, SEO-11, SEO-16, SEO-18, SEO-21, SEO-22.
+
+Mövzu həddi, təkrarlar, mənşə, etibarlı tövsiyələr və strukturlaşdırılmış məlumatlar eyni görünürlük qaydasını qorusun. Canlı kodun Git ilə uyğunluğunu yoxla.

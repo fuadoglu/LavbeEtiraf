@@ -88,3 +88,84 @@ test("0,1,4,5,6 and removal: visibility and distinct subtopics", async () => {
         await mf.dispose();
     }
 });
+
+test("same visibility rule for edits, scheduling, topic moves and restoration without stale XML or breadcrumbs", async () => {
+    const rows = Array.from({ length: 5 }, (_, i) => ({
+        public_id: "00000000-0000-4000-8000-" + String(i + 1).padStart(12, "0"),
+        locale: "az",
+        category_key: "family",
+        subtopic: "mother",
+        status: "public",
+        published_at: "2026-12-01 00:00:00",
+        title: "Fixture " + i,
+        body: "Sample " + i,
+    }));
+    const { mf, db } = await lab(rows);
+    const base = origin + "/az",
+        category = base + "/topics/family",
+        path = category + "/mother",
+        detail = base + "/confession/" + rows[4]!.public_id;
+    try {
+        for (const [changes, eligible, visible] of [
+            ["status='public'", true, true],
+            ["published_at='2027-01-01 00:00:00'", false, false],
+            [
+                "published_at='2026-12-01 00:00:00',content_hash=(SELECT content_hash FROM stories WHERE id=1)",
+                false,
+                true,
+            ],
+            [
+                "content_hash='v2',body='Fixture changed',category_key='work',subtopic=NULL",
+                false,
+                true,
+            ],
+            ["category_key='family',subtopic='mother'", true, true],
+            ["status='hidden'", false, false],
+            ["status='public'", true, true],
+            ["deleted_at='2026-12-15 00:00:00'", false, false],
+        ] as const) {
+            await db
+                .prepare("UPDATE stories SET " + changes + " WHERE id=5")
+                .run();
+            const [feed, xml, item] = await Promise.all(
+                [path, origin + "/sitemap-az-1.xml", detail].map(
+                    async (u) => await (await mf.dispatchFetch(u)).text(),
+                ),
+            );
+            expect(xml!.includes("<loc>" + detail + "</loc>")).toBe(visible);
+            expect(item!.includes('<h1 id="confession-title"')).toBe(visible);
+            for (const target of [category, path])
+                expect(xml!.includes("<loc>" + target + "</loc>")).toBe(
+                    eligible,
+                );
+            expect(
+                !!parseHTML(feed!).document.querySelector("meta[name=robots]"),
+            ).toBe(!eligible);
+            const page = parseHTML(item!).document;
+            if (visible) {
+                const json = JSON.parse(
+                    page.querySelector('script[type="application/ld+json"]')!
+                        .textContent!,
+                );
+                expect(json).toMatchObject({
+                    "@type": "WebPage",
+                    url: detail,
+                    inLanguage: "az",
+                    name: rows[4]!.title,
+                    datePublished: "2026-12-01T00:00:00+00:00",
+                });
+                expect(
+                    json.breadcrumb.itemListElement.map(
+                        (v: { item: string }) => v.item,
+                    ),
+                ).toEqual(
+                    [...page.querySelectorAll(".confession-breadcrumb a")]
+                        .map((a) => a.getAttribute("href"))
+                        .concat(detail),
+                );
+            }
+        }
+    } finally {
+        await mf.dispose();
+    }
+}, 90000);

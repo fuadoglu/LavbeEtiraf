@@ -56,6 +56,7 @@ class DocsTests(unittest.TestCase):
             shutil.copytree(ROOT / name, self.root / name)
         for name in (
             "cloudflare/README.md", "cloudflare/src/scheduler.ts", "routes/console.php",
+            "cloudflare/release/wrangler.example.json",
             "README.md", "AGENTS.md", "SECURITY.md",
         ):
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)

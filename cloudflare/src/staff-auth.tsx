@@ -11,6 +11,9 @@ import {
     freshToken,
     recoveryHash,
     sessionHash,
+    trustedSession,
+    rememberSession,
+    forgetTrust,
     readerLimitSql,
 } from "./session";
 import { destination } from "./staff-destination";
@@ -38,6 +41,7 @@ type Login = Pick<Staff, "id" | "email" | "version" | "session"> & {
 };
 const policy = catalog.mfa;
 const seconds = policy.sessionHours * 3600;
+const trustedSeconds = policy.trustedDays * 86400;
 const now = () => Math.floor(Date.now() / 1000);
 const options = {
     secure: true,
@@ -79,8 +83,12 @@ const signed =
     enabled;
 const verified =
     signed +
-    " AND m.confirmed_at IS NOT NULL AND s.mfa_at<=t.epoch AND s.mfa_until>t.epoch AND t.epoch-s.mfa_at<" +
-    seconds;
+    " AND m.confirmed_at IS NOT NULL AND s.mfa_at<=t.epoch AND s.mfa_until>t.epoch" +
+    " AND (t.epoch-s.mfa_at<" +
+    seconds +
+    " OR s.mfa_until-s.mfa_at=" +
+    trustedSeconds +
+    ")";
 const recent = "t.epoch-s.mfa_at<=" + policy.freshSeconds;
 export const activeStaffSql = "SELECT u.id" + verified;
 export const freshStaffSql = activeStaffSql + " AND " + recent;
@@ -94,6 +102,7 @@ async function binding(c: C, token = getCookie(c, cookie)) {
     return sid ? recoveryHash(c, "staff-session:" + token + ":" + sid) : null;
 }
 export function clearStaffCookie(c: C) {
+    forgetTrust(c);
     rotate(c);
 }
 function rotate(c: C, token?: string) {
@@ -257,9 +266,10 @@ function Heading({ title, intro }: { title: string; intro: string }) {
     );
 }
 const root = "/:locale/moderation";
-staffAuth.get(root + "/login", (c) => {
+staffAuth.get(root + "/login", async (c) => {
     const l = language(c);
     if (!l) return c.notFound();
+    if (await currentStaff(c)) return c.redirect(base(l), 302);
     const t = l.moderation,
         csrf = csrfToken(c);
     const flash = getCookie(c, notice);
@@ -354,20 +364,35 @@ staffAuth.post(root + "/login", async (c) => {
     const match = await matchesStaffPassword(c, user, password);
     await timer;
     if (!user || !match) return failed(c, l, "/login");
+    // A browser restart loses the session cookies. Only a valid password
+    // can redeem a remembered grant. Re-bind it once, in the login batch,
+    // without inheriting pending actions or refreshing either MFA deadline.
     const browser = await sessionHash(c, true);
+    const remembered = await trustedSession(c);
+    const at = now();
     const token = freshToken(),
         key = await binding(c, token);
-    const [inserted] = await db.batch([
+    const [inserted] = await db.batch<{ mfa_until: number | null }>([
         db
             .prepare(
-                "INSERT INTO staff_sessions(hash,browser_hash,user_id,version,expires_at) SELECT ?,?,u.id,u.version,? FROM staff_users u WHERE u.id=? AND u.version=? AND u.password_hash=? AND NOT EXISTS(SELECT 1 FROM reader_participants WHERE seed=? OR previous=?) AND " +
+                "INSERT INTO staff_sessions(hash,browser_hash,user_id,version,expires_at,mfa_at,mfa_until)" +
+                    " SELECT ?,?,u.id,u.version,COALESCE(prior.expires_at,?),prior.mfa_at,prior.mfa_until" +
+                    " FROM staff_users u LEFT JOIN staff_sessions prior ON prior.hash=? AND prior.user_id=u.id AND prior.version=u.version" +
+                    " AND prior.expires_at>? AND prior.mfa_at<=? AND prior.mfa_until>? AND prior.mfa_until-prior.mfa_at=?" +
+                    " AND EXISTS(SELECT 1 FROM staff_mfa m WHERE m.user_id=u.id AND m.confirmed_at IS NOT NULL)" +
+                    " WHERE u.id=? AND u.version=? AND u.password_hash=? AND NOT EXISTS(SELECT 1 FROM reader_participants WHERE seed=? OR previous=?) AND " +
                     enabled +
-                    " RETURNING hash",
+                    " RETURNING mfa_until",
             )
             .bind(
                 key,
                 browser,
-                now() + policy.freshSeconds,
+                at + policy.freshSeconds,
+                remembered,
+                at,
+                at,
+                at,
+                trustedSeconds,
                 user.id,
                 user.version,
                 user.password_hash,
@@ -376,9 +401,9 @@ staffAuth.post(root + "/login", async (c) => {
             ),
         db
             .prepare(
-                "DELETE FROM staff_sessions WHERE browser_hash=? AND hash<>? AND EXISTS(SELECT 1 FROM staff_sessions WHERE hash=?)",
+                "DELETE FROM staff_sessions WHERE (browser_hash=? OR hash=?) AND hash<>? AND EXISTS(SELECT 1 FROM staff_sessions WHERE hash=?)",
             )
-            .bind(browser, key, key),
+            .bind(browser, remembered, key, key),
         db
             .prepare(
                 "DELETE FROM transfer_proofs WHERE session_hash=? AND EXISTS(SELECT 1 FROM staff_sessions WHERE hash=?)",
@@ -387,6 +412,12 @@ staffAuth.post(root + "/login", async (c) => {
     ]);
     if (!inserted?.results.length) return failed(c, l, "/login");
     rotate(c, token);
+    const until = Number(inserted.results[0]?.mfa_until);
+    if (remembered && key && until > at) {
+        await rememberSession(c, key, until - at);
+        return c.redirect(base(l), 302);
+    }
+    forgetTrust(c);
     const enrolled = await db
         .prepare("SELECT 1 FROM staff_mfa WHERE user_id=?")
         .bind(user.id)
@@ -410,6 +441,7 @@ async function mfaForm(c: C, enrolling: boolean) {
     const t = l.moderation,
         csrf = csrfToken(c);
     const invalid = getCookie(c, notice) === "code";
+    const trusted = !enrolling && (await trustedSession(c)) === actor.session;
     if (invalid) deleteCookie(c, notice, options);
     let setup;
     if (enrolling) {
@@ -510,6 +542,26 @@ async function mfaForm(c: C, enrolling: boolean) {
                             </p>
                         )}
                     </div>
+                    {!enrolling && (
+                        <div class="form-field">
+                            <label class="age-confirmation">
+                                <input
+                                    type="checkbox"
+                                    name="trust_browser"
+                                    value="1"
+                                    aria-describedby="trust-hint"
+                                    checked={trusted}
+                                />
+                                {t.trust_browser.replace(
+                                    ":days",
+                                    String(policy.trustedDays),
+                                )}
+                            </label>
+                            <p id="trust-hint" class="field-description">
+                                {t.trust_browser_hint}
+                            </p>
+                        </div>
+                    )}
                     <button class="button button-primary" type="submit">
                         {enrolling ? t.confirm_setup : t.verify}
                     </button>
@@ -539,7 +591,7 @@ async function mfa(c: C, enrolling: boolean) {
     const retry = () =>
         failed(c, l, enrolling ? "/mfa/enroll" : "/mfa/challenge");
     if (enrolling === !!actor.ciphertext) return c.notFound();
-    const { code } = await c.req.parseBody({ all: true });
+    const { code, trust_browser } = await c.req.parseBody({ all: true });
     const sealed = enrolling ? actor.pending_secret : actor.ciphertext;
     if (!sealed || typeof code !== "string") return retry();
     // The same actor cannot reset the enrollment/verification budget by
@@ -625,6 +677,8 @@ async function mfa(c: C, enrolling: boolean) {
                         ") AND ciphertext=? AND last_counter<? RETURNING 1",
                 )
                 .bind(next, counter, actor.session, at, sealed, counter);
+    const remember = !enrolling && !backup && trust_browser === "1";
+    const lifetime = remember ? trustedSeconds : seconds;
     const ops = [
         proof,
         db
@@ -633,9 +687,9 @@ async function mfa(c: C, enrolling: boolean) {
             )
             .bind(
                 next,
-                at + seconds + policy.lifetimeMinutes * 60,
+                at + lifetime + policy.lifetimeMinutes * 60,
                 at,
-                at + seconds,
+                at + lifetime,
                 actor.session,
                 next,
                 actor.id,
@@ -684,6 +738,8 @@ async function mfa(c: C, enrolling: boolean) {
     const [, rotated] = await db.batch(ops);
     if (!rotated?.results.length) return retry();
     const csrf = rotate(c, token);
+    if (remember) await rememberSession(c, next, lifetime);
+    else forgetTrust(c);
     if (!enrolling)
         return c.redirect(
             destination(l, actor.return_to),
@@ -717,10 +773,11 @@ staffAuth.post(root + "/logout", async (c) => {
     const l = language(c);
     if (!l) return c.notFound();
     const key = await binding(c);
-    if (key)
-        await c.env.DB.prepare("DELETE FROM staff_sessions WHERE hash=?")
-            .bind(key)
+    const remembered = await trustedSession(c);
+    if (key || remembered)
+        await c.env.DB.prepare("DELETE FROM staff_sessions WHERE hash IN (?,?)")
+            .bind(key, remembered)
             .run();
-    rotate(c);
+    clearStaffCookie(c);
     return c.redirect(base(l) + "/login", 302);
 });

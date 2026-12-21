@@ -96,7 +96,7 @@ final class FeedController extends Controller
             'categoryIndexable' => $indexable,
             'alternates' => $alternates,
             'searchTitle' => $subtopic !== null ? $topics->pageTitle($category, $subtopic, $language)
-                : ($category !== null ? $topics->title($category, $language) : __('lavbe.feed_title')),
+                : ($category !== null ? $topics->title($category, $language) : __('telemetry.title')),
             'subtopicDescription' => $subtopic !== null ? $topics->description($category, $subtopic, $language) : null,
         ]);
 

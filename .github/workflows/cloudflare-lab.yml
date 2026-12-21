@@ -50,6 +50,7 @@ jobs:
           ./node_modules/.bin/playwright install --with-deps chromium webkit --only-shell
           npm run check
           python3 -B scripts/test_private_reader_fixture.py
+          python3 -B -m unittest discover -s scripts -p test_package_production.py
           python3 -B scripts/costs.py
           git diff --exit-code ../docs/delivery/cloudflare/costs.csv
       - name: Provision a disposable local MariaDB for the import drill

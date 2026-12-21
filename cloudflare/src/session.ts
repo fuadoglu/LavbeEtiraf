@@ -1,5 +1,11 @@
 import type { Context, MiddlewareHandler } from "hono";
-import { getCookie, setCookie, deleteCookie } from "hono/cookie";
+import {
+    getCookie,
+    setCookie,
+    deleteCookie,
+    getSignedCookie,
+    setSignedCookie,
+} from "hono/cookie";
 import { isHosted, type Bindings } from "./data";
 import catalog from "../.generated/catalog.json";
 type AppEnv = { Bindings: Bindings; Variables: { now: string } };
@@ -32,6 +38,7 @@ export async function recoveryHash(c: C, value: string) {
     return hex(await crypto.subtle.sign("HMAC", key, bytes(value)));
 }
 const session = "__Host-lavbe-session",
+    trust = "__Host-lavbe-staff-trust",
     device = "__Host-lavbe-device",
     proof = "__Host-lavbe-csrf";
 const options = {
@@ -59,6 +66,26 @@ function issue(c: C, key: string, v: string) {
     });
     return v;
 }
+// An optional reference to the *server-side* MFA grant. Never use this
+// cookie as a login credential or persist the reader's session identifier.
+const trustKey = (c: C) => recoveryHash(c, "staff-browser-signing:v1");
+export async function trustedSession(c: C) {
+    if (!getCookie(c, trust)) return null;
+    const ref = await getSignedCookie(c, await trustKey(c), trust);
+    return ref && /^[a-f0-9]{64}$/.test(ref) ? ref : null;
+}
+export async function rememberSession(c: C, ref: string, maxAge: number) {
+    if (maxAge > 0)
+        await setSignedCookie(c, trust, ref, await trustKey(c), {
+            ...options,
+            maxAge,
+        });
+    else forgetTrust(c);
+}
+export function forgetTrust(c: C) {
+    if (getCookie(c, trust)) deleteCookie(c, trust, options);
+}
+
 export function csrfToken(c: C) {
     return read(c, proof) ?? issue(c, proof, freshToken());
 }
@@ -147,12 +174,14 @@ export async function reclaim<T>(
 }
 export function forgetSession(c: C) {
     issued.delete(c);
+    forgetTrust(c);
     for (const key of [
         session,
         proof,
         device,
         "lavbe_device",
         "__Host-lavbe-recent",
+        "__Host-lavbe-suggestions",
         "__Host-lavbe-write-validation",
         "__Host-lavbe-transfer-notice",
         "__Host-lavbe-staff-notice",

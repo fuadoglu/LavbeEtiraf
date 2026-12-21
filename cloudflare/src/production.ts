@@ -1,3 +1,4 @@
+import { scheduledSearch } from "./search-console";
 import { Context } from "hono";
 import app from "./index";
 import type { ReaderApp } from "./grants";
@@ -30,6 +31,9 @@ type Production = {
     PRIVACY_EMAIL?: string;
     OPERATOR_NOTICES?: Record<string, string> | string;
     INDEXNOW_KEY?: string;
+    SEARCH_CONSOLE_ACCOUNT?: string;
+    APPROVED_LOCAL_COUNTS?: string;
+    APPROVED_GOOGLE_ADS?: string;
     INDEXNOW_ENABLED?: string;
     ADS_TXT_PUBLISHER?: string;
 };
@@ -140,6 +144,18 @@ function runtime(env: Production, time: number): Bindings {
         DB: env.DB,
         ASSETS: env.ASSETS,
         PRODUCTION: true,
+        SERVICES: {
+            gsc: !!env.SEARCH_CONSOLE_ACCOUNT,
+            indexnow:
+                env.INDEXNOW_ENABLED === "1" &&
+                usableIndexNowKey(env.INDEXNOW_KEY),
+            local:
+                env.PRODUCTION_MODE === "public-v1" &&
+                env.APPROVED_LOCAL_COUNTS === "v1",
+            ads:
+                env.PRODUCTION_MODE === "public-v1" &&
+                env.APPROVED_GOOGLE_ADS === "certified-v1",
+        },
         PUBLIC_ANALYTICS: env.PRODUCTION_MODE === "public-v1",
         CLOCK: sqlTime(time),
         OPERATOR_EMAIL: env.OPERATOR_EMAIL,
@@ -211,6 +227,53 @@ async function handle(req: Request, env: Production, ctx: ExecutionContext) {
         disabled.test(path)
     )
         return failed(404);
+    // Probe only public, slash-terminated routes. The probe has no browser
+    // credentials and cannot record a read, issue a recommendation or submit a form.
+    if (read && path.length > 1 && path.endsWith("/")) {
+        const clean = path.slice(0, -1);
+        const allowed =
+            /^\/[a-z-]+(?:\/topics\/[a-z-]+(?:\/[a-z-]+)?|\/confession\/[a-f0-9-]{36})?$/;
+        if (
+            !allowed.test(clean) ||
+            !lang(clean.split("/")[1] ?? "") ||
+            [...url.searchParams.keys()].some(
+                (k) =>
+                    !/^(?:page|category|sort|comments_page|continuations_page|reply_page|thread|utm_[a-z_]+|gclid|fbclid)$/.test(
+                        k,
+                    ),
+            )
+        )
+            return failed(404);
+        if (!(await active(env))) return failed(503);
+        const target = origin + clean + url.search;
+        const probe = await app.fetch(
+            new Request(target, {
+                method: "HEAD",
+                headers: {
+                    "Sec-Purpose": "prefetch",
+                    "User-Agent": "Lavbe route validation",
+                },
+            }),
+            runtime(env, Date.now()),
+            ctx,
+        );
+        const destination =
+            probe.status === 301 ? probe.headers.get("Location") : target;
+        if (probe.status !== 200 && probe.status !== 301)
+            return failed(
+                probe.status === 410 ? 410 : probe.status >= 500 ? 503 : 404,
+            );
+        if (!destination || new URL(destination, origin).origin !== origin)
+            return failed(404);
+        return new Response(null, {
+            status: 308,
+            headers: {
+                ...secure,
+                "Cache-Control": "private, no-store",
+                Location: new URL(destination, origin).href,
+            },
+        });
+    }
     if (url.origin !== origin) {
         if (!read) return failed(403);
         return new Response(null, {
@@ -271,6 +334,12 @@ async function tick(env: Production, time: number) {
     const bindings = runtime(env, seconds * 1000);
     const calendar = await publishCalendar(bindings, bindings.CLOCK!);
     if (seconds % 3600 === 0) await maintenance(bindings, seconds);
+    if (Math.floor(seconds / 60) % 1440 === 1 && bindings.SERVICES?.local)
+        await bindings.DB.prepare(
+            "DELETE FROM reader_daily WHERE day<date(?,'-90 days')",
+        )
+            .bind(bindings.CLOCK!)
+            .run();
     const minute = bindings.CLOCK!.slice(11, 16);
     if (minute === productionRetention.utc)
         await redact(bindings, bindings.CLOCK!);
@@ -285,6 +354,7 @@ async function tick(env: Production, time: number) {
         minute !== productionRetention.utc
     )
         await sendIndexNow(bindings, env.INDEXNOW_KEY);
+    await scheduledSearch(bindings, env.SEARCH_CONSOLE_ACCOUNT).catch(() => {});
     await env.DB.prepare(
         "INSERT INTO job_clock(singleton,tick) VALUES(1,?) ON CONFLICT(singleton) DO UPDATE SET tick=excluded.tick WHERE tick<excluded.tick",
     )

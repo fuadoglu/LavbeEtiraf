@@ -1,5 +1,6 @@
+import catalog from "../.generated/catalog.json";
 import { commentsGranted } from "./grants";
-import { visible, type Language, type Story } from "./data";
+import { visible, visibleAs, type Language, type Story } from "./data";
 export type ReaderStory = Story & {
     status: string;
     reviews_open: number;
@@ -57,6 +58,7 @@ export type Comment = {
     replies?: number;
 };
 export type Candidate = Pick<Story, "public_id" | "title" | "category_key"> & {
+    pass?: number;
     id: string | number;
     active_supports: number;
     unique_read_count: number | string;
@@ -159,6 +161,30 @@ export function detailQueries(
     const keys = Object.keys(language.categories).filter(
         (key) => key !== category,
     );
+    // Move one feed page forward within the language, then wrap. Global IDs
+    // have large holes between batches. An arithmetic offset in ID space
+    // sends entire languages to the same few posts. Read at most one page
+    // plus the fallback slots, then recheck each candidate's public revision.
+    // The migration reader exposes padded BIGINTs via a read-only view.
+    // Never coerce those keys into numeric offsets or require table indexes on a view.
+    const numericId =
+        typeof storyId === "number" && Number.isSafeInteger(storyId);
+    const eligibleIds =
+        " FROM stories INDEXED BY discover_locale_id WHERE locale=? AND status='public' AND approved=1 AND deleted_at IS NULL";
+    const span = catalog.size + l.recommendations;
+    const rotation =
+        ", ahead AS (SELECT id" +
+        eligibleIds +
+        " AND id>? ORDER BY id LIMIT ?)" +
+        ", wrapped AS (SELECT id" +
+        eligibleIds +
+        " AND id<? ORDER BY id LIMIT ?)" +
+        ", sample AS MATERIALIZED (SELECT id FROM ahead UNION ALL SELECT id FROM wrapped LIMIT ? OFFSET ?) " +
+        "SELECT s.id,s.public_id,s.title,s.category_key,s.active_supports,s.unique_read_count,-1 AS pass," +
+        "row_number() OVER (ORDER BY s.id<?,s.id) AS position " +
+        "FROM sample a CROSS JOIN stories s ON s.id=a.id WHERE " +
+        visibleAs("s") +
+        " UNION ALL ";
     const query = (bySupport: boolean) =>
         "SELECT s.id,s.public_id,s.title,s.category_key,s.active_supports,s.unique_read_count," +
         (bySupport ? "1" : "0") +
@@ -174,7 +200,8 @@ export function detailQueries(
             .prepare(
                 "WITH topics(topic) AS (VALUES " +
                     keys.map(() => "(?)").join(",") +
-                    ") " +
+                    ")" +
+                    (numericId ? rotation : "") +
                     query(false) +
                     " UNION ALL " +
                     query(true) +
@@ -182,6 +209,20 @@ export function detailQueries(
             )
             .bind(
                 ...keys,
+                ...(numericId
+                    ? [
+                          language.code,
+                          storyId,
+                          span,
+                          language.code,
+                          storyId,
+                          span,
+                          l.recommendations,
+                          catalog.size,
+                          storyId,
+                          now,
+                      ]
+                    : []),
                 language.code,
                 now,
                 Math.floor(l.pool / 2),
@@ -238,8 +279,14 @@ export function description(body: string, limit: number) {
         const length = Array.from(sentence).length;
         if (length > limit / 2 && length <= limit) return sentence;
     }
-    const clipped = chars.slice(0, limit - 1),
-        boundary = clipped.lastIndexOf(" ");
+    // Grapheme boundaries preserve combining marks, modifiers and emoji sequences.
+    const safe = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+    const clipped: string[] = [];
+    for (const { segment } of safe.segment(text)) {
+        if (clipped.length + Array.from(segment).length > limit - 1) break;
+        clipped.push(...Array.from(segment));
+    }
+    const boundary = clipped.lastIndexOf(" ");
     return (
         (boundary > limit / 2 ? clipped.slice(0, boundary) : clipped)
             .join("")
@@ -316,6 +363,12 @@ export function selectCandidates(
                 selected.length < limit
             )
                 selected.push(item);
+        }
+        if (!selected.length && limit > 1) {
+            const rotation = Array.from(remaining.values()).find(
+                (r) => r.pass === -1,
+            );
+            if (rotation) selected.push(rotation);
         }
         if (selected.length === limit) break;
         const groups = new Map<string, Candidate>();

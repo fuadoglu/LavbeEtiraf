@@ -66,6 +66,10 @@ legal.get("/:locale/legal/:page", (c) => {
                                 <p>{s.text}</p>
                             </section>
                         ))}
+                    {isProduction(c.env) &&
+                        (name === "cookies" || name === "privacy") && (
+                            <p>{language.telemetry.history}</p>
+                        )}
                     {name === "cookies" && (
                         <>
                             <p>{language.legalPage.preference}</p>

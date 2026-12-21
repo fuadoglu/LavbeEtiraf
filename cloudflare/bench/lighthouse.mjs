@@ -99,6 +99,7 @@ const allow = new Set([
     "/robots.txt",
 ]);
 const metrics = {
+    ttfb_ms: "server-response-time",
     fcp_ms: "first-contentful-paint",
     lcp_ms: "largest-contentful-paint",
     speed_index_ms: "speed-index",
@@ -254,15 +255,18 @@ async function safePage(context, modify) {
     return page;
 }
 let profile = null;
-async function audit(browser, path) {
+async function audit(browser, path, device="mobile", warm=false) {
     const context = await browser.createBrowserContext();
     try {
         const page = await safePage(context);
+        if(warm) await page.goto(origin+path, {waitUntil:"load"});
+        const desktop=device==="desktop";
         const { lhr } = await lighthouse(
             origin + path,
             {
                 logLevel: "silent",
-                formFactor: "mobile",
+                formFactor: device,disableStorageReset:warm,
+                ...(desktop ? {screenEmulation:{mobile:false,width:1440,height:900,deviceScaleFactor:1,disabled:false},emulatedUserAgent:await browser.userAgent(),throttling:{rttMs:40,throughputKbps:10240,cpuSlowdownMultiplier:1}}:{}),
                 throttlingMethod: "simulate",
                 disableFullPageScreenshot: true,
                 skipAudits: ["screenshot-thumbnails", "final-screenshot"],
@@ -277,7 +281,7 @@ async function audit(browser, path) {
                 !misses &&
                 !lhr.runtimeError &&
                 lhr.finalDisplayedUrl === origin + path &&
-                lhr.configSettings.formFactor === "mobile",
+                lhr.configSettings.formFactor === device,
             "audit",
         );
         profile ??= {
@@ -297,6 +301,11 @@ async function audit(browser, path) {
             assert(Number.isFinite(value), "metric-" + key);
             sample[key] = round(value);
         }
+        const resources=lhr.audits["resource-summary"]?.details?.items||[];
+        for(const kind of ["stylesheet","script","image"]) sample[kind]=resources.find(r=>r.resourceType===kind)?.transferSize||0;
+        sample.long_tasks=lhr.audits["long-tasks"]?.details?.items?.length||0;
+        sample.quirks=lhr.audits.doctype?.score===0?1:0;
+        sample.labelMismatch=lhr.audits["label-content-name-mismatch"]?.score===0?1:0;
         const reasons = [];
         for (const { id, weight } of lhr.categories.performance.auditRefs) {
             const a = lhr.audits[id];
@@ -362,7 +371,7 @@ async function main() {
                 "preflight",
                 "baseline",
                 "probe",
-                "preview",
+                "preview","matrix",
                 "fonts",
                 "control",
             ].includes(mode) &&
@@ -448,6 +457,21 @@ async function main() {
                 )
                     delete paths[key];
             }
+        }
+        if(mode==="matrix") {
+            const pages={}, profiles=[];
+            for(const device of ["mobile","desktop"]) for(const warm of [false,true]) {
+              profile=null;
+              for(let n=1;n<=5;n++)for(const name of ["az/feed","en/feed","ko/feed","en/category","en/story"]) {
+                stage=device+"/"+(warm?"warm":"cold")+"/"+name;
+                const r=await audit(browser,paths[name],device,warm);
+                (pages[stage]??=[]).push(r);
+                console.error(stage,n,r.sample.lcp_ms,r.sample.quirks);
+              }
+              profiles.push({device,warm,...profile})
+            }
+            console.log(JSON.stringify({metadata,profiles,blocked,misses,pages:Object.fromEntries(Object.entries(pages).map(([k,v])=>[k,summarize(v)]))}));
+            return;
         }
         const runs = mode === "preview" ? 1 : mode === "control" ? 3 : 5;
         const samples = Object.fromEntries(

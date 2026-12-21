@@ -68,6 +68,12 @@ export type Bindings = {
     WORKSPACE?: true;
     PRODUCTION?: true;
     PUBLIC_ANALYTICS?: boolean;
+    SERVICES?: {
+        gsc: boolean;
+        indexnow: boolean;
+        local: boolean;
+        ads: boolean;
+    };
     OPERATOR_EMAIL?: string;
     OPERATOR_NAME?: string;
     PRIVACY_EMAIL?: string;

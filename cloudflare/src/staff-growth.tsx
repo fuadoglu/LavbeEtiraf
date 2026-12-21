@@ -1,3 +1,6 @@
+import { description } from "./detail-data";
+import { serviceStatus } from "./service-status";
+import { localEnabled } from "./local-counts";
 import { getContext } from "hono/context-storage";
 import { publicAnalytics } from "./public-analytics";
 import { Hono } from "hono";
@@ -5,6 +8,7 @@ import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import catalog from "../.generated/catalog.json";
 import {
     enabledRuntime,
+    visibleAs,
     isHosted,
     isWorkspace,
     lang,
@@ -15,7 +19,13 @@ import {
 } from "./data";
 import type { ReaderApp, ReaderContext } from "./grants";
 import { csrfToken, digest, recoveryHash } from "./session";
-import { freshAdminSql, currentStaff, type Staff } from "./staff-auth";
+import {
+    activeAdminSql,
+    freshAdminSql,
+    currentStaff,
+    staffChallenge,
+    type Staff,
+} from "./staff-auth";
 import { StaffPage } from "./staff-shell";
 import { Pagination } from "./search-page";
 import { readSettings, adBlock, analyticsBlock } from "./ads-check";
@@ -127,7 +137,7 @@ function endpoint(path: string, handle: Upload) {
             !/^https:\/\/[a-z0-9.-]+\.invalid$/.test(settings.growthOrigin)
         )
             return c.notFound();
-        if (!staff.fresh) return c.notFound();
+        if (path !== "GET" && !staff.fresh) return c.notFound();
         return handle({
             c,
             l,
@@ -370,9 +380,7 @@ function parseObservation(
     };
 }
 
-const evidenceScope =
-    "s.status='public' AND s.approved=1 AND s.deleted_at IS NULL AND s.published_at<=? AND " +
-    "(s.public_revision IS NULL OR EXISTS(SELECT 1 FROM write_revisions r WHERE r.story=s.id AND r.revision=s.public_revision AND r.status='approved'))";
+const evidenceScope = visibleAs("s");
 const publicIdentity =
     "CAST(s.id AS TEXT) id,CAST(s.visibility_version AS TEXT) version,CAST(coalesce(s.public_revision,0) AS TEXT) revision,s.published_at published,s.public_updated_at updated";
 async function snapshot(ctx: Screen, items: RecordItem[]) {
@@ -646,9 +654,9 @@ type Group = {
     amount: number;
     latest: string;
 };
-function publicScope(ctx: Screen, q: Fields) {
+function publicScope(ctx: Screen, q: Fields, guard: string) {
     const args = [ctx.now, ...auth(ctx)];
-    let where = evidenceScope + " AND EXISTS(" + freshAdminSql + ")";
+    let where = evidenceScope + " AND EXISTS(" + guard + ")";
     for (const [k, field] of [
         ["language", "locale"],
         ["category", "category_key"],
@@ -662,8 +670,8 @@ function publicScope(ctx: Screen, q: Fields) {
     return { where, args };
 }
 
-function evidence(ctx: Screen, q: Fields) {
-    const { where, args } = publicScope(ctx, q),
+function evidence(ctx: Screen, q: Fields, guard = freshAdminSql) {
+    const { where, args } = publicScope(ctx, q, guard),
         db = ctx.c.env.DB;
     const catalogue =
         "WITH catalogue AS (SELECT s.id,s.locale,s.category_key category,s.public_id,s.visibility_version version," +
@@ -792,7 +800,23 @@ endpoint("/evidence/export", async (ctx) => {
     });
 });
 
+type ReviewPair = {
+    locale: string;
+    public_id: string;
+    other: string;
+    title: string;
+    excerpt: string;
+};
 type Coverage = {
+    links: number;
+    guest: number;
+    staff: number;
+    fiction: number;
+    titles: number;
+    updated: string;
+    checked: number;
+    indexed_count: number;
+    latest: string | null;
     locale: string;
     category: string;
     sub: string | null;
@@ -862,7 +886,7 @@ function group<T extends { locale: string }>(rows: T[]) {
 }
 function coverage(ctx: Screen, q: Fields, rows: Coverage[], issues: Issue[]) {
     const available = new Map(
-        rows.map((r) => [[r.locale, r.category, r.sub].join("/"), r.n]),
+        rows.map((r) => [[r.locale, r.category, r.sub].join("/"), r]),
     );
     const selected = languages.filter(
         (l) => !q.language || q.language === l.code,
@@ -874,8 +898,8 @@ function coverage(ctx: Screen, q: Fields, rows: Coverage[], issues: Issue[]) {
         const topics = categories.flatMap((cat) =>
             [null, ...Object.keys(ctx.l.categories[cat]!.subtopics)].map(
                 (sub) => {
-                    const count =
-                        available.get([l.code, cat, sub].join("/")) ?? 0;
+                    const metrics = available.get([l.code, cat, sub].join("/"));
+                    const count = metrics?.n ?? 0;
                     const threshold = sub
                         ? catalog.subMin
                         : catalog.categoryMin;
@@ -885,6 +909,7 @@ function coverage(ctx: Screen, q: Fields, rows: Coverage[], issues: Issue[]) {
                         count,
                         threshold,
                         gap: Math.max(0, threshold - count),
+                        metrics,
                     };
                 },
             ),
@@ -928,30 +953,62 @@ function coverage(ctx: Screen, q: Fields, rows: Coverage[], issues: Issue[]) {
 async function dashboard(ctx: Screen, q: Fields) {
     const { c, now, site } = ctx,
         db = c.env.DB;
+    // Only aggregate reports use the ordinary admin session. The URL-level
+    // detail view and exports retain a fresh MFA check in the D1 transaction.
+    const guard = q.details ? freshAdminSql : activeAdminSql;
     const latest = await db
         .prepare(
             "SELECT max(month) month FROM growth_months WHERE month<=? AND EXISTS(" +
-                freshAdminSql +
+                guard +
                 ")",
         )
         .bind(now.slice(0, 7), ...auth(ctx))
         .first<string>("month");
     const period = q.month ?? latest ?? now.slice(0, 7);
-    const report = evidence(ctx, q),
+    const report = evidence(ctx, q, guard),
         page = Number(q.observations_page || 1),
         countriesPage = Number(q.countries_page || 1);
     // Catalogue coverage and health are independent of the evidence window.
-    const scope = publicScope(ctx, {
-        language: q.language ?? "",
-        category: q.category ?? "",
-    });
+    const scope = publicScope(
+        ctx,
+        { language: q.language ?? "", category: q.category ?? "" },
+        guard,
+    );
     const base = " FROM stories s WHERE " + scope.where;
+    // One breadcrumb per visible story to its category and, when set, its subtopic.
+    // Legacy imports default to guest in storage. Do not infer authorship from that default.
+    const measures =
+        "count(DISTINCT content_hash) n,count(*) links," +
+        "sum(kind='staff') staff,sum(kind='guest') guest,sum(kind='ai') fiction," +
+        "count(*)-count(DISTINCT trim(folded_title)) titles,max(updated) updated," +
+        "count(checked_at) checked,sum(signal='indexed') indexed_count,max(checked_at) latest";
     const coverageQuery =
-        "WITH items AS (SELECT s.locale,s.category_key category,s.subtopic sub,s.content_hash" +
+        "WITH items AS MATERIALIZED (SELECT s.locale,s.category_key category,s.subtopic sub,s.content_hash,s.folded_title," +
+        "coalesce(s.public_updated_at,s.published_at) updated, CASE WHEN s.origin='ai' THEN 'ai' " +
+        "WHEN s.origin='staff' OR s.staff_actor IS NOT NULL THEN 'staff' " +
+        "WHEN s.origin='guest' AND EXISTS(SELECT 1 FROM ownership o WHERE o.story=s.id) THEN 'guest' ELSE 'unknown' END kind," +
+        "i.checked_at,i.signal FROM stories s LEFT JOIN growth_inspections i ON i.story=s.id AND i.site_key=? " +
+        "AND i.visibility_version=s.visibility_version AND i.public_revision_id=coalesce(s.public_revision,0) " +
+        "AND i.checked_at=(SELECT max(g.checked_at) FROM growth_inspections g WHERE g.site_key=i.site_key AND g.story=s.id " +
+        "AND g.visibility_version=s.visibility_version AND g.public_revision_id=coalesce(s.public_revision,0) " +
+        "AND g.checked_at>=max(coalesce(s.public_updated_at,s.published_at),datetime(?,?)) AND g.checked_at<=?) WHERE " +
+        scope.where +
+        ") SELECT locale,category,NULL sub," +
+        measures +
+        " FROM items GROUP BY locale,category" +
+        " UNION ALL SELECT locale,category,sub," +
+        measures +
+        " FROM items WHERE sub IS NOT NULL GROUP BY locale,category,sub";
+    // Review only. Neither the prefix nor a title match is proof of duplication.
+    // Scope guards above also run in the same batch as this fresh-MFA query.
+    const reviewQuery =
+        "WITH candidates AS (SELECT s.id,s.locale,s.public_id," +
+        "lag(s.public_id) OVER(PARTITION BY s.locale,s.content_hash ORDER BY s.id) exact_match," +
+        "CASE WHEN length(trim(s.folded_title))>=8 THEN lag(s.public_id) OVER(PARTITION BY s.locale,trim(s.folded_title) ORDER BY s.id) END similar_title," +
+        "CASE WHEN length(s.folded_body)>=96 THEN lag(s.public_id) OVER(PARTITION BY s.locale,substr(s.folded_body,1,96) ORDER BY s.id) END similar_text" +
         base +
-        ")" +
-        " SELECT locale,category,NULL sub,count(DISTINCT content_hash) n FROM items GROUP BY locale,category" +
-        " UNION ALL SELECT locale,category,sub,count(DISTINCT content_hash) FROM items WHERE sub IS NOT NULL GROUP BY locale,category,sub";
+        ") SELECT a.locale,a.public_id,coalesce(a.exact_match,a.similar_text,a.similar_title) other,s.title,substr(s.body,1,?) excerpt " +
+        "FROM candidates a JOIN stories s ON s.id=a.id WHERE coalesce(a.exact_match,a.similar_text,a.similar_title) IS NOT NULL ORDER BY a.id DESC LIMIT ?";
     const statsQuery =
         "WITH items AS (SELECT s.locale,s.origin,s.folded_title,s.content_hash," +
         " CASE WHEN s.locale IN (SELECT value FROM json_each(?)) THEN 'language' WHEN s.reviews_open=1 THEN 'form' ELSE s.ad_decision END state" +
@@ -1003,10 +1060,18 @@ async function dashboard(ctx: Screen, q: Fields) {
     ];
     const staffPage = Number(q.staff_page || 1);
     const queries = [
-        db.prepare(freshAdminSql).bind(...auth(ctx)),
+        db.prepare(guard).bind(...auth(ctx)),
         report.eligible,
         report.groups,
-        db.prepare(coverageQuery).bind(...scope.args),
+        db
+            .prepare(coverageQuery)
+            .bind(
+                site,
+                now,
+                "-" + settings.inspectionDays + " days",
+                now,
+                ...scope.args,
+            ),
         db
             .prepare(statsQuery)
             .bind(JSON.stringify(settings.excludedAds), ...scope.args),
@@ -1086,6 +1151,9 @@ async function dashboard(ctx: Screen, q: Fields) {
     if (q.details)
         queries.push(
             report.rows(limits.per_page, (page - 1) * limits.per_page),
+            db
+                .prepare(reviewQuery)
+                .bind(...scope.args, catalog.excerpt + 16, limits.per_page),
         );
     const [
         admin,
@@ -1104,6 +1172,7 @@ async function dashboard(ctx: Screen, q: Fields) {
         traffic,
         outcome,
         observations,
+        review,
     ] = (await db.batch(queries)) as unknown as [
         FieldRows<unknown>,
         FieldRows<{ amount: number }>,
@@ -1121,6 +1190,7 @@ async function dashboard(ctx: Screen, q: Fields) {
         FieldRows<Traffic>,
         FieldRows<Outcome>,
         FieldRows<Observation>?,
+        FieldRows<ReviewPair>?,
     ];
     const last = Math.max(
         1,
@@ -1165,6 +1235,7 @@ async function dashboard(ctx: Screen, q: Fields) {
         countries: countries.results,
         regions: regions.results.map((row) => row.country),
         observations: observations?.results.map(present),
+        review: review?.results,
         ...coverage(ctx, q, topics.results, issues.results),
     };
 }
@@ -1916,7 +1987,7 @@ function TrafficPanel({ data, ctx, q }: Panel) {
                 <h2>
                     {p.traffic} · {data.period} {q.language}
                 </h2>
-                {c.env.TEST_TRAFFIC !== "aggregate" && (
+                {!localEnabled(c) && c.env.TEST_TRAFFIC !== "aggregate" && (
                     <span class="moderation-pill moderation-pill--inactive">
                         {l.moderation.workspace_disabled}
                     </span>
@@ -1977,6 +2048,38 @@ function CoveragePanel({ data, ctx, q }: Panel) {
             <p class="field-description">
                 {g.topics.replace(":count", String(catalog.categoryMin))}
             </p>
+            <div id="duplicate-review">
+                {data.review ? (
+                    <details open={!!data.review.length}>
+                        <summary>
+                            {l.telemetry.duplicates} · ≤ {limits.per_page}
+                        </summary>
+                        {data.review.map((r) => (
+                            <article data-possible-duplicate="" lang={r.locale}>
+                                <a href={url(r.locale, r.public_id)}>
+                                    {r.title || l.moderation.open_review}
+                                </a>
+                                <p>{description(r.excerpt, catalog.excerpt)}</p>
+                                <a href={url(r.locale, r.other)}>
+                                    {l.telemetry.duplicates}
+                                </a>
+                            </article>
+                        ))}
+                    </details>
+                ) : (
+                    <a
+                        href={
+                            link(ctx.base, {
+                                ...q,
+                                details: "1",
+                                observations_page: "1",
+                            }) + "#duplicate-review"
+                        }
+                    >
+                        {l.telemetry.duplicates}
+                    </a>
+                )}
+            </div>
             {data.sections.map((section) => {
                 const { code, native } = section.l;
                 const stats = data.stats.get(code),
@@ -2157,8 +2260,25 @@ function CoveragePanel({ data, ctx, q }: Panel) {
                             <p>
                                 {e.count} / {e.threshold}
                             </p>
+                            {!q.language && (
+                                <p>
+                                    <a
+                                        href={
+                                            link(ctx.base, {
+                                                language: code,
+                                                ...(q.category
+                                                    ? { category: q.category }
+                                                    : {}),
+                                            }) + "#coverage"
+                                        }
+                                    >
+                                        {e.details} · {native}
+                                    </a>
+                                </p>
+                            )}
                             <ul>
                                 {section.topics.map((row) => {
+                                    const metric = row.metrics;
                                     const category = l.categories[row.cat]!;
                                     const name = row.sub
                                         ? category.subtopics[row.sub]!.label
@@ -2175,6 +2295,80 @@ function CoveragePanel({ data, ctx, q }: Panel) {
                                                 <strong>{name}</strong>
                                             )}{" "}
                                             · {row.count}/{row.threshold}
+                                            {(q.language || q.category) && (
+                                                <div
+                                                    data-eligibility={
+                                                        row.gap
+                                                            ? "noindex"
+                                                            : "sitemap"
+                                                    }
+                                                >
+                                                    <small>
+                                                        {row.gap
+                                                            ? "noindex · " +
+                                                              l.telemetry
+                                                                  .missing +
+                                                              " " +
+                                                              row.gap
+                                                            : e.sitemap}{" "}
+                                                        · {l.telemetry.inbound}{" "}
+                                                        {metric?.links ?? 0}
+                                                    </small>
+                                                    {metric && (
+                                                        <details>
+                                                            <summary>
+                                                                {g.updated} ·{" "}
+                                                                {metric.updated}{" "}
+                                                                UTC
+                                                            </summary>
+                                                            <p>
+                                                                {e.source} ·{" "}
+                                                                {
+                                                                    l.automation
+                                                                        .guest
+                                                                }{" "}
+                                                                {metric.guest} ·{" "}
+                                                                {
+                                                                    l.automation
+                                                                        .staff
+                                                                }{" "}
+                                                                {metric.staff} ·
+                                                                AI{" "}
+                                                                {metric.fiction}{" "}
+                                                                ·{" "}
+                                                                {
+                                                                    l.telemetry
+                                                                        .unverified
+                                                                }{" "}
+                                                                {metric.links -
+                                                                    metric.guest -
+                                                                    metric.staff -
+                                                                    metric.fiction}
+                                                            </p>
+                                                            <p>
+                                                                {g.titles}{" "}
+                                                                {metric.titles}{" "}
+                                                                · {g.bodies}{" "}
+                                                                {metric.links -
+                                                                    row.count}
+                                                            </p>
+                                                            <p>
+                                                                GSC ·{" "}
+                                                                {e.indexed}{" "}
+                                                                {metric.checked
+                                                                    ? (metric.indexed_count ??
+                                                                          0) +
+                                                                      " / " +
+                                                                      metric.checked +
+                                                                      " · " +
+                                                                      metric.latest +
+                                                                      " UTC"
+                                                                    : g.unknown}
+                                                            </p>
+                                                        </details>
+                                                    )}
+                                                </div>
+                                            )}
                                         </li>
                                     );
                                 })}
@@ -2190,6 +2384,7 @@ endpoint("GET", async (ctx) => {
     const { l, c, staff } = ctx,
         q = filters(ctx);
     if (!q) return c.notFound();
+    if (q.details && !staff.fresh) return staffChallenge(c);
     const data = await dashboard(ctx, q);
     if (!data) return c.notFound();
     const panel = { ctx, q, data },
@@ -2207,11 +2402,21 @@ endpoint("GET", async (ctx) => {
     const state = await readSettings(c),
         ad = adBlock(c, state),
         analytics = analyticsBlock(c, state);
+    const status = await serviceStatus(
+        c,
+        l,
+        ctx.site,
+        state,
+        data.period,
+        q.language ?? "",
+        !!q.details && staff.fresh,
+    );
     const total = (key: "items" | "approved") =>
         [...data.stats.values()].reduce((sum, row) => sum + row[key], 0);
     return c.html(
         <StaffPage l={l} title={g.title} staff={staff} csrf={csrfToken(c)}>
             <nav class="workspace-jump-links" aria-label={g.title}>
+                <a href="#sources">{l.telemetry.sources}</a>
                 <a href="#health">{g.health}</a>
                 <a href="#visibility">{l.evidence.title}</a>
                 <a href="#reports">{g.search_console} · AdSense</a>
@@ -2219,6 +2424,7 @@ endpoint("GET", async (ctx) => {
                 {!q.category && <a href="#traffic">{l.placements.traffic}</a>}
                 <a href="#staff-outcomes">{l.staff_outcomes.title}</a>
             </nav>
+            {status}
             <section
                 class="moderation-panel growth-panel"
                 id="health"
@@ -2245,7 +2451,7 @@ endpoint("GET", async (ctx) => {
                     <div>
                         <dt>{m.settings_ads}</dt>
                         <dd>
-                            {isHosted(c.env)
+                            {isHosted(c.env) && !c.env.SERVICES?.ads
                                 ? m.workspace_disabled
                                 : ad
                                   ? g[ad]

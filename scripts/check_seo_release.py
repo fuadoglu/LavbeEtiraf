@@ -89,6 +89,8 @@ def sitemap(url, root, label):
 def check_page(url, code, label, allow_empty=False):
     body, headers = fetch(url, label)
     require(headers.get_content_type() == "text/html", f"{label} wrong media type")
+    require(re.match(r"^\s*<!doctype\s+html\s*>", body, re.I) and len(re.findall(r"<!doctype\b", body, re.I)) == 1,
+            f"{label} expected one HTML doctype")
     page = Page(body)
     require(page.lang == code, f"{label} incorrect HTML language")
     require(page.canonical == [url], f"{label} incorrect canonical")

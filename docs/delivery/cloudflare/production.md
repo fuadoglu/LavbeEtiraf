@@ -49,5 +49,66 @@ Sahib əsas bazadan köçürməni və pulsuz Cloudflare keçidini təsdiqləyib.
 
 - Baxış növbəsində dörd əsas göstərici müvafiq siyahıları açır. Təcili şikayətlər ümumi şikayətlərin bir hissəsidir və cəmdə yalnız bir dəfə sayılır. Əlavə göstəricilər ümumi sayın altındadır. Dil və təyinat seçimi müvafiq növbələrə ötürülür. Axtarış mətni ünvan sətrinə çıxmır.
 - Növbə və yayımlanmış etiraflar səhifələrindən tək və toplu yazıya birbaşa keçmək olur. Axtarış cavabında və etirafın təfərrüatında aid olduğu siyahı aktiv qalır.
-- Sayt ayarlarında hər iki saxlama düyməsi eyni formaya bağlıdır. Versiya, MFA, icazə və CSRF yoxlamaları eyni qalır. SEO və gəlir bölməsində keçidlər yalnız göstərilən hissələrə aparır. IndexNow üçün sınaq mühitində göndəriş bağlıdır. İctimai mühitdə planlı işlərin tarixçəsi göstərilir. Həmin başlıq avtomatik göndərişin vəziyyətini təsdiqləmir.
+- Sayt ayarlarında hər iki saxlama düyməsi eyni formaya bağlıdır. Versiya, MFA, icazə və CSRF yoxlamaları eyni qalır. SEO və gəlir bölməsində keçidlər yalnız göstərilən hissələrə aparır. İlk keçid Search Console və IndexNow daxil olmaqla məlumat mənbələrinin cari vəziyyətini göstərir. IndexNow üçün sınaq mühitində göndəriş bağlıdır. İctimai mühitdə planlı işlərin tarixçəsi göstərilir. Həmin başlıq avtomatik göndərişin vəziyyətini təsdiqləmir.
 - AI planında gündəlik göstəricilər, həftəlik proqnoz və yoxlama nəticələri ayrı qruplaşdırılır. Cədvəl ekran enini aşdıqda yalnız cədvəlin daxilində üfüqi hərəkət edilir. İlk sütun görünür və mövzu keçidi uyğun qaydanın redaktəsinə aparır. AI limitləri, xərclər və xidmətlərin aktivləşmə şərtləri dəyişmir.
+
+## Buraxılış paketinin bərpası · LAV-160
+
+[İş #330](https://github.com/fuadoglu/LavbeEtiraf/issues/330) üçün ilkin canlı versiya [lavbe-cf-158-live](https://github.com/fuadoglu/LavbeEtiraf/tree/lavbe-cf-158-live) etiketi ilə qorunur. Tətbiqin giriş modulu, planlayıcı, 17 dildə təsdiqlənmiş ictimai bildiriş, statik faylların mənbələri və D1 miqrasiyaları Git-dədir. Hesab və baza identifikatorları, giriş açarları, D1 yazıları, e-poçt və DNS idarəetməsi ayrıca qorunur. Etiketi təkbaşına yerləşdirmək həmin xidmətləri yaratmır.
+
+Təmiz iş ağacında versiyaları kilidlənmiş asılılıqları quraşdır. [Nümunəni](../../../cloudflare/release/wrangler.example.json) repodan kənar şəxsi qovluğa köçür. Mövcud Worker, hesab, D1 və ictimai operator sahələrini təsdiqlənmiş dəyərlərlə doldur. İctimai əlaqə ünvanı bildirişlərdə yığılarkən əvəzlənir. Konfiqurasiyaya heç bir sirr yazma. Nümunədə IndexNow bağlıdır. Aktiv versiyanı təkrarlayanda faktiki dəyişənləri, cədvəli, modul və bağlama adlarını müqayisə et.
+
+Aşağıdakı addımlarda `PRIVATE_CONFIG` mövcud konfiqurasiyanın tam yoludur. `NEW_PACKAGE` əvvəlcədən yaradılmamış, repodan kənar şəxsi qovluğun yoludur.
+
+~~~sh
+composer install --no-interaction --prefer-dist
+npm ci --ignore-scripts --no-audit
+npm run build
+cd cloudflare
+npm ci --ignore-scripts --no-audit
+npm run catalog
+python3 -B -m unittest discover -s scripts -p 'test_package_production.py'
+python3 -B scripts/package_production.py --config "$PRIVATE_CONFIG" --notices release/notices.json --output "$NEW_PACKAGE" --dry-run
+~~~
+
+Yığım skripti şəbəkəyə yayım etmir. O, `dist/entry.js` faylını və ayrıca statik faylları yaradır. Tək aktiv versiya, onun faktiki JS modulu, statik fayllar, bağlama adları, D1 hədəfi və dəqiqəlik planlayıcı yoxlanılır. Əvvəlki versiyaya qayıtmaq tələb olunarsa, yalnız uyğun kod və aktivlər bərpa olunur. Məlumat bazası köhnə vəziyyətə qaytarılmır.
+
+[Şəxsi brauzer qaydası](../../moderation-privacy.md) paneldə tətbiq kodundan sonra 30 günlük təsdiq seçimi verir. Server mövcud sessiya cədvəlindən istifadə edir. Bu dəyişiklik üçün D1 miqrasiyası və ya canlı hesabların dəyişdirilməsi tələb olunmur.
+
+## Ölçmə və axtarış · LAV-161
+
+Bu buraxılışdan əvvəl `0031_observability.sql` miqrasiyasını mövcud bazaya bir dəfə tətbiq et. Yeni cədvəllər əvvəlki kodla uyğundur. Geri dönüş zamanı əvvəlki Worker və statik faylları bərpa et. Müşahidələri və istifadəçi məlumatlarını silmə.
+
+### Search Console üçün təhlükəsiz qoşulma
+
+1. Google Cloud layihəsində Search Console API-ni aktiv et. Bu layihə üçün ayrıca xidmət hesabı yarat. Domen sahibinin təsdiqlədiyi `sc-domain:lavbe.com` və ya `https://lavbe.com/` resursuna yalnız oxuma imkanı ver. Başqa saytlara, Cloud layihəsinə və ya hesab idarəsinə rol vermə.
+2. Təsdiqlənmiş xidmət hesabının JSON açarını qorunan fayldan mövcud ictimai Worker-in `SEARCH_CONSOLE_ACCOUNT` adlı **secret** sahəsinə ötür. Məsələn, əvvəlcədən yoxlanmış paket qovluğunda `node_modules/.bin/wrangler secret put SEARCH_CONSOLE_ACCOUNT --config wrangler.jsonc < "$PRIVATE_ACCOUNT_FILE"` işlə. Bu, ayrıca Worker buraxılışı yarada bilər. Açarı repoya, panel formasına, loga, adi dəyişənə və ya çata yazma. Köhnə açarı yalnız yoxlamadan sonra ləğv et.
+3. Növbəti planlı icranı paneldə yoxla. Secret yoxdursa heç bir sorğu göndərilmir. Xidmət yalnız Google-un siyahısındakı dəqiq domen və ya HTTPS kökünü seçir. Sabit Google ünvanlarına imzalanmış qısa müddətli sorğu ilə `webmasters.readonly` icazəsi alınır. Yönləndirmə izləmir. Sorğular yalnız açıq etirafları əhatə edir. Xidmət səhvləri cavab mətni olmadan qruplaşdırılır. Açarı silmək planlı sorğuları dayandırır.
+4. Hər 15 dəqiqədə bir yoxlama, ən çox 96 gündəlik cəhd və əlavə tətbiq həddi var. Eyni vaxt üçün tək D1 icazəsi alınır. İlkin 24, 72 və 168 saatlıq pəncərələrə üstünlük verilir. KO, JA və EN üzrə 12 mövzu dövr edir. Tarix keçibsə müşahidə real vaxtla saxlanır. Səhifə versiyası dəyişibsə köhnə sübut həmin səhifəyə aid edilmir. API Google indeksinin vəziyyətini göstərir. Canlı baxış və Page indexing ixracı üçün provayderin ayrıca hesabatını istifadə et.
+5. Google performans günləri Sakit okean vaxtı, xidmət və növbə vaxtları UTC-dir. Dörd gün əvvəlki yekun gün dil növbəsi üzrə ölkə və cihaz kəsimlərində alınır. Sıfır sətir və ya icazə xətası əvvəlki günü silmir. Hər nəticə qismən ola bilər. CSV üçün “Axtarış” panelindəki formatdan və önizləmədən istifadə et. Axtarış sözlərini və şəxsi URL-ləri idxal etmə. Qəbul edilən hostdan kənar cavab URL-ləri yüklənmir.
+
+### Razılıq və reklam
+
+Unikal oxu, könüllü daxili sayım, GA4, reklam və tövsiyə tarixçəsi ayrı seçimlərdir. GA4 yalnız uyğun səthdə işləyir. Aktiv vaxt və son hissənin görünməsi ayrı hadisələrdir. Sessiya üzrə tövsiyə tarixçəsi ilkin vəziyyətdə bağlıdır. `APPROVED_LOCAL_COUNTS` yalnız ayrıca məxfilik qərarından sonra `v1` kimi təyin oluna bilər. Hətta bu halda brauzerdə ayrıca razılıq tələb olunur. Günlük 10 000 uyğun cavab həddi və 90 günlük saxlama tətbiq edilir. Bu rəqəm unikal insan sayı deyil.
+
+`APPROVED_GOOGLE_ADS` ilkin olaraq yoxdur. Şəbəkə təsdiqi, düzgün nəşriyyatçı, saytın öz Google CMP mesajı, təsdiqlənmiş slotlar, müstəqil məzmun uyğunluğu və ayrıca buraxılış qərarı olmadan `certified-v1` təyin etmə. Canlıda yalnız razılıqlı, uyğun lentdə bir reklam nəzərdə tutulur. Yüklənmədən əvvəl imzalanmış sorğu, məzmun versiyası və CMP cavabı yoxlanılır. Eyni yerləşdirmədə telefon və masaüstü üçün uyğun slot seçilir. Şəxsi, müəllifə məxsus, müzakirəli və fərdi etiraf səhifələrinə reklam əlavə edilmir. Paneldən söndürmə, imtina və ayar versiyası yenidən yoxlanmalıdır. Ödəniş, reklam baxışı və gəlir üçün yalnız provayderin faktiki hesabatı əsasdır.
+
+## Oxu və kəşf üzrə buraxılış protokolu · LAV-162 və LAV-163
+
+| İş | Dəyişiklik və qəbul sınağı | Qalıq risk və geri dönüş |
+| --- | --- | --- |
+| A · Ölçmə | `public-analytics.tsx`, `local-counts.ts`, `service-status.tsx`. Əvvəllər boş hesabatın səbəbi görünmürdü. Mənbə və uyğunluq ayrı göstərilir. `provider-monitor`, `production-entry`, `consent` sınaqları real provayderə trafik göndərmir. | Real GA4 və AdSense nəticələri üçün xarici sübut gözlənilir. Hesabat sayğaclarını ayrıca söndür. |
+| B · Axtarış | `search-console.ts`, `production-indexnow.ts`. Mövcud idxalın yanında könüllü, yalnız oxuyan API və versiyaya bağlı müşahidələr. `provider-monitor`, `staff-growth`, `production-indexnow` sınaqları. | Xidmət hesabı olmadan avtomatik Google yoxlaması işləmir. Secret-i silməklə yoxlama dayanır. IndexNow təsdiqi indeks sübutu sayılmır. |
+| C–E · HTML və URL | `view.tsx`, `staff-shell.tsx`, `production.ts`, `feed.tsx`. Tam HTML-də bir doctype, etibarlı açıq yollar üçün bir yönləndirmə, səhifə nömrəsi və lokallaşdırılmış başlıq. Axtarış aparılmayana qədər dil xətası mətni DOM-da boş qalır. `production-entry`, `reader-standards`, `parity` və `test_check_seo_release`. | Keçmiş nəticələrin yenilənməsi axtarış xidmətinə bağlıdır. Əvvəlki Worker və statik paketi birlikdə qaytar. |
+| F · Yük | `data.ts`, `0032_sparse_topics.sql`, `bench/reader-load.ts`, `bench/lighthouse.mjs`. Ayrı alt mövzu indeksi. Şəxsi HTML üçün ümumi keş və sıxılma açılmayıb. | Alt mövzular çoxaldıqca qazanc azalır. İlkin buraxılışdan əvvəlki paket saxlanılır. D1 indekslərini Worker geri qaytarılmadan silmə. |
+| G · İstifadə | `support.tsx`, `app.js`, `lavbe.css`, `reader-standards.test.ts`. Say düymənin ayrıca təsviridir. Həftə sıfırlananda yeni lentə keçid göstərilir. Ekran klaviaturası üçün görünən sahə hesablanır. | Chromium və WebKit emulyasiyası keçirilib. Fiziki iOS və Android klaviaturası, iki real cihaz, uzunmüddətli oflayn yenilənmə və 28 günlük sahə ölçməsi üçün xarici sübut gözlənilir. |
+| P2 · Əhatə | `staff-growth.tsx`, `detail-data.ts`, `eligibility`, `staff-growth`, `detail`, `bench/link-graph.ts`. Mövzu və alt mövzu hədləri eynidir. Dil seçiləndə mənbə, təkrar, son yenilənmə, etiraflardan birbaşa keçidlər və GSC nümunəsi açılır. | Daxili saylar axtarış həcmini göstərmir. Oxşar başlıq, eyni hash və ya eyni ilk 96 normallaşdırılmış simvol yalnız redaktorun yoxlaması üçündür. Avtomatik silinmə və ictimai etiket yoxdur. |
+
+### Əməliyyat ardıcıllığı
+
+- Hazırkı paketi, aktiv versiyanı, D1 əlaqəsini və pulsuz planı yoxla. `0031_observability.sql`, `0032_sparse_topics.sql` və `0033_reader_rotation.sql` yalnız əlavə cədvəl və indekslər yaradır. İctimai tətbiqdən əvvəl sıra ilə tətbiq et. Köhnə arxivi və istifadəçi mətnlərini dəyişmə.
+- `cloudflare` qovluğunda `node_modules/.bin/tsx bench/reader-load.ts` yalnız müvəqqəti D1-də 1 000, 10 000, 50 000 və 100 000 qeyd işlədir. Alt mövzusu olmayan bazada sitemap üçün 2 sorğuda 3 001/30 001/150 001/300 001 əvəzinə 2 001/20 001/100 001/200 001 oxu, sıfır yazı alındı. Hədd sınağı 21 sətir, son səhifə üçün dəqiq ümumi say hələ də xətti xərcdir. Host CPU ölçümü Worker prosessor vaxtını əvəz etmir.
+- `node_modules/.bin/tsx bench/link-graph.ts` sınağında 12 kateqoriya üzrə 720 sintetik qeyddən heç bir tövsiyə almayanların sayı 708-dən 0-a, ən uzun yol 60-dan 30 addıma, ən köhnə yazıya yol 60-dan 3 addıma düşdü. Bir tövsiyə sorğusu orta hesabla 550 əvəzinə 591 sətir oxudu. Aralıq versiyada qlobal ID diapazonu seyrək dillərdə bəzi keçidləri eyni yazılara yönəldirdi. Yekun seçim eyni dilin indeksində bir səhifə irəli gedir və sona çatanda əvvələ qayıdır. Böyük ID boşluqları olan 72 sintetik qeydin hər biri ən azı bir keçid aldı. Mətn tipli böyük ID-lərin istifadə olunduğu köçürmə görünüşü adi iki seçim siyahısını saxlayır. Bu seçim real link sayını saxlamır. Cari dil üzrə indeksli keçid bir yeri əvvəlki yazılara ayırır. Həqiqi klik təsiri ölçülməyib.
+- Mövzu prioriteti cari AZ boşluqları, TR pul mövzusu və sonra faktiki Google göstərimləri ilə təsdiqlənən mövzulardır. `grief` valideynlik açarı və əvvəlki ünvanlar qorunur. Mənşəyi dəqiq təsdiqlənməyən köhnə yazılar avtomatik oxucu yazısı sayılmır. Mümkün gələcək önizləmə yalnız təsdiqlənmiş redaksiya mənbəyi üçün başlığın altında kiçik mənbə sətridir. Ona ayrıca məhsul qərarı lazımdır.
+- Məhdud yoxlama üçün repo kökündə `python3 -B scripts/check_seo_release.py https://lavbe.com` işlə. Tam yoxlama üçün `cloudflare` qovluğunda kataloq qurulduqdan sonra `node scripts/check-graph.mjs https://lavbe.com` istifadə et. Yalnız icazəli buraxılışda, D1 oxu büdcəsi yetərlidirsə işlə. Ardıcıl GET sorğuları, saniyədə təxminən üç sorğu həddi və 2 500 sorğulu qoruyucu limit var. İlk 429, 5xx, gözlənilməyən keçid və ya uyğunluq xətasında dayanır. Yalnız dil və ümumi saylar çıxarılır.
+- Buraxılışdan sonra aktiv Worker modulu, statik fayllar, D1, cron, 17 dil, admin girişinin məxfiliyi, AI vəziyyəti və ödənişsiz planı yoxla. Uyğunsuzluq varsa əvvəlki Worker versiyasını və statik fayllarını bütöv qaytar. Yeni cədvəllər və indekslər əvvəlki Worker-ə mane olmur.

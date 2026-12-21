@@ -96,8 +96,9 @@ if (($argv[1] ?? '') === 'catalog') {
             'automation' => trans('automation', [], $locale),
             'studio' => trans('studio', [], $locale),
             'aiBudget' => trans('ai_budget', [], $locale),
-            'insights' => trans('insights', [], $locale),
+            'telemetry' => trans('telemetry', [], $locale),
             'growth' => trans('growth', [], $locale),
+            'insights' => trans('insights', [], $locale),
             'topic_tools' => trans('topic_tools', [], $locale),
             'topics' => array_intersect_key(trans('topics', [], $locale), array_flip(['author_choice', 'label', 'invalid', 'automatic'])),
             'staffflow' => trans('staffflow', [], $locale),
@@ -143,6 +144,7 @@ if (($argv[1] ?? '') === 'catalog') {
         'mfa' => [
             'lifetimeMinutes' => (int) config('session.lifetime'), 'emailLimit' => config('lavbe.limits.moderator_email'), 'passwordLimit' => config('lavbe.limits.moderator_password'),
             'period' => config('moderation.totp_period_seconds'), 'window' => config('moderation.totp_window'),
+            'trustedDays' => config('moderation.staff_trusted_browser_days'),
             'freshSeconds' => config('moderation.mfa_fresh_seconds'), 'sessionHours' => config('moderation.mfa_session_hours'),
             'attempts' => config('lavbe.rate_limits.actions.moderator_mfa.attempts'), 'decaySeconds' => config('lavbe.rate_limits.actions.moderator_mfa.decay_seconds'),
             'rounds' => (int) config('hashing.bcrypt.rounds', 12), 'timeboxMs' => intdiv(config('auth.timebox_duration', 200000), 1000), 'issuer' => config('app.name'),

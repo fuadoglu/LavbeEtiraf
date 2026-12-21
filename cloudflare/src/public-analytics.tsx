@@ -14,8 +14,16 @@ export function publicAnalytics(c: C) {
 
 // Only an eligible HTML response can create a nonce. Revalidation and
 // cookie settings never acquire a Google script or network permission.
-const tags = new WeakMap<C, { nonce: string; measure: boolean }>();
+const tags = new WeakMap<
+    C,
+    { nonce: string; measure: boolean; ads?: boolean }
+>();
 function permit(c: C, measure: boolean) {
+    const active = tags.get(c);
+    if (active) {
+        active.measure ||= measure;
+        return active.nonce;
+    }
     const nonce = btoa(
         String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24))),
     );
@@ -33,13 +41,21 @@ export function measurementPolicy(c: C) {
     const collectors = state?.measure
         ? " https://*.google-analytics.com https://analytics.google.com"
         : "";
+    const ads = state?.ads
+        ? " https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://fundingchoicesmessages.google.com"
+        : "";
     return (
         "default-src 'none'; worker-src 'self'; script-src 'self'" +
         scripts +
+        (state?.ads
+            ? "; frame-src" + ads + "; style-src-attr 'unsafe-inline'"
+            : "") +
         "; style-src 'self'; img-src 'self' data:" +
         collectors +
+        ads +
         "; font-src 'self'; connect-src 'self'" +
         collectors +
+        ads +
         "; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
     );
 }
@@ -49,22 +65,25 @@ export function measurementPolicy(c: C) {
 const withdraw = String.raw`
 (() => {
     const channel = 'lavbe-consent-revoked';
-    function revoke() {
+    function revoke(purpose) {
         try {
             const bus = new BroadcastChannel(channel);
-            bus.postMessage('analytics');
+            bus.postMessage(purpose);
             bus.close();
         } catch {}
         try {
-            localStorage.setItem(channel, 'analytics');
+            localStorage.setItem(channel, purpose);
             localStorage.removeItem(channel);
         } catch {}
     }
     const form = document.querySelector('form[data-external-consent="analytics"]');
-    if (form?.dataset.declined === '1') revoke();
+    const ads=document.querySelector('form[data-external-consent="ads"]');
+    if (form?.dataset.declined === '1') revoke('analytics');
+    if (ads?.dataset.declined === '1') revoke('ads');
     document.addEventListener('submit', event => {
         const choice = event.submitter?.value;
-        if ((event.target === form && choice === 'decline') || choice === 'decline_all') revoke();
+        if ((event.target === form && choice === 'decline') || choice === 'decline_all') revoke('analytics');
+        if ((event.target === ads && choice === 'decline') || choice === 'decline_all') revoke('ads');
     });
 })();
 `;
@@ -101,7 +120,20 @@ const measure = String.raw`
             send('story_end_visible');
         },2000);
     }
+    // Only foreground intervals with recent trusted interaction count toward active time.
+    let lastAction=0, tick=0, reading=0, reported=false;
+    function countTime(){
+        const now=Date.now();
+        if(tick&&active&&visible()&&!stopped&&now-lastAction<=15000&&document.hasFocus())reading+=Math.min(1000,now-tick);
+        tick=now;
+        if(reading>=15000&&!reported&&active&&visible()&&!stopped){reported=true;send('active_read_15s');}
+    }
+    if(surface==='confession'&&typeof window.setInterval==='function'){
+        for(const type of ['scroll','pointerdown','keydown'])document.addEventListener(type,e=>{if(e.isTrusted&&active&&visible())lastAction=Date.now();},{passive:true});
+        window.setInterval(countTime,1000);
+    }
     function pause() {
+        tick=0;lastAction=0;
         generation++;
         active=false;
         window[block]=true;
@@ -201,6 +233,94 @@ export function measurementScript(
                 .join(",")}
         >
             {raw(measure)}
+        </script>
+    );
+}
+
+// A separate, default-off release gate requires operator confirmation of both
+// publisher and certified CMP. No external requests occur before site consent.
+const adSource = String.raw`
+(()=>{
+ const own=document.currentScript;
+ const {client,slot,mobile,check,version,after,label}=own.dataset;
+ const bus='lavbe-consent-revoked';
+ let closed=false,box,observer,rendered=false;
+ const revoke=purpose=>{
+   if(purpose!=='ads'||closed)return;
+   closed=true;observer?.disconnect();box?.remove();
+   if(rendered)location.reload();
+ };
+ try{new BroadcastChannel(bus).onmessage=e=>revoke(e.data)}catch{}
+ window.addEventListener('storage',e=>{if(e.key===bus)revoke(e.newValue)});
+ window.addEventListener('pagehide',()=>{closed=true;box?.remove();observer?.disconnect()});
+ async function allowed(){
+   if(closed||document.hidden||navigator.globalPrivacyControl||navigator.doNotTrack==='1')return false;
+   try{
+    const r=await fetch(check,{credentials:'same-origin',mode:'same-origin',cache:'no-store',redirect:'error',headers:{'X-Ad-Version':version},referrerPolicy:'no-referrer'});
+    return !closed&&!document.hidden&&r.status===204;
+   }catch{return false;}
+ }
+ function load(src,onload){
+   const el=document.createElement('script');
+   el.async=true;el.crossOrigin='anonymous';el.referrerPolicy='no-referrer';el.nonce=own.nonce;el.src=src;el.onload=onload;
+   el.onerror=()=>{if(!rendered)box?.remove()};document.head.appendChild(el);
+ }
+ async function show(){
+  if(rendered||!await allowed()||rendered)return;
+  rendered=true;
+  const ins=document.createElement('ins');
+  ins.className='adsbygoogle';ins.style.display='block';
+  ins.dataset.adClient=client;
+  ins.dataset.adSlot=matchMedia('(max-width: 767px)').matches&&mobile?mobile:slot;
+  ins.dataset.adFormat='horizontal';ins.dataset.fullWidthResponsive='true';
+  box.append(ins);
+  load('https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+client,()=>{
+   if(!closed)(window.adsbygoogle=window.adsbygoogle||[]).push({});
+  });
+ }
+ async function start(){
+   if(!await allowed())return;
+   load('https://fundingchoicesmessages.google.com/i/'+client+'?ers=1',()=>{
+     if(closed||typeof window.__tcfapi!=='function')return;
+     window.__tcfapi('addEventListener',2,(tc,ok)=>{
+      if(!ok||!tc||!['tcloaded','useractioncomplete'].includes(tc.eventStatus))return;
+      if(tc.gdprApplies===false||(tc.gdprApplies===true&&tc.purpose?.consents?.[1]&&tc.vendor?.consents?.[755]))void show();
+      else revoke('ads');
+     });
+   });
+ }
+ document.addEventListener('DOMContentLoaded',()=>{
+   const anchor=document.querySelectorAll('.story-card')[Number(after)-1];
+   if(!anchor||closed||!('IntersectionObserver' in window))return;
+   box=document.createElement('aside');box.setAttribute('aria-label',label);box.className='reader-ad';box.textContent=label;
+   anchor.after(box);
+   observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer.disconnect();void start()}},{rootMargin:'240px'});
+   observer.observe(box);
+ },{once:true});
+})();`;
+export function placementScript(
+    c: C,
+    l: Language,
+    s: Settings,
+    surface: "home" | "topic",
+    version: string,
+    check: string,
+) {
+    if (!publicAnalytics(c) || !c.env.SERVICES?.ads || !s.ads_enabled) return;
+    const nonce = permit(c, false);
+    tags.get(c)!.ads = true;
+    return (
+        <script
+            nonce={nonce}
+            data-client={s.adsense_client_id}
+            data-slot={s[`${surface}_slot_id`]}
+            data-mobile={s[`mobile_${surface}_slot_id`] ?? ""}
+            data-version={version}
+            data-check={check}
+            data-after={catalog.staff.feedAfter}
+            data-label={l.telemetry.ad}
+        >
+            {raw(adSource)}
         </script>
     );
 }
