@@ -888,6 +888,17 @@ test("GA4 requires consent, eligible anonymous pages, and a matching active sett
                 "https://www.googletagmanager.com/gtag/js?id=" + measurement,
             );
             expect(appended[0]?.referrerPolicy).toBe("no-referrer");
+            const consent = childConsole.dataLayer.filter(
+                (entry) => entry[0] === "consent",
+            );
+            expect(consent).toHaveLength(1);
+            expect(consent[0]?.[1]).toBe("default");
+            expect(consent[0]?.[2]).toEqual({
+                analytics_storage: "denied",
+                ad_storage: "denied",
+                ad_user_data: "denied",
+                ad_personalization: "denied",
+            });
             const events = childConsole.dataLayer.filter(
                 (entry) => entry[0] === "event",
             );
@@ -1092,6 +1103,14 @@ test("GA-02/03/04: isolated browser traffic, real interaction, revalidation and 
     const fake = String.raw`
  let hidden=false;
  try{parent.document.body.innerText}catch(e){hidden=e.name==='SecurityError'}
+ // A real tag reads document.cookie during initialization. In an opaque
+ // frame the native getter throws, and a tag expecting storage drops the hit.
+ if(document.cookie !== '') throw Error('Cookies exposed');
+ document.cookie='_ga=CANARY; path=/';
+ if(document.cookie !== '') throw Error('Cookie persisted');
+ let isolatedStorage = false;
+ try { localStorage.getItem('CANARY'); } catch(e) { isolatedStorage = e.name==='SecurityError'; }
+ if(!isolatedStorage) throw Error('Storage accessible');
  const queue=window.dataLayer, config=queue.find(r=>r[0]==='config')[2];
  function batch(items){
  const data=items.filter(r=>r[0]==='event').map(r=>({name:r[1],fields:r[2],hidden,manual:config.send_page_view===false,ignore:config.ignore_referrer}));

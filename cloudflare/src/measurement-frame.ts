@@ -49,15 +49,22 @@ const isolated = String.raw`
           content_locale: m.code,
           page_type: m.surface,
         };
+        // Opaque documents throw on cookie access. Present an empty,
+        // non-writable cookie jar to the tag without relaxing either sandbox.
+        Object.defineProperty(document, 'cookie', {
+          get: () => '',
+          set: () => {},
+        });
         window.dataLayer = [];
         window['ga-disable-' + id] = blocked = false;
+        // Consent to measurement has already been checked by the parent.
+        // It does not grant persistent storage inside the frame.
         tag('consent', 'default', {
           analytics_storage: 'denied',
           ad_storage: 'denied',
           ad_user_data: 'denied',
           ad_personalization: 'denied',
         });
-        tag('consent', 'update', { analytics_storage: 'granted' });
         tag('set', 'ads_data_redaction', true);
         tag('set', fields);
         tag('js', new Date());
