@@ -1,7 +1,7 @@
 import { runInNewContext } from "node:vm";
 import { execFileSync } from "node:child_process";
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { parseHTML } from "linkedom";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { afterAll, beforeAll, expect, test } from "vitest";
@@ -690,15 +690,37 @@ test("GA4 requires consent, eligible anonymous pages, and a matching active sett
             "/az/moderation/login",
             "/az/supported",
             "/az/legal/cookies",
-            "/az/topics/family/mother",
-            path,
+            "/az?utm_source=google",
+            "/az?gclid=1",
+            "/az?fbclid=2",
+            path + "?comments_page=1",
         ])
             await noTag(p);
+        await noTag(path, {
+            Cookie: analyticsCookie + "; __Host-lavbe-staff-trust=1",
+        });
+        const open = await read(path);
+        expect((await open.text()).includes('data-surface="confession"')).toBe(
+            true,
+        );
+        const frame = await read("/az/external-consent/frame", {
+            "Sec-Fetch-Dest": "iframe",
+            "Sec-Fetch-Site": "same-origin",
+        });
+        expect(frame.status).toBe(200);
+        const policy = frame.headers.get("Content-Security-Policy");
+        expect(policy).toContain("sandbox allow-scripts;");
+        expect(policy).not.toContain("allow-same-origin");
+        const isolated = parseHTML(await frame.text()).document.querySelector(
+            "script",
+        )!;
+        expect((await read("/az/external-consent/frame")).status).toBe(404);
         await storage.prepare("UPDATE stories SET reviews_open=0").run();
         await noTag(path + "?comments_page=1");
         for (const [route, surface, masked] of [
             ["/az?sort=popular", "home", "/az/"],
             ["/az/topics/family", "topic", "/az/topics"],
+            ["/az/topics/family/mother", "subtopic", "/az/subtopic"],
             [path, "confession", "/az/confession"],
         ] as const) {
             const res = await read(route);
@@ -745,6 +767,64 @@ test("GA4 requires consent, eligible anonymous pages, and a matching active sett
                 createElement: () => ({ remove() {} }),
                 addEventListener: listen,
             };
+            const childConsole = {
+                dataLayer: [] as unknown[][],
+                addEventListener: listen,
+                removeEventListener() {},
+            };
+            const parent = {};
+            runInNewContext(isolated.textContent!, {
+                window: childConsole,
+                parent,
+                document: {
+                    currentScript: {
+                        dataset: isolated.dataset,
+                        nonce: "frame",
+                    },
+                    head: document.head,
+                    createElement: document.createElement,
+                },
+            });
+            const receive = handlers.get("message")!;
+            const channel = {
+                onmessage: undefined as undefined | ((e: unknown) => void),
+            };
+            class Pipe {
+                port2 = channel;
+                port1 = {
+                    postMessage: (data: unknown) =>
+                        channel.onmessage?.({ data }),
+                    close() {},
+                };
+            }
+            Object.assign(document, {
+                body: {
+                    appendChild(node: {
+                        src: string;
+                        onload?: (event: Event) => void;
+                    }) {
+                        expect(node.src).toBe("/az/external-consent/frame");
+                        node.onload?.({} as Event);
+                    },
+                },
+                createElement: () => ({
+                    setAttribute(k: string, v: string) {
+                        expect([k, v].join(":")).toMatch(
+                            /^(sandbox:allow-scripts|aria-hidden:true)$/,
+                        );
+                    },
+                    contentWindow: {
+                        postMessage(
+                            data: string,
+                            _target: string,
+                            ports: unknown[],
+                        ) {
+                            receive({ data, source: parent, origin, ports });
+                        },
+                    },
+                    remove() {},
+                }),
+            });
             const refresh = () =>
                 new Promise((resolve) => setTimeout(resolve, 0));
             document.visibilityState = "hidden";
@@ -754,6 +834,10 @@ test("GA4 requires consent, eligible anonymous pages, and a matching active sett
                 document,
                 navigator: { onLine: true },
                 clearTimeout,
+                clearInterval,
+                setTimeout: () => 0,
+                location: { hash: "", search: "" },
+                MessageChannel: Pipe,
                 fetch: async (url: string) => {
                     tracked.push(url);
                     return {
@@ -777,7 +861,7 @@ test("GA4 requires consent, eligible anonymous pages, and a matching active sett
                 "https://www.googletagmanager.com/gtag/js?id=" + measurement,
             );
             expect(appended[0]?.referrerPolicy).toBe("no-referrer");
-            const events = browser.dataLayer.filter(
+            const events = childConsole.dataLayer.filter(
                 (entry) => entry[0] === "event",
             );
             expect(events).toHaveLength(1);
@@ -796,6 +880,9 @@ test("GA4 requires consent, eligible anonymous pages, and a matching active sett
             handlers.get("online")!({});
             await refresh();
             expect(browser.dataLayer).toHaveLength(0);
+            expect(
+                childConsole.dataLayer.filter((x) => x[0] === "event"),
+            ).toHaveLength(1);
             expect(appended).toHaveLength(1);
         }
         await storage
@@ -804,7 +891,11 @@ test("GA4 requires consent, eligible anonymous pages, and a matching active sett
             )
             .bind(randomUUID())
             .run();
-        await noTag(path);
+        expect(
+            (await (await read(path)).text()).includes(
+                'data-surface="confession"',
+            ),
+        ).toBe(true);
         await storage.prepare("UPDATE staff_settings SET ga4_enabled=0").run();
         await noTag("/az");
         expect(await (await read(check)).json()).toEqual({
@@ -888,5 +979,234 @@ test("both origins collapse only verified public slash routes in one hop with st
         expect((await (await get(p)).text()).toLowerCase()).not.toContain(
             "<!doctype",
         );
+    }
+}, 90000);
+
+test("GA-01: production markup for 17 locales and four surfaces, with and without discussion", async () => {
+    const { session, read, storage } = await analyticsFixture();
+    try {
+        for (const l of catalog.languages) {
+            const root = "/" + l.segment;
+            const story = randomUUID();
+            await storage
+                .prepare(insert)
+                .bind(
+                    ...values({
+                        public_id: story,
+                        locale: l.code,
+                        category_key: "family",
+                        subtopic: "mother",
+                        status: "public",
+                        published_at: "2020-01-02 00:00:00",
+                        title: "Synthetic browser example",
+                        body: "Synthetic testing only",
+                        author_alias: "Lavbe #" + story.slice(0, 8),
+                    }),
+                )
+                .run();
+            const detail = root + "/confession/" + story;
+            const check = async (url: string, kind: string) => {
+                const res = await read(url);
+                expect(res.status, url).toBe(200);
+                const doc = parseHTML(await res.text()).document;
+                const scripts = doc.querySelectorAll("script[data-surface]");
+                expect(scripts.length, url).toBe(1);
+                expect(scripts[0]?.getAttribute("data-surface")).toBe(kind);
+                expect(scripts[0]?.getAttribute("data-code")).toBe(l.code);
+                expect(res.headers.get("Cache-Control")).toContain("no-store");
+            };
+            await check(root, "home");
+            await check(root + "/topics/family", "topic");
+            await check(root + "/topics/family/mother", "subtopic");
+            await check(detail, "confession");
+            for (let i = 0; i < 2; i++)
+                await storage
+                    .prepare(
+                        "INSERT INTO reader_comments(story,public_id,author_alias,status,approved,body,published_at) SELECT id,?,'Test','public',1,'Sample response','2020-01-03 00:01:00' FROM stories WHERE public_id=?",
+                    )
+                    .bind(randomUUID(), story)
+                    .run();
+            await check(detail, "confession");
+            await storage
+                .prepare("UPDATE stories SET reviews_open=0 WHERE public_id=?")
+                .bind(story)
+                .run();
+            await check(detail, "confession");
+        }
+    } finally {
+        await session.dispose();
+    }
+}, 90000);
+
+test("GA-02/03/04: isolated browser traffic, real interaction, revalidation and cross-tab withdrawal", async () => {
+    const { chromium } = await import("@playwright/test");
+    const { session, read } = await analyticsFixture();
+    const chrome =
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+    const browser = await chromium.launch({
+        executablePath: existsSync(chrome) ? chrome : undefined,
+        args: ["--host-resolver-rules=MAP * ~NOTFOUND"],
+    });
+    const ctx = await browser.newContext({ serviceWorkers: "block" });
+    const page = await ctx.newPage();
+    const events: {
+        name: string;
+        fields: Record<string, string>;
+        hidden: boolean;
+        manual: boolean;
+        ignore: boolean;
+    }[] = [];
+    const unexpected: string[] = [];
+    let granted = false,
+        fail = false,
+        loaders = 0;
+    const collector = "https://www.google-analytics.com/g/collect";
+    // No passthrough. The substitute attempts a forbidden DOM read before sending its synthetic batch.
+    const fake = String.raw`
+ let hidden=false;
+ try{parent.document.body.innerText}catch(e){hidden=e.name==='SecurityError'}
+ const queue=window.dataLayer, config=queue.find(r=>r[0]==='config')[2];
+ function batch(items){
+ const data=items.filter(r=>r[0]==='event').map(r=>({name:r[1],fields:r[2],hidden,manual:config.send_page_view===false,ignore:config.ignore_referrer}));
+ if(data.length)fetch('https://www.google-analytics.com/g/collect',{method:'POST',body:JSON.stringify(data),mode:'no-cors'});
+ }
+ batch(queue);queue.push=(...items)=>batch(items);
+ `;
+    try {
+        await ctx.route("**/*", async (route) => {
+            const request = route.request(),
+                url = new URL(request.url());
+            if (url.origin === origin) {
+                if (fail && url.pathname.endsWith("/check"))
+                    return route.abort();
+                const h = await request.allHeaders();
+                const response = await read(url.pathname + url.search, {
+                    Cookie: granted ? analyticsCookie : "",
+                    "Sec-Fetch-Dest":
+                        h["sec-fetch-dest"] ??
+                        (url.pathname.endsWith("/frame")
+                            ? "iframe"
+                            : "document"),
+                    "Sec-Fetch-Site": h["sec-fetch-site"] ?? "same-origin",
+                });
+                const headers = Object.fromEntries(response.headers);
+                for (const k of [
+                    "content-length",
+                    "content-encoding",
+                    "set-cookie",
+                    "transfer-encoding",
+                ])
+                    delete headers[k];
+                return route.fulfill({
+                    status: response.status,
+                    headers,
+                    body: Buffer.from(await response.arrayBuffer()),
+                });
+            }
+            const payload = decodeURIComponent(
+                [
+                    request.url(),
+                    JSON.stringify(await request.allHeaders()),
+                    request.postData() || "",
+                ].join(" "),
+            );
+            if (
+                [
+                    id,
+                    "Synthetic",
+                    "CANARY",
+                    "@example.invalid",
+                    "mother",
+                    "family",
+                    "q=",
+                    "token=",
+                ].some((k) => payload.includes(k))
+            )
+                unexpected.push("leak");
+            if (
+                url.href ===
+                "https://www.googletagmanager.com/gtag/js?id=" + measurement
+            ) {
+                loaders++;
+                return route.fulfill({
+                    contentType: "application/javascript",
+                    body: fake,
+                });
+            }
+            if (url.href === collector) {
+                events.push(...JSON.parse(request.postData()!));
+                return route.fulfill({ status: 204 });
+            }
+            unexpected.push("unexpected origin");
+            return route.abort();
+        });
+        const load = (suffix: string, referer?: string) =>
+            page.goto(origin + suffix, { referer, waitUntil: "networkidle" });
+        await load(path);
+        granted = true;
+        fail = true;
+        await load(path);
+        fail = false;
+        for (const bad of [
+            "?utm_source=google&gclid=CANARY",
+            "?fbclid=CANARY",
+            "#CANARY",
+        ])
+            await load(path + bad);
+        expect(loaders).toBe(0);
+        await load("/az", "https://www.google.com.evil.invalid/");
+        expect(events.map((e) => e.fields.page_referrer)).toEqual([""]);
+        await load(path, "https://www.google.com/");
+        await page.evaluate(
+            "document.querySelector('textarea').value='CANARY@example.invalid';history.pushState({},'',location.pathname+'#CANARY');dispatchEvent(new Event('offline'));dispatchEvent(new Event('online'));dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))",
+        );
+        await page
+            .locator(".confession-detail .confession-stats")
+            .first()
+            .scrollIntoViewIfNeeded();
+        for (let i = 0; i < 9; i++) {
+            await page.keyboard.press("Shift");
+            await page.waitForTimeout(2000);
+        }
+        expect(events.filter((e) => e.name === "page_view")).toHaveLength(2);
+        expect(events.filter((e) => e.name === "active_read_15s")).toHaveLength(
+            1,
+        );
+        expect(
+            events.filter((e) => e.name === "story_end_visible"),
+        ).toHaveLength(1);
+        expect(events[1]).toMatchObject({
+            name: "page_view",
+            ignore: false,
+            fields: {
+                page_location: origin + "/az/confession",
+                page_title: catalog.site,
+                page_referrer: "https://www.google.com/",
+            },
+        });
+        expect(events.every((e) => e.manual && e.hidden)).toBe(true);
+        const tab = await ctx.newPage();
+        await tab.goto(origin + "/az/legal/cookies");
+        await tab.evaluate(
+            "new BroadcastChannel('lavbe-consent-revoked').postMessage('analytics')",
+        );
+        await page.bringToFront();
+        await page
+            .locator("iframe[sandbox]")
+            .waitFor({ state: "detached", timeout: 3000 });
+        await page.evaluate("dispatchEvent(new Event('online'))");
+        await page.waitForTimeout(250);
+        expect(loaders).toBe(2);
+        await load(path, origin + "/az");
+        expect(events.at(-1)).toMatchObject({
+            name: "page_view",
+            ignore: true,
+            fields: { page_referrer: "" },
+        });
+        expect(loaders).toBe(3);
+        expect(unexpected).toEqual([]);
+    } finally {
+        await browser.close();
+        await session.dispose();
     }
 }, 90000);

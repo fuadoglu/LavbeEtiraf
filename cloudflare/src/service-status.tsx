@@ -2,7 +2,7 @@ import type { ReaderContext } from "./grants";
 import { visibleAs, type Language } from "./data";
 import type { Settings } from "./ads-check";
 import { publisher, analyticsBlock } from "./ads-check";
-import { localEnabled } from "./local-counts";
+import { localEnabled, responseLimit } from "./local-counts";
 
 export async function serviceStatus(
     c: ReaderContext,
@@ -31,11 +31,11 @@ export async function serviceStatus(
             .bind(site),
         db
             .prepare(
-                "SELECT (SELECT max(updated_at) FROM growth_performance WHERE site_key=?) perf,(SELECT max(observed_at) FROM growth_observations WHERE site_key=? AND engine='bing') bing,(SELECT max(ads_updated_at) FROM growth_months) ads,(SELECT count(*) FROM stories s WHERE " +
+                "SELECT (SELECT coalesce(sum(responses),0) FROM reader_daily WHERE day=?) today,(SELECT max(updated_at) FROM growth_performance WHERE site_key=?) perf,(SELECT max(observed_at) FROM growth_observations WHERE site_key=? AND engine='bing') bing,(SELECT max(ads_updated_at) FROM growth_months) ads,(SELECT count(*) FROM stories s WHERE " +
                     visibleAs("s") +
                     " AND s.reviews_open=1) opened",
             )
-            .bind(site, site, now),
+            .bind(now.slice(0, 10), site, site, now),
         db
             .prepare(
                 "SELECT device,sum(impressions) impressions,sum(clicks) clicks,sum(impressions*position)/nullif(sum(impressions),0) pos FROM search_devices WHERE day BETWEEN ? AND ? AND (?='' OR locale=?) GROUP BY device",
@@ -73,6 +73,7 @@ export async function serviceStatus(
               : google?.state === "data"
                 ? t.data
                 : t.partial;
+    const block = analyticsBlock(c, settings);
     const queueState = !live?.indexnow
         ? t.disconnected
         : job?.last_issue === "quota"
@@ -110,11 +111,30 @@ export async function serviceStatus(
                 {row("HTTP", job?.code)}
                 {row(e.observed_at, job?.attempted_at)}
                 {row(t.next, job?.next_attempt_at)}
+                {row("GA4 · Asia/Baku", block ? t.unmeasured : t.unconfirmed)}
                 {row(
-                    "GA4",
-                    analyticsBlock(c, settings) ? t.unmeasured : t.partial,
+                    "GA4 · " + g.environment,
+                    block === "invalid"
+                        ? g.invalid
+                        : block === "workspace_disabled"
+                          ? l.moderation.workspace_disabled
+                          : block === "environment"
+                            ? t.disconnected
+                            : l.moderation.workspace_enabled,
                 )}
+                {row("GA4 · lock_version", settings.lock_version)}
+                {row("GA4 · " + g.updated, null)}
                 {row(g.form, facts.opened)}
+                {localEnabled(c) &&
+                    row(
+                        "HTTP · " + now.slice(0, 10) + " UTC",
+                        facts.today +
+                            " / " +
+                            responseLimit +
+                            (Number(facts.today) >= responseLimit
+                                ? " · " + e.limited
+                                : ""),
+                    )}
                 {row(
                     "ads.txt",
                     publisher(settings)
@@ -140,6 +160,32 @@ export async function serviceStatus(
                 )}
             </dl>
             <p class="field-description">{t.coverage}</p>
+            <details>
+                <summary>GA4 · {g.consent}</summary>
+                <p>
+                    {[
+                        l.placements.home,
+                        l.placements.topic,
+                        e.subtopics,
+                        l.placements.story,
+                    ].join(" · ")}
+                </p>
+                <p>
+                    {t.active} · active_read_15s · story_end_visible ·
+                    next_confession · locale_change
+                </p>
+                <p>
+                    {t.unmeasured} · no_consent · privacy_signal ·
+                    private_surface · unsafe_parameters · invalid_config ·
+                    disabled · check_failed
+                </p>
+                <a
+                    href="https://analytics.google.com/analytics/web/"
+                    rel="noreferrer"
+                >
+                    Google Analytics · {t.unconfirmed}
+                </a>
+            </details>
             {visits!.results.length > 0 && (
                 <dl class="growth-stats">
                     {visits!.results.map((r) =>

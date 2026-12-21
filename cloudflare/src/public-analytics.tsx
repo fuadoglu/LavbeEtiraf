@@ -1,3 +1,4 @@
+import { engines, framePolicy } from "./measurement-frame";
 import { raw } from "hono/html";
 import catalog from "../.generated/catalog.json";
 import { publicRequest, productionOrigin } from "./workspace-runtime";
@@ -32,29 +33,27 @@ function permit(c: C, measure: boolean) {
     return nonce;
 }
 export function measurementPolicy(c: C) {
+    const frame = framePolicy(c);
+    if (frame) return frame;
     const state =
         c.res.status === 200 &&
         c.res.headers.get("Content-Type")?.startsWith("text/html")
             ? tags.get(c)
             : undefined;
     const scripts = state ? " 'nonce-" + state.nonce + "'" : "";
-    const collectors = state?.measure
-        ? " https://*.google-analytics.com https://analytics.google.com"
-        : "";
     const ads = state?.ads
         ? " https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://fundingchoicesmessages.google.com"
         : "";
     return (
         "default-src 'none'; worker-src 'self'; script-src 'self'" +
         scripts +
-        (state?.ads
-            ? "; frame-src" + ads + "; style-src-attr 'unsafe-inline'"
+        (state?.ads || state?.measure
+            ? "; frame-src" + (state?.measure ? " 'self'" : "") + ads
             : "") +
+        (state?.ads ? "; style-src-attr 'unsafe-inline'" : "") +
         "; style-src 'self'; img-src 'self' data:" +
-        collectors +
         ads +
         "; font-src 'self'; connect-src 'self'" +
-        collectors +
         ads +
         "; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
     );
@@ -92,27 +91,32 @@ export function withdrawalScript(c: C) {
     return <script nonce={permit(c, false)}>{raw(withdraw)}</script>;
 }
 
-// All dynamic values live in escaped attributes. Never read the visitor's
-// URL, title, referrer, selected text, link targets or form field values.
+// Only the owner of this document handles trusted interactions. Nothing from
+// the private DOM is serialized into the isolated provider frame.
 const measure = String.raw`
 (() => {
     const own = document.currentScript;
-    const {id, code, segment, surface, site, origin, version, languages} = own.dataset;
-    const context = {
-        page_location: origin + '/' + segment + '/' + ({home:'',topic:'topics',confession:'confession'})[surface],
-        page_title: site, page_referrer:'', content_locale:code, page_type:surface
-    };
+    const {id,code,segment,surface,version,languages,engines}=own.dataset;
+    if(navigator.globalPrivacyControl||navigator.doNotTrack==='1'||location.hash||document.prerendering)return;
+    function source(){
+        if(!document.referrer||location.search)return '';
+        try{
+          const ref=new URL(document.referrer);
+          if(ref.username||ref.password||ref.hash||ref.search||ref.pathname!=='/')return '';
+          return JSON.parse(engines).includes(ref.origin+'/')?ref.origin+'/':'';
+        }catch{return ''}
+    }
     const channel='lavbe-consent-revoked';
-    const block='ga-disable-'+id;
+    let port,clock,recheck,started=false;
     const visible=()=>document.visibilityState==='visible' && navigator.onLine!==false;
     let active=false, stopped=false, script, generation=0, timer, endVisible=false, observer;
-    function gtag() { window.dataLayer.push(arguments); }
-    function send(name, extra) {
-        if (active && !stopped && visible()) gtag('event',name,{...context,...extra});
+
+    function send(name) {
+        if(active&&!stopped&&visible()&&started)port.postMessage({kind:name});
     }
     function checkEnd() {
         clearTimeout(timer);
-        if (!endVisible || !active || !observer || !visible()) return;
+        if (!endVisible || !active || !started || !observer || !visible()) return;
         timer=setTimeout(()=>{
             if (!endVisible || !active || !visible()) return;
             observer.disconnect();
@@ -124,19 +128,20 @@ const measure = String.raw`
     let lastAction=0, tick=0, reading=0, reported=false;
     function countTime(){
         const now=Date.now();
-        if(tick&&active&&visible()&&!stopped&&now-lastAction<=15000&&document.hasFocus())reading+=Math.min(1000,now-tick);
+        if(tick&&lastAction&&active&&started&&visible()&&!stopped&&document.hasFocus())reading+=Math.max(0,Math.min(1000,Math.min(now,lastAction+15000)-tick));
         tick=now;
         if(reading>=15000&&!reported&&active&&visible()&&!stopped){reported=true;send('active_read_15s');}
     }
     if(surface==='confession'&&typeof window.setInterval==='function'){
-        for(const type of ['scroll','pointerdown','keydown'])document.addEventListener(type,e=>{if(e.isTrusted&&active&&visible())lastAction=Date.now();},{passive:true});
-        window.setInterval(countTime,1000);
+        for(const type of ['scroll','pointerdown','keydown'])document.addEventListener(type,e=>{if(e.isTrusted&&active&&started&&visible()){countTime();lastAction=Date.now();}},{passive:true});
+        clock=window.setInterval(countTime,1000);
     }
     function pause() {
         tick=0;lastAction=0;
         generation++;
         active=false;
-        window[block]=true;
+        clearTimeout(recheck);
+        if(started)port.postMessage({kind:'pause'});
         clearTimeout(timer);
     }
     function revoke(purpose) {
@@ -145,23 +150,31 @@ const measure = String.raw`
         pause();
         script?.remove();
         observer?.disconnect();
-        if (window.dataLayer) window.dataLayer.length=0;
+        port?.close();clearInterval(clock);
     }
-    function start() {
-        window.dataLayer=window.dataLayer||[];
-        gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
-        gtag('consent','update',{analytics_storage:'granted'});
-        gtag('set','ads_data_redaction',true);
-        gtag('set',context);
-        gtag('js',new Date());
-        gtag('config',id,{...context,send_page_view:false,ignore_referrer:true,allow_google_signals:false,allow_ad_personalization_signals:false});
-        send('page_view');
-        script=document.createElement('script');
-        script.async=true;
-        script.nonce=own.nonce;
+    function activate(){
+        if(!active||stopped||!visible()||!port)return;
+        if(started){port.postMessage({kind:'resume'});return;}
+        started=true;
+        port.postMessage({kind:'init',id,code,surface,ref:source()});
+        checkEnd();
+    }
+    function start(){
+        script=document.createElement('iframe');
+        script.hidden=true;
+        script.setAttribute('sandbox','allow-scripts');
+        script.setAttribute('aria-hidden','true');
         script.referrerPolicy='no-referrer';
-        script.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(id);
-        document.head.appendChild(script);
+        script.src='/'+segment+'/external-consent/frame';
+        script.onload=()=>{
+            if(stopped||port)return;
+            const pipe=new MessageChannel();
+            port=pipe.port1;
+            // The sandbox has an opaque origin. Only the dedicated port carries events.
+            script.contentWindow.postMessage('lavbe-measure','*',[pipe.port2]);
+            activate();
+        };
+        document.body.appendChild(script);
     }
     async function refresh() {
         pause();
@@ -176,8 +189,8 @@ const measure = String.raw`
             if (stopped || token!==generation || !visible()) return;
             if (state?.analytics !== true) return revoke('analytics');
             active=true;
-            window[block]=false;
-            if(!script) start();
+            if(!script) start(); else activate();
+            recheck=setTimeout(refresh,60000);
             checkEnd();
         } catch { if(token===generation) pause(); }
     }
@@ -206,16 +219,16 @@ const measure = String.raw`
     });
     document.addEventListener('submit',event=>{
         const target=event.submitter?.lang;
-        if (event.isTrusted && !event.defaultPrevented && event.target.matches('.language-picker') && languages.split(',').includes(target) && target!==code) send('locale_change',{target_locale:target});
+        if (event.isTrusted && !event.defaultPrevented && event.target.matches('.language-picker') && languages.split(',').includes(target) && target!==code) send('locale_change');
     });
-    refresh();
+    if(document.body)refresh();else document.addEventListener('DOMContentLoaded',refresh,{once:true});
 })();
 `;
 export function measurementScript(
     c: C,
     l: Language,
     s: Settings,
-    surface: "home" | "topic" | "confession",
+    surface: "home" | "topic" | "subtopic" | "confession",
 ) {
     if (!publicAnalytics(c) || !s.ga4_enabled || !s.ga4_measurement_id) return;
     return (
@@ -226,6 +239,7 @@ export function measurementScript(
             data-segment={l.segment}
             data-origin={productionOrigin}
             data-site={catalog.site}
+            data-engines={JSON.stringify(engines)}
             data-surface={surface}
             data-version={s.lock_version}
             data-languages={catalog.languages

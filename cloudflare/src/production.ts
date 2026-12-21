@@ -308,6 +308,14 @@ async function handle(req: Request, env: Production, ctx: ExecutionContext) {
     const headers = result.headers;
     for (const [name, value] of Object.entries(secure))
         headers.set(name, value);
+    if (
+        result.status === 200 &&
+        path.endsWith("/external-consent/frame") &&
+        headers
+            .get("Content-Security-Policy")
+            ?.startsWith("sandbox allow-scripts;")
+    )
+        headers.set("X-Frame-Options", "SAMEORIGIN");
     if (!read || (!asset && !publicPath.test(path)) || result.status >= 400)
         for (const [name, value] of Object.entries(sensitive))
             headers.set(name, value);

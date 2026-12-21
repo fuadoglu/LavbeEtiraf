@@ -383,6 +383,11 @@ export function ConsentControls({ l }: { l: Language }) {
                                             : t.external_ads}{" "}
                                     · {t[choice]}
                                 </p>
+                                {purpose === "analytics" && (
+                                    <p class="field-description">
+                                        {l.telemetry.coverage}
+                                    </p>
+                                )}
                                 {(!traffic ||
                                     c.env.TEST_TRAFFIC === "aggregate" ||
                                     localEnabled(c)) &&
