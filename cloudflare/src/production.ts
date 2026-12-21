@@ -32,6 +32,7 @@ type Production = {
     OPERATOR_NOTICES?: Record<string, string> | string;
     INDEXNOW_KEY?: string;
     SEARCH_CONSOLE_ACCOUNT?: string;
+    GOOGLE_SITE_FILE?: string;
     APPROVED_LOCAL_COUNTS?: string;
     APPROVED_GOOGLE_ADS?: string;
     INDEXNOW_ENABLED?: string;
@@ -227,6 +228,29 @@ async function handle(req: Request, env: Production, ctx: ExecutionContext) {
         disabled.test(path)
     )
         return failed(404);
+    // A Google FILE challenge must never verify an alias via our redirects.
+    if (/^\/google[0-9a-f]{16}\.html$/.test(path)) {
+        if (
+            env.PRODUCTION_MODE !== "public-v1" ||
+            url.href !== origin + path ||
+            path !== "/" + env.GOOGLE_SITE_FILE
+        )
+            return failed(404);
+        if (!read) return failed(405);
+        if (!(await active(env))) return failed(503);
+        return new Response(
+            req.method === "HEAD"
+                ? null
+                : "google-site-verification: " + env.GOOGLE_SITE_FILE,
+            {
+                headers: {
+                    ...secure,
+                    ...sensitive,
+                    "Content-Type": "text/plain; charset=utf-8",
+                },
+            },
+        );
+    }
     // Resolve only public aliases through the same credential-free HEAD
     // handler as a canonical navigation. A host change must not add a hop.
     const slash = path.length > 1 && path.endsWith("/");
@@ -378,7 +402,12 @@ async function tick(env: Production, time: number) {
         minute !== productionRetention.utc
     )
         await sendIndexNow(bindings, env.INDEXNOW_KEY);
-    await scheduledSearch(bindings, env.SEARCH_CONSOLE_ACCOUNT).catch(() => {});
+    await scheduledSearch(
+        bindings,
+        env.SEARCH_CONSOLE_ACCOUNT,
+        fetch,
+        !!env.GOOGLE_SITE_FILE,
+    ).catch(() => {});
     await env.DB.prepare(
         "INSERT INTO job_clock(singleton,tick) VALUES(1,?) ON CONFLICT(singleton) DO UPDATE SET tick=excluded.tick WHERE tick<excluded.tick",
     )

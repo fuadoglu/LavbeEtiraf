@@ -66,6 +66,9 @@ describe("read-only provider bridge", () => {
             "sc-domain:lavbe.com",
         );
         expect(property([row(host + ".invalid/")])).toBeUndefined();
+        const domain = row("sc-domain:lavbe.com");
+        expect(property([domain], true)).toBeUndefined();
+        expect(property([domain, row(host + "/")], true)).toBe(host + "/");
         const s = classify(
             {
                 verdict: "FAIL",

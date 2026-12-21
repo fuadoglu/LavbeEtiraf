@@ -123,8 +123,9 @@ async function token(secret: string, send: Send) {
     return response.access_token;
 }
 type Property = { siteUrl: string; permissionLevel: string };
-export function property(rows: Property[]) {
-    return [domain, origin + "/"].find((url) =>
+export function property(rows: Property[], prefixOnly = false) {
+    const sites = prefixOnly ? [origin + "/"] : [domain, origin + "/"];
+    return sites.find((url) =>
         rows.some(
             (r) =>
                 r.siteUrl === url &&
@@ -633,9 +634,14 @@ function retry(now: string, err: ProviderError, n: number) {
                 Math.max(err.wait, Math.min(86400, base * 2 ** Math.min(6, n))),
     );
 }
-async function sync(db: D1Database, now: string, call: Call) {
+async function sync(
+    db: D1Database,
+    now: string,
+    call: Call,
+    prefixOnly: boolean,
+) {
     const list = await call<{ siteEntry?: Property[] }>(webmasters);
-    const siteUrl = property(list.siteEntry ?? []);
+    const siteUrl = property(list.siteEntry ?? [], prefixOnly);
     if (!siteUrl) throw new ProviderError("denied");
     const site = webmasters + "/" + encodeURIComponent(siteUrl);
     const prev = (
@@ -709,6 +715,7 @@ export async function scheduledSearch(
     env: Bindings,
     secret?: string,
     send: Send = fetch,
+    prefixOnly = false,
 ) {
     if (
         !secret ||
@@ -742,7 +749,7 @@ export async function scheduledSearch(
                 method: body ? "POST" : "GET",
                 body: body ? JSON.stringify(body) : undefined,
             });
-        await sync(db, now, call);
+        await sync(db, now, call, prefixOnly);
     } catch (e) {
         const err = failure(e);
         await db

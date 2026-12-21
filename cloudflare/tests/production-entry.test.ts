@@ -16,6 +16,7 @@ const origin = "https://lavbe.com";
 const host = new URL(origin).hostname;
 const key = () => "base64:" + randomBytes(32).toString("base64");
 const token = randomBytes(16).toString("hex");
+const googleFile = "google" + randomBytes(8).toString("hex") + ".html";
 const seal = randomBytes(32).toString("hex");
 const operator = randomUUID() + "@operator.invalid";
 const appKey = key();
@@ -36,6 +37,7 @@ async function sandbox(readonly = false) {
             bindings: {
                 PRODUCTION_MODE: readonly ? "readonly-v1" : "public-v1",
                 PRODUCTION_HOST: host,
+                GOOGLE_SITE_FILE: googleFile,
                 DATABASE_SEAL: seal,
                 APP_KEY: appKey,
                 MFA_KEY: key(),
@@ -201,6 +203,30 @@ test("canonical HTTPS redirects only safe methods and rejects unrelated origins"
         expect((await get(p)).status).toBe(404);
     expect((await visit(origin + "/az/write", "PUT")).status).toBe(405);
 });
+test("Google verification is confined to the exact public HTTPS file", async () => {
+    const url = origin + "/" + googleFile;
+    const res = await visit(url);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toContain("no-store");
+    expect(res.headers.get("X-Robots-Tag")).toContain("noindex");
+    expect(res.headers.has("Set-Cookie")).toBe(false);
+    expect(await res.text()).toBe("google-site-verification: " + googleFile);
+    const head = await visit(url, "HEAD");
+    expect(head.status).toBe(200);
+    expect(await head.text()).toBe("");
+    expect((await visit(url, "POST")).status).toBe(405);
+    for (const other of [
+        url + "?other",
+        url.replace("https:", "http:"),
+        url.replace("://", "://www."),
+        origin + "/google" + token.slice(0, 16) + ".html",
+    ]) {
+        const denied = await visit(other);
+        expect(denied.status).toBe(404);
+        expect(denied.headers.has("Location")).toBe(false);
+    }
+});
+
 test("the selected D1 must be the only admitted database identity", async () => {
     expect((await get("/ready")).status).toBe(200);
     try {
@@ -424,6 +450,7 @@ test("cutover read-only mode suppresses write requests, state cookies, schedulin
         for (const file of [
             "/ads.txt",
             "/" + catalog.discovery.sampleKey + ".txt",
+            "/" + googleFile,
         ])
             expect((await session.dispatchFetch(origin + file)).status).toBe(
                 404,

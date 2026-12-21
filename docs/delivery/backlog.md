@@ -976,3 +976,9 @@ Mövzu həddi, təkrarlar, mənşə, etibarlı tövsiyələr və strukturlaşdı
 **Issue:** [#338](https://github.com/fuadoglu/LavbeEtiraf/issues/338). **Asılılıq:** LAV-163. **Qəbul:** ADV-02, ADV-03, ADV-09, CF-05, CF-09, CF-12, SEO-13, SEO-14, SEO-19
 
 Təcrid edilmiş oxu ölçməsini, Google-un saat qurşağı ilə gündəlik axtarış nəticələrini və sübutlu köhnə URL inventarını [buraxılış protokolu](cloudflare/measurement-search.md) ilə yoxla. Google-da qəbul və sonrakı tarama ayrıca təsdiq tələb edir.
+
+## LAV-165 · Google resursunun sərhədi və real ölçmənin yoxlanması
+
+**Issue:** [#340](https://github.com/fuadoglu/LavbeEtiraf/issues/340). **Asılılıq:** LAV-164. **Qəbul:** ADV-02, ADV-03, CF-05, CF-09, SEO-13, SEO-19
+
+Ayrıca təsdiqlənən HTTPS resursu üçün Google faylı yalnız öz ünvanında oxunur. Planlayıcı həmin resursdan kənara çıxmır. Google-un cavabı, D1-də müşahidə və GA4 Realtime qəbulu ayrı yoxlanır. Sınaq hadisələri, identifikatorlar və məxfi açarlar repoya yazılmır.
