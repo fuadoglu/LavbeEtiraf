@@ -747,10 +747,36 @@ test("Search Console reporting keeps scopes and incomplete filtered breakdowns s
     expect(
         page.querySelectorAll("[data-legacy-inventory] details details"),
     ).toHaveLength(catalog.staff.pageSize);
-    const next = await doc(actor, "?legacy_page=2");
-    expect(
-        next.querySelector("[data-legacy-inventory]")?.textContent,
-    ).not.toContain("/index-en.html");
+    // HTTP and HTTPS are distinct observations. A redirect destination can
+    // also legitimately repeat a URL from another page.
+    const inventory = (await import("../.generated/legacy.json")).default;
+    const listed: string[] = [];
+    for (
+        let index = 0;
+        index < inventory.length;
+        index += catalog.staff.pageSize
+    ) {
+        const part = index
+            ? await doc(
+                  actor,
+                  "?legacy_page=" + (1 + index / catalog.staff.pageSize),
+              )
+            : page;
+        const addresses = Array.from(
+            part.querySelectorAll(
+                "[data-legacy-inventory] details details > summary",
+            ),
+            (s) => s.textContent!.trim().split(" ")[0]!,
+        );
+        expect([...addresses].sort()).toEqual(
+            inventory
+                .slice(index, index + catalog.staff.pageSize)
+                .map((r) => r.old_url)
+                .sort(),
+        );
+        listed.push(...addresses);
+    }
+    expect(new Set(listed).size).toBe(inventory.length);
     const series = Array.from(report.querySelectorAll("[data-search-series]"));
     expect(series.map((item) => item.querySelector("dl")?.textContent)).toEqual(
         [
