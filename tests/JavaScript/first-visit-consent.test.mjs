@@ -18,13 +18,12 @@ function visit(storage, visibilityState = 'visible') {
     const notice = {
         dataset: { cookieNotice: '365' },
         addEventListener: listen,
-        visible: false,
-        remove() { this.visible = false; },
+        get visible() { return this.dataset.ready === '' && !this.removed; },
+        remove() { this.removed = true; },
     };
     const document = {
         documentElement: {},
         visibilityState,
-        body: { append(element) { element.visible = true; } },
         addEventListener: listen,
         removeEventListener: (name) => events.delete(name),
         querySelector: selector => selector === '[data-cookie-notice]' ? notice : null,

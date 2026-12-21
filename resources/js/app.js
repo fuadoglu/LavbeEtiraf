@@ -124,8 +124,31 @@
                 if (Number(localStorage.getItem(key)) > day) return dismiss();
                 localStorage.setItem(key, String(day + Number(notice.dataset.cookieNotice)));
             } catch { /* Storage blocked: keep the form available. */ }
-            document.body.append(notice);
-            notice.dataset.floating = '';
+            // Keep the SSR reading order, including after rotation and keyboard changes.
+            notice.dataset.ready = '';
+            const choices = notice.querySelector?.('form');
+            if (choices && window.fetch && document.querySelector('main textarea')) {
+                choices.addEventListener('submit', async event => {
+                    if (!event.submitter) return;
+                    event.preventDefault();
+                    if (choices.hasAttribute('aria-busy')) return;
+                    choices.setAttribute('aria-busy', 'true');
+                    try {
+                        const body = new URLSearchParams(new FormData(choices));
+                        body.set(event.submitter.name, event.submitter.value);
+                        const response = await window.fetch(choices.action, {
+                            method: 'POST', body, mode: 'same-origin', cache: 'no-store',
+                        });
+                        if (!response.ok) throw new Error();
+                        dismiss();
+                    } catch {
+                        const warning = notice.querySelector('[data-consent-failed]');
+                        if (warning) warning.hidden = false;
+                    } finally {
+                        choices.removeAttribute('aria-busy');
+                    }
+                });
+            }
             notice.addEventListener('click', event => {
                 if (event.target.closest('[data-dismiss-notice]')) dismiss();
             });
@@ -163,7 +186,7 @@
             const offset = viewport?.offsetTop || 0;
             let bottom = Math.min(root.clientHeight, offset + (viewport?.height || root.clientHeight));
             for (const bar of bottomBars) {
-                if (window.getComputedStyle(bar).position === 'fixed') {
+                if (bar.isConnected !== false && window.getComputedStyle(bar).position === 'fixed') {
                     bottom = Math.min(bottom, bar.getBoundingClientRect().top);
                 }
             }
@@ -174,11 +197,6 @@
         }
 
         function updateReadingInsets() {
-            if (notice?.isConnected) {
-                const nav = document.querySelector('.primary-nav');
-                const height = nav && window.getComputedStyle(nav).position === 'fixed' ? nav.getBoundingClientRect().height : 0;
-                notice.style.setProperty('--notice-nav', `${height}px`);
-            }
             const { top, bottom } = readingViewport();
             root.style.setProperty('--page-scroll-start', `${top}px`);
             root.style.setProperty('--page-scroll-end', `${root.clientHeight - bottom}px`);

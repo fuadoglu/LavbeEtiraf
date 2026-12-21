@@ -20,6 +20,7 @@
             </p>
         </div>
         @include('components.consent-actions')
+        <p data-consent-failed role="alert" hidden>{{ __('guest.write_unavailable') }}</p>
     </aside>
 @endif
 @if(request()->routeIs('home', 'topic.show', 'confessions.public') && (app(\App\Support\Analytics\ExternalTags::class)->enabled() || \App\Support\Analytics\PublicTraffic::enabled()))
