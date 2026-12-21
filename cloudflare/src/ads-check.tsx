@@ -170,35 +170,33 @@ export function measurementDecision(
 ) {
     const u = new URL(c.req.url);
     const dest = c.req.header("Sec-Fetch-Dest");
-    const params = [...u.searchParams];
-    const reason =
-        author || !eligible(c) || (dest && dest !== "document")
-            ? "private_surface"
-            : privateSignal(c)
-              ? "privacy_signal"
-              : params.some(
-                      ([k, v]) =>
-                          surface === "confession" ||
-                          u.searchParams.getAll(k).length !== 1 ||
-                          !(
-                              (k === "page" && /^[1-9]\d*$/.test(v)) ||
-                              (k === "sort" &&
-                                  ["new", "weekly", "popular"].includes(v))
-                          ),
-                  )
-                ? "unsafe_parameters"
-                : !publicAnalytics(c)
-                  ? "disabled"
-                  : !consent(c, "analytics")
-                    ? "no_consent"
-                    : !s
-                      ? "check_failed"
-                      : !s.ga4_enabled
-                        ? "disabled"
-                        : !gaId.test(s.ga4_measurement_id ?? "")
-                          ? "invalid_config"
-                          : "eligible";
-    return { surface, allowed: reason === "eligible", reason };
+    const deny = (
+        reason:
+            | "private_surface"
+            | "privacy_signal"
+            | "unsafe_parameters"
+            | "disabled"
+            | "no_consent"
+            | "check_failed"
+            | "invalid_config",
+    ) => ({ surface, allowed: false, reason });
+    if (author || !eligible(c) || (dest && dest !== "document"))
+        return deny("private_surface");
+    if (privateSignal(c)) return deny("privacy_signal");
+    for (const [key, value] of u.searchParams) {
+        if (surface === "confession" || u.searchParams.getAll(key).length !== 1)
+            return deny("unsafe_parameters");
+        if (key === "page" && /^[1-9]\d*$/.test(value)) continue;
+        if (key === "sort" && ["new", "weekly", "popular"].includes(value))
+            continue;
+        return deny("unsafe_parameters");
+    }
+    if (!publicAnalytics(c)) return deny("disabled");
+    if (!consent(c, "analytics")) return deny("no_consent");
+    if (!s) return deny("check_failed");
+    if (!s.ga4_enabled) return deny("disabled");
+    if (!gaId.test(s.ga4_measurement_id ?? "")) return deny("invalid_config");
+    return { surface, allowed: true, reason: "eligible" };
 }
 type Feed = { sort: string; page: number; cat?: string; sub?: string };
 type Card = Pick<Story, "id" | "public_id" | "locale"> & {

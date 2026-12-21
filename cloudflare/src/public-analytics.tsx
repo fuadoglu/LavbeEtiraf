@@ -95,133 +95,229 @@ export function withdrawalScript(c: C) {
 // the private DOM is serialized into the isolated provider frame.
 const measure = String.raw`
 (() => {
-    const own = document.currentScript;
-    const {id,code,segment,surface,version,languages,engines}=own.dataset;
-    if(navigator.globalPrivacyControl||navigator.doNotTrack==='1'||location.hash||document.prerendering)return;
-    function source(){
-        if(!document.referrer||location.search)return '';
-        try{
-          const ref=new URL(document.referrer);
-          if(ref.username||ref.password||ref.hash||ref.search||ref.pathname!=='/')return '';
-          return JSON.parse(engines).includes(ref.origin+'/')?ref.origin+'/':'';
-        }catch{return ''}
-    }
-    const channel='lavbe-consent-revoked';
-    let port,clock,recheck,started=false;
-    const visible=()=>document.visibilityState==='visible' && navigator.onLine!==false;
-    let active=false, stopped=false, script, generation=0, timer, endVisible=false, observer;
-
-    function send(name) {
-        if(active&&!stopped&&visible()&&started)port.postMessage({kind:name});
-    }
-    function checkEnd() {
-        clearTimeout(timer);
-        if (!endVisible || !active || !started || !observer || !visible()) return;
-        timer=setTimeout(()=>{
-            if (!endVisible || !active || !visible()) return;
-            observer.disconnect();
-            observer=undefined;
-            send('story_end_visible');
-        },2000);
-    }
-    // Only foreground intervals with recent trusted interaction count toward active time.
-    let lastAction=0, tick=0, reading=0, reported=false;
-    function countTime(){
-        const now=Date.now();
-        if(tick&&lastAction&&active&&started&&visible()&&!stopped&&document.hasFocus())reading+=Math.max(0,Math.min(1000,Math.min(now,lastAction+15000)-tick));
-        tick=now;
-        if(reading>=15000&&!reported&&active&&visible()&&!stopped){reported=true;send('active_read_15s');}
-    }
-    if(surface==='confession'&&typeof window.setInterval==='function'){
-        for(const type of ['scroll','pointerdown','keydown'])document.addEventListener(type,e=>{if(e.isTrusted&&active&&started&&visible()){countTime();lastAction=Date.now();}},{passive:true});
-        clock=window.setInterval(countTime,1000);
-    }
-    function pause() {
-        tick=0;lastAction=0;
-        generation++;
-        active=false;
-        clearTimeout(recheck);
-        if(started)port.postMessage({kind:'pause'});
-        clearTimeout(timer);
-    }
-    function revoke(purpose) {
-        if (purpose !== 'analytics' || stopped) return;
-        stopped=true;
-        pause();
-        script?.remove();
-        observer?.disconnect();
-        port?.close();clearInterval(clock);
-    }
-    function activate(){
-        if(!active||stopped||!visible()||!port)return;
-        if(started){port.postMessage({kind:'resume'});return;}
-        started=true;
-        port.postMessage({kind:'init',id,code,surface,ref:source()});
-        checkEnd();
-    }
-    function start(){
-        script=document.createElement('iframe');
-        script.hidden=true;
-        script.setAttribute('sandbox','allow-scripts');
-        script.setAttribute('aria-hidden','true');
-        script.referrerPolicy='no-referrer';
-        script.src='/'+segment+'/external-consent/frame';
-        script.onload=()=>{
-            if(stopped||port)return;
-            const pipe=new MessageChannel();
-            port=pipe.port1;
-            // The sandbox has an opaque origin. Only the dedicated port carries events.
-            script.contentWindow.postMessage('lavbe-measure','*',[pipe.port2]);
-            activate();
-        };
-        document.body.appendChild(script);
-    }
-    async function refresh() {
-        pause();
-        if (stopped || !visible()) return;
-        const token=generation;
-        try {
-            const response=await fetch('/'+segment+'/external-consent/check?version='+version,{
-                mode:'same-origin', credentials:'same-origin', cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'
-            });
-            if (!response.ok) return;
-            const state=await response.json();
-            if (stopped || token!==generation || !visible()) return;
-            if (state?.analytics !== true) return revoke('analytics');
-            active=true;
-            if(!script) start(); else activate();
-            recheck=setTimeout(refresh,60000);
-            checkEnd();
-        } catch { if(token===generation) pause(); }
-    }
+  const own = document.currentScript;
+  const { id, code, segment, surface, version, languages, engines } = own.dataset;
+  if (
+    navigator.globalPrivacyControl ||
+    navigator.doNotTrack === '1' ||
+    location.hash ||
+    document.prerendering
+  )
+    return;
+  function source() {
+    if (!document.referrer || location.search) return '';
     try {
-        const bus=new BroadcastChannel(channel);
-        bus.onmessage=event=>revoke(event.data);
-    } catch {}
-    window.addEventListener('storage',event=>{if(event.key===channel) revoke(event.newValue);});
-    window.addEventListener('offline',pause);
-    window.addEventListener('online',refresh);
-    window.addEventListener('pagehide',pause);
-    window.addEventListener('pageshow',event=>{if(event.persisted)refresh();});
-    document.addEventListener('visibilitychange',refresh);
-    document.addEventListener('DOMContentLoaded',()=>{
-        const end=surface==='confession' && document.querySelector('.confession-detail .confession-stats');
-        if(end && 'IntersectionObserver' in window) {
-            observer=new IntersectionObserver(([entry])=>{
-                endVisible=entry.intersectionRatio>=0.5;
-                checkEnd();
-            },{threshold:0.5});
-            observer.observe(end);
-        }
-    },{once:true});
-    document.addEventListener('click',event=>{
-        if (surface==='confession' && event.isTrusted && !event.defaultPrevented && event.target.closest?.('a.recommended-story-link')) send('next_confession');
-    });
-    document.addEventListener('submit',event=>{
-        const target=event.submitter?.lang;
-        if (event.isTrusted && !event.defaultPrevented && event.target.matches('.language-picker') && languages.split(',').includes(target) && target!==code) send('locale_change');
-    });
-    if(document.body)refresh();else document.addEventListener('DOMContentLoaded',refresh,{once:true});
+      const ref = new URL(document.referrer);
+      if (ref.username || ref.password || ref.hash || ref.search || ref.pathname !== '/')
+        return '';
+      return JSON.parse(engines).includes(ref.origin + '/') ? ref.origin + '/' : '';
+    } catch {
+      return '';
+    }
+  }
+  const channel = 'lavbe-consent-revoked';
+  let port,
+    clock,
+    recheck,
+    started = false;
+  const visible = () => document.visibilityState === 'visible' && navigator.onLine !== false;
+  let active = false,
+    stopped = false,
+    script,
+    generation = 0,
+    timer,
+    endVisible = false,
+    observer;
+
+  function send(name) {
+    if (active && !stopped && visible() && started) port.postMessage({ kind: name });
+  }
+  function checkEnd() {
+    clearTimeout(timer);
+    if (!endVisible || !active || !started || !observer || !visible()) return;
+    timer = setTimeout(() => {
+      if (!endVisible || !active || !visible()) return;
+      observer.disconnect();
+      observer = undefined;
+      send('story_end_visible');
+    }, 2000);
+  }
+  // Only foreground intervals with recent trusted interaction count toward active time.
+  let lastAction = 0,
+    tick = 0,
+    reading = 0,
+    reported = false;
+  function countTime() {
+    const now = Date.now();
+    if (
+      tick &&
+      lastAction &&
+      active &&
+      started &&
+      visible() &&
+      !stopped &&
+      document.hasFocus()
+    )
+      reading += Math.max(0, Math.min(1000, Math.min(now, lastAction + 15000) - tick));
+    tick = now;
+    if (reading >= 15000 && !reported && active && visible() && !stopped) {
+      reported = true;
+      send('active_read_15s');
+    }
+  }
+  if (surface === 'confession' && typeof window.setInterval === 'function') {
+    for (const type of ['scroll', 'pointerdown', 'keydown'])
+      document.addEventListener(
+        type,
+        (e) => {
+          if (e.isTrusted && active && started && visible()) {
+            countTime();
+            lastAction = Date.now();
+          }
+        },
+        { passive: true },
+      );
+    clock = window.setInterval(countTime, 1000);
+  }
+  function pause() {
+    tick = 0;
+    lastAction = 0;
+    generation++;
+    active = false;
+    clearTimeout(recheck);
+    if (started) port.postMessage({ kind: 'pause' });
+    clearTimeout(timer);
+  }
+  function revoke(purpose) {
+    if (purpose !== 'analytics' || stopped) return;
+    stopped = true;
+    pause();
+    script?.remove();
+    observer?.disconnect();
+    port?.close();
+    clearInterval(clock);
+  }
+  function activate() {
+    if (!active || stopped || !visible() || !port) return;
+    if (started) {
+      port.postMessage({ kind: 'resume' });
+      return;
+    }
+    started = true;
+    port.postMessage({ kind: 'init', id, code, surface, ref: source() });
+    checkEnd();
+  }
+  function start() {
+    script = document.createElement('iframe');
+    script.hidden = true;
+    script.setAttribute('sandbox', 'allow-scripts');
+    script.setAttribute('aria-hidden', 'true');
+    script.referrerPolicy = 'no-referrer';
+    script.src = '/' + segment + '/external-consent/frame';
+    script.onload = () => {
+      if (stopped || port) return;
+      const pipe = new MessageChannel();
+      port = pipe.port1;
+      // The sandbox has an opaque origin. Only the dedicated port carries events.
+      script.contentWindow.postMessage('lavbe-measure', '*', [pipe.port2]);
+      activate();
+    };
+    if (document.body) document.body.appendChild(script);
+    else {
+      script = undefined;
+      pause();
+    }
+  }
+  async function refresh() {
+    if (stopped) return;
+    pause();
+    if (!visible()) return;
+    const token = generation;
+    try {
+      const response = await fetch(
+        '/' + segment + '/external-consent/check?version=' + version,
+        {
+          mode: 'same-origin',
+          credentials: 'same-origin',
+          cache: 'no-store',
+          redirect: 'error',
+          referrerPolicy: 'no-referrer',
+        },
+      );
+      if (!response.ok) {
+        if (token === generation && started) revoke('analytics');
+        return;
+      }
+      const state = await response.json();
+      if (stopped || token !== generation || !visible()) return;
+      if (state?.analytics !== true) return revoke('analytics');
+      active = true;
+      if (!script) start();
+      else activate();
+      recheck = setTimeout(refresh, 60000);
+      checkEnd();
+    } catch {
+      if (token === generation) {
+        if (started) revoke('analytics');
+        else pause();
+      }
+    }
+  }
+  try {
+    const bus = new BroadcastChannel(channel);
+    bus.onmessage = (event) => revoke(event.data);
+  } catch {}
+  window.addEventListener('storage', (event) => {
+    if (event.key === channel) revoke(event.newValue);
+  });
+  window.addEventListener('offline', pause);
+  window.addEventListener('online', refresh);
+  window.addEventListener('pagehide', pause);
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) refresh();
+  });
+  document.addEventListener('visibilitychange', refresh);
+  document.addEventListener(
+    'DOMContentLoaded',
+    () => {
+      const end =
+        surface === 'confession' &&
+        document.querySelector('.confession-detail .confession-stats');
+      if (end && 'IntersectionObserver' in window) {
+        observer = new IntersectionObserver(
+          ([entry]) => {
+            endVisible = entry.intersectionRatio >= 0.5;
+            checkEnd();
+          },
+          { threshold: 0.5 },
+        );
+        observer.observe(end);
+      }
+    },
+    { once: true },
+  );
+  document.addEventListener('click', (event) => {
+    if (
+      surface === 'confession' &&
+      event.isTrusted &&
+      !event.defaultPrevented &&
+      event.target.closest?.('a.recommended-story-link')
+    )
+      send('next_confession');
+  });
+  document.addEventListener('submit', (event) => {
+    const target = event.submitter?.lang;
+    if (
+      event.isTrusted &&
+      !event.defaultPrevented &&
+      event.target.matches('.language-picker') &&
+      languages.split(',').includes(target) &&
+      target !== code
+    )
+      send('locale_change');
+  });
+  if (document.body) refresh();
+  else document.addEventListener('DOMContentLoaded', refresh, { once: true });
 })();
 `;
 export function measurementScript(

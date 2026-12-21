@@ -18,6 +18,7 @@
             @csrf
             <input type="hidden" name="purpose" value="{{ $purpose }}">
             <p id="choice-{{ $purpose }}">{{ __($purpose === 'traffic' ? 'placements.traffic' : 'consent.external_'.$purpose) }} · {{ __('placements.'.$status) }}</p>
+            @if($purpose === 'analytics')<p class="field-description">{{ __('telemetry.coverage') }}</p>@endif
             @if($purpose !== 'traffic' || $traffic)
                 <button class="button button-secondary" type="submit" name="choice" value="accept" aria-describedby="choice-{{ $purpose }}" aria-pressed="{{ $status === 'accepted' ? 'true' : 'false' }}">{{ __('consent.allow') }}</button>
             @endif

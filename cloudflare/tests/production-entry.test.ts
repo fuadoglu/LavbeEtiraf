@@ -1040,7 +1040,7 @@ test("GA-01: production markup for 17 locales and four surfaces, with and withou
 
 test("GA-02/03/04: isolated browser traffic, real interaction, revalidation and cross-tab withdrawal", async () => {
     const { chromium } = await import("@playwright/test");
-    const { session, read } = await analyticsFixture();
+    const { session, read, storage } = await analyticsFixture();
     const chrome =
         "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
     const browser = await chromium.launch({
@@ -1204,6 +1204,33 @@ test("GA-02/03/04: isolated browser traffic, real interaction, revalidation and 
             fields: { page_referrer: "" },
         });
         expect(loaders).toBe(3);
+        // A consent version change must invalidate a previously active document.
+        await storage
+            .prepare("UPDATE staff_settings SET lock_version=lock_version+1")
+            .run();
+        await page.evaluate("dispatchEvent(new Event('online'))");
+        await page
+            .locator("iframe[sandbox]")
+            .waitFor({ state: "detached", timeout: 3000 });
+        expect(events.filter((e) => e.name === "page_view")).toHaveLength(3);
+        await load("/az/topics/family/mother");
+        expect(events.at(-1)).toMatchObject({
+            name: "page_view",
+            fields: {
+                page_location: origin + "/az/subtopic",
+                page_type: "subtopic",
+            },
+        });
+        await load("/az/topics/family");
+        expect(events.at(-1)).toMatchObject({
+            name: "page_view",
+            fields: {
+                page_location: origin + "/az/topics",
+                page_type: "topic",
+            },
+        });
+        expect(loaders).toBe(5);
+        expect(events.filter((e) => e.name === "page_view")).toHaveLength(5);
         expect(unexpected).toEqual([]);
     } finally {
         await browser.close();
