@@ -531,3 +531,46 @@ test("SC-03: a superseded tick cannot attach evidence to a changed revision", as
         await site.db.prepare("SELECT count(*) n FROM search_sync").first("n"),
     ).toBe(1);
 });
+
+test("SC-02: a late final date still gives the prefix its entire four-week window", async () => {
+    await prepare();
+    const unfiltered: string[][] = [];
+    await scheduledSearch(
+        runtime(),
+        secret,
+        async (input, init) => {
+            const url = String(input);
+            if (url.endsWith("/token"))
+                return Response.json({ access_token: "fixture" });
+            if (url.endsWith("/sites"))
+                return Response.json({
+                    siteEntry: [
+                        { siteUrl: host + "/", permissionLevel: "siteOwner" },
+                    ],
+                });
+            if (!url.endsWith("/searchAnalytics/query"))
+                return Response.json({});
+            const q = JSON.parse(String(init?.body));
+            if (q.dimensionFilterGroups) return Response.json({});
+            unfiltered.push([q.startDate, q.endDate]);
+            const rows = Array.from({ length: 28 }, (_, i) => ({
+                keys: [sqlTime(Date.UTC(2026, 10, 9 + i)).slice(0, 10)],
+                clicks: 1,
+                impressions: 2,
+                position: 3,
+            })).filter((r) => r.keys[0]! >= q.startDate);
+            return Response.json({ rows });
+        },
+        true,
+    );
+    expect(unfiltered).toHaveLength(2);
+    expect(unfiltered[1]).toEqual(["2026-11-09", "2026-12-06"]);
+    expect(
+        await site.db
+            .prepare(
+                "SELECT count(*) n,min(day) first,max(day) last FROM search_daily WHERE scope=?",
+            )
+            .bind(host + "/")
+            .first(),
+    ).toEqual({ n: 28, first: "2026-11-09", last: "2026-12-06" });
+});

@@ -463,14 +463,20 @@ export async function daily(
     }
     // One small, unfiltered probe locates the newest reported final day. A
     // quiet day is not proof of zero or a newly completed provider window.
-    const dates = await query(offset(end, -34), end);
+    const probeFrom = offset(end, -34);
+    const dates = await query(probeFrom, end);
     if (!dates.length) throw new ProviderError("partial");
     const last = dates
         .map((r) => r.keys[0]!)
         .sort()
         .at(-1)!;
     const from = offset(last, -27);
-    const overall = dates.filter((r) => r.keys[0]! >= from);
+    // A quiet site may have no rows for more than a week. In that case
+    // the probe cannot supply the full window used by the filtered totals.
+    const overall =
+        from < probeFrom
+            ? await query(from, last)
+            : dates.filter((r) => r.keys[0]! >= from);
     const main = await query(from, last, host);
     const totals = await query(from, last, segment);
     const parts = await query(from, last, segment, true);
