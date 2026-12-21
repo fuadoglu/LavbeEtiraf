@@ -1,5 +1,5 @@
         @php($defaultLanguage = $defaultContentLocale ?? $lavbeLocale['code'])
-        <form class="write-form confession-write-form" data-draft-marker="{{ hash_hmac('sha256', $idempotencyKey, config('app.key')) }}" data-confession-draft="{{ \App\Support\Security\DraftScope::key(request()) }}" data-default-content-language="{{ $defaultLanguage }}" method="post" action="{{ $formAction }}">
+        <form id="write-editor" class="write-form confession-write-form" data-draft-marker="{{ hash_hmac('sha256', $idempotencyKey, config('app.key')) }}" data-confession-draft="{{ \App\Support\Security\DraftScope::key(request()) }}" data-default-content-language="{{ $defaultLanguage }}" method="post" action="{{ $formAction }}">
             @csrf
             <input type="hidden" name="idempotency_key" value="{{ $idempotencyKey }}">
 

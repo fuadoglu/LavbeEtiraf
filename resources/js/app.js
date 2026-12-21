@@ -374,7 +374,7 @@
             if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
             const link = event.target.closest?.('a[href]');
             if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
-            if (link.getAttribute('href') === '#body') {
+            if (link.getAttribute('href') === '#write-editor') {
                 event.preventDefault();
                 characterInput.focus({ preventScroll: true });
                 characterInput.scrollIntoView({ block: 'nearest', behavior: 'instant' });
@@ -647,7 +647,7 @@
                 editor.release();
                 finishDraft(receipt);
                 document.title = result.title;
-                document.querySelectorAll('a[href="#body"]').forEach(link => link.href = draftForm.action);
+                document.querySelectorAll('a[href="#write-editor"]').forEach(link => link.href = draftForm.action);
                 draftForm.closest('.composer-page').replaceWith(receipt);
                 receipt.tabIndex = -1;
                 receipt.focus();

@@ -88,7 +88,8 @@ function validate(l: Language, data: FormData, revision = false): Validation {
             errors[key] = t.validation_refresh;
             continue;
         }
-        input[key] = (values.at(-1) as string).trim();
+        const value = (values.at(-1) as string).trim();
+        input[key] = key === "body" ? value.replace(/\r\n?/g, "\n") : value;
     }
     if (!input.title) errors.title = t.validation_title_required;
     else if (length(input.title) > t.titleLimit)
@@ -313,6 +314,7 @@ export function Composer({
                 </header>
             )}
             <form
+                id="write-editor"
                 class="write-form confession-write-form"
                 data-confession-draft={staff?.scope ?? "guest"}
                 data-draft-marker={staff?.marker ?? marker}

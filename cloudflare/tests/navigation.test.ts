@@ -98,7 +98,7 @@ test("numbered feed pages retain topic and sort, clip previews and count only pu
         const doc = parseHTML(await response.text()).document;
         const article = doc.querySelector(".story-card")!;
         expect(article.querySelector(".story-excerpt")?.textContent).toBe(
-            "A".repeat(catalog.excerpt),
+            "A".repeat(catalog.excerpt - 1) + "…",
         );
         expect(article.querySelector(".story-activity")).not.toBeNull();
         expect(

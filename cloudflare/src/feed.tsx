@@ -172,7 +172,7 @@ export function ReaderHeader({
                         }
                         href={
                             editing && route === "/write"
-                                ? "#body"
+                                ? "#write-editor"
                                 : base + route
                         }
                         aria-current={
@@ -221,7 +221,7 @@ export function ReaderHeader({
             </div>
             <a
                 class="header-write"
-                href={editing ? "#body" : base + "/write"}
+                href={editing ? "#write-editor" : base + "/write"}
                 aria-current={write ? "page" : undefined}
             >
                 <Icon name="pen-line" />

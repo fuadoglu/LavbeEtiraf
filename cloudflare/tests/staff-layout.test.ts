@@ -159,6 +159,13 @@ test("Chromium applies the staff layout from login through the mobile queue", as
                 .locator(".moderation-logout button")
                 .evaluate((el) => el.matches(":focus")),
         ).toBe(true);
+        await page.setViewportSize({ width: 900, height: 844 });
+        expect(await menu.isVisible()).toBe(true);
+        expect(
+            await page.evaluate(
+                () => document.documentElement.scrollWidth <= innerWidth,
+            ),
+        ).toBe(true);
         await page.setViewportSize({ width: 901, height: 844 });
         await navigation.waitFor();
         expect(await visible.count()).toBe(14);
