@@ -40,7 +40,11 @@ type Send = typeof fetch;
 export async function request<T>(send: Send, url: string, init: RequestInit) {
     const signal = AbortSignal.timeout(7000);
     try {
-        const r = await send(url, { ...init, redirect: "error", signal });
+        // This Workers compatibility date rejects redirect: "error" before
+        // sending. Never forward an assertion or bearer token across a hop.
+        const r = await send(url, { ...init, redirect: "manual", signal });
+        if (r.status >= 300 && r.status < 400)
+            throw new ProviderError("request");
         if (!r.ok) {
             const raw = r.headers.get("Retry-After") || "";
             const seconds = /^\d+$/.test(raw)

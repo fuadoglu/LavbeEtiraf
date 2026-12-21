@@ -104,7 +104,7 @@ describe("read-only provider bridge", () => {
         let inspections = 0;
         const send = async (input: RequestInfo | URL, init?: RequestInit) => {
             const u = String(input);
-            expect(init?.redirect).toBe("error");
+            expect(init?.redirect).toBe("manual");
             if (u.endsWith("/token"))
                 return Response.json({ access_token: "mock" });
             if (u.endsWith("/sites"))
@@ -306,6 +306,51 @@ test("SC-01/03: PT midnight, DST, leap and year boundaries and stored index clas
             {},
         ),
     ).rejects.toMatchObject({ state: "timeout" });
+});
+
+test("SC-01: Worker accepts the Google request policy and never follows a redirect", async () => {
+    const { Miniflare, convertV4MiniflareOptions } = await import("miniflare");
+    const { request } = await import("../src/search-console");
+    const calls: string[] = [];
+    const runtime = new Miniflare(
+        convertV4MiniflareOptions({
+            modules: true,
+            compatibilityDate: "2026-05-01",
+            compatibilityFlags: ["nodejs_als"],
+            script: `export default {
+                fetch(req) {
+                    const u = new URL(req.url);
+                    return fetch("https://provider.invalid" + u.pathname, {
+                        redirect: u.searchParams.get("redirect"),
+                        signal: AbortSignal.timeout(7000)
+                    });
+                }
+            }`,
+            outboundService: (req) => {
+                const path = new URL(req.url).pathname;
+                calls.push(path);
+                return path === "/ok"
+                    ? Response.json({ ok: true })
+                    : Response.redirect("https://elsewhere.invalid/blocked", 307);
+            },
+        }),
+    );
+    try {
+        const send: typeof fetch = async (input, init) =>
+            runtime.dispatchFetch(
+                String(input) + "?redirect=" + init?.redirect,
+                { redirect: "manual" },
+            ) as unknown as Promise<Response>;
+        await expect(request(send, host + "/ok", {})).resolves.toEqual({
+            ok: true,
+        });
+        await expect(request(send, host + "/moved", {})).rejects.toMatchObject({
+            state: "request",
+        });
+        expect(calls).toEqual(["/ok", "/moved"]);
+    } finally {
+        await runtime.dispose();
+    }
 });
 
 test("SC-02: final 28-day scope, paginated data, weighted metrics, lease and partial failures", async () => {
