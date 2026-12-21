@@ -16,4 +16,7 @@ return [
     'active' => 'Aktiivinen lukeminen',
     'ad' => 'Mainos',
     'coverage' => 'Vain sopivat sivut. GA4 ei mittaa kirjoittajien käyntejä, keskusteluja eikä avoimia kommenttilomakkeita.',
+    'inbound' => 'Linkit kertomuksista',
+    'duplicates' => 'Tarkista mahdolliset kaksoiskappaleet',
+    'unverified' => 'Alkuperää ei vahvistettu',
 ];

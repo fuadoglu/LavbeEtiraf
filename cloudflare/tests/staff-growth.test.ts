@@ -406,6 +406,22 @@ test("coverage counts distinct approved texts, preserving separate category and 
             ?.getAttribute("data-gap"),
     ).toBe(String(catalog.subMin - 1));
     expect(scoped.querySelectorAll("[data-problem]")).toHaveLength(1);
+    expect(
+        scoped.querySelector(
+            "[data-subtopic=mother] [data-eligibility=noindex]",
+        )?.textContent,
+    ).toContain(catalog.languages[0]!.telemetry.inbound + " 2");
+    expect(scoped.querySelector("[data-possible-duplicate]")).toBeNull();
+    const fresh = await doc(actor, scope + "&details=1");
+    expect(fresh.querySelectorAll("[data-possible-duplicate]")).toHaveLength(1);
+    for (const s of [a, b])
+        expect(
+            fresh.querySelector("[data-possible-duplicate]")?.innerHTML,
+        ).toContain(s.public_id);
+    for (const s of [hidden, future])
+        expect(
+            fresh.querySelector("[data-possible-duplicate]")?.innerHTML,
+        ).not.toContain(s.public_id);
     expect(scoped.querySelector("[data-inspection=en]")?.textContent).toBe(
         catalog.languages[0]!.growth.unknown,
     );

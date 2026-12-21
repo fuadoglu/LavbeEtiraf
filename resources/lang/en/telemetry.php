@@ -16,4 +16,7 @@ return [
     'active' => 'Active reading',
     'ad' => 'Advertisement',
     'coverage' => 'Eligible pages only. GA4 excludes author views, discussions and pages with open comment forms.',
+    'inbound' => 'Links from stories',
+    'duplicates' => 'Review possible duplicates',
+    'unverified' => 'Unverified origin',
 ];

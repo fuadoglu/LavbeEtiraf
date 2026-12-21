@@ -1,5 +1,5 @@
 import { commentsGranted } from "./grants";
-import { visible, type Language, type Story } from "./data";
+import { visible, visibleAs, type Language, type Story } from "./data";
 export type ReaderStory = Story & {
     status: string;
     reviews_open: number;
@@ -57,6 +57,7 @@ export type Comment = {
     replies?: number;
 };
 export type Candidate = Pick<Story, "public_id" | "title" | "category_key"> & {
+    pass?: number;
     id: string | number;
     active_supports: number;
     unique_read_count: number | string;
@@ -159,6 +160,26 @@ export function detailQueries(
     const keys = Object.keys(language.categories).filter(
         (key) => key !== category,
     );
+    // One indexed jump around the locale's ID range. A golden-ratio step
+    // avoids always linking to immediate neighbours or the same daily batch.
+    // Bound the candidate IDs before checking revisions. Gaps and removals
+    // simply fall back to the two existing lists. No reader tracking needed.
+    const eligibleIds =
+        " FROM stories INDEXED BY discover_locale_id WHERE locale=? AND status='public' AND approved=1 AND deleted_at IS NULL";
+    const step = (3 - Math.sqrt(5)) / 2;
+    const rotation =
+        ", bounds(lo,hi) AS (SELECT (SELECT min(id)" +
+        eligibleIds +
+        "),(SELECT max(id)" +
+        eligibleIds +
+        "))" +
+        ", sample AS MATERIALIZED (SELECT id" +
+        eligibleIds +
+        " AND id >= (SELECT lo + ((? - lo + 1 + CAST((hi-lo)*? AS INTEGER)) % (hi-lo+1)) FROM bounds) ORDER BY id LIMIT ?) " +
+        "SELECT s.id,s.public_id,s.title,s.category_key,s.active_supports,s.unique_read_count,-1 AS pass,s.id AS position " +
+        "FROM sample a CROSS JOIN stories s ON s.id=a.id WHERE " +
+        visibleAs("s") +
+        " UNION ALL ";
     const query = (bySupport: boolean) =>
         "SELECT s.id,s.public_id,s.title,s.category_key,s.active_supports,s.unique_read_count," +
         (bySupport ? "1" : "0") +
@@ -174,7 +195,8 @@ export function detailQueries(
             .prepare(
                 "WITH topics(topic) AS (VALUES " +
                     keys.map(() => "(?)").join(",") +
-                    ") " +
+                    ")" +
+                    rotation +
                     query(false) +
                     " UNION ALL " +
                     query(true) +
@@ -182,6 +204,13 @@ export function detailQueries(
             )
             .bind(
                 ...keys,
+                language.code,
+                language.code,
+                language.code,
+                storyId,
+                step,
+                l.recommendations,
+                now,
                 language.code,
                 now,
                 Math.floor(l.pool / 2),
@@ -322,6 +351,12 @@ export function selectCandidates(
                 selected.length < limit
             )
                 selected.push(item);
+        }
+        if (!selected.length && limit > 1) {
+            const rotation = Array.from(remaining.values()).find(
+                (r) => r.pass === -1,
+            );
+            if (rotation) selected.push(rotation);
         }
         if (selected.length === limit) break;
         const groups = new Map<string, Candidate>();

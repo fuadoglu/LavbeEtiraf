@@ -958,3 +958,9 @@ Razılığın ləğvini, həssas səhifələrin təcridini və IndexNow limitlə
 **Issue:** [#333](https://github.com/fuadoglu/LavbeEtiraf/issues/333). **Asılılıq:** LAV-161. **Qəbul:** CF-04, CF-05, CF-09, CF-10, SEO-08, SEO-09, SEO-19, LOC-01.
 
 Standart sənəd rejimini, GET və HEAD normallaşdırmasını, həqiqi 404 cavablarını, 17 dil, klaviatura, mobil, razılıq, həftə keçidi, D1 və səhifə sürətini sına.
+
+## LAV-163 · Məzmun əhatəsi, daxili keçidlər və buraxılış nəzarəti
+
+**Issue:** [#334](https://github.com/fuadoglu/LavbeEtiraf/issues/334). **Asılılıq:** LAV-162. **Qəbul:** CF-05, CF-10, CF-12, SEO-06, SEO-11, SEO-16, SEO-18, SEO-21, SEO-22.
+
+Mövzu həddi, təkrarlar, mənşə, etibarlı tövsiyələr və strukturlaşdırılmış məlumatlar eyni görünürlük qaydasını qorusun. Canlı kodun Git ilə uyğunluğunu yoxla.

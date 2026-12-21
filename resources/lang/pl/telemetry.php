@@ -16,4 +16,7 @@ return [
     'active' => 'Aktywne czytanie',
     'ad' => 'Reklama',
     'coverage' => 'Tylko odpowiednie strony. GA4 pomija wizyty autora, dyskusje i otwarte formularze komentarzy.',
+    'inbound' => 'Linki z wyznań',
+    'duplicates' => 'Sprawdź możliwe duplikaty',
+    'unverified' => 'Niepotwierdzone pochodzenie',
 ];

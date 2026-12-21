@@ -16,4 +16,7 @@ return [
     'active' => 'Aktive Lesezeit',
     'ad' => 'Anzeige',
     'coverage' => 'Nur geeignete Seiten. GA4 erfasst keine Autorenansichten, Diskussionen oder Seiten mit offenem Kommentarformular.',
+    'inbound' => 'Links aus Geständnissen',
+    'duplicates' => 'Mögliche Duplikate prüfen',
+    'unverified' => 'Herkunft nicht bestätigt',
 ];
