@@ -75,7 +75,7 @@ export async function searchReport(
             ),
         db
             .prepare(
-                "WITH eligible AS(SELECT s.*, (SELECT i.diagnosis FROM search_samples i WHERE i.story=s.id AND i.version=s.visibility_version AND i.revision=coalesce(s.public_revision,0) AND i.checked_at BETWEEN max(s.published_at,coalesce(s.public_updated_at,s.published_at)) AND ? ORDER BY i.checked_at DESC LIMIT 1) diagnosis FROM stories s WHERE " +
+                "WITH eligible AS(SELECT s.id, (SELECT i.diagnosis FROM search_samples i WHERE i.story=s.id AND i.version=s.visibility_version AND i.revision=coalesce(s.public_revision,0) AND i.checked_at BETWEEN max(s.published_at,coalesce(s.public_updated_at,s.published_at)) AND ? ORDER BY i.checked_at DESC LIMIT 1) diagnosis FROM stories s WHERE " +
                     visibleAs("s") +
                     " AND (?='' OR s.locale=?)) SELECT count(*) n,count(diagnosis) checked,sum(diagnosis='indexed') indexed_count FROM eligible",
             )

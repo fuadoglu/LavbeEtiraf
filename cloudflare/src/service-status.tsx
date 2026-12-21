@@ -3,7 +3,7 @@ import catalog from "../.generated/catalog.json";
 import legacy from "../.generated/legacy.json";
 import { searchReport } from "./search-report";
 import type { ReaderContext } from "./grants";
-import { visibleAs, type Language } from "./data";
+import { languages, visibleAs, type Language } from "./data";
 import type { Settings } from "./ads-check";
 import { publisher, analyticsBlock } from "./ads-check";
 import { localEnabled, responseLimit } from "./local-counts";
@@ -338,8 +338,24 @@ export async function serviceStatus(
                         {r.last_crawl &&
                             String(r.last_crawl) < String(r.changed) &&
                             row(t.stale, r.changed)}
-                        {row("URL", r.public_id)}
-                        {row("HTTP", null)}
+                        <div>
+                            <dt>HTTP · {t.unconfirmed}</dt>
+                            <dd>
+                                <a
+                                    rel="noreferrer"
+                                    href={
+                                        "/" +
+                                        languages.find(
+                                            (x) => x.code === r.locale,
+                                        )?.segment +
+                                        "/confession/" +
+                                        r.public_id
+                                    }
+                                >
+                                    {r.public_id}
+                                </a>
+                            </dd>
+                        </div>
                         {row("canonical", r.declared)}
                         {row("Google canonical", r.selected)}
                         {row(e.sitemap, r.in_sitemap)}

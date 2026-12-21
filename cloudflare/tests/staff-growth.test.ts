@@ -744,6 +744,13 @@ test("Search Console reporting keeps scopes and incomplete filtered breakdowns s
         );
     const page = await doc(actor, "?device=MOBILE&country=USA&language=en");
     const report = page.querySelector("[data-search-report]")!;
+    expect(
+        page.querySelectorAll("[data-legacy-inventory] details details"),
+    ).toHaveLength(catalog.staff.pageSize);
+    const next = await doc(actor, "?legacy_page=2");
+    expect(
+        next.querySelector("[data-legacy-inventory]")?.textContent,
+    ).not.toContain("/index-en.html");
     const series = Array.from(report.querySelectorAll("[data-search-series]"));
     expect(series.map((item) => item.querySelector("dl")?.textContent)).toEqual(
         [
