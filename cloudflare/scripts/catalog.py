@@ -54,3 +54,23 @@ target.write_text(json.dumps(data,ensure_ascii=False))
 # Full Unicode case folding exceptions, including multi-character expansions.
 chars = map(chr,range(0x110000))
 (target.parent/'fold.json').write_text(json.dumps({c:c.casefold() for c in chars if c.casefold()!=c.lower()}))
+
+# Archived public route checks are data, never routing rules or clickable links.
+import csv
+from urllib.parse import urlsplit
+
+with (ROOT/'docs/delivery/cloudflare/legacy-urls.csv').open(encoding='utf-8',newline='') as stream:
+    checks = list(csv.DictReader(stream))
+assert len({r['old_url'] for r in checks}) == len(checks)
+for row in checks:
+    assert all(not v or v.lstrip()[:1] not in ('+', '-', '=', '@') for v in row.values())
+    for key in ('old_url','initial_location','target_url','final_canonical','google_canonical'):
+        if not row[key]:
+            continue
+        u=urlsplit(row[key])
+        hosts={'lavbe.com','www.lavbe.com','mail.lavbe.com'}
+        if key == 'google_canonical':
+            hosts.update({'lavbe.fuadoglu.com','www.lavbe.fuadoglu.com'})
+        assert u.netloc in hosts and u.scheme in {'http','https'} and not u.fragment
+        assert re.fullmatch(r'/[a-z./-]*',u.path) and u.query in ('','category=family','sort=new','page=1')
+(target.parent/'legacy.json').write_text(json.dumps(checks,ensure_ascii=False))

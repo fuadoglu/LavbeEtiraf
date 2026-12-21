@@ -38,7 +38,7 @@ Sahib əsas bazadan köçürməni və pulsuz Cloudflare keçidini təsdiqləyib.
 
 ## Xarici xidmətlər
 
-- GA4 yalnız yazı rejimində, uyğun səhifədə, cihazın açıq razılığı və paneldə etibarlı aktiv ayar olduqda işləyir. Skripti yükləməzdən əvvəl razılıq və ayar versiyası eyni domendən yenidən yoxlanılır. Ölçmədə səhifənin növü və dili saxlanılır. Etirafın başlığı, identifikatoru, sorğu sətri və istinad ünvanı göndərilmir. Razılığın geri götürülməsi yeni hadisələri dayandırır.
+- GA4 yalnız yazı rejimində, uyğun səhifədə, cihazın açıq razılığı və paneldə etibarlı aktiv ayar olduqda işləyir. Skripti yükləməzdən əvvəl razılıq və ayar versiyası eyni domendən yenidən yoxlanılır. Ölçmədə səhifənin növü və dili saxlanılır. Etirafın başlığı, identifikatoru, sorğu sətri və xam istinad ünvanı göndərilmir. Yalnız siyahıda olan axtarış xidmətinin təmiz kök ünvanı qəbul edilir. Razılığın geri götürülməsi yeni hadisələri dayandırır.
 - `ads.txt` paneldə yadda saxlanmış açarı və nəşriyyatçı kodunu yoxlayır. Söndürülmüş seçim üstün tutulur. Faylın dərc edilməsi reklamı açmır.
 - IndexNow üçün əvvəlcə `INDEXNOW_KEY` ilə eyni məzmunun ictimai HTTPS ünvanında təsdiq faylından oxunduğunu yoxla. Yalnız bundan sonra yazı rejimində `INDEXNOW_ENABLED=1` ver. Planlayıcı çatdırılmış qeydləri saxlayır. Yeni açıq ünvanları və əvvəllər açıq olub geri çəkilmiş ünvanları birbaşa IndexNow-a təqdim edir. Xəta halında təkrar cəhdlərin sayını və vaxtını məhdudlaşdırır.
 - Canlı Google Analytics qəbulu, reklam təsdiqi və axtarış indeksinin faktiki vəziyyəti ayrı-ayrı provayder yoxlamalarıdır.
@@ -112,3 +112,7 @@ Unikal oxu, könüllü daxili sayım, GA4, reklam və tövsiyə tarixçəsi ayr�
 - Mövzu prioriteti cari AZ boşluqları, TR pul mövzusu və sonra faktiki Google göstərimləri ilə təsdiqlənən mövzulardır. `grief` valideynlik açarı və əvvəlki ünvanlar qorunur. Mənşəyi dəqiq təsdiqlənməyən köhnə yazılar avtomatik oxucu yazısı sayılmır. Mümkün gələcək önizləmə yalnız təsdiqlənmiş redaksiya mənbəyi üçün başlığın altında kiçik mənbə sətridir. Ona ayrıca məhsul qərarı lazımdır.
 - Məhdud yoxlama üçün repo kökündə `python3 -B scripts/check_seo_release.py https://lavbe.com` işlə. Tam yoxlama üçün `cloudflare` qovluğunda kataloq qurulduqdan sonra `node scripts/check-graph.mjs https://lavbe.com` istifadə et. Yalnız icazəli buraxılışda, D1 oxu büdcəsi yetərlidirsə işlə. Ardıcıl GET sorğuları, saniyədə təxminən üç sorğu həddi və 2 500 sorğulu qoruyucu limit var. İlk 429, 5xx, gözlənilməyən keçid və ya uyğunluq xətasında dayanır. Yalnız dil və ümumi saylar çıxarılır.
 - Buraxılışdan sonra aktiv Worker modulu, statik fayllar, D1, cron, 17 dil, admin girişinin məxfiliyi, AI vəziyyəti və ödənişsiz planı yoxla. Uyğunsuzluq varsa əvvəlki Worker versiyasını və statik fayllarını bütöv qaytar. Yeni cədvəllər və indekslər əvvəlki Worker-ə mane olmur.
+
+### LAV-164 üçün keçid ardıcıllığı
+
+[Ölçmə, axtarış və köhnə ünvanlar](measurement-search.md) üzrə müstəqil qəbul protokolunu tətbiq et. İctimai buraxılışdan əvvəl D1 üçün bərpa nöqtəsini və əvvəlki Worker versiyasını qeydə al. Əvvəlcə yalnız əlavə cədvəl yaradan `0034_search_reporting.sql` miqrasiyasını sınaq surətində və təsdiqlənmiş buraxılışda tətbiq et. `search_daily` olmadan yeni admin hesabatını yayımlama. Sonra eyni commit-dən paket yığ. Geriyə dönüş zamanı köhnə Worker-i qaytar və yeni cədvəli saxla. Köhnə müşahidələri silmə.

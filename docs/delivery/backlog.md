@@ -970,3 +970,9 @@ Standart sənəd rejimini, GET və HEAD normallaşdırmasını, həqiqi 404 cava
 **Issue:** [#334](https://github.com/fuadoglu/LavbeEtiraf/issues/334). **Asılılıq:** LAV-162. **Qəbul:** CF-05, CF-10, CF-12, SEO-06, SEO-11, SEO-16, SEO-18, SEO-21, SEO-22.
 
 Mövzu həddi, təkrarlar, mənşə, etibarlı tövsiyələr və strukturlaşdırılmış məlumatlar eyni görünürlük qaydasını qorusun. Canlı kodun Git ilə uyğunluğunu yoxla.
+
+## LAV-164 · Razılıqlı oxu, Google hesabatları və köhnə ünvanlar
+
+**Issue:** [#338](https://github.com/fuadoglu/LavbeEtiraf/issues/338). **Asılılıq:** LAV-163. **Qəbul:** ADV-02, ADV-03, ADV-09, CF-05, CF-09, CF-12, SEO-13, SEO-14, SEO-19
+
+Təcrid edilmiş oxu ölçməsini, Google-un saat qurşağı ilə gündəlik axtarış nəticələrini və sübutlu köhnə URL inventarını [buraxılış protokolu](cloudflare/measurement-search.md) ilə yoxla. Google-da qəbul və sonrakı tarama ayrıca təsdiq tələb edir.

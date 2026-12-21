@@ -227,12 +227,20 @@ async function handle(req: Request, env: Production, ctx: ExecutionContext) {
         disabled.test(path)
     )
         return failed(404);
-    // Probe only public, slash-terminated routes. The probe has no browser
-    // credentials and cannot record a read, issue a recommendation or submit a form.
-    if (read && path.length > 1 && path.endsWith("/")) {
-        const clean = path.slice(0, -1);
-        const allowed =
-            /^\/[a-z-]+(?:\/topics\/[a-z-]+(?:\/[a-z-]+)?|\/confession\/[a-f0-9-]{36})?$/;
+    // Resolve only public aliases through the same credential-free HEAD
+    // handler as a canonical navigation. A host change must not add a hop.
+    const slash = path.length > 1 && path.endsWith("/");
+    const clean = slash ? path.slice(0, -1) : path;
+    const allowed =
+        /^\/[a-z-]+(?:\/topics\/[a-z-]+(?:\/[a-z-]+)?|\/fiction(?:\/[a-z-]+)?|\/confession\/[a-f0-9-]{36})?$/;
+    const alias =
+        url.origin !== origin &&
+        allowed.test(clean) &&
+        (clean.split("/")[2] === "fiction" ||
+            url.searchParams.has("category") ||
+            url.searchParams.get("page") === "1" ||
+            url.searchParams.get("sort") === "new");
+    if (read && (slash || alias)) {
         if (
             !allowed.test(clean) ||
             !lang(clean.split("/")[1] ?? "") ||
@@ -263,14 +271,22 @@ async function handle(req: Request, env: Production, ctx: ExecutionContext) {
             return failed(
                 probe.status === 410 ? 410 : probe.status >= 500 ? 503 : 404,
             );
-        if (!destination || new URL(destination, origin).origin !== origin)
+        if (!destination) return failed(404);
+        const targetUrl = new URL(destination, origin);
+        if (
+            targetUrl.origin !== origin ||
+            targetUrl.username ||
+            targetUrl.password ||
+            !allowed.test(targetUrl.pathname) ||
+            targetUrl.pathname.split("/")[1] !== clean.split("/")[1]
+        )
             return failed(404);
         return new Response(null, {
             status: 308,
             headers: {
                 ...secure,
                 "Cache-Control": "private, no-store",
-                Location: new URL(destination, origin).href,
+                Location: targetUrl.href,
             },
         });
     }
@@ -308,6 +324,14 @@ async function handle(req: Request, env: Production, ctx: ExecutionContext) {
     const headers = result.headers;
     for (const [name, value] of Object.entries(secure))
         headers.set(name, value);
+    if (
+        result.status === 200 &&
+        path.endsWith("/external-consent/frame") &&
+        headers
+            .get("Content-Security-Policy")
+            ?.startsWith("sandbox allow-scripts;")
+    )
+        headers.set("X-Frame-Options", "SAMEORIGIN");
     if (!read || (!asset && !publicPath.test(path)) || result.status >= 400)
         for (const [name, value] of Object.entries(sensitive))
             headers.set(name, value);

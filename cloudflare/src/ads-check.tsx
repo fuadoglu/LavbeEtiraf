@@ -1,3 +1,4 @@
+import { isolatedFrame } from "./measurement-frame";
 import { markVisit, privateSignal } from "./local-counts";
 import {
     placementScript,
@@ -143,6 +144,60 @@ export async function externalPermissions(c: C) {
     };
 }
 
+// This always-empty frame is gated separately from other private endpoints.
+adChecks.get("/:locale/external-consent/frame", (c) => {
+    const l = lang(c.req.param("locale"));
+    if (
+        !l ||
+        !publicAnalytics(c) ||
+        !eligible(c) ||
+        privateSignal(c) ||
+        new URL(c.req.url).search ||
+        c.req.header("Sec-Fetch-Dest") !== "iframe" ||
+        c.req.header("Sec-Fetch-Site") !== "same-origin"
+    )
+        return c.notFound();
+    c.header("Cache-Control", "private, no-store");
+    c.header("X-Robots-Tag", "noindex, nofollow, noarchive");
+    return isolatedFrame(c, l.segment, l.code, catalog.site);
+});
+export type ReadingSurface = "home" | "topic" | "subtopic" | "confession";
+export function measurementDecision(
+    c: C,
+    surface: ReadingSurface,
+    author = false,
+    s?: Settings,
+) {
+    const u = new URL(c.req.url);
+    const dest = c.req.header("Sec-Fetch-Dest");
+    const deny = (
+        reason:
+            | "private_surface"
+            | "privacy_signal"
+            | "unsafe_parameters"
+            | "disabled"
+            | "no_consent"
+            | "check_failed"
+            | "invalid_config",
+    ) => ({ surface, allowed: false, reason });
+    if (author || !eligible(c) || (dest && dest !== "document"))
+        return deny("private_surface");
+    if (privateSignal(c)) return deny("privacy_signal");
+    for (const [key, value] of u.searchParams) {
+        if (surface === "confession" || u.searchParams.getAll(key).length !== 1)
+            return deny("unsafe_parameters");
+        if (key === "page" && /^[1-9]\d*$/.test(value)) continue;
+        if (key === "sort" && ["new", "weekly", "popular"].includes(value))
+            continue;
+        return deny("unsafe_parameters");
+    }
+    if (!publicAnalytics(c)) return deny("disabled");
+    if (!consent(c, "analytics")) return deny("no_consent");
+    if (!s) return deny("check_failed");
+    if (!s.ga4_enabled) return deny("disabled");
+    if (!gaId.test(s.ga4_measurement_id ?? "")) return deny("invalid_config");
+    return { surface, allowed: true, reason: "eligible" };
+}
 type Feed = { sort: string; page: number; cat?: string; sub?: string };
 type Card = Pick<Story, "id" | "public_id" | "locale"> & {
     ad_decision?: string;
@@ -304,12 +359,22 @@ async function requested(c: C) {
         analytics,
         ads,
         totals: traffic(c) && consent(c, "traffic"),
-        s: analytics || ads ? await readSettings(c) : defaults,
+        s:
+            analytics || ads
+                ? await readSettings(c).catch(() => defaults)
+                : defaults,
     };
 }
 export async function recordFeed(c: C, l: Language, feed: Feed, rows: Story[]) {
     markVisit(c, l, feed.sub ? "subtopic" : feed.cat ? "topic" : "home");
-    if (feed.sub || !eligible(c)) return;
+    if (!eligible(c)) return;
+    if (feed.sub) {
+        if (!publicAnalytics(c) || !analyticsRequest(c)) return;
+        const s = await readSettings(c).catch(() => defaults);
+        if (measurementDecision(c, "subtopic", false, s).allowed)
+            return measurementScript(c, l, s, "subtopic");
+        return;
+    }
     const { analytics, ads, totals, s } = await requested(c);
     const surface = feed.cat ? "topic" : "home";
     const version =
@@ -331,7 +396,7 @@ export async function recordFeed(c: C, l: Language, feed: Feed, rows: Story[]) {
         await aggregate(c, l, "public_traffic_months", surface, !!version);
     const measured = analytics && !analyticsBlock(c, s);
     if (publicAnalytics(c)) {
-        const tracking = measured
+        const tracking = measurementDecision(c, surface, false, s).allowed
             ? measurementScript(c, l, s, surface)
             : undefined;
         if (version && check && liveAds(c))
@@ -353,11 +418,15 @@ export async function recordStory(
     author = false,
 ) {
     if (!author) markVisit(c, l, "story");
-    if (
-        publicAnalytics(c) &&
-        (discussion || story.reviews_open || new URL(c.req.url).search)
-    )
+    if (publicAnalytics(c)) {
+        // The detail handler has already resolved the public, approved version.
+        // Never share the reader document with the analytics provider or a story ad.
+        if (author || !analyticsRequest(c)) return;
+        const s = await readSettings(c).catch(() => undefined);
+        if (s && measurementDecision(c, "confession", author, s).allowed)
+            return measurementScript(c, l, s, "confession");
         return;
+    }
     if (!eligible(c)) return;
     const { analytics, ads, totals, s } = await requested(c);
     if (!analytics && !ads && !totals) return;
@@ -370,9 +439,6 @@ export async function recordStory(
         return;
     const version = ads ? storyVersion(c, l, s, row) : undefined;
     const measured = !row.reviews_open && analytics && !analyticsBlock(c, s);
-    if (publicAnalytics(c)) {
-        return measured ? measurementScript(c, l, s, "confession") : undefined;
-    }
     if (measured && ads && !adBlock(c, s))
         await aggregate(c, l, "staff_tag_months", "story", !!version);
     if (totals)

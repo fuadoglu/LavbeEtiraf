@@ -5,13 +5,13 @@
 | Səth | AdSense | GA4 | HTML / keş |
 |---|---|---|---|
 | Açıq dil lenti, mövzu | 6 və daha çox kart varsa və hər biri uyğundursa, beşinci kartdan sonra ən çox bir blok | Razılıqdan sonra ümumi oxu hadisələri | Məzmun ilkin HTML-dədir. Reklam və ya GA4 olan cavab `private, no-store` |
-| Açıq etiraf detalı | Yalnız inline rəy və müəllif forması olmayan, ayrıca təsdiqlənmiş uyğun detalda bir blok | Yalnız inline forma olmayan uyğun oxu detalında və razılıqdan sonra təmizlənmiş hadisə | Yalnız cari approved public revision; iştirakçı və razılıq vəziyyəti dəyişdiyindən `private, no-store`. İndekslənən məzmun ilkin HTML-də qalır. |
+| Açıq etiraf detalı | Yalnız inline rəy və müəllif forması olmayan, ayrıca təsdiqlənmiş uyğun detalda bir blok | Worker-də razılıqla yalnız ayrıca təcrid edilmiş ictimai oxu hadisəsi. Laravel-də inline forma varsa bağlıdır | Yalnız cari approved public revision; iştirakçı və razılıq vəziyyəti dəyişdiyindən `private, no-store`. İndekslənən məzmun ilkin HTML-də qalır. |
 | Rəy və müəllif cavabı yazma | Xeyr | Xeyr | Rəy forması etirafın altında inline görünür; ayrıca `/{locale}/participate/...` fallback-u da var. Bu formaları daşıyan cavab `private, no-store` olur, ayrıca fallback noindex-dir. |
 | Etiraf yaz, redaktə, önizləmə, şikayət | Xeyr | Xeyr | `private, no-store`, noindex. URL və referrer-də mətn və sirr yoxdur. |
 | Mənim, köhnə yazıların köçürülməsi, bərpa və heyət paneli | Xeyr | Xeyr | İcazə yoxlaması, `private, no-store`, noindex |
 | Axtarış, 404/410, oflayn, hüquqi səhifələr | Xeyr | Xeyr | Səthə uyğun keş. Axtarış mətnini və şəxsi məlumatı saxlamır. Sitemap, robots və manifest HTML analitika etiketləri daşımır. |
 
-Rəylər açıqdırsa etiraf detalının altında rəy forması ilkin HTML-də görünür; JavaScript işləməyəndə də göndəriş mümkündür. Ayrı form URL-si fallback kimi qalır. Inline forma olan detalda AdSense və GA4 skriptləri yüklənmir. Detal səhifəsində reklam yalnız rəy forması bağlı, müəllif cavab forması olmayan və qalan uyğunluq şərtlərini keçən detalda başlaya bilər. Formadan sonra təmiz oxu URL-sinə və ya şəxsi status səthinə keçilir. İstifadəçinin yazdığı mətn query parametrinə çevrilmir. Təkcə CSS ilə reklamı gizlətmək məxfilik meyarını keçmir.
+Rəylər açıqdırsa etiraf detalının altında rəy forması ilkin HTML-də görünür; JavaScript işləməyəndə də göndəriş mümkündür. Ayrı form URL-si fallback kimi qalır. Inline forma olan sənədə AdSense və GA4 skriptləri daxil edilmir. Cloudflare Worker-də yalnız icazəli ictimai oxu üçün ayrıca sandbox çərçivəsi mümkündür. Çərçivə forma sahələrini, valideyn sənədin URL-ni və mətnini oxuya bilməməlidir. Detal səhifəsində reklam yalnız rəy forması bağlı, müəllif cavab forması olmayan və qalan uyğunluq şərtlərini keçən detalda başlaya bilər. Formadan sonra təmiz oxu URL-sinə və ya şəxsi status səthinə keçilir. İstifadəçinin yazdığı mətn query parametrinə çevrilmir. Təkcə CSS ilə reklamı gizlətmək məxfilik meyarını keçmir.
 
 ## İlk seçim və təkrar giriş
 
@@ -56,10 +56,10 @@ Naməlum rejimdə hər iki xidmət dayanır. Hər iki rejimdə CMP xətası, nat
 
 | Hadisə | Göndərilən parametr |
 |---|---|
-| `page_view` | `content_locale`, `page_type`, `page_location` yalnız təmiz səth ünvanı, `page_title` yalnız ümumi səth adı, `page_referrer` yalnız icazəli ümumi səth və ya boş |
+| `page_view` | `content_locale`, `page_type`, `page_location` yalnız təmiz səth ünvanı, `page_title` yalnız Lavbe, `page_referrer` yalnız təsdiqlənmiş axtarış xidmətinin təmiz kök ünvanı və ya boş |
 | `story_end_visible` | `content_locale`, `page_type` · əsas mətnin altındakı statistika sətrinin ən azı yarısı görünən tabda ardıcıl iki saniyə göründükdə səhifədə bir dəfə |
 | `next_confession` | `content_locale`, `page_type` |
-| `locale_change` | `content_locale`, `target_locale`, `page_type` |
+| `locale_change` | Worker yalnız `content_locale` və `page_type` ötürür. Keçid uğurlu baxışın sübutu deyil. |
 
 Görünmə siqnalı oxucunun mətni sona qədər oxuduğuna zəmanət vermir. Reklam kliklərinə hadisə bağlanmır. GA4 skripti yüklənməzdən əvvəl standart razılıqlar rədd edilir və yalnız əvvəlcədən icazəli analitika yaddaşı açılır. GA4 reklam fərdiləşdirməsi və reklam məlumatları bağlı qalır.
 
@@ -70,7 +70,7 @@ Sintetik qəbul nümunələri:
 - Razılıqdan əvvəl analitika endpointlərinə **0** sorğu. Razılıqdan imtina, sonra qəbul və sonra geri alma ayrı sınaqlardır. Geri alma yeni göndərişləri dayandırır.
 - Açıq rus etirafında qəbul edilmiş analitika üçün nümunə `content_locale=ru`, `page_type=confession`, `page_location=https://lavbe.com/ru/confession`, `page_title=Confession`. Canlı etirafın slug və ID-si, axtarış query-si, mətni və aliası yoxdur. Təmiz ünvan analitika etiketi üçündür, canonical HTML ünvanı dəyişmir.
 - Oxu səhifəsində GA4 razılığı var, reklam razılığı seçilməyib. GA4 müvafiq konfiqurasiya ilə işləyə bilər, AdSense CMP-nin icazə verdiyi və təsdiqlənmiş qaydaya tabe qalır.
-- Reklam uyğun detalda rəy forması açıldıqda, yeni cavabda AdSense və GA4 skripti/sorğusu olmadığını yoxla. Sonra uyğun olmayan rəyin təsdiqini sına və yeni oxu cavabının reklamsız olduğunu yoxla.
+- Reklam uyğun detalda rəy forması açıldıqda, əsas sənəddə AdSense və GA4 skripti olmadığını yoxla. Təcrid edilmiş çərçivədə yalnız icazəli hadisələr görünməlidir. Sonra uyğun olmayan rəyin təsdiqini sına və yeni oxu cavabının reklamsız olduğunu yoxla.
 - Azərbaycanca etiraf sitemap və oxu axınında var, AdSense kodu yoxdur. Təsdiqlənməmiş və ya geri çəkilmiş mətnin reklam və analitika tələb edən açıq cavabı yoxdur.
 
 İstinadlar: [GA4 və şəxsi məlumat](https://support.google.com/analytics/answer/6366371) · [Basic Consent Mode](https://developers.google.com/tag-platform/security/concepts/consent-mode) · [AdSense UGC](https://support.google.com/adsense/answer/1355699)

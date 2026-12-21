@@ -5,6 +5,7 @@ import catalog from "../.generated/catalog.json";
 import type { Language } from "./data";
 
 type Surface = "home" | "topic" | "subtopic" | "story";
+export const responseLimit = 10000;
 const pending = new WeakMap<
     ReaderContext,
     { locale: string; surface: Surface }
@@ -54,7 +55,7 @@ export async function finishVisit(c: ReaderContext) {
         await c.env.DB.prepare(
             "INSERT INTO reader_daily(day,locale,surface,responses) SELECT ?,?,?,1 WHERE (SELECT coalesce(sum(responses),0) FROM reader_daily WHERE day=?)<? ON CONFLICT(day,locale,surface) DO UPDATE SET responses=responses+1",
         )
-            .bind(day, visit.locale, visit.surface, day, 10000)
+            .bind(day, visit.locale, visit.surface, day, responseLimit)
             .run();
     } catch {
         /* Delivery of a public page never depends on reporting. */

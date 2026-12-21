@@ -229,7 +229,8 @@ export function Banner({ l }: { l: Language }) {
     )
         return null;
     return (
-        <aside
+        <section
+            data-nosnippet=""
             class="reader-consent-banner"
             data-cookie-notice={t.days}
             role="region"
@@ -254,7 +255,7 @@ export function Banner({ l }: { l: Language }) {
                 </p>
             </div>
             <Choices l={l} />
-        </aside>
+        </section>
     );
 }
 
@@ -383,6 +384,11 @@ export function ConsentControls({ l }: { l: Language }) {
                                             : t.external_ads}{" "}
                                     · {t[choice]}
                                 </p>
+                                {purpose === "analytics" && (
+                                    <p class="field-description">
+                                        {l.telemetry.coverage}
+                                    </p>
+                                )}
                                 {(!traffic ||
                                     c.env.TEST_TRAFFIC === "aggregate" ||
                                     localEnabled(c)) &&

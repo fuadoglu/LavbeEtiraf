@@ -18,29 +18,69 @@ const base64 = (bytes: Uint8Array) =>
 const json = (v: unknown) =>
     base64(new TextEncoder().encode(JSON.stringify(v)));
 const policy = catalog.discoveryJobs;
-type State =
-    "denied" | "quota" | "disconnected" | "partial" | "delayed" | "data";
+type Failure =
+    | "denied"
+    | "quota"
+    | "secret"
+    | "unauthorized"
+    | "request"
+    | "upstream"
+    | "timeout"
+    | "partial"
+    | "delayed";
 class ProviderError extends Error {
-    constructor(readonly state: State) {
+    constructor(
+        readonly state: Failure,
+        readonly wait = 0,
+    ) {
         super("Search Console");
     }
 }
 type Send = typeof fetch;
-async function request<T>(send: Send, url: string, init: RequestInit) {
-    const r = await send(url, {
-        ...init,
-        redirect: "error",
-        signal: AbortSignal.timeout(7000),
-    });
-    if (!r.ok)
+export async function request<T>(send: Send, url: string, init: RequestInit) {
+    const signal = AbortSignal.timeout(7000);
+    try {
+        const r = await send(url, { ...init, redirect: "error", signal });
+        if (!r.ok) {
+            const raw = r.headers.get("Retry-After") || "";
+            const seconds = /^\d+$/.test(raw)
+                ? Number(raw)
+                : Math.ceil((Date.parse(raw) - Date.now()) / 1000);
+            const wait = Math.max(0, Math.min(86400, seconds || 0));
+            const quota =
+                r.status === 429 ||
+                (r.status === 403 &&
+                    /quotaExceeded|rateLimitExceeded|dailyLimitExceeded|RESOURCE_EXHAUSTED/i.test(
+                        await r.text(),
+                    ));
+            throw new ProviderError(
+                quota
+                    ? "quota"
+                    : r.status === 401
+                      ? "unauthorized"
+                      : r.status === 403
+                        ? "denied"
+                        : r.status === 400
+                          ? "request"
+                          : r.status >= 500
+                            ? "upstream"
+                            : "delayed",
+                wait,
+            );
+        }
+        return await r.json<T>();
+    } catch (e) {
+        if (e instanceof ProviderError) throw e;
         throw new ProviderError(
-            r.status === 429
-                ? "quota"
-                : [400, 401, 403].includes(r.status)
-                  ? "denied"
+            signal.aborted ||
+                (e instanceof Error &&
+                    ["TimeoutError", "AbortError"].includes(e.name))
+                ? "timeout"
+                : e instanceof SyntaxError
+                  ? "partial"
                   : "delayed",
         );
-    return r.json<T>();
+    }
 }
 // This secret stays in the scheduled entry. The supplied JSON can never choose a host or scope.
 async function token(secret: string, send: Send) {
@@ -50,7 +90,7 @@ async function token(secret: string, send: Send) {
         !/^[-.\w]+@[-.\w]+\.iam\.gserviceaccount\.com$/.test(client_email) ||
         typeof private_key !== "string"
     )
-        throw new ProviderError("denied");
+        throw new ProviderError("secret");
     const bytes = Uint8Array.from(
         atob(private_key.replace(/-----[^-]+-----|\s/g, "")),
         (c) => c.charCodeAt(0),
@@ -109,7 +149,8 @@ type Inspection = {
     sitemap?: string[];
 };
 function canonical(s?: string) {
-    if (!s?.startsWith(origin + "/") || s.length > 200) return null;
+    if (typeof s !== "string" || !s.startsWith(origin + "/") || s.length > 200)
+        return null;
     const path = s.slice(origin.length);
     return /^\/[a-z-]+\/confession\/[0-9a-f-]{36}$/.test(path) &&
         languages.some((l) => path.startsWith("/" + l.segment + "/"))
@@ -119,9 +160,10 @@ function canonical(s?: string) {
 export function classify(r: Inspection, url: string) {
     const crawled = stamp(r.lastCrawlTime),
         selected = canonical(r.googleCanonical);
-    const coverage = r.coverageState || "";
+    const coverage = typeof r.coverageState === "string" ? r.coverageState : "";
     const diagnosis =
         r.robotsTxtState === "DISALLOWED" ||
+        r.pageFetchState === "BLOCKED_ROBOTS_TXT" ||
         r.indexingState?.startsWith("BLOCKED")
             ? "blocked"
             : r.googleCanonical && r.googleCanonical !== url
@@ -173,7 +215,10 @@ type Target = {
 export async function target(db: D1Database, now: string) {
     // Rotate through 3 × 12 strata, spreading old and recent samples across the feed.
     const turn = Math.floor(epoch(now) / 900000);
-    const focus = ["ko", "ja", "en"][turn % 3]!;
+    const fair = turn % 2 === 1;
+    const focus = fair
+        ? languages[Math.floor(turn / 2) % languages.length]!.code
+        : ["ko", "ja", "en"][turn % 3]!;
     const cats = Object.keys(languages[0]!.categories);
     const cat = cats[Math.floor(turn / 3) % cats.length]!;
     const desc =
@@ -196,13 +241,15 @@ export async function target(db: D1Database, now: string) {
                 windows +
                 ") AND last<=datetime(?,'-" +
                 Number(policy.grace) +
-                " hours'))) ORDER BY (" +
+                " hours'))) ORDER BY " +
+                (fair ? "(locale=?) DESC,last IS NOT NULL,last," : "") +
+                "(" +
                 windows +
                 ") DESC,(locale=? AND category_key=?) DESC,last IS NOT NULL,last,age " +
                 desc +
                 ",id LIMIT 1",
         )
-        .bind(now, now, now, now, focus, cat)
+        .bind(now, now, now, now, ...(fair ? [focus] : []), focus, cat)
         .first<Target>();
 }
 type Call = <T>(url: string, body?: unknown) => Promise<T>;
@@ -213,7 +260,7 @@ async function inspect(
     call: Call,
 ) {
     const t = await target(db, now);
-    if (!t) return;
+    if (!t) return { sampled: false };
     const url =
         origin +
         "/" +
@@ -233,10 +280,11 @@ async function inspect(
     const guard =
         " FROM stories s WHERE s.id=? AND s.visibility_version=? AND coalesce(s.public_revision,0)=CAST(? AS INTEGER) AND " +
         visibleAs("s") +
-        " AND coalesce(s.public_updated_at,s.published_at)<=?";
-    const keys = [t.id, t.version, t.revision, now, now];
+        " AND coalesce(s.public_updated_at,s.published_at)<=? AND " +
+        owner;
+    const keys = [t.id, t.version, t.revision, now, now, now];
     const current = "s.id,s.visibility_version,coalesce(s.public_revision,0)";
-    await db.batch([
+    const [saved] = await db.batch([
         db
             .prepare(
                 "INSERT OR IGNORE INTO search_samples SELECT " +
@@ -269,6 +317,7 @@ async function inspect(
             )
             .bind(await digest(origin), now, v.signal, v.crawled, ...keys),
     ]);
+    return { sampled: saved?.meta.changes === 1 };
 }
 type Metric = {
     keys: string[];
@@ -304,106 +353,370 @@ export function metricRows(rows: Metric[], day: string, code: string) {
         };
     });
 }
-async function daily(db: D1Database, now: string, site: string, call: Call) {
-    // One locale per run. Search dates retain the provider's Pacific-time calendar.
+
+// Dates returned by the provider are calendar labels, not UTC instants.
+export function pacificDate(now: string) {
+    const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/Los_Angeles",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+    }).formatToParts(epoch(now));
+    return ["year", "month", "day"]
+        .map((k) => parts.find((p) => p.type === k)!.value)
+        .join("-");
+}
+const offset = (day: string, n: number) =>
+    sqlTime(Date.parse(day + "T00:00:00Z") + n * 86400000).slice(0, 10);
+const owner =
+    "EXISTS(SELECT 1 FROM search_sync WHERE service='google' AND attempted_at=?)";
+const pageSize = 1000;
+const maxPages = 3;
+type Summary = { state: "data" | "partial"; facts: Record<string, unknown> };
+const ok = (facts: Record<string, unknown>, complete = true): Summary => ({
+    state: complete ? "data" : "partial",
+    facts,
+});
+export async function daily(
+    db: D1Database,
+    now: string,
+    site: string,
+    call: Call,
+) {
+    const url = site + "/searchAnalytics/query";
+    const end = offset(pacificDate(now), -1);
     const code = languages[Math.floor(epoch(now) / 900000) % languages.length]!;
-    const day = sqlTime(epoch(now) - 4 * 86400000).slice(0, 10);
-    const data = await call<{ rows?: Metric[] }>(
-        site + "/searchAnalytics/query",
-        {
-            startDate: day,
-            endDate: day,
-            dimensions: ["date", "device", "country"],
-            dataState: "final",
-            type: "web",
-            rowLimit: 1000,
-            dimensionFilterGroups: [
-                {
-                    filters: [
-                        {
-                            dimension: "page",
-                            operator: "includingRegex",
-                            expression:
-                                "^" +
-                                origin.replaceAll(".", "\\.") +
-                                "/" +
-                                code.segment +
-                                "(/|$)",
-                        },
-                    ],
-                },
-            ],
-        },
+    const host = "^" + origin.replaceAll(".", "\\.") + "/";
+    const segment = host + code.segment + "(/|$)";
+    async function query(
+        from: string,
+        to: string,
+        expression = "",
+        details = false,
+    ) {
+        const rows: Metric[] = [];
+        const seen = new Set<string>();
+        for (let part = 0; part <= maxPages; part++) {
+            const body = {
+                startDate: from,
+                endDate: to,
+                dimensions: details ? ["date", "device", "country"] : ["date"],
+                dataState: "final",
+                type: "web",
+                rowLimit: pageSize,
+                startRow: rows.length,
+                ...(expression
+                    ? {
+                          dimensionFilterGroups: [
+                              {
+                                  filters: [
+                                      {
+                                          dimension: "page",
+                                          operator: "includingRegex",
+                                          expression,
+                                      },
+                                  ],
+                              },
+                          ],
+                      }
+                    : {}),
+            };
+            const data = await call<{ rows?: Metric[] }>(url, body);
+            const batch = data.rows === undefined ? [] : data.rows;
+            if (
+                !Array.isArray(batch) ||
+                batch.length > pageSize ||
+                (part === maxPages && batch.length)
+            )
+                throw new ProviderError("partial");
+            for (const r of batch) {
+                const day = r?.keys?.[0];
+                if (
+                    !Array.isArray(r?.keys) ||
+                    r.keys.length !== (details ? 3 : 1) ||
+                    !day ||
+                    !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
+                    day < from ||
+                    day > to ||
+                    offset(day, 0) !== day ||
+                    !Number.isSafeInteger(r.clicks) ||
+                    r.clicks < 0 ||
+                    !Number.isSafeInteger(r.impressions) ||
+                    r.impressions < r.clicks ||
+                    !Number.isFinite(r.position) ||
+                    r.position < 0
+                )
+                    throw new ProviderError("partial");
+                const key = r.keys.join("|").toUpperCase();
+                if (seen.has(key)) throw new ProviderError("partial");
+                seen.add(key);
+                rows.push(r);
+            }
+            if (batch.length < pageSize) break;
+        }
+        return rows;
+    }
+    // One small, unfiltered probe locates the newest reported final day. A
+    // quiet day is not proof of zero or a newly completed provider window.
+    const dates = await query(offset(end, -34), end);
+    if (!dates.length) throw new ProviderError("partial");
+    const last = dates
+        .map((r) => r.keys[0]!)
+        .sort()
+        .at(-1)!;
+    const from = offset(last, -27);
+    const overall = dates.filter((r) => r.keys[0]! >= from);
+    const main = await query(from, last, host);
+    const totals = await query(from, last, segment);
+    const parts = await query(from, last, segment, true);
+    const devices = parts.map(
+        (r) => metricRows([r], r.keys[0]!, code.code)[0]!,
     );
-    const rows = metricRows(data.rows ?? [], day, code.code);
-    if (!rows.length) return false;
-    const key = await digest(origin);
-    const serial = JSON.stringify(rows);
-    const all =
-        "SELECT json_extract(value,'$.day') d,json_extract(value,'$.locale') l,json_extract(value,'$.device') v,json_extract(value,'$.country') c,json_extract(value,'$.clicks') k,json_extract(value,'$.impressions') i,json_extract(value,'$.position') p FROM json_each(?)";
-    await db.batch([
-        db
-            .prepare("DELETE FROM search_devices WHERE day=? AND locale=?")
-            .bind(day, code.code),
-        db
+    const scope = site.endsWith(encodeURIComponent(domain))
+        ? domain
+        : origin + "/";
+    const records: [string, Metric][] = [];
+    for (const r of overall) records.push([scope, r]);
+    for (const r of main) records.push(["host", r]);
+    for (const r of totals) records.push([code.code, r]);
+    // Bound write amplification on the shared database, even with very dense reports.
+    const budget =
+        (await db
             .prepare(
-                "INSERT INTO search_devices SELECT d,l,v,c,k,i,p,? FROM (" +
-                    all +
-                    ")",
+                "SELECT coalesce(json_extract(evidence,'$.detailRows'),0) n FROM search_sync WHERE service='performance' AND day=?",
             )
-            .bind(now, serial),
-        db
-            .prepare(
-                "DELETE FROM growth_performance WHERE site_key=? AND period=? AND locale=?",
-            )
-            .bind(key, day, code.code),
-        db
-            .prepare(
-                "WITH entries AS (" +
-                    all +
-                    "), grouped AS (SELECT *,'' region FROM entries UNION ALL SELECT *,c region FROM entries) INSERT INTO growth_performance SELECT ?,d,l,region,sum(k),sum(i),sum(i*p)/nullif(sum(i),0),?,1,0,? FROM grouped GROUP BY d,l,region",
-            )
-            .bind(serial, key, Number(rows.length >= 1000), now),
+            .bind(now.slice(0, 10))
+            .first<number>("n")) ?? 0;
+    if (budget + devices.length > 12000) throw new ProviderError("quota");
+    const statements: D1PreparedStatement[] = [];
+    // A single transaction only after the entire window validates. A missing
+    // day never deletes the previous good day. Each write checks the winning lease.
+    const metrics = records.map(([s, r]) => [
+        s,
+        r.keys[0],
+        r.clicks,
+        r.impressions,
+        r.impressions ? r.position : null,
     ]);
-    return true;
+    statements.push(
+        db
+            .prepare(
+                "INSERT INTO search_daily SELECT value->>0,value->>1,value->>2,value->>3,value->>4,? FROM json_each(?) WHERE " +
+                    owner +
+                    " ON CONFLICT(scope,day) DO UPDATE SET clicks=excluded.clicks,impressions=excluded.impressions,position=excluded.position,updated_at=excluded.updated_at WHERE updated_at<=excluded.updated_at",
+            )
+            .bind(now, JSON.stringify(metrics), now),
+    );
+    const key = await digest(origin);
+    if (devices.length) {
+        const days = JSON.stringify([...new Set(devices.map((r) => r.day))]);
+        statements.push(
+            db
+                .prepare(
+                    "DELETE FROM search_devices WHERE locale=? AND day IN(SELECT value FROM json_each(?)) AND updated_at<=? AND " +
+                        owner,
+                )
+                .bind(code.code, days, now, now),
+        );
+        for (let i = 0; i < devices.length; i += 750) {
+            const json = JSON.stringify(
+                devices
+                    .slice(i, i + 750)
+                    .map((r) => [
+                        r.day,
+                        r.device,
+                        r.country,
+                        r.clicks,
+                        r.impressions,
+                        r.impressions ? r.position : null,
+                    ]),
+            );
+            statements.push(
+                db
+                    .prepare(
+                        "INSERT INTO search_devices SELECT value->>0,?,value->>1,value->>2,value->>3,value->>4,value->>5,? FROM json_each(?) WHERE " +
+                            owner,
+                    )
+                    .bind(code.code, now, json, now),
+            );
+        }
+        // The original dashboard and CSV reader share a unique day/language/country key.
+        // Keep CSV input intact. Country breakdowns are limited, never summed as property totals.
+        statements.push(
+            db
+                .prepare(
+                    "INSERT INTO growth_performance SELECT ?,day,locale,country,sum(clicks),sum(impressions),sum(position*impressions)/nullif(sum(impressions),0),1,0,0,? FROM search_devices WHERE locale=? AND day IN(SELECT value FROM json_each(?)) AND " +
+                        owner +
+                        " GROUP BY day,locale,country ON CONFLICT(site_key,period,locale,country) DO UPDATE SET clicks=excluded.clicks,impressions=excluded.impressions,position=excluded.position,limited=1,incomplete=0,delayed=0,updated_at=excluded.updated_at WHERE updated_at<=excluded.updated_at",
+                )
+                .bind(key, now, code.code, days, now),
+        );
+    }
+    if (totals.length)
+        statements.push(
+            db
+                .prepare(
+                    "INSERT INTO growth_performance SELECT ?,day,scope,'',clicks,impressions,position,0,0,0,? FROM search_daily WHERE scope=? AND updated_at=? AND " +
+                        owner +
+                        " ON CONFLICT(site_key,period,locale,country) DO UPDATE SET clicks=excluded.clicks,impressions=excluded.impressions,position=excluded.position,limited=0,incomplete=0,delayed=0,updated_at=excluded.updated_at WHERE updated_at<=excluded.updated_at",
+                )
+                .bind(key, now, code.code, now, now),
+        );
+    await db.batch(statements);
+    return ok(
+        {
+            last,
+            from,
+            detailRows: budget + devices.length,
+            days: overall.length,
+            hostDays: main.length,
+            locale: code.code,
+            localeDays: totals.length,
+            rows: devices.length,
+        },
+        overall.length === 28 &&
+            !!main.length &&
+            !!totals.length &&
+            !!devices.length,
+    );
+}
+
+async function sitemap(site: string, call: Call) {
+    const maps = await call<{
+        sitemap?: {
+            path: string;
+            lastDownloaded?: string;
+            errors?: string;
+            warnings?: string;
+            isPending?: boolean;
+        }[];
+    }>(site + "/sitemaps");
+    const root = maps.sitemap?.find((r) => r.path === origin + "/sitemap.xml");
+    const count = (value?: string) =>
+        value && /^\d{1,10}$/.test(value) ? Number(value) : null;
+    return ok(
+        {
+            submitted: !!root,
+            downloaded: stamp(root?.lastDownloaded),
+            errors: count(root?.errors),
+            warnings: count(root?.warnings),
+            pending: root?.isPending === true,
+        },
+        !!root &&
+            !root.isPending &&
+            root.errors === "0" &&
+            !Number(root.warnings),
+    );
+}
+
+type Job = {
+    service: string;
+    next_at: string;
+    attempts: number;
+    state: string;
+};
+function failure(e: unknown) {
+    return e instanceof ProviderError ? e : new ProviderError("delayed");
+}
+function retry(now: string, err: ProviderError, n: number) {
+    const base =
+        err.state === "quota"
+            ? 86400
+            : ["denied", "secret", "unauthorized", "request"].includes(
+                    err.state,
+                )
+              ? 21600
+              : 900;
+    return sqlTime(
+        epoch(now) +
+            1000 *
+                Math.max(err.wait, Math.min(86400, base * 2 ** Math.min(6, n))),
+    );
 }
 async function sync(db: D1Database, now: string, call: Call) {
     const list = await call<{ siteEntry?: Property[] }>(webmasters);
     const siteUrl = property(list.siteEntry ?? []);
     if (!siteUrl) throw new ProviderError("denied");
     const site = webmasters + "/" + encodeURIComponent(siteUrl);
-    const maps = await call<{
-        sitemap?: {
-            path: string;
-            lastDownloaded?: string;
-            errors?: string;
-            isPending?: boolean;
-        }[];
-    }>(site + "/sitemaps");
-    const root = maps.sitemap?.find((r) => r.path === origin + "/sitemap.xml");
-    await inspect(db, now, siteUrl, call);
-    const data = await daily(db, now, site, call);
-    return {
-        state:
-            data && root && !root.isPending && root.errors === "0"
-                ? "data"
-                : "partial",
-        evidence: JSON.stringify({
-            downloaded: stamp(root?.lastDownloaded),
-            errors:
-                root && /^\d+$/.test(root.errors ?? "")
-                    ? Number(root.errors)
-                    : null,
-            domain: siteUrl === domain,
-        }),
-    };
+    const prev = (
+        await db
+            .prepare(
+                "SELECT service,attempts,next_at,state FROM search_sync WHERE service IN ('sitemap','performance','inspection')",
+            )
+            .all<Job>()
+    ).results;
+    const jobs: [string, () => Promise<Summary>][] = [
+        ["sitemap", () => sitemap(site, call)],
+        ["performance", () => daily(db, now, site, call)],
+        ["inspection", async () => ok(await inspect(db, now, siteUrl, call))],
+    ];
+    const pending: D1PreparedStatement[] = [];
+    for (const [service, work] of jobs) {
+        const prior = prev.find((r) => r.service === service);
+        if (prior && prior.next_at > now) continue;
+        let state: string,
+            next = sqlTime(epoch(now) + 900000),
+            evidence: string | null = null;
+        let attempts = 0;
+        try {
+            const report = await work();
+            state = report.state;
+            evidence = JSON.stringify({ ...report.facts, scope: siteUrl });
+        } catch (e) {
+            const err = failure(e);
+            state = err.state;
+            attempts = (prior?.attempts || 0) + 1;
+            next = retry(now, err, attempts - 1);
+        }
+        pending.push(
+            db
+                .prepare(
+                    "INSERT INTO search_sync(service,attempted_at,last_success,state,next_at,day,attempts,evidence) SELECT ?,?,?,?,?,?,?,? WHERE " +
+                        owner +
+                        " ON CONFLICT(service) DO UPDATE SET attempted_at=excluded.attempted_at,last_success=coalesce(excluded.last_success,last_success),state=excluded.state,next_at=excluded.next_at,day=CASE WHEN excluded.evidence IS NULL THEN day ELSE excluded.day END,attempts=excluded.attempts,evidence=coalesce(excluded.evidence,evidence) WHERE attempted_at<=excluded.attempted_at",
+                )
+                .bind(
+                    service,
+                    now,
+                    evidence ? now : null,
+                    state,
+                    next,
+                    now.slice(0, 10),
+                    attempts,
+                    evidence,
+                    now,
+                ),
+        );
+    }
+    pending.push(
+        db
+            .prepare(
+                "UPDATE search_sync SET last_success=?,state='data',evidence=? WHERE service='google' AND attempted_at=?",
+            )
+            .bind(
+                now,
+                JSON.stringify({
+                    scope: siteUrl,
+                    domain: siteUrl === domain,
+                    failures: 0,
+                }),
+                now,
+            ),
+    );
+    await db.batch(pending);
 }
 export async function scheduledSearch(
     env: Bindings,
     secret?: string,
     send: Send = fetch,
 ) {
-    if (!secret || !env.CLOCK || !publicRequest(env, origin)) return;
+    if (
+        !secret ||
+        !env.CLOCK ||
+        !env.SERVICES?.gsc ||
+        !publicRequest(env, origin)
+    )
+        return;
     const now = env.CLOCK,
         ms = epoch(now);
     if (ms % 900000 !== 300000) return;
@@ -411,13 +724,15 @@ export async function scheduledSearch(
         day = now.slice(0, 10);
     const lease = await db
         .prepare(
-            "INSERT INTO search_sync(service,attempted_at,state,next_at,day,attempts) VALUES('google',?,'partial',?,?,1) ON CONFLICT(service) DO UPDATE SET attempted_at=excluded.attempted_at,next_at=excluded.next_at,attempts=CASE WHEN day=excluded.day THEN attempts+1 ELSE 1 END,day=excluded.day WHERE next_at<=excluded.attempted_at AND (day!=excluded.day OR attempts<?) RETURNING attempts",
+            "INSERT INTO search_sync(service,attempted_at,state,next_at,day,attempts) VALUES('google',?,'partial',?,?,1) ON CONFLICT(service) DO UPDATE SET attempted_at=excluded.attempted_at,next_at=excluded.next_at,attempts=CASE WHEN day=excluded.day THEN attempts+1 ELSE 1 END,day=excluded.day WHERE next_at<=excluded.attempted_at AND (day!=excluded.day OR attempts<?) RETURNING coalesce(json_extract(evidence,'$.failures'),0) failures",
         )
         .bind(now, sqlTime(ms + 900000), day, policy.inspectionLimit)
-        .first();
+        .first<{ failures: number }>();
     if (!lease) return;
     try {
-        const access = await token(secret, send);
+        const access = await token(secret, send).catch((e) => {
+            throw e instanceof ProviderError ? e : new ProviderError("secret");
+        });
         const call: Call = (url, body) =>
             request(send, url, {
                 headers: {
@@ -427,30 +742,17 @@ export async function scheduledSearch(
                 method: body ? "POST" : "GET",
                 body: body ? JSON.stringify(body) : undefined,
             });
-        const report = await sync(db, now, call);
-        await db
-            .prepare(
-                "UPDATE search_sync SET last_success=?,state=?,evidence=? WHERE service='google' AND attempted_at=?",
-            )
-            .bind(now, report.state, report.evidence, now)
-            .run();
+        await sync(db, now, call);
     } catch (e) {
-        const state = e instanceof ProviderError ? e.state : "delayed";
+        const err = failure(e);
         await db
             .prepare(
-                "UPDATE search_sync SET state=?,next_at=? WHERE service='google' AND attempted_at=?",
+                "UPDATE search_sync SET state=?,next_at=?,evidence=json_set(coalesce(evidence,'{}'),'$.failures',?) WHERE service='google' AND attempted_at=?",
             )
             .bind(
-                state,
-                sqlTime(
-                    ms +
-                        1000 *
-                            (state === "quota"
-                                ? 86400
-                                : state === "denied"
-                                  ? 21600
-                                  : 1800),
-                ),
+                err.state,
+                retry(now, err, lease.failures),
+                lease.failures + 1,
                 now,
             )
             .run();

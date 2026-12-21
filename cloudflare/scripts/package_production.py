@@ -88,7 +88,7 @@ def inputs():
                 'Unexpected tracked source')
         yield source
     yield from ('package.json', 'tsconfig.json', '.generated/assets.json',
-                '.generated/catalog.json', '.generated/fold.json')
+                '.generated/catalog.json', '.generated/fold.json', '.generated/legacy.json')
     manifest = read(WORKER.parent / 'public/build/manifest.json')
     assets = read(WORKER / '.generated/assets.json')
     static = {'sw.js', 'offline.html', 'offline-copy.json', 'favicon.ico'}

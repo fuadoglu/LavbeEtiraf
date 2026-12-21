@@ -85,3 +85,9 @@ Oxucu lenti boş olan dilin ana səhifəsi əlçatan qalır və indeksə təklif
 Saytın reklam modeli AdSense-dir. Etiraf səhifəsində uyğunluq ayrıca təsdiqlənəndə və rəy forması bağlı olanda bir reklam yeri ayrıla bilər. Ana və mövzu lentləri üçün ayrıca seçimlər var. Ən az altı kart olduqda və hamısı uyğunluq yoxlamasından keçdikdə beşinci kartdan sonra bir yer ayrıla bilər. Mobil ID eyni yerdə əsas ID-ni əvəz edə bilər. Yer əvvəlcədən ayrılır. Reklam görünüşə yaxınlaşanda server razılığı və uyğunluğu yenidən yoxlayır. Admin mülkiyyəti təsdiqlədikdən sonra birbaşa satıcı qeydini ayrıca aça bilər.
 
 Oxucu analitika və reklam üçün ayrı seçim edir. Google rejimində server analitika icazəsini yenidən yoxladıqdan sonra GA4 reklamdan asılı olmadan işləyə bilər. Cookiebot rejimində oxucu orada da statistika seçimini təsdiqləyir. Hər iki rejimdə reklam göstərmək üçün Lavbe-də reklam icazəsi və razılıq idarəetmə platformasının (CMP) uyğun cavabı tələb olunur. [Ölçmə və reklam qaydaları](seo-ads-analytics.md) bu seçimləri və gəlir hesabatını izah edir.
+
+### İctimai oxu və axtarış sübutu
+
+Worker ictimai etirafın oxunmasını rəy yazmaqdan və reklamdan ayrı qiymətləndirir. Rəyin sayı və ya açıq rəy forması özlüyündə oxunu istisna etmir. İcazəli ölçmə yalnız valideyn səhifəni oxuya bilməyən təcrid olunmuş çərçivədə işləyir. Etirafın mətni, başlığı, formalar, adlar, konkret URL və parametrlər ölçmə xidmətinə ötürülmür. Oxucunun şəxsi ekranları və heyət cihazları istisnadır. Tarixçə, reklam, GA4 və yerli sayım ayrı seçimlərdir.
+
+Axtarış klikinin mənbəyi Search Console-dur. GA4 ziyarətləri, könüllü yerli HTML cavabları və oxu siqnalları müstəqil göstəricilərdir. Panel indeks nəticəsini yalnız yoxlanmış cari versiyalar üçün göstərir. [Qəbul və geri dönüş qaydaları](delivery/cloudflare/measurement-search.md) məlumatın əhatəsini müəyyən edir.

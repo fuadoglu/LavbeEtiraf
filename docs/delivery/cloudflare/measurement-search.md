@@ -1,0 +1,82 @@
+# LAV-164 · İctimai ölçmə və Google axtarışı
+
+21 dekabr 2026 · [#338](https://github.com/fuadoglu/LavbeEtiraf/issues/338) · baza `40818d6`. [Qəbul matrisi](../acceptance.md) və [istehsal qaydaları](production.md) ilə birlikdə istifadə olunur. Hər bir qrupun geri dönüşünü ayrıca yoxla. Bu sənəd yayım, hesab dəyişikliyi və ya xidmət aktivləşdirməsi icazəsi vermir.
+
+## A · Oxu nə vaxt ölçülür
+
+İctimai və təsdiqlənmiş sənəd üçün əsas səhifə, mövzu, alt mövzu və etiraf ayrıca seçilir. Rəy forması HTML-də və JavaScript söndürüldükdə işləyir. Rəylərin sayı, rəy formasının açıq olması və davamların mövcudluğu adi ictimai oxunu istisna etmir. Müəllifin şəxsi əməliyyatları, heyət və etibarlı heyət cihazı, daxili axtarış, yazı, şikayət, DNT/GPC, bot, öncədən yükləmə, şəxsi parametrlər, uğursuz cavab və razılıqsız baxış kənarda qalır. Reklam, yerli sayım, unikal oxu və tarixçə öz şərtlərini saxlayır.
+
+- `ads-check.tsx` qərarı səth, icazə və səbəblə qaytarır. `eligible` yerli icazədir. Xüsusi oxucu üzrə izləmə jurnalı yaradılmır. Şəbəkə, bloklayıcı və ya brauzer məhdudiyyəti nəticəsində hadisə çatmaya bilər.
+- `public-analytics.tsx` yalnız görünən sənəddə ayar versiyası ilə eyni mənşəli, keşlənməyən yoxlama aparır. Sənəd üçün bir əl ilə göndərilən baxış var. 15 saniyəlik aktiv oxu və statistika sətrinin azı yarısının fasiləsiz iki saniyə görünməsi ayrıca siqnallardır. Klik yeni baxış sayılmır. Geri qayıtma, yenidən qoşulma, gecikmiş cavab və başqa tabdan imtina eyni sənədə ikinci baxış yaratmamalıdır.
+- `measurement-frame.ts` yalnız skript icazəli, qeyri-şəffaf mənşəli iframe və ayrıca sandbox CSP tətbiq edir. Çərçivə valideynin mətnini, formalarını və kukilərini oxuya bilmir. Bir dəfə qurulan MessageChannel yalnız tanınmış səth, dil, məhdud hadisə və icazəli mənbəni daşıyır. Mənbə yoxdursa boş qalır. POST və yönləndirmədə itən mənbə bərpa edilmir. Reklam parametrlərindən üzvi trafik düzəldilmir.
+- Visit analitikası üçün mövcud açıq razılıq tələb olunur. İzah 17 dildə yenilənib. Saxlama və ya razılıq məqsədi genişləndirilərsə əvvəlcə ayrıca operator qərarı lazımdır. İzolyasiya səbəbilə GA cookie-si və sessiya ardıcıllığı işləməyə bilər. Yeni axının qəbulu və atribusiya sübut edilmədən sessiya müqayisəsi etmə.
+- Könüllü yerli sayım ayrıca bayraq və seçimlə işləyir. Limit bütün dillər üzrə UTC günü üçün 10 000 uyğun HTML cavabıdır. Təmizləmə 90 gündən köhnə tarixləri silir. Həddə çatmış sayım aşağı sərhəddir.
+
+Sintetik nümunədə `config.send_page_view=false` olur. İstinad yalnız dəqiq icazəli HTTPS kökü olduqda saxlanılır.
+
+```json
+{"name":"page_view","fields":{"content_locale":"az","page_type":"confession","page_location":"https://lavbe.com/az/confession","page_title":"Lavbe","page_referrer":"https://www.google.com/"}}
+```
+
+Bu yol yalnız analitika üçündür. Canonical və sitemap fərdi açıq URL-ləri saxlayır. [GA4 səhifə baxışları](https://developers.google.com/analytics/devguides/collection/ga4/views) və [DebugView](https://support.google.com/analytics/answer/7201382?hl=en) üzrə təsdiqlənmiş diaqnostika axınında təmiz profil, imtina, AZ lentindən giriş, açıq rəyli etiraf, birbaşa giriş, 15 saniyəlik aktiv oxu və növbəti yazını sına. Həqiqi rəy göndərmə. Şəbəkədə açılmış parametr, başlıq və paketləri yoxla. Xam HAR saxlama. Yerli icazə, tək sorğu, Realtime/DebugView qəbulu və emal edilmiş mənbənin hər birini ayrı tarixlə qeyd et. Diaqnostika rejimini bağla.
+
+## B · Google saytı necə görür
+
+[SEARCH_CONSOLE_ACCOUNT üçün mövcud təhlükəsiz yol](production.md#search-console-üçün-təhlükəsiz-qoşulma) qüvvədədir. GSC → GA4 bağlantısı ayrıca yoxlanır. [GA4 Admin → Product links → Search Console links](https://support.google.com/analytics/answer/10737381?hl=en) bölməsində düzgün veb axını və domeni saxla. Dəyişiklik tələb olunarsa GA4 Editor və GSC verified owner səlahiyyəti lazımdır. GA4-də `content_locale` və `page_type` üçün event-scoped xüsusi ölçüləri yoxla. GA4 Data API üçün GSC açarından istifadə etmə.
+
+1. Google Cloud Console → APIs & Services bölməsində Search Console API-ni yoxla. IAM → Service Accounts altında yalnız bu inteqrasiya üçün ayrıca hesab seç. Search Console → Settings → Users and permissions bölməsində uyğun resurs üzrə minimum oxu icazəsi ver. Owner və ya layihə idarəçiliyi vermə. Hesab JSON-u brauzerə, adi dəyişənə, çata, CI-yə və D1-ə düşməməlidir.
+2. Domen artıq təsdiqlidirsə DNS-ə toxunma. Təsdiq həqiqətən yoxdursa Search Console → Add property → Domain bölməsində Google-un verdiyi TXT-ni yalnız səlahiyyətlə Cloudflare DNS → Records altında kök üçün ayrıca əlavə etmək olar. Mövcud qeydlər qalır. Prefix yalnız dəqiq HTTPS əsas hostu əhatə edir.
+3. Worker planlayıcısı eyni 15 dəqiqəlik icazədən istifadə edir. Yalnız `sites.list` tərəfindən qaytarılmış uyğun resurs seçilir. Domenə üstünlük verilir. İcazə, səhv sorğu, kvota, xidmət xətası və vaxt aşımı ayrıdır. Ayrı xidmətlərin son cəhdi, son uğuru və növbəti cəhdi UTC ilə göstərilir. Uğursuz çağırış sağlam nəticəni silmir. Xam Google cavabı yazılmır.
+4. [Search Analytics](https://developers.google.com/webmaster-tools/v1/searchanalytics/query) üzrə ən son müşahidə olunan yekun günü 35 günlük filtrsiz tarix sorğusu müəyyən edir. PT təqvimi ilə geriyə 28 gün yenilənir. Hər uğurlu dövrdə bir dil işlənir. Fasiləsiz 17 dövr 4 saat 15 dəqiqədir. Əhatə real sətirlər üzrə göstərilir. Köhnə boşluq 28 günlük pəncərədən kənardadırsa mövcud təsdiqli CSV yolundan istifadə et.
+5. Domen və ya prefix cəmi, əsas host və seçilmiş dilin səhifə filtri ayrıdır. Cihaz və ölkə sətirləri məhdud ola bilər. CTR cəmi klik / cəmi göstərim, mövqe göstərimlə çəkili ortadır. Sıfır göstərimdə hər ikisi naməlumdur. Detal üçün 1 000 sətirlik səhifələr, ən çox 3 000 sətir və tamlıq yoxlaması var. Həddi aşan cavab yazılmır. Gündəlik detal üçün əlavə 12 000 sətirlik tətbiq həddi var. Bu limit başqa xidmətlərin resurs istifadəsinə təminat vermir.
+6. `search_daily` cəmləri, `search_devices` detalları saxlayır. Eyni gün, dil və ölkə üçün əvvəlki `growth_performance` açarı qorunur. API və CSV toplanmır. İş icazəsi dəyişibsə köhnə cavab yazılmır. [URL Inspection](https://developers.google.com/webmaster-tools/v1/urlInspection.index/inspect) yalnız mövcud ictimai versiyalara aiddir. KO, JA və EN prioritetləri 17 dil üzrə növbə ilə balanslaşır. 24, 72 və 168 saat müşahidə hədəfləridir. Yoxlanmış nümunədəki nəticəni bütün bazaya aid etmə.
+7. GSC → Sitemaps bölməsində əsas XML artıq təqdim olunubsa yenidən göndərmə. Uğur əlaməti seçilmiş resurs, təzə `search_sync`, həqiqi dövr üçün cəmlər, xəritənin son oxunuşu və cari versiyadan yoxlanmış nümunədir. Hesabat olmayan günə sıfır yazma.
+
+## C · Köhnə yollar
+
+[Tarixli HTTP inventarı](legacy-urls.csv) anonim ictimai yollardan ibarətdir. 48 GSC nümunəsi və 28 nəzarət yolu təkrarsızdır. `before_status`, `hops` və `final_status` canlı ilkin müşahidəni göstərir. `after_status` yalnız yayım sonrası doldurulur. CSV açıq marşrut siyahısıdır, yönləndirmə konfiqurasiyası kimi icra edilmir. Təkrar ixracda yeni query, istifadəçi mətni, gizli parametr və formula prefikslərini qəbul etmə.
+
+Təsdiqlənmiş ictimai GET/HEAD aliası eyni dildə yoxlanmış son ünvana gedir. Müvafiq ekvivalenti təsdiqlənməyən köhnə yollar 404 qalır. Heç bir səhifənin daimi ləğvi sübut edilmədiyindən 410 tətbiq edilməyib. Mail hostu Worker-dən kənardadır. HTTP 530 məktubun çatdırılması barədə nəticə vermir. Poçt sahibi mövcud veb konfiqurasiyanı ayrıca araşdırmalıdır. E-poçt yönləndirməsini, MX, TXT, A, AAAA, CNAME, proxy, port və NS-i dəyişmə.
+
+Gizli seçimlər və kuki, boş axtarış mesajları etibarlı [data-nosnippet örtüyündə](https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag) qalır. Əsas mətn və əlçatanlıq elanları qorunur. [HTTP statusu](https://developers.google.com/search/docs/crawling-indexing/http-network-errors), son tarama, Google canonical və faktiki çıxarış ayrılıqda yoxlanır. Removals və toplu sorğu yoxdur. Yalnız yeni yayım və ayrıca səlahiyyətdən sonra sahib az sayda mühüm URL üçün URL Inspection üzərindən yenidən tarama istəyə bilər.
+
+## Sınaq və geri dönüş
+
+| Qrup | Təkrar sınaq | Geri dönüş və dayandırma |
+| --- | --- | --- |
+| GA-01–04 | `tests/production-entry.test.ts`, `tests/consent.test.ts`, `tests/parity.test.ts`. 17 dil üzrə dörd səthin markup-u, sintetik açıq və bağlı müzakirələr, Chromium daxilində təcrid, nümunə paket, iki tab, görünmə və versiya | Sızma və ya dublikat varsa admin ayarından yalnız GA4-ü söndür. Əvvəlki ölçmə koduna qayıtmazdan əvvəl təmiz profil və imtina sınağını təkrarla. |
+| SC-01–04 | `tests/provider-monitor.test.ts`, `tests/staff-growth.test.ts`. PT, DST, prefiks, 1 001 sətir, natamam cavab, köhnəlmiş iş, 403 və 429, filtrlər, versiya. SC-04 üçün real xidmət hesabı ilə ayrıca icra tələb olunur. | Planlı oxunu həmin Worker-dən GSC secret əlaqəsini ayırmaqla saxla. Digər xidmətlərin və cədvəllərin məlumatını qoru. |
+| SEO-01–02 | `tests/production-entry.test.ts`, `tests/sitemap.test.ts`, `tests/release-seo.test.ts`. Real ictimai inventarın lokal marşrutları, əks nümunələr, XML və 17 dildə brauzer DOM-u | Sağlam ünvan itərsə və ya 5xx artarsa C qrupunun marşrut dəyişikliyini geri al. Əvvəlki Worker-i bərpa etmək də mümkündür. DNS və poçta toxunma. |
+| PERF-01 | Üç yol, iki ekran, üç təkrar. Yalnız LCP, CLS, TBT, JS ötürülməsi və xarici sorğu sayını saxla. İcazəli sınaqda real ölçmə kodunu lokal imitasiya ilə əvəz et. | Eyni cihaz, paket, model və profil şərtlərində təkrarla. Lokal simulyasiyanı faktiki istifadəçi sürəti kimi təqdim etmə. |
+
+```bash
+git diff --check
+python3 -B scripts/check_docs.py
+python3 -B -m unittest discover -s scripts
+npm run build
+npm run test:js
+composer test
+# Yalnız ayrıca, müvəqqəti MariaDB test bazası ilə
+composer test:mysql
+(
+  cd cloudflare
+  npm run build
+  npm run inventory
+  npm run typecheck
+  LAVBE_FULL_CRAWL=1 npm run test:evidence
+  python3 -B -m unittest discover -s scripts -p test_package_production.py
+)
+# Yalnız hazırda buraxılmış variant
+python3 -B scripts/check_seo_release.py https://lavbe.com
+```
+
+### Buraxılışdan sonra
+
+| Vaxt | Məsul və yoxlama |
+| --- | --- |
+| Yayım günü | Operator aktiv Worker, Git SHA, D1 bərpa nöqtəsi, miqrasiya, cron, 5xx, razılıq, tək hadisə, 17 dil və inventarın son HTTP cavablarını yoxlayır. GA4 üçün yalnız razılaşdırılmış test axını açılır. |
+| 24–48 saat | Analitika məsulu DebugView, Realtime, emal edilmiş Session source / medium və kanal qrupunu, GSC son tam PT gününü, sitemap oxunuşunu və API icazəsini yoxlayır. Google üzvi klikinin əsas mənbəyi GSC-dir. |
+| 7-ci gün | SEO məsulu eyni URL nümunələrində yeni tarama vaxtını, canonical fərqini və 404 qruplarını müqayisə edir. Yazı versiyası dəyişibsə əvvəlki müşahidə təzə sübut hesab edilmir. |
+| 28-ci gün | Operator 17 dilin günlük əhatəsini, buraxılmış günləri, CTR, çəkili mövqe, cihaz/ölkə əhatəsi və xətaları əvvəlki uyğun dövrlə müqayisə edir. |
+
+Google-un yenidən taraması gözlənilir. Axtarışdakı başlığın və ya nəticənin dəyişmə tarixi təmin edilmir. Bu plan əlavə planlayıcı yaratmır.

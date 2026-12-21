@@ -132,7 +132,11 @@ describe("read-only provider bridge", () => {
             return Response.json({
                 rows: [
                     {
-                        keys: ["2026-12-17", "MOBILE", "azE"],
+                        keys:
+                            JSON.parse(String(init?.body)).dimensions.length ===
+                            1
+                                ? ["2026-12-17"]
+                                : ["2026-12-17", "MOBILE", "azE"],
                         impressions: 20,
                         clicks: 5,
                         position: 1.5,
@@ -148,7 +152,7 @@ describe("read-only provider bridge", () => {
         ]);
         expect(
             await site.db
-                .prepare("SELECT state FROM search_sync")
+                .prepare("SELECT state FROM search_sync WHERE service='google'")
                 .first("state"),
         ).toBe("data");
         expect(inspections).toBe(1);
@@ -175,7 +179,7 @@ describe("read-only provider bridge", () => {
         await scheduledSearch(runtime(30), secret, send);
         expect(
             await site.db
-                .prepare("SELECT state FROM search_sync")
+                .prepare("SELECT state FROM search_sync WHERE service='google'")
                 .first("state"),
         ).toBe("quota");
         await scheduledSearch(
@@ -185,7 +189,7 @@ describe("read-only provider bridge", () => {
         );
         expect(
             await site.db
-                .prepare("SELECT state FROM search_sync")
+                .prepare("SELECT state FROM search_sync WHERE service='google'")
                 .first("state"),
         ).toBe("denied");
     });
@@ -244,4 +248,238 @@ describe("read-only provider bridge", () => {
                 .status,
         ).toBe(200);
     });
+});
+
+test("SC-01/03: PT midnight, DST, leap and year boundaries and stored index classifications", async () => {
+    const { pacificDate, request } = await import("../src/search-console");
+    for (const [at, day] of [
+        ["2026-01-01 07:59:59", "2025-12-31"],
+        ["2026-01-01 08:00:00", "2026-01-01"],
+        ["2026-03-08 09:59:59", "2026-03-08"],
+        ["2026-03-08 10:00:00", "2026-03-08"],
+        ["2026-07-01 06:59:59", "2026-06-30"],
+        ["2026-07-01 07:00:00", "2026-07-01"],
+        ["2026-11-01 08:59:59", "2026-11-01"],
+        ["2026-11-01 09:00:00", "2026-11-01"],
+        ["2024-03-01 00:00:00", "2024-02-29"],
+    ] as const)
+        expect(pacificDate(at)).toBe(day);
+    for (const [raw, expected] of [
+        [{ verdict: "PASS" }, "indexed"],
+        [{ pageFetchState: "BLOCKED_ROBOTS_TXT" }, "blocked"],
+        [{ coverageState: "Discovered - currently not indexed" }, "waiting"],
+        [{ coverageState: "Crawled - currently not indexed" }, "crawled"],
+        [{ coverageState: "URL is unknown to Google" }, "undiscovered"],
+        [{ verdict: "FAIL", coverageState: "Other" }, "unknown"],
+        [{ googleCanonical: host + "/ko" }, "alternate"],
+    ] as const)
+        expect(classify(raw, host + "/en").diagnosis).toBe(expected);
+    for (const [status, reason, state] of [
+        [400, "", "request"],
+        [401, "", "unauthorized"],
+        [403, "", "denied"],
+        [403, "rateLimitExceeded", "quota"],
+        [429, "", "quota"],
+        [503, "", "upstream"],
+    ] as const) {
+        await expect(
+            request(
+                async () =>
+                    new Response(reason, {
+                        status,
+                        headers: { "Retry-After": "3600" },
+                    }),
+                "https://example.invalid",
+                {},
+            ),
+        ).rejects.toMatchObject({ state, wait: 3600 });
+    }
+    await expect(
+        request(
+            async () => {
+                throw new DOMException("timeout", "TimeoutError");
+            },
+            host,
+            {},
+        ),
+    ).rejects.toMatchObject({ state: "timeout" });
+});
+
+test("SC-02: final 28-day scope, paginated data, weighted metrics, lease and partial failures", async () => {
+    await prepare();
+    const { summary } = await import("../src/search-report");
+    expect(summary([{ impressions: 0, clicks: 0, position: 1 }])).toMatchObject(
+        { ctr: null, position: null },
+    );
+    expect(
+        summary([
+            { impressions: 1, clicks: 1, position: 1 },
+            { impressions: 9, clicks: 1, position: 3 },
+        ]),
+    ).toMatchObject({ ctr: 20, position: 2.8 });
+    const pt = languages.findIndex((l) => l.code === "pt-BR");
+    const shift =
+        ((pt +
+            languages.length -
+            (Math.floor(base / 900000) % languages.length)) %
+            languages.length) *
+        15;
+    let mode = "full",
+        inspections = 0;
+    const starts: number[] = [];
+    const send = async (input: RequestInfo | URL, init?: RequestInit) => {
+        const u = String(input);
+        if (u.endsWith("/token"))
+            return Response.json({ access_token: "fixture" });
+        if (u.endsWith("/sites"))
+            return Response.json({
+                siteEntry: [
+                    {
+                        siteUrl: "sc-domain:lavbe.com",
+                        permissionLevel: "siteRestrictedUser",
+                    },
+                ],
+            });
+        if (u.endsWith("/sitemaps"))
+            return Response.json({
+                sitemap: [
+                    { path: host + "/sitemap.xml", errors: "0", warnings: "2" },
+                ],
+            });
+        if (u.endsWith(":inspect")) {
+            inspections++;
+            return new Response("PRIVATE", { status: 403 });
+        }
+        const q = JSON.parse(String(init?.body)),
+            page = q.dimensionFilterGroups?.[0]?.filters[0].expression;
+        expect(q.type).toBe("web");
+        expect(q.dataState).toBe("final");
+        const day = "2026-12-17";
+        if (!page)
+            return Response.json({
+                rows: [
+                    { keys: [day], clicks: 1, impressions: 10, position: 4 },
+                ],
+            });
+        expect(q.startDate).toBe("2026-11-20");
+        expect(q.endDate).toBe(day);
+        if (q.dimensions.length === 1)
+            return Response.json({
+                rows: [{ keys: [day], clicks: 0, impressions: 7, position: 3 }],
+            });
+        expect(page).toContain("/pt-br(/|$)");
+        starts.push(q.startRow);
+        if (mode === "short" && q.startRow)
+            return new Response("PRIVATE", {
+                status: 503,
+                headers: { "Retry-After": "2400" },
+            });
+        if (mode === "empty") return Response.json({});
+        const rows = Array.from({ length: q.startRow ? 1 : 1000 }, (_, i) => {
+            const x = i + q.startRow;
+            const country = String.fromCharCode(
+                65 + Math.floor(x / 676),
+                65 + (Math.floor(x / 26) % 26),
+                65 + (x % 26),
+            );
+            return {
+                keys: [day, "MOBILE", country],
+                clicks: mode === "short" ? 1 : 0,
+                impressions: 2,
+                position: 1,
+            };
+        });
+        return Response.json({ rows });
+    };
+    const job = (service: string) =>
+        site.db
+            .prepare("SELECT * FROM search_sync WHERE service=?")
+            .bind(service)
+            .first();
+    const count = () =>
+        site.db
+            .prepare(
+                "SELECT count(*) n,sum(clicks) clicks FROM search_devices WHERE locale='pt-BR'",
+            )
+            .first();
+    await scheduledSearch(runtime(shift), secret, send);
+    expect(starts).toEqual([0, 1000]);
+    expect(inspections).toBe(1);
+    expect(await job("inspection")).toMatchObject({
+        state: "denied",
+        last_success: null,
+    });
+    expect(await job("sitemap")).toMatchObject({ state: "partial" });
+    expect(await count()).toMatchObject({ n: 1001, clicks: 0 });
+    const success = await job("performance");
+    expect(success?.last_success).toBe(runtime(shift).CLOCK);
+    mode = "short";
+    const later = shift + 17 * 15;
+    await scheduledSearch(runtime(later), secret, send);
+    expect(await job("performance")).toMatchObject({
+        state: "upstream",
+        last_success: success?.last_success,
+        next_at: runtime(later + 40).CLOCK,
+    });
+    expect(JSON.stringify(await job("performance"))).not.toContain("PRIVATE");
+    expect(await count()).toEqual({ n: 1001, clicks: 0 });
+    mode = "empty";
+    await scheduledSearch(runtime(later + 17 * 15), secret, send);
+    expect(await count()).toEqual({ n: 1001, clicks: 0 });
+    expect(await job("performance")).toMatchObject({ state: "partial" });
+    mode = "full";
+    await scheduledSearch(runtime(later + 34 * 15), secret, send);
+    expect(await count()).toEqual({ n: 1001, clicks: 0 });
+    expect(
+        await site.db
+            .prepare("SELECT count(*) n FROM search_daily WHERE scope='pt-BR'")
+            .first("n"),
+    ).toBe(1);
+}, 60000);
+
+test("SC-03: a superseded tick cannot attach evidence to a changed revision", async () => {
+    await prepare();
+    const send = async (input: RequestInfo | URL) => {
+        const u = String(input);
+        if (u.endsWith("/token"))
+            return Response.json({ access_token: "fixture" });
+        if (u.endsWith("/sites"))
+            return Response.json({
+                siteEntry: [
+                    {
+                        siteUrl: host + "/",
+                        permissionLevel: "siteRestrictedUser",
+                    },
+                ],
+            });
+        if (u.endsWith(":inspect")) {
+            await site.db
+                .prepare(
+                    "UPDATE stories SET visibility_version=visibility_version+1",
+                )
+                .run();
+            await site.db
+                .prepare(
+                    "UPDATE search_sync SET attempted_at=? WHERE service='google'",
+                )
+                .bind(runtime(15).CLOCK)
+                .run();
+            return Response.json({
+                inspectionResult: { indexStatusResult: { verdict: "PASS" } },
+            });
+        }
+        return Response.json({});
+    };
+    await scheduledSearch(runtime(), secret, send);
+    for (const table of [
+        "search_samples",
+        "growth_inspections",
+        "search_daily",
+    ])
+        expect(
+            await site.db.prepare("SELECT count(*) n FROM " + table).first("n"),
+        ).toBe(0);
+    expect(
+        await site.db.prepare("SELECT count(*) n FROM search_sync").first("n"),
+    ).toBe(1);
 });

@@ -1,8 +1,12 @@
+import { Pagination } from "./search-page";
+import catalog from "../.generated/catalog.json";
+import legacy from "../.generated/legacy.json";
+import { searchReport } from "./search-report";
 import type { ReaderContext } from "./grants";
-import { visibleAs, type Language } from "./data";
+import { languages, visibleAs, type Language } from "./data";
 import type { Settings } from "./ads-check";
 import { publisher, analyticsBlock } from "./ads-check";
-import { localEnabled } from "./local-counts";
+import { localEnabled, responseLimit } from "./local-counts";
 
 export async function serviceStatus(
     c: ReaderContext,
@@ -12,6 +16,7 @@ export async function serviceStatus(
     period: string,
     locale: string,
     details: boolean,
+    q: Record<string, string>,
 ) {
     const db = c.env.DB,
         now = c.get("now"),
@@ -22,7 +27,7 @@ export async function serviceStatus(
         Record<string, string | number | null>
     >([
         db.prepare(
-            "SELECT state,attempted_at,last_success,next_at,json_extract(evidence,'$.downloaded') downloaded,json_extract(evidence,'$.errors') errors FROM search_sync WHERE service='google'",
+            "SELECT state,attempted_at,last_success,next_at,(SELECT json_extract(evidence,'$.downloaded') FROM search_sync WHERE service='sitemap') downloaded,(SELECT json_extract(evidence,'$.errors') FROM search_sync WHERE service='sitemap') errors FROM search_sync WHERE service='google'",
         ),
         db
             .prepare(
@@ -31,16 +36,25 @@ export async function serviceStatus(
             .bind(site),
         db
             .prepare(
-                "SELECT (SELECT max(updated_at) FROM growth_performance WHERE site_key=?) perf,(SELECT max(observed_at) FROM growth_observations WHERE site_key=? AND engine='bing') bing,(SELECT max(ads_updated_at) FROM growth_months) ads,(SELECT count(*) FROM stories s WHERE " +
+                "SELECT (SELECT coalesce(sum(responses),0) FROM reader_daily WHERE day=?) today,(SELECT max(updated_at) FROM growth_performance WHERE site_key=?) perf,(SELECT max(observed_at) FROM growth_observations WHERE site_key=? AND engine='bing') bing,(SELECT max(ads_updated_at) FROM growth_months) ads,(SELECT count(*) FROM stories s WHERE " +
                     visibleAs("s") +
                     " AND s.reviews_open=1) opened",
             )
-            .bind(site, site, now),
+            .bind(now.slice(0, 10), site, site, now),
         db
             .prepare(
-                "SELECT device,sum(impressions) impressions,sum(clicks) clicks,sum(impressions*position)/nullif(sum(impressions),0) pos FROM search_devices WHERE day BETWEEN ? AND ? AND (?='' OR locale=?) GROUP BY device",
+                "SELECT device,sum(impressions) impressions,sum(clicks) clicks,sum(impressions*position)/nullif(sum(impressions),0) pos FROM search_devices WHERE day BETWEEN ? AND ? AND (?='' OR locale=?) AND (?='' OR device=?) AND (?='' OR country=?) GROUP BY device",
             )
-            .bind(period + "-01", period + "-31", locale, locale),
+            .bind(
+                period + "-01",
+                period + "-31",
+                locale,
+                locale,
+                q.device || "",
+                q.device || "",
+                q.country || "",
+                q.country || "",
+            ),
         db
             .prepare(
                 "SELECT surface,sum(responses) n,max(day) latest FROM reader_daily WHERE day BETWEEN ? AND ? AND (?='' OR locale=?) GROUP BY surface",
@@ -49,11 +63,11 @@ export async function serviceStatus(
         details
             ? db
                   .prepare(
-                      "SELECT i.*,s.locale FROM search_samples i JOIN stories s ON s.id=i.story AND s.visibility_version=i.version AND coalesce(s.public_revision,0)=i.revision WHERE " +
+                      "SELECT i.*,s.locale,s.public_id,max(s.published_at,coalesce(s.public_updated_at,s.published_at)) changed FROM search_samples i JOIN stories s ON s.id=i.story AND s.visibility_version=i.version AND coalesce(s.public_revision,0)=i.revision WHERE " +
                           visibleAs("s") +
-                          " AND (?='' OR s.locale=?) AND i.checked_at>=max(s.published_at,coalesce(s.public_updated_at,s.published_at)) ORDER BY checked_at DESC LIMIT 12",
+                          " AND (?='' OR s.locale=?) AND i.checked_at>=max(s.published_at,coalesce(s.public_updated_at,s.published_at)) AND i.checked_at<=? ORDER BY checked_at DESC LIMIT 12",
                   )
-                  .bind(now, locale, locale)
+                  .bind(now, locale, locale, now)
             : db.prepare("SELECT 1 WHERE 0"),
     ]);
     const google = sync!.results[0],
@@ -73,6 +87,11 @@ export async function serviceStatus(
               : google?.state === "data"
                 ? t.data
                 : t.partial;
+    const size = catalog.staff.pageSize;
+    const last = Math.ceil(legacy.length / size);
+    const current = Math.min(last, Number(q.legacy_page || 1));
+    const entries = legacy.slice((current - 1) * size, current * size);
+    const block = analyticsBlock(c, settings);
     const queueState = !live?.indexnow
         ? t.disconnected
         : job?.last_issue === "quota"
@@ -104,17 +123,36 @@ export async function serviceStatus(
                 {row(t.next, google?.next_at)}
                 {row(e.sitemap, google?.downloaded)}
                 {row(g.sitemap_errors, google?.errors)}
-                {row("Search Analytics · PT", facts.perf)}
+                {row("Search Analytics · API / CSV · UTC", facts.perf)}
                 {row("Bing · CSV", facts.bing ?? t.disconnected)}
                 {row("IndexNow", queueState)}
                 {row("HTTP", job?.code)}
                 {row(e.observed_at, job?.attempted_at)}
                 {row(t.next, job?.next_attempt_at)}
+                {row("GA4 · Asia/Baku", block ? t.unmeasured : t.unconfirmed)}
                 {row(
-                    "GA4",
-                    analyticsBlock(c, settings) ? t.unmeasured : t.partial,
+                    "GA4 · " + g.environment,
+                    block === "invalid"
+                        ? g.invalid
+                        : block === "workspace_disabled"
+                          ? l.moderation.workspace_disabled
+                          : block === "environment"
+                            ? t.disconnected
+                            : l.moderation.workspace_enabled,
                 )}
+                {row("GA4 · lock_version", settings.lock_version)}
+                {row("GA4 · " + g.updated, null)}
                 {row(g.form, facts.opened)}
+                {localEnabled(c) &&
+                    row(
+                        "HTTP · " + now.slice(0, 10) + " UTC",
+                        facts.today +
+                            " / " +
+                            responseLimit +
+                            (Number(facts.today) >= responseLimit
+                                ? " · " + e.limited
+                                : ""),
+                    )}
                 {row(
                     "ads.txt",
                     publisher(settings)
@@ -140,6 +178,32 @@ export async function serviceStatus(
                 )}
             </dl>
             <p class="field-description">{t.coverage}</p>
+            <details>
+                <summary>GA4 · {g.consent}</summary>
+                <p>
+                    {[
+                        l.placements.home,
+                        l.placements.topic,
+                        e.subtopics,
+                        l.placements.story,
+                    ].join(" · ")}
+                </p>
+                <p>
+                    {t.active} · active_read_15s · story_end_visible ·
+                    next_confession · locale_change
+                </p>
+                <p>
+                    {t.unmeasured} · no_consent · privacy_signal ·
+                    private_surface · unsafe_parameters · invalid_config ·
+                    disabled · check_failed
+                </p>
+                <a
+                    href="https://analytics.google.com/analytics/web/"
+                    rel="noreferrer"
+                >
+                    Google Analytics · {t.unconfirmed}
+                </a>
+            </details>
             {visits!.results.length > 0 && (
                 <dl class="growth-stats">
                     {visits!.results.map((r) =>
@@ -156,6 +220,84 @@ export async function serviceStatus(
                     )}
                 </dl>
             )}
+            {await searchReport(c, l, period, q)}
+            <details
+                data-legacy-inventory=""
+                id="legacy"
+                open={!!q.legacy_page}
+            >
+                <summary>
+                    {t.legacy} · {legacy[0]?.evidence_date} · {legacy.length}
+                </summary>
+                <p class="field-description">{e.note}</p>
+                {Array.from(new Set(entries.map((r) => r.final_status))).map(
+                    (status) => (
+                        <details>
+                            <summary>
+                                HTTP {status} ·{" "}
+                                {
+                                    entries.filter(
+                                        (r) => r.final_status === status,
+                                    ).length
+                                }
+                            </summary>
+                            {entries
+                                .filter((r) => r.final_status === status)
+                                .map((r) => (
+                                    <details>
+                                        <summary>
+                                            {r.old_url} · HTTP {r.before_status}{" "}
+                                            → {r.final_status}
+                                        </summary>
+                                        <dl class="growth-stats">
+                                            {row(t.checked, r.checked_at)}
+                                            {row(
+                                                "Location",
+                                                r.initial_location || null,
+                                            )}
+                                            {row("HTTP →", r.hops)}
+                                            {row("URL", r.target_url || null)}
+                                            {row(
+                                                "canonical",
+                                                r.final_canonical || null,
+                                            )}
+                                            {row("robots", r.robots || null)}
+                                            {row(
+                                                "Google canonical",
+                                                r.google_canonical || null,
+                                            )}
+                                            {row(
+                                                e.crawled,
+                                                r.last_crawl || null,
+                                            )}
+                                            {row(
+                                                e.issues,
+                                                r.owner === "Mail"
+                                                    ? "Mail · " +
+                                                          e.service_error
+                                                    : r.hops === "2"
+                                                      ? e.wrong_canonical
+                                                      : r.final_status === "404"
+                                                        ? e.unavailable
+                                                        : t.next,
+                                            )}
+                                        </dl>
+                                    </details>
+                                ))}
+                        </details>
+                    ),
+                )}
+                <Pagination
+                    l={l}
+                    page={current}
+                    last={last}
+                    href={(n) =>
+                        "?" +
+                        new URLSearchParams({ ...q, legacy_page: String(n) }) +
+                        "#legacy"
+                    }
+                />
+            </details>
             {devices!.results.map((r) => (
                 <details>
                     <summary>
@@ -193,6 +335,27 @@ export async function serviceStatus(
                         {row("indexingState", r.indexing_state)}
                         {row("pageFetchState", r.fetch_state)}
                         {row(e.crawled, r.last_crawl)}
+                        {r.last_crawl &&
+                            String(r.last_crawl) < String(r.changed) &&
+                            row(t.stale, r.changed)}
+                        <div>
+                            <dt>HTTP · {t.unconfirmed}</dt>
+                            <dd>
+                                <a
+                                    rel="noreferrer"
+                                    href={
+                                        "/" +
+                                        languages.find(
+                                            (x) => x.code === r.locale,
+                                        )?.segment +
+                                        "/confession/" +
+                                        r.public_id
+                                    }
+                                >
+                                    {r.public_id}
+                                </a>
+                            </dd>
+                        </div>
                         {row("canonical", r.declared)}
                         {row("Google canonical", r.selected)}
                         {row(e.sitemap, r.in_sitemap)}
