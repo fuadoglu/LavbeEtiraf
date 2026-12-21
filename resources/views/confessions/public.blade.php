@@ -98,6 +98,9 @@
             </noscript>
         </div>
 
+        @if($confession->reviews_open)
+            <a class="comment-jump" data-nosnippet href="#comment-body-new"><x-icon name="pen-line" class="icon-small" />{{ __('participation.comment_label') }}</a>
+        @endif
         @if($recommended->isNotEmpty() || $category)
             <section class="participation-section recommended-stories" aria-labelledby="recommended-heading" data-nosnippet>
                 <h2 id="recommended-heading">{{ __('participation.recommended_heading') }}</h2>
@@ -124,9 +127,6 @@
         <section class="participation-section confession-comments" aria-labelledby="comments-heading" id="comments" data-nosnippet>
             <div class="confession-comments-heading">
                 <h2 id="comments-heading">{{ __('participation.comments_heading') }}</h2>
-                @if($confession->reviews_open)
-                    <a href="#comment-body-new"><x-icon name="pen-line" class="icon-small" />{{ __('participation.comment_label') }}</a>
-                @endif
             </div>
             @forelse($comments as $comment)
                 @include('participation.comment-card', ['comment' => $comment, 'allowReply' => true, 'nested' => false, 'confession' => $confession, 'localeRecord' => $localeRecord, 'ownerCanParticipate' => $ownerCanParticipate, 'commentsOpen' => $confession->reviews_open, 'ownedCommentIds' => $ownedCommentIds, 'reactedCommentIds' => $reactedCommentIds])

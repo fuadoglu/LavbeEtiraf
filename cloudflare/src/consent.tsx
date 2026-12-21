@@ -255,7 +255,9 @@ export function Banner({ l }: { l: Language }) {
                 </p>
             </div>
             <Choices l={l} />
-            <p data-consent-failed="" role="alert" hidden>{l.write.write_unavailable}</p>
+            <p data-consent-failed="" role="alert" hidden>
+                {l.write.write_unavailable}
+            </p>
         </section>
     );
 }

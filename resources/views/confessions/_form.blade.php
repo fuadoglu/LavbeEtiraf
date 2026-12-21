@@ -18,6 +18,9 @@
                 :category="old('category_key', $initialCategory ?? null)"
                 :subtopic="old('subtopic_key', $initialSubtopic ?? null)" />
             @php($topicCatalog = app(\App\Support\Lavbe\Subtopics::class))
+            @unless(request()->routeIs('moderation.*'))
+                <p class="field-description topic-optional">{{ __('notebook.topic_optional') }}</p>
+            @endunless
             <details class="topic-guide">
                 <summary>{{ __('guest.topic_guide') }}</summary>
                 <ul>

@@ -277,12 +277,6 @@ export function Discussion({
         >
             <div class="confession-comments-heading">
                 <h2 id="comments-heading">{d.comments_heading}</h2>
-                {!!story.reviews_open && (
-                    <a href="#comment-body-new">
-                        <Icon name="pen-line" cls="icon-small" />
-                        {d.comment_label}
-                    </a>
-                )}
             </div>
             {roots.length === 0 && <p class="muted">{d.comments_empty}</p>}
             {roots.map((row) => {

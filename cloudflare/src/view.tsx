@@ -1,3 +1,4 @@
+import { description } from "./detail-data";
 import { Pagination } from "./search-page";
 import { Banner } from "./consent";
 import type { Child } from "hono/jsx";
@@ -297,14 +298,7 @@ export function Cards({
                                         {match.after}
                                     </>
                                 ) : (
-                                    Array.from(
-                                        r.body
-                                            .replace(/[\s\u0085]+/gu, " ")
-                                            .trim(),
-                                    )
-                                        .slice(0, catalog.excerpt)
-                                        .join("")
-                                        .trimEnd()
+                                    description(r.body, catalog.excerpt)
                                 )}
                             </p>
                             <div class="story-end">

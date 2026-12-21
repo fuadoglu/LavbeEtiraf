@@ -422,6 +422,11 @@ export function Composer({
                     categoryError={errors.category_key}
                     subtopicError={errors.subtopic_key}
                 />
+                {!staff && (
+                    <p class="field-description topic-optional">
+                        {t.topic_optional}
+                    </p>
+                )}
                 <details class="topic-guide">
                     <summary>{t.topic_guide}</summary>
                     <ul>

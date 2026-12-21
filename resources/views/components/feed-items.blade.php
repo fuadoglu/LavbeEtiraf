@@ -26,7 +26,7 @@
         @if($preview)
             <p class="story-excerpt search-match-excerpt">{{ $preview['before'] }}<mark>{{ $preview['match'] }}</mark>{{ $preview['after'] }}</p>
         @else
-            <p class="story-excerpt">{{ $confession->excerpt ?? \Illuminate\Support\Str::limit(strip_tags($confession->body), config('lavbe.seo_description_excerpt')) }}</p>
+            <p class="story-excerpt">{{ \App\Support\Lavbe\SearchDescription::fromApprovedText((string) ($confession->body ?? $confession->excerpt)) }}</p>
         @endif
         <div class="story-end">
             <span class="story-open" aria-hidden="true">{{ __('navigation.read') }}<x-icon name="arrow-left" class="icon-small" /></span>
