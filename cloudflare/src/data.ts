@@ -70,6 +70,7 @@ export type Bindings = {
     PUBLIC_ANALYTICS?: boolean;
     SERVICES?: {
         gsc: boolean;
+        ga4Report?: boolean;
         indexnow: boolean;
         local: boolean;
         ads: boolean;

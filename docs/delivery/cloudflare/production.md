@@ -80,10 +80,17 @@ Yığım skripti şəbəkəyə yayım etmir. O, `dist/entry.js` faylını və ay
 
 Bu buraxılışdan əvvəl `0031_observability.sql` miqrasiyasını mövcud bazaya bir dəfə tətbiq et. Yeni cədvəllər əvvəlki kodla uyğundur. Geri dönüş zamanı əvvəlki Worker və statik faylları bərpa et. Müşahidələri və istifadəçi məlumatlarını silmə.
 
+### GA4 Realtime üçün məhdud oxu
+
+1. Operatorun konkret resurs üzrə icazəsi ilə Google Analytics Data API-ni aktiv et. GA4-də Property access management vasitəsilə yalnız həmin resursda Viewer seç. Xərc və gəlir göstəricilərini məhdudlaşdır. Hesab səviyyəsində rol vermə.
+2. İctimai veb axınının resursunu, axın nömrəsini və ölçmə kodunu panel ayarı ilə tutuşdur. Xidmət hesabından yalnız `analytics.readonly` ilə [Realtime sorğusunu](https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/properties/runRealtimeReport) yoxla. Google girişə icazə verəndən sonra `GA4_REPORT` adlı Worker sirrində `property`, `stream` və `measurement` mətn sahələri olan JSON saxla. Bu konfiqurasiyada açar və endpoint olmur.
+3. Planlayıcı yalnız aktiv ölçmə kodu uyğun gələndə hər beş dəqiqədə bir dəfə sorğu verir. Günə maksimum 288 cəhd var. D1-də `search_sync` cədvəlinin `ga4` sətrini və paneldə ölçmə mənbələrini yoxla. Axın dəyişirsə əvvəlcə sirri sil, ayarın versiyasını yenilə, yeni axını yoxla və konfiqurasiyanı yenidən yerləşdir.
+4. Hesabatı dayandırmaq üçün yalnız `GA4_REPORT` sirrini sil və resursda Viewer rolunu geri götür. Search Console hesabı və təsdiq faylı ayrıca idarə olunur. Hər iki giriş ləğv edilirsə əvvəlcə bu addımı tamamla.
+
 ### Search Console üçün təhlükəsiz qoşulma
 
 1. Google Cloud layihəsində Search Console API-ni aktiv et. Bu layihə üçün ayrıca xidmət hesabı yarat. Domen sahibinin təsdiqlədiyi `sc-domain:lavbe.com` və ya `https://lavbe.com/` resursuna yalnız oxuma imkanı ver. Başqa saytlara və Cloud layihəsinə rol vermə.
-   - İstisna yalnız operatorun ayrıca təsdiqi ilə mümkündür. Lavbe üçün icazə verilmiş yeganə sahiblik resursu `https://lavbe.com/` prefiksidir. Bu rol həmin resursun istifadəçilərini də idarə edə bildiyi üçün hesabı başqa işdə istifadə etmə.
+   - İstisna yalnız operatorun ayrıca təsdiqi ilə mümkündür. Lavbe üçün icazə verilmiş yeganə sahiblik resursu `https://lavbe.com/` prefiksidir. Bu rol həmin resursun istifadəçilərini də idarə edə bilir. Operator eyni xidmət hesabı üçün ayrıca yalnız Lavbe GA4 resursunun Viewer roluna icazə verib. Bu iki xidmətin oxu sorğuları ayrı tokenlər alır.
    - Google Site Verification API-də `SITE` və `FILE` seç, təsdiq üçün yalnız `siteverification.verify_only` istə. Verilən fayl adını ayrıca `GOOGLE_SITE_FILE` Worker sirri kimi yerləşdir. Dəqiq ünvanın yönləndirməsiz cavabını yoxla. Həmin resursu təsdiqlə və `sites.list` ilə giriş sərhədini yoxla. DNS-ə toxunma. Fayl təkrar təsdiqlər üçün qalır.
    - Girişi dayandıranda əvvəlcə `SEARCH_CONSOLE_ACCOUNT` sirrini sil, sonra təsdiq faylını çıxar, Search Console-da bu hesabın sahibliyini və Google Cloud-da açarı ləğv et. Başqa sahibləri dəyişmə.
 2. Təsdiqlənmiş xidmət hesabının JSON açarını qorunan fayldan mövcud ictimai Worker-in `SEARCH_CONSOLE_ACCOUNT` adlı **secret** sahəsinə ötür. Məsələn, əvvəlcədən yoxlanmış paket qovluğunda `node_modules/.bin/wrangler secret put SEARCH_CONSOLE_ACCOUNT --config wrangler.jsonc < "$PRIVATE_ACCOUNT_FILE"` işlə. Bu, ayrıca Worker buraxılışı yarada bilər. Açarı repoya, panel formasına, loga, adi dəyişənə və ya çata yazma. Köhnə açarı yalnız yoxlamadan sonra ləğv et.

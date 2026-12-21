@@ -1,4 +1,5 @@
 import { frameDocument, measurementOrigin } from "./measurement-frame";
+import { scheduledAnalytics } from "./analytics-report";
 import { scheduledSearch } from "./search-console";
 import { Context } from "hono";
 import app from "./index";
@@ -33,6 +34,7 @@ type Production = {
     OPERATOR_NOTICES?: Record<string, string> | string;
     INDEXNOW_KEY?: string;
     SEARCH_CONSOLE_ACCOUNT?: string;
+    GA4_REPORT?: string;
     GOOGLE_SITE_FILE?: string;
     APPROVED_LOCAL_COUNTS?: string;
     APPROVED_GOOGLE_ADS?: string;
@@ -148,6 +150,7 @@ function runtime(env: Production, time: number): Bindings {
         PRODUCTION: true,
         SERVICES: {
             gsc: !!env.SEARCH_CONSOLE_ACCOUNT,
+            ga4Report: !!env.GA4_REPORT && !!env.SEARCH_CONSOLE_ACCOUNT,
             indexnow:
                 env.INDEXNOW_ENABLED === "1" &&
                 usableIndexNowKey(env.INDEXNOW_KEY),
@@ -434,6 +437,11 @@ async function tick(env: Production, time: number) {
         minute !== productionRetention.utc
     )
         await sendIndexNow(bindings, env.INDEXNOW_KEY);
+    await scheduledAnalytics(
+        bindings,
+        env.SEARCH_CONSOLE_ACCOUNT,
+        env.GA4_REPORT,
+    ).catch(() => {});
     await scheduledSearch(
         bindings,
         env.SEARCH_CONSOLE_ACCOUNT,

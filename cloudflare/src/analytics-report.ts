@@ -1,0 +1,206 @@
+import { gaId } from "./ads-check";
+import type { Bindings } from "./data";
+import {
+    request,
+    readToken,
+    ProviderError,
+    failure,
+    retry,
+} from "./google-read";
+import { epoch, sqlTime } from "./staff-calendar";
+import { productionOrigin, publicRequest } from "./workspace-runtime";
+
+export const events = [
+    "page_view",
+    "active_read_15s",
+    "story_end_visible",
+    "next_confession",
+    "locale_change",
+] as const;
+export const minutes = 30;
+const interval = 5 * 60000;
+const id = (v: unknown) => typeof v === "string" && /^[1-9]\d{0,18}$/.test(v);
+function config(raw: string) {
+    try {
+        const { property, stream, measurement } = JSON.parse(raw);
+        if (
+            id(property) &&
+            id(stream) &&
+            typeof measurement === "string" &&
+            gaId.test(measurement)
+        )
+            return { property, stream, measurement };
+    } catch {
+        /* Fail closed before OAuth. */
+    }
+}
+type Report = {
+    dimensionHeaders?: { name: string }[];
+    metricHeaders?: { name: string }[];
+    rowCount?: number;
+    rows?: {
+        dimensionValues: { value: string }[];
+        metricValues: { value: string }[];
+    }[];
+};
+function totals(report: Report) {
+    const rows = report.rows === undefined ? [] : report.rows;
+    if (
+        report.dimensionHeaders?.length !== 1 ||
+        report.dimensionHeaders[0]?.name !== "eventName" ||
+        report.metricHeaders?.length !== 1 ||
+        report.metricHeaders[0]?.name !== "eventCount" ||
+        !Array.isArray(rows) ||
+        rows.length > events.length ||
+        (report.rowCount ?? 0) !== rows.length
+    )
+        throw new ProviderError("partial");
+    const counts: Record<string, number> = {};
+    for (const row of rows) {
+        const name = row.dimensionValues?.[0]?.value;
+        const value = row.metricValues?.[0]?.value;
+        if (
+            row.dimensionValues?.length !== 1 ||
+            row.metricValues?.length !== 1 ||
+            !name ||
+            !events.some((key) => key === name) ||
+            Object.hasOwn(counts, name) ||
+            typeof value !== "string" ||
+            !/^(0|[1-9]\d*)$/.test(value) ||
+            !Number.isSafeInteger(Number(value))
+        )
+            throw new ProviderError("partial");
+        counts[name] = Number(value);
+    }
+    return Object.fromEntries(events.map((key) => [key, counts[key] ?? 0]));
+}
+
+// The admin page reads this snapshot, never triggering a Google request.
+// Never sum overlapping Realtime windows or write raw response data.
+export async function scheduledAnalytics(
+    env: Bindings,
+    secret?: string,
+    raw?: string,
+    send: typeof fetch = fetch,
+) {
+    if (
+        !secret ||
+        !raw ||
+        !env.CLOCK ||
+        !env.SERVICES?.ga4Report ||
+        !env.PUBLIC_ANALYTICS ||
+        !publicRequest(env, productionOrigin)
+    )
+        return;
+    const now = env.CLOCK,
+        ms = epoch(now);
+    if (ms % interval !== 120000) return;
+    const cfg = config(raw);
+    if (!cfg) return;
+    const db = env.DB;
+    const day = now.slice(0, 10);
+    const lease = await db
+        .prepare(
+            "INSERT INTO search_sync(service,attempted_at,state,next_at,day,attempts,evidence) " +
+                "SELECT 'ga4',?,'partial',?,?,1,json_object('version',lock_version) FROM staff_settings WHERE id=1 AND ga4_enabled=1 AND ga4_measurement_id=? " +
+                "ON CONFLICT(service) DO UPDATE SET attempted_at=excluded.attempted_at,state=excluded.state,next_at=excluded.next_at," +
+                "attempts=CASE WHEN day=excluded.day THEN attempts+1 ELSE 1 END,day=excluded.day," +
+                "last_success=CASE WHEN json_extract(evidence,'$.version')=json_extract(excluded.evidence,'$.version') THEN last_success END," +
+                "evidence=CASE WHEN json_extract(evidence,'$.version')=json_extract(excluded.evidence,'$.version') THEN evidence ELSE excluded.evidence END " +
+                "WHERE next_at<=excluded.attempted_at AND (day!=excluded.day OR attempts<?) " +
+                "RETURNING coalesce(json_extract(evidence,'$.failures'),0) failures,json_extract(evidence,'$.version') version,json_extract(evidence,'$.positive') positive",
+        )
+        .bind(
+            now,
+            sqlTime(ms + interval),
+            day,
+            cfg.measurement,
+            86400000 / interval,
+        )
+        .first<{
+            failures: number;
+            version: number;
+            positive: string | null;
+        }>();
+    if (!lease) return;
+    try {
+        const access = await readToken(secret, send, "analytics");
+        const report = await request<Report>(
+            send,
+            "https://analyticsdata.googleapis.com/v1beta/properties/" +
+                cfg.property +
+                ":runRealtimeReport",
+            {
+                method: "POST",
+                headers: {
+                    authorization: "Bearer " + access,
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    dimensions: [{ name: "eventName" }],
+                    metrics: [{ name: "eventCount" }],
+                    minuteRanges: [
+                        { startMinutesAgo: minutes - 1, endMinutesAgo: 0 },
+                    ],
+                    dimensionFilter: {
+                        andGroup: {
+                            expressions: [
+                                {
+                                    filter: {
+                                        fieldName: "streamId",
+                                        stringFilter: {
+                                            matchType: "EXACT",
+                                            value: cfg.stream,
+                                        },
+                                    },
+                                },
+                                {
+                                    filter: {
+                                        fieldName: "eventName",
+                                        inListFilter: {
+                                            values: events,
+                                            caseSensitive: true,
+                                        },
+                                    },
+                                },
+                            ],
+                        },
+                    },
+                }),
+            },
+        );
+        const counts = totals(report);
+        const seen = Object.values(counts).some((n) => n > 0);
+        await db
+            .prepare(
+                "UPDATE search_sync SET last_success=?,state=?,evidence=? WHERE service='ga4' AND attempted_at=? AND EXISTS " +
+                    "(SELECT 1 FROM staff_settings WHERE id=1 AND ga4_enabled=1 AND lock_version=? AND ga4_measurement_id=?)",
+            )
+            .bind(
+                now,
+                seen ? "data" : "empty",
+                JSON.stringify({
+                    version: lease.version,
+                    positive: seen ? now : lease.positive,
+                    counts,
+                }),
+                now,
+                lease.version,
+                cfg.measurement,
+            )
+            .run();
+    } catch (e) {
+        const err = failure(e);
+        await db
+            .prepare(
+                "UPDATE search_sync SET state=?,next_at=?,evidence=json_set(evidence,'$.failures',?) WHERE service='ga4' AND attempted_at=?",
+            )
+            .bind(
+                err.state,
+                retry(now, err, lease.failures),
+                lease.failures + 1,
+                now,
+            )
+            .run();
+    }
+}

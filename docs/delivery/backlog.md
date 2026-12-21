@@ -981,4 +981,4 @@ Təcrid edilmiş oxu ölçməsini, Google-un saat qurşağı ilə gündəlik axt
 
 **Issue:** [#340](https://github.com/fuadoglu/LavbeEtiraf/issues/340). **Asılılıq:** LAV-164. **Qəbul:** ADV-02, ADV-03, CF-05, CF-09, SEO-13, SEO-19
 
-Ayrıca təsdiqlənən HTTPS resursu üçün Google faylı yalnız öz ünvanında oxunur. Planlayıcı həmin resursdan kənara çıxmır. Google-un cavabı, D1-də müşahidə və GA4 Realtime qəbulu ayrı yoxlanır. Sınaq hadisələri, identifikatorlar və məxfi açarlar repoya yazılmır.
+Ayrıca təsdiqlənən HTTPS resursu üçün Google faylı yalnız öz ünvanında oxunur. Planlayıcı həmin resursdan kənara çıxmır. Google-un cavabı, D1-də müşahidə və GA4 Realtime qəbulu ayrı yoxlanır. Ayrıca Viewer təsdiqi yalnız Lavbe resursuna aiddir. Son yarım saat üzrə saylar təkrar toplanmır, ayar versiyası dəyişəndə əvvəlki nəticə gizlədilir. Sınaq hadisələri, identifikatorlar və məxfi açarlar repoya yazılmır.

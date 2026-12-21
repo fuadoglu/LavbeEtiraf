@@ -1,3 +1,4 @@
+import { events, minutes } from "./analytics-report";
 import { Pagination } from "./search-page";
 import catalog from "../.generated/catalog.json";
 import legacy from "../.generated/legacy.json";
@@ -23,53 +24,67 @@ export async function serviceStatus(
         g = l.growth,
         t = l.telemetry,
         e = l.evidence;
-    const [sync, queue, sources, devices, visits, checks] = await db.batch<
-        Record<string, string | number | null>
-    >([
-        db.prepare(
-            "SELECT state,attempted_at,last_success,next_at,(SELECT json_extract(evidence,'$.downloaded') FROM search_sync WHERE service='sitemap') downloaded,(SELECT json_extract(evidence,'$.errors') FROM search_sync WHERE service='sitemap') errors FROM search_sync WHERE service='google'",
-        ),
-        db
-            .prepare(
-                "SELECT attempted_at,completed_at,next_attempt_at,last_issue,(SELECT response_code FROM discovery_outbox WHERE last_attempt_at=attempted_at ORDER BY id DESC LIMIT 1) code FROM discovery_tasks WHERE task='indexnow' AND site_key=?",
-            )
-            .bind(site),
-        db
-            .prepare(
-                "SELECT (SELECT coalesce(sum(responses),0) FROM reader_daily WHERE day=?) today,(SELECT max(updated_at) FROM growth_performance WHERE site_key=?) perf,(SELECT max(observed_at) FROM growth_observations WHERE site_key=? AND engine='bing') bing,(SELECT max(ads_updated_at) FROM growth_months) ads,(SELECT count(*) FROM stories s WHERE " +
-                    visibleAs("s") +
-                    " AND s.reviews_open=1) opened",
-            )
-            .bind(now.slice(0, 10), site, site, now),
-        db
-            .prepare(
-                "SELECT device,sum(impressions) impressions,sum(clicks) clicks,sum(impressions*position)/nullif(sum(impressions),0) pos FROM search_devices WHERE day BETWEEN ? AND ? AND (?='' OR locale=?) AND (?='' OR device=?) AND (?='' OR country=?) GROUP BY device",
-            )
-            .bind(
-                period + "-01",
-                period + "-31",
-                locale,
-                locale,
-                q.device || "",
-                q.device || "",
-                q.country || "",
-                q.country || "",
+    const [sync, queue, sources, devices, visits, checks, analytics] =
+        await db.batch<Record<string, string | number | null>>([
+            db.prepare(
+                "SELECT state,attempted_at,last_success,next_at,(SELECT json_extract(evidence,'$.downloaded') FROM search_sync WHERE service='sitemap') downloaded,(SELECT json_extract(evidence,'$.errors') FROM search_sync WHERE service='sitemap') errors FROM search_sync WHERE service='google'",
             ),
-        db
-            .prepare(
-                "SELECT surface,sum(responses) n,max(day) latest FROM reader_daily WHERE day BETWEEN ? AND ? AND (?='' OR locale=?) GROUP BY surface",
-            )
-            .bind(period + "-01", period + "-31", locale, locale),
-        details
-            ? db
-                  .prepare(
-                      "SELECT i.*,s.locale,s.public_id,max(s.published_at,coalesce(s.public_updated_at,s.published_at)) changed FROM search_samples i JOIN stories s ON s.id=i.story AND s.visibility_version=i.version AND coalesce(s.public_revision,0)=i.revision WHERE " +
-                          visibleAs("s") +
-                          " AND (?='' OR s.locale=?) AND i.checked_at>=max(s.published_at,coalesce(s.public_updated_at,s.published_at)) AND i.checked_at<=? ORDER BY checked_at DESC LIMIT 12",
-                  )
-                  .bind(now, locale, locale, now)
-            : db.prepare("SELECT 1 WHERE 0"),
-    ]);
+            db
+                .prepare(
+                    "SELECT attempted_at,completed_at,next_attempt_at,last_issue,(SELECT response_code FROM discovery_outbox WHERE last_attempt_at=attempted_at ORDER BY id DESC LIMIT 1) code FROM discovery_tasks WHERE task='indexnow' AND site_key=?",
+                )
+                .bind(site),
+            db
+                .prepare(
+                    "SELECT (SELECT coalesce(sum(responses),0) FROM reader_daily WHERE day=?) today,(SELECT max(updated_at) FROM growth_performance WHERE site_key=?) perf,(SELECT max(observed_at) FROM growth_observations WHERE site_key=? AND engine='bing') bing,(SELECT max(ads_updated_at) FROM growth_months) ads,(SELECT count(*) FROM stories s WHERE " +
+                        visibleAs("s") +
+                        " AND s.reviews_open=1) opened",
+                )
+                .bind(now.slice(0, 10), site, site, now),
+            db
+                .prepare(
+                    "SELECT device,sum(impressions) impressions,sum(clicks) clicks,sum(impressions*position)/nullif(sum(impressions),0) pos FROM search_devices WHERE day BETWEEN ? AND ? AND (?='' OR locale=?) AND (?='' OR device=?) AND (?='' OR country=?) GROUP BY device",
+                )
+                .bind(
+                    period + "-01",
+                    period + "-31",
+                    locale,
+                    locale,
+                    q.device || "",
+                    q.device || "",
+                    q.country || "",
+                    q.country || "",
+                ),
+            db
+                .prepare(
+                    "SELECT surface,sum(responses) n,max(day) latest FROM reader_daily WHERE day BETWEEN ? AND ? AND (?='' OR locale=?) GROUP BY surface",
+                )
+                .bind(period + "-01", period + "-31", locale, locale),
+            details
+                ? db
+                      .prepare(
+                          "SELECT i.*,s.locale,s.public_id,max(s.published_at,coalesce(s.public_updated_at,s.published_at)) changed FROM search_samples i JOIN stories s ON s.id=i.story AND s.visibility_version=i.version AND coalesce(s.public_revision,0)=i.revision WHERE " +
+                              visibleAs("s") +
+                              " AND (?='' OR s.locale=?) AND i.checked_at>=max(s.published_at,coalesce(s.public_updated_at,s.published_at)) AND i.checked_at<=? ORDER BY checked_at DESC LIMIT 12",
+                      )
+                      .bind(now, locale, locale, now)
+                : db.prepare("SELECT 1 WHERE 0"),
+            db
+                .prepare(
+                    "SELECT state,next_at,last_success,json_extract(evidence,'$.positive') positive," +
+                        events
+                            .map(
+                                (k) =>
+                                    "json_extract(evidence,'$.counts." +
+                                    k +
+                                    "') AS " +
+                                    k,
+                            )
+                            .join(",") +
+                        " FROM search_sync WHERE service='ga4' AND json_extract(evidence,'$.version')=?",
+                )
+                .bind(settings.lock_version),
+        ]);
     const google = sync!.results[0],
         job = queue!.results[0],
         facts = sources!.results[0]!,
@@ -92,6 +107,30 @@ export async function serviceStatus(
     const current = Math.min(last, Number(q.legacy_page || 1));
     const entries = legacy.slice((current - 1) * size, current * size);
     const block = analyticsBlock(c, settings);
+    const ga = !block && live?.ga4Report ? analytics!.results[0] : undefined;
+    const fresh =
+        ga &&
+        String(ga.next_at) >= now &&
+        (ga.state === "data" || ga.state === "empty");
+    const gaState = block
+        ? t.unmeasured
+        : !live?.ga4Report
+          ? t.disconnected
+          : !ga
+            ? t.unconfirmed
+            : ga.state === "denied" || ga.state === "unauthorized"
+              ? t.denied
+              : ga.state === "quota"
+                ? e.quota
+                : !fresh
+                  ? t.delayed
+                  : ga.state === "data"
+                    ? t.data
+                    : 0;
+    const windowLabel = new Intl.NumberFormat(l.code, {
+        style: "unit",
+        unit: "minute",
+    }).format(minutes);
     const queueState = !live?.indexnow
         ? t.disconnected
         : job?.last_issue === "quota"
@@ -129,9 +168,9 @@ export async function serviceStatus(
                 {row("HTTP", job?.code)}
                 {row(e.observed_at, job?.attempted_at)}
                 {row(t.next, job?.next_attempt_at)}
-                {row("GA4 · Asia/Baku", block ? t.unmeasured : t.unconfirmed)}
+                {row("GA4 · Realtime · " + windowLabel, gaState)}
                 {row(
-                    "GA4 · " + g.environment,
+                    "Google Analytics",
                     block === "invalid"
                         ? g.invalid
                         : block === "workspace_disabled"
@@ -140,8 +179,12 @@ export async function serviceStatus(
                             ? t.disconnected
                             : l.moderation.workspace_enabled,
                 )}
-                {row("GA4 · lock_version", settings.lock_version)}
-                {row("GA4 · " + g.updated, null)}
+                {row("GA4 · " + g.updated, ga?.last_success)}
+                {ga?.positive &&
+                    row("GA4 · " + t.data + " · " + e.observed_at, ga.positive)}
+                {ga && row("GA4 · " + t.next, ga.next_at)}
+                {fresh &&
+                    events.map((k) => row(k + " · " + windowLabel, ga[k]))}
                 {row(g.form, facts.opened)}
                 {localEnabled(c) &&
                     row(
@@ -201,7 +244,7 @@ export async function serviceStatus(
                     href="https://analytics.google.com/analytics/web/"
                     rel="noreferrer"
                 >
-                    Google Analytics · {t.unconfirmed}
+                    Google Analytics · Realtime
                 </a>
             </details>
             {visits!.results.length > 0 && (

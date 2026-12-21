@@ -1,3 +1,4 @@
+import { scheduledAnalytics } from "../src/analytics-report";
 import { describe, test, expect, afterEach } from "vitest";
 import { randomUUID, generateKeyPairSync } from "node:crypto";
 import { lab } from "./lab";
@@ -45,12 +46,12 @@ async function prepare() {
         },
     ]);
 }
-function runtime(offset = 0) {
+function runtime(offset = 0, analytics = true) {
     const env: Bindings = {
         DB: site.db,
         PRODUCTION: true,
         CLOCK: sqlTime(base + offset * 60000),
-        PUBLIC_ANALYTICS: true,
+        PUBLIC_ANALYTICS: analytics,
         SERVICES: { local: true, gsc: true, indexnow: true, ads: false },
     };
     authorizeProduction(env, host);
@@ -331,7 +332,10 @@ test("SC-01: Worker accepts the Google request policy and never follows a redire
                 calls.push(path);
                 return path === "/ok"
                     ? Response.json({ ok: true })
-                    : Response.redirect("https://elsewhere.invalid/blocked", 307);
+                    : Response.redirect(
+                          "https://elsewhere.invalid/blocked",
+                          307,
+                      );
             },
         }),
     );
@@ -573,4 +577,223 @@ test("SC-02: a late final date still gives the prefix its entire four-week windo
             .bind(host + "/")
             .first(),
     ).toEqual({ n: 28, first: "2026-11-09", last: "2026-12-06" });
+});
+
+describe("GA4 Realtime aggregate delivery", () => {
+    const config = JSON.stringify({
+        property: "10001",
+        stream: "20002",
+        measurement: "G-EXAMPLE1",
+    });
+    const headers = {
+        dimensionHeaders: [{ name: "eventName" }],
+        metricHeaders: [{ name: "eventCount" }],
+    };
+    const row = (name = "page_view", value = "7") => ({
+        dimensionValues: [{ value: name }],
+        metricValues: [{ value }],
+    });
+    const read = () =>
+        site.db.prepare("SELECT * FROM search_sync WHERE service='ga4'").first<{
+            state: string;
+            last_success: string | null;
+            next_at: string;
+            attempts: number;
+            evidence: string;
+        }>();
+    const ga = (n: number, analytics = true) => {
+        const env = runtime(n, analytics);
+        env.SERVICES!.ga4Report = true;
+        return env;
+    };
+    async function start() {
+        await prepare();
+        await site.db.batch([
+            site.db.prepare(
+                "INSERT INTO staff_users(id,name,email,verified_at,activated_at) VALUES('42','Synthetic','settings@example.invalid',unixepoch(),unixepoch())",
+            ),
+            site.db.prepare(
+                "INSERT INTO staff_settings(id,lock_version,updated_by,ga4_enabled,ga4_measurement_id,ads_enabled,ads_txt_enabled) VALUES(1,7,'42',1,'G-EXAMPLE1',0,0)",
+            ),
+        ]);
+    }
+    test("only the approved stream and events use a separate read scope, with atomic retries and empty windows", async () => {
+        await start();
+        let result = Response.json({
+            ...headers,
+            rowCount: 2,
+            rows: [row(), row("story_end_visible", "1")],
+            private: "ignored",
+        });
+        const calls: string[] = [],
+            scopes: string[] = [],
+            redirects: string[] = [],
+            bodies: unknown[] = [];
+        const send: typeof fetch = async (input, init) => {
+            const url = String(input);
+            calls.push(url);
+            redirects.push(init?.redirect ?? "");
+            if (url.endsWith("/token")) {
+                const assertion = (init!.body as URLSearchParams).get(
+                    "assertion",
+                )!;
+                scopes.push(
+                    JSON.parse(
+                        Buffer.from(
+                            assertion.split(".")[1]!,
+                            "base64url",
+                        ).toString(),
+                    ).scope,
+                );
+                return Response.json({ access_token: "mock" });
+            }
+            bodies.push(JSON.parse(String(init!.body)));
+            return result;
+        };
+        await scheduledAnalytics(ga(2), undefined, config, send);
+        await scheduledAnalytics(ga(2), secret, undefined, send);
+        await scheduledAnalytics(
+            ga(2),
+            secret,
+            config.replace("10001", "10001/evil"),
+            send,
+        );
+        await scheduledAnalytics(
+            ga(2),
+            secret,
+            config.replace("EXAMPLE1", "EXAMPLE2"),
+            send,
+        );
+        await scheduledAnalytics(ga(1), secret, config, send);
+        await scheduledAnalytics(runtime(2), secret, config, send);
+        const off = ga(2, false);
+        await scheduledAnalytics(off, secret, config, send);
+        expect(calls).toEqual([]);
+        expect(await read()).toBeNull();
+        const run = (n: number) =>
+            scheduledAnalytics(ga(n), secret, config, send);
+        await Promise.all([run(2), run(2)]);
+        expect(calls).toEqual([
+            "https://oauth2.googleapis.com/token",
+            "https://analyticsdata.googleapis.com/v1beta/properties/10001:runRealtimeReport",
+        ]);
+        expect(redirects).toEqual(["manual", "manual"]);
+        expect(scopes).toEqual([
+            "https://www.googleapis.com/auth/analytics.readonly",
+        ]);
+        expect(bodies).toEqual([
+            {
+                dimensions: [{ name: "eventName" }],
+                metrics: [{ name: "eventCount" }],
+                minuteRanges: [{ startMinutesAgo: 29, endMinutesAgo: 0 }],
+                dimensionFilter: {
+                    andGroup: {
+                        expressions: [
+                            {
+                                filter: {
+                                    fieldName: "streamId",
+                                    stringFilter: {
+                                        matchType: "EXACT",
+                                        value: "20002",
+                                    },
+                                },
+                            },
+                            {
+                                filter: {
+                                    fieldName: "eventName",
+                                    inListFilter: {
+                                        values: [
+                                            "page_view",
+                                            "active_read_15s",
+                                            "story_end_visible",
+                                            "next_confession",
+                                            "locale_change",
+                                        ],
+                                        caseSensitive: true,
+                                    },
+                                },
+                            },
+                        ],
+                    },
+                },
+            },
+        ]);
+        const first = (await read())!;
+        expect(first).toMatchObject({
+            state: "data",
+            attempts: 1,
+            last_success: ga(2).CLOCK,
+        });
+        expect(JSON.parse(first.evidence)).toEqual({
+            version: 7,
+            positive: ga(2).CLOCK,
+            counts: {
+                page_view: 7,
+                active_read_15s: 0,
+                story_end_visible: 1,
+                next_confession: 0,
+                locale_change: 0,
+            },
+        });
+        result = Response.json(headers);
+        await run(7);
+        const empty = (await read())!;
+        expect(empty).toMatchObject({
+            state: "empty",
+            last_success: ga(7).CLOCK,
+        });
+        expect(JSON.parse(empty.evidence)).toMatchObject({
+            positive: ga(2).CLOCK,
+            counts: { page_view: 0, story_end_visible: 0 },
+        });
+        result = new Response("private", { status: 403 });
+        await run(12);
+        await run(17);
+        expect(await read()).toMatchObject({
+            state: "denied",
+            last_success: ga(7).CLOCK,
+            attempts: 3,
+            next_at: ga(372).CLOCK,
+        });
+        expect(calls).toHaveLength(6);
+        expect(JSON.stringify(await read())).not.toContain("private");
+    });
+    test("malformed data, version changes and disabled collection cannot confirm delivery", async () => {
+        await start();
+        let payload: unknown = {},
+            change = false;
+        const send: typeof fetch = async (url) => {
+            if (String(url).endsWith("/token"))
+                return Response.json({ access_token: "mock" });
+            if (change)
+                await site.db
+                    .prepare(
+                        "UPDATE staff_settings SET lock_version=8,ga4_enabled=0",
+                    )
+                    .run();
+            return Response.json(payload);
+        };
+        for (payload of [
+            {},
+            { ...headers, rowCount: 1, rows: [row("unwanted")] },
+            { ...headers, rowCount: 2, rows: [row(), row()] },
+            { ...headers, rowCount: 1, rows: [row("page_view", "-1")] },
+            { ...headers, rowCount: 1 },
+        ]) {
+            await site.db
+                .prepare("DELETE FROM search_sync WHERE service='ga4'")
+                .run();
+            await scheduledAnalytics(ga(2), secret, config, send);
+            expect(await read()).toMatchObject({
+                state: "partial",
+                last_success: null,
+                next_at: ga(17).CLOCK,
+            });
+        }
+        change = true;
+        payload = { ...headers, rowCount: 1, rows: [row()] };
+        await scheduledAnalytics(ga(17), secret, config, send);
+        await scheduledAnalytics(ga(22), secret, config, send);
+        expect(await read()).toMatchObject({ last_success: null, attempts: 2 });
+    });
 });
