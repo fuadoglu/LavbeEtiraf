@@ -204,6 +204,7 @@ function readerSurface(html: string, route: string) {
             autocomplete: node.getAttribute("autocomplete"),
             // Linkedom preserves JSX spelling where HTML treats attribute names case-insensitively.
             max:
+                node.getAttribute("data-codepoint-limit") ??
                 node.getAttribute("maxlength") ??
                 node.getAttribute("maxLength"),
             min:

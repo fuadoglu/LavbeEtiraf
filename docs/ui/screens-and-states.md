@@ -20,7 +20,7 @@ Hər səhifədə ən çox 12 kart olur. Nömrəli pagination adi HTML linklərin
 
 Yeniləmə cari lent URL-sindəki kateqoriya, sıralama və səhifə nömrəsini saxlayır. Dil seçimi 303 ilə GET səhifəsinə keçir. Yeni dildə lent eyni mövzu və sıralama ilə birinci səhifədən başlayır. Yazı, hüquqi səhifə, axtarış və əsas hesab ekranlarında həmin ekranın seçilmiş dil variantı açılır. Etirafın orijinal dil URL-si sabit qalır və dil seçimi həmin dildəki ana lentə aparır. Axtarış sorğusu POST gövdəsində qalır, dillər arasında ötürülmür.
 
-Başlıq və mətn cihazda saxlama seçimi açıldıqda bu brauzerdə 7 gün saxlanır. Yeniləmə, dil keçidi və formaya sonradan qayıtma zamanı qaralama bərpa olunur. Müddət bitəndə, istifadəçi qaralamanı siləndə, hər iki sahə boşaldılanda və ya uyğun göndəriş tamamlananda qeyd təmizlənir. Köhnə avtomatik qaralama ayrıca seçimlə bərpa olunur.
+Başlıq və mətn cihazda saxlama seçimi açıldıqda bu brauzerdə 7 gün saxlanır. Yeniləmə, dil keçidi və formaya sonradan qayıtma zamanı qaralama bərpa olunur. Müddət bitəndə, istifadəçi qaralamanı siləndə, hər iki sahə boşaldılanda və ya uyğun göndəriş tamamlananda qeyd təmizlənir. Sahibi müəyyən edilməyən köhnə qaralama bərpa edilmir. Saxlama xətası, limit aşımı və başqa tabın dəyişiklikləri zamanı son düzgün nüsxə qorunur. Eyni formaya qayıdan keçid redaktora fokus verir. Çıxış dialoqunda təhlükəsiz seçim “Yazmağa davam et”dir. Brauzer geri qayıdanda forma yenidən doldurulmur.
 
 [Wireframe atlası](wireframes.html) mobil və masaüstü ekranların təsdiq edilə bilən düzülüşünü, gözləmə, boş, xəta və oflayn vəziyyətlərini göstərir.
 
@@ -78,3 +78,9 @@ Axtarış, şikayət, hesab, moderasiya və 404 başlıqları eyni tipoqrafik qa
 ## Heyət paneli
 
 Hesab və rol başlıqda görünür. Masaüstündə bölmə qrupları sol sütunda, iş sahəsi sağda qalır. Dar ekranda eyni HTML keçidləri “Heyət menyusu” vasitəsilə açılır. Seçilmiş bölmənin ikonu səhifənin başlığında həmişə görünür. Menyu klik və fokus üçün animasiya gözlətmir. Panel gündüz və gecə seçimini qoruyur. Rənglər, başlıqlar və idarələr heyət üçün ayrıca hazırlanıb. Növbə, şikayət və etiraz kartları eyni metadata, başlıq və əməliyyat sırasından istifadə edir. Açıq işdə geri keçid başlığın əməliyyat hissəsindədir. Siyahıya qayıdanda filtr və səhifə, növbədə isə əvvəlki sətrin fokusu da qorunur. Qərar ayrıca paneldə verilir. Bağlı şikayət və etirazda yekun status görünür. Filtr və yazı formalarının ölçü qaydası [dizayn sistemində](design-system.md) müəyyən edilir.
+
+### Redaktə zamanı çıxış və şəbəkə xətası
+
+Cari “Yaz” keçidi yeni sorğu yaratmır. Daxili keçid və dil seçimi zamanı uğurla saxlanmış vəziyyətlə fərq, saxlanmayan ad, planlama vaxtı və ya saxlama xətası varsa bir dəfə seçim verilir. Yeni tab, səhifədaxili keçid, qayda dialoqu və rəng rejimi xəbərdarlıq yaratmır. JS söndürüləndə daxili keçid işləyir, fərdi çıxış dialoqu və avtomatik saxlama mövcud deyil. Mobil brauzeri bağlayanda sistem xəbərdarlığına zəmanət yoxdur.
+
+Qonağın JS ilə göndərişində şəbəkə kəsiləndə, cavab tanınmayanda və ya server xətasında mətn formada qalır. Təkrar cəhd eyni göndəriş açarını istifadə edir. Serverdən gələn uyğun qəbul nişanı və həmin tabın gözləyən qeydi üst-üstə düşəndə yalnız həmin qaralama silinir. Saxlama seçimi söndürüldükdə redaktordakı yazı qalır. Rəy, cavab və davam üçün düzəldilə bilən 422 xətasında şəxsi forma yalnız həmin sorğunun mətnini və aidiyyəti seçimləri qaytarır.

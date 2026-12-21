@@ -1,3 +1,4 @@
+import { lang } from "../src/data";
 import { chromium } from "@playwright/test";
 import { existsSync } from "node:fs";
 import { parseHTML } from "linkedom";
@@ -128,6 +129,12 @@ test("localized composer, category inference, rules, and opt-in draft hooks for 
         ).toBeGreaterThan(100);
         expect(form.textContent).not.toContain(":rules");
     }
+});
+
+test("native line breaks count as one code point alongside emoji at the exact limit", async () => {
+    const { data, post } = await start();
+    data.set("body", "a".repeat(lang("az")!.write.bodyLimit - 2) + "\r\n🙂");
+    expect((await post()).status).toBe(201);
 });
 
 test("one private pending revision with a separate language, alias, recovery secret and owner", async () => {
@@ -430,6 +437,7 @@ test("mobile writing preserves only opted-in fields across languages and clears 
         expect(saved.body).toBe(marker);
         expect(saved.subtopic).toBe("mother");
         expect(JSON.stringify(saved)).not.toContain("Synthetic author");
+        p.once("dialog", (dialog) => dialog.accept());
         await p.goto(base + "/fr/write");
         expect(await p.inputValue("#content_locale")).toBe("fr");
         expect(await p.inputValue("#body")).toBe(marker);

@@ -129,3 +129,7 @@ Sistem Chromium-u istifadə etmək üçün `--chromium /path/to/chromium` ver. V
 `php artisan lavbe:release-check` mühitin hazırlığını yoxlayır. Lokal kompüterdə istehsal şərtləri qəsdən ödənmir. `python3 scripts/check_local_release.py` müvəqqəti MariaDB-də paralel sorğuları, cron işini, nüsxədən bərpanı, görünmə jurnalını, inteqrasiya testlərini və miqrasiya geri dönüşünü sınayır. [Buraxılış və monitorinq](docs/delivery/operations.md) bölməsində əmrlər və ayrıca tələb olunan sübutlar göstərilir.
 
 Tam ictimai buraxılış üçün real shared hosting, məlumatın yeri və operator kimliyi, 17 dil üzrə moderator təminatı, SEO və razılıq sınaqları, backup və bərpa üzrə sübut tələb olunur. 17 dil üzrə mətn baxışı tamamlanıb; faktiki hüquqi məlumatlar ayrıca təsdiqlənməlidir. AdSense aktivləşdirməsi üçün domen, `ads.txt` və razılıq yoxlaması ayrıca tamamlanır. [Buraxılış və geri dönüş qaydaları](docs/delivery/operations.md)
+
+### Yazı və mobil görünüş sınaqları
+
+[İtkisiz redaktə və mobil oxu protokolu](docs/delivery/ui-writing-166.md) yerli Worker, Laravel, brauzer matrisi, sintetik məlumat və sürət ölçmələrini təsvir edir. `cloudflare` qovluğunda yığımdan sonra `node --import tsx bench/reading-audit.mjs check` əsas redaktə və məxfilik sınaqlarını işlədir.

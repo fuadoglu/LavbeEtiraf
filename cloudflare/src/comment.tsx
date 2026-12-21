@@ -72,7 +72,7 @@ export function Lines({ text }: { text: string }) {
         </>
     );
 }
-function Proof({ csrf }: { csrf: string }) {
+function Proof({ csrf, submission }: { csrf: string; submission?: string }) {
     return (
         <>
             <input
@@ -84,15 +84,20 @@ function Proof({ csrf }: { csrf: string }) {
             <input
                 type="hidden"
                 name="idempotency_key"
-                value={crypto.randomUUID().replaceAll("-", "")}
+                value={submission ?? crypto.randomUUID().replaceAll("-", "")}
             />
         </>
     );
 }
-function Remember({ l }: { l: Language }) {
+function Remember({ l, checked = false }: { l: Language; checked?: boolean }) {
     return (
         <label class="age-confirmation">
-            <input type="checkbox" name="remember_device" value="1" />
+            <input
+                type="checkbox"
+                name="remember_device"
+                value="1"
+                checked={checked}
+            />
             <span>{l.detail.remember_device}</span>
         </label>
     );
@@ -130,7 +135,8 @@ function Composer({
                 <textarea
                     id={id}
                     name="body"
-                    maxlength={d.commentLength}
+                    data-codepoint-limit={d.commentLength}
+                    data-over={l.write.excess}
                     aria-invalid="false"
                     required
                 ></textarea>
@@ -276,12 +282,6 @@ export function Discussion({
         >
             <div class="confession-comments-heading">
                 <h2 id="comments-heading">{d.comments_heading}</h2>
-                {!!story.reviews_open && (
-                    <a href="#comment-body-new">
-                        <Icon name="pen-line" cls="icon-small" />
-                        {d.comment_label}
-                    </a>
-                )}
             </div>
             {roots.length === 0 && <p class="muted">{d.comments_empty}</p>}
             {roots.map((row) => {
@@ -398,6 +398,110 @@ function screen(
         status,
     );
 }
+// Only return the submitted text in its own editor on the private 422 page.
+// Filter form fields by purpose. Never echo tokens, raw form data or stored content.
+function correction(
+    c: C,
+    l: Language,
+    form: Record<string, string> | undefined,
+    kind: "comment" | "response" | "continuation",
+    comment?: string,
+) {
+    if (
+        !form ||
+        !validKey(form.idempotency_key, l) ||
+        form.body?.includes("\0")
+    )
+        return;
+    const d = l.detail;
+    const continuation = kind === "continuation";
+    const response = kind === "response";
+    const parent = form.parent_public_id;
+    if (kind === "comment" && parent && !uuid.test(parent)) return;
+    if (
+        response &&
+        ((form.response_comment_public_id &&
+            form.response_comment_public_id !== comment) ||
+            (form.replace_revision &&
+                !/^[1-9]\d*$/.test(form.replace_revision)))
+    )
+        return;
+    const label = continuation
+        ? d.continuation_label
+        : response
+          ? d.author_response
+          : parent
+            ? d.comment_reply
+            : d.comment_label;
+    const limit = continuation
+        ? d.continuationLength
+        : response
+          ? d.responseLength
+          : d.commentLength;
+    const confirm = continuation && form.confirm_continuation !== "1";
+    return (
+        <form
+            class="participation-form"
+            method="post"
+            action={new URL(c.req.url).pathname}
+            data-nosnippet=""
+        >
+            <Proof csrf={csrfToken(c)} submission={form.idempotency_key} />
+            {kind === "comment" && parent && (
+                <input type="hidden" name="parent_public_id" value={parent} />
+            )}
+            {response && (
+                <input
+                    type="hidden"
+                    name="response_comment_public_id"
+                    value={comment}
+                />
+            )}
+            {response && form.replace_revision && (
+                <input
+                    type="hidden"
+                    name="replace_revision"
+                    value={form.replace_revision}
+                />
+            )}
+            <div class="form-field">
+                <label for="correct-body">{label}</label>
+                <textarea
+                    id="correct-body"
+                    name="body"
+                    required
+                    data-codepoint-limit={limit}
+                    data-over={l.write.excess}
+                    autofocus={!confirm}
+                    aria-invalid={confirm ? "false" : "true"}
+                    aria-describedby="discussion-error"
+                >
+                    {form.body ?? ""}
+                </textarea>
+            </div>
+            {kind === "comment" && (
+                <Remember l={l} checked={form.remember_device === "1"} />
+            )}
+            {continuation && (
+                <label class="age-confirmation">
+                    <input
+                        type="checkbox"
+                        required
+                        name="confirm_continuation"
+                        value="1"
+                        aria-describedby="discussion-error"
+                        autofocus={confirm}
+                        checked={!confirm}
+                    />
+                    <span>{d.continuation_confirm}</span>
+                </label>
+            )}
+            <button type="submit" class="button button-primary">
+                {d.comment_submit}
+            </button>
+        </form>
+    );
+}
 function discussionError(
     c: C,
     l: Language,
@@ -405,15 +509,17 @@ function discussionError(
     anchor: string,
     message: string,
     status: 409 | 422 = 422,
+    editor?: Child,
 ) {
     return screen(
         c,
         l,
         l.detail.request_failed,
         <>
-            <p class="status status-error" role="alert">
+            <p class="status status-error" role="alert" id="discussion-error">
                 {message}
             </p>
+            {editor}
             <a href={baseURL(c, l) + "/confession/" + id + "#" + anchor}>
                 {l.detail.back_to_story}
             </a>
@@ -433,7 +539,8 @@ async function fields(c: C) {
             fields: Record<string, string> = Object.create(null);
         for (const [key, value] of data) {
             if (typeof value !== "string" || Object.hasOwn(fields, key)) return;
-            fields[key] = value;
+            fields[key] =
+                key === "body" ? value.replace(/\r\n?/g, "\n") : value;
         }
         if (
             fields.remember_device !== undefined &&
@@ -536,6 +643,8 @@ comments.post("/:locale/confession/:id/comments", async (c) => {
             story,
             "comments",
             textIssue(l, body, l.detail.commentLength),
+            422,
+            correction(c, l, form, "comment"),
         );
     const session = await sessionHash(c, false);
     if (!session) return c.body(null, 403);
@@ -999,7 +1108,8 @@ function AuthorComposer({
                         <textarea
                             id={field}
                             name="body"
-                            maxlength={d.responseLength}
+                            data-codepoint-limit={d.responseLength}
+                            data-over={l.write.excess}
                             aria-invalid="false"
                             required
                         >
@@ -1033,7 +1143,8 @@ export function Continuation({ l, csrf, canonical }: Props) {
                         name="body"
                         id="continuation-body"
                         aria-invalid="false"
-                        maxlength={d.continuationLength}
+                        data-codepoint-limit={d.continuationLength}
+                        data-over={l.write.excess}
                         required
                     ></textarea>
                 </div>
@@ -1082,6 +1193,8 @@ comments.post("/:locale/confession/:id/continuations", async (c) => {
             f?.confirm_continuation !== "1"
                 ? l.validation.accepted
                 : textIssue(l, body, l.detail.continuationLength),
+            422,
+            correction(c, l, f, "continuation"),
         );
     const scope = [id, l.code, c.get("now"), ...(await grants(c)).stories];
     const command = await recoveryHash(
@@ -1157,6 +1270,8 @@ comments.post(
                 id,
                 "comment-" + comment,
                 textIssue(l, body, l.detail.responseLength),
+                422,
+                correction(c, l, f, "response", comment),
             );
         const now = c.get("now"),
             command = await recoveryHash(

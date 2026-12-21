@@ -52,7 +52,7 @@
                 <input type="hidden" name="response_comment_public_id" value="{{ $comment->public_id }}">
                 <input type="hidden" name="idempotency_key" value="{{ \App\Support\Security\IdempotencyKey::generate() }}">
                 <x-form-field :label="__('participation.author_response')" name="body" :id="'response-body-'.$comment->id" :error="$responseError">
-                    <textarea id="response-body-{{ $comment->id }}" name="body" maxlength="{{ config('lavbe.limits.response_body') }}" aria-invalid="{{ $responseError ? 'true' : 'false' }}" @if($responseError) autofocus aria-describedby="response-body-{{ $comment->id }}-description" @endif required>{{ $hasOldResponse ? old('body') : $pending?->body }}</textarea>
+                    <textarea id="response-body-{{ $comment->id }}" name="body" data-codepoint-limit="{{ config('lavbe.limits.response_body') }}" data-over="{{ __('notebook.excess') }}" aria-invalid="{{ $responseError ? 'true' : 'false' }}" @if($responseError) autofocus aria-describedby="response-body-{{ $comment->id }}-description" @endif required>{{ $hasOldResponse ? old('body') : $pending?->body }}</textarea>
                 </x-form-field>
                 <button class="button button-secondary" type="submit">{{ __('participation.comment_submit') }}</button>
             </form>
@@ -68,7 +68,7 @@
                 <input type="hidden" name="parent_public_id" value="{{ $comment->public_id }}">
                 <input type="hidden" name="idempotency_key" value="{{ \App\Support\Security\IdempotencyKey::generate() }}">
                 <x-form-field :label="__('participation.comment_label')" name="body" :id="'reply-body-'.$comment->id" :error="$replyError">
-                    <textarea id="reply-body-{{ $comment->id }}" name="body" maxlength="{{ config('lavbe.limits.comment_body') }}" @if($replyError) autofocus aria-describedby="reply-body-{{ $comment->id }}-description" @endif aria-invalid="{{ $replyError ? 'true' : 'false' }}" required>{{ $hasOldReply ? old('body') : '' }}</textarea>
+                    <textarea id="reply-body-{{ $comment->id }}" name="body" data-codepoint-limit="{{ config('lavbe.limits.comment_body') }}" data-over="{{ __('notebook.excess') }}" @if($replyError) autofocus aria-describedby="reply-body-{{ $comment->id }}-description" @endif aria-invalid="{{ $replyError ? 'true' : 'false' }}" required>{{ $hasOldReply ? old('body') : '' }}</textarea>
                 </x-form-field>
                 <label class="age-confirmation"><input id="remember-reply-{{ $comment->id }}" type="checkbox" @checked($hasOldReply && old('remember_device')) name="remember_device" value="1"><span>{{ __('participation.remember_device') }}</span></label>
                 <button class="button button-primary" type="submit">{{ __('participation.comment_submit') }}</button>

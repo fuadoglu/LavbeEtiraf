@@ -402,6 +402,17 @@ describe("Public confession detail", () => {
             expect(
                 error.querySelector('main a[href$="#comments"]'),
             ).not.toBeNull();
+            const correction = error.querySelector(
+                "main textarea#correct-body",
+            )!;
+            expect(correction.textContent).toBe(
+                "x".repeat(d.commentLength + 1),
+            );
+            expect(correction.hasAttribute("autofocus")).toBe(true);
+            expect(correction.getAttribute("data-codepoint-limit")).toBe(
+                String(d.commentLength),
+            );
+            correction.remove();
             expect(error.body.textContent).not.toContain(
                 "x".repeat(d.commentLength + 1),
             );
@@ -605,6 +616,12 @@ describe("Confession author participation", () => {
                     'main a[href$="#owner-continuation-heading"]',
                 ),
             ).not.toBeNull();
+            const editor = error.querySelector("main textarea#correct-body")!;
+            expect(editor.textContent).toBe(fields.body);
+            expect(
+                error.querySelector("[name=confirm_continuation][autofocus]"),
+            ).not.toBeNull();
+            editor.remove();
             expect(error.body.textContent).not.toContain(fields.body);
             expect(
                 await db
@@ -632,7 +649,7 @@ describe("Confession author participation", () => {
             const form = (await read(owner)).querySelector(
                 "#continuation-body",
             );
-            expect(form?.getAttribute("maxlength")).toBe(
+            expect(form?.getAttribute("data-codepoint-limit")).toBe(
                 String(d.continuationLength),
             );
             const unauthorized = await post(

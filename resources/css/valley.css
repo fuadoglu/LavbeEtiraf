@@ -94,6 +94,15 @@
         font-size: 1.19rem;
     }
 }
+@media (max-width: 430px) {
+    .site-header .primary-nav { gap: .4rem; padding-inline: .55rem; }
+    .site-header .primary-nav .nav-link {
+        padding-inline: .15rem;
+        overflow-wrap: normal;
+        word-break: normal;
+    }
+    .site-header .primary-nav .nav-write { flex-direction: column; gap: .18rem; }
+}
 
 /* The opening view spans the viewport. Text and controls remain real HTML. */
 .page-content:has(> .feed-page) {

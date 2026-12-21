@@ -866,8 +866,8 @@
 }
 .not-found .button { margin-block-start: .65rem; }
 
-/* Skip the transient in-feed layout before the module moves or dismisses it. */
-:root[data-notice-pending] [data-cookie-notice]:not([data-floating]) { display: none; }
+/* Keep the first-visit notice in the normal reading order. */
+:root[data-notice-pending] [data-cookie-notice]:not([data-ready]) { display: none; }
 .reader-consent-banner {
     position: static;
     grid-template-columns: minmax(0, 1fr);
@@ -890,20 +890,8 @@
 .reader-consent-copy p { font-size: .86rem; }
 .reader-consent-copy a { color: var(--action); text-decoration: underline; }
 .reader-notice-close, .reader-notice-short { display: none; }
-.reader-consent-banner[data-floating] {
-    position: fixed;
-    z-index: 4;
-    inset-inline: 0;
-    inset-block-end: calc(max(var(--notice-nav, 0px), env(safe-area-inset-bottom)) + .55rem);
-    margin-block: 0;
-    width: min(100% - 1.25rem, 58rem);
-    max-block-size: 50vh;
-    max-block-size: 50dvh;
-    overflow: auto;
-    overscroll-behavior: contain;
-    box-shadow: var(--ink-panel-shadow);
-}
-.reader-consent-banner[data-floating] .reader-notice-close {
+.reader-consent-banner[data-ready] { position: relative; }
+.reader-consent-banner[data-ready] .reader-notice-close {
     display: grid;
     place-content: center;
     position: absolute;
@@ -917,26 +905,17 @@
     background: transparent;
     cursor: pointer;
 }
-.reader-consent-banner[data-floating] h2 { padding-inline-end: 2.25rem; }
-.reader-consent-banner[data-floating] :is(h2, p) { overflow-wrap: anywhere; }
+.reader-consent-banner[data-ready] h2 { padding-inline-end: 2.25rem; }
+.reader-consent-banner[data-ready] :is(h2, p) { overflow-wrap: anywhere; }
 @media (max-width: 640px), (max-height: 640px) {
-    .reader-consent-banner[data-floating] {
+    .reader-consent-banner[data-ready] {
         padding: .65rem;
         gap: .5rem;
-        max-block-size: min(50dvh, max(8rem, 100dvh - var(--notice-nav, 0px) - 5.5rem));
     }
-    .reader-consent-banner[data-floating] .reader-consent-copy { padding-inline-end: 2.15rem; }
-    .reader-consent-banner[data-floating] h2 {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-    }
-    .reader-consent-banner[data-floating] p { font-size: .875rem; line-height: 1.4; color: var(--text); }
-    .reader-consent-banner[data-floating] .reader-notice-full { display: none; }
-    .reader-consent-banner[data-floating] .reader-notice-short { display: inline; }
-    .reader-consent-banner[data-floating] .button { padding: .4rem; line-height: 1.18; }
+    .reader-consent-banner[data-ready] p { font-size: .875rem; line-height: 1.4; color: var(--text); }
+    .reader-consent-banner[data-ready] .reader-notice-full { display: none; }
+    .reader-consent-banner[data-ready] .reader-notice-short { display: inline; }
+    .reader-consent-banner[data-ready] .button { padding: .4rem; line-height: 1.18; }
 }
 
 .reading-page .reader-consent-settings {
@@ -1019,8 +998,8 @@
     .reader-consent-banner {
         grid-template-columns: minmax(0, 1fr) minmax(17rem, .68fr);
     }
-    .reader-consent-banner[data-floating] { padding-inline-end: 3rem; }
-    .reader-consent-banner[data-floating] h2 { padding-inline-end: 0; }
+    .reader-consent-banner[data-ready] { padding-inline-end: 3rem; }
+    .reader-consent-banner[data-ready] h2 { padding-inline-end: 0; }
 }
 
 .account-switch a {
@@ -1050,12 +1029,6 @@
 
 /* Preserve reading room while native keyboards occupy the visual viewport. */
 @media (max-width: 48rem) {
-    body:has(main :is(textarea, input:not([type="checkbox"], [type="radio"]), select):focus) .reader-consent-banner[data-floating] {
-        position: static;
-        max-block-size: none;
-        overflow: visible;
-        margin-block: 1rem;
-    }
     main :is(input, select, textarea) { scroll-margin-block: .5rem; }
 }
 .reader-ad {

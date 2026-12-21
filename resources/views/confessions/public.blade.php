@@ -98,6 +98,9 @@
             </noscript>
         </div>
 
+        @if($confession->reviews_open)
+            <a class="comment-jump" data-nosnippet href="#comment-body-new"><x-icon name="pen-line" class="icon-small" />{{ __('participation.comment_label') }}</a>
+        @endif
         @if($recommended->isNotEmpty() || $category)
             <section class="participation-section recommended-stories" aria-labelledby="recommended-heading" data-nosnippet>
                 <h2 id="recommended-heading">{{ __('participation.recommended_heading') }}</h2>
@@ -124,9 +127,6 @@
         <section class="participation-section confession-comments" aria-labelledby="comments-heading" id="comments" data-nosnippet>
             <div class="confession-comments-heading">
                 <h2 id="comments-heading">{{ __('participation.comments_heading') }}</h2>
-                @if($confession->reviews_open)
-                    <a href="#comment-body-new"><x-icon name="pen-line" class="icon-small" />{{ __('participation.comment_label') }}</a>
-                @endif
             </div>
             @forelse($comments as $comment)
                 @include('participation.comment-card', ['comment' => $comment, 'allowReply' => true, 'nested' => false, 'confession' => $confession, 'localeRecord' => $localeRecord, 'ownerCanParticipate' => $ownerCanParticipate, 'commentsOpen' => $confession->reviews_open, 'ownedCommentIds' => $ownedCommentIds, 'reactedCommentIds' => $reactedCommentIds])
@@ -166,7 +166,7 @@
                     <input type="hidden" name="comment_scope" value="inline">
                     <input type="hidden" name="idempotency_key" value="{{ \App\Support\Security\IdempotencyKey::generate() }}">
                     <x-form-field :label="__('participation.comment_label')" name="body" id="comment-body-new" :error="old('comment_scope') === 'inline' ? (old('_comment_body_error') ?: $errors->first('body')) : null">
-                        <textarea id="comment-body-new" name="body" maxlength="{{ config('lavbe.limits.comment_body') }}" @if(old('comment_scope') === 'inline' && (old('_comment_body_error') || $errors->has('body'))) autofocus aria-describedby="comment-body-new-description" @endif aria-invalid="{{ old('comment_scope') === 'inline' && (old('_comment_body_error') || $errors->has('body')) ? 'true' : 'false' }}" required>{{ old('comment_scope') === 'inline' ? old('body') : '' }}</textarea>
+                        <textarea id="comment-body-new" name="body" data-codepoint-limit="{{ config('lavbe.limits.comment_body') }}" data-over="{{ __('notebook.excess') }}" @if(old('comment_scope') === 'inline' && (old('_comment_body_error') || $errors->has('body'))) autofocus aria-describedby="comment-body-new-description" @endif aria-invalid="{{ old('comment_scope') === 'inline' && (old('_comment_body_error') || $errors->has('body')) ? 'true' : 'false' }}" required>{{ old('comment_scope') === 'inline' ? old('body') : '' }}</textarea>
                     </x-form-field>
                     <label class="age-confirmation"><input id="remember-comment-device" type="checkbox" @checked(old('comment_scope') === 'inline' && old('remember_device')) name="remember_device" value="1"><span>{{ __('participation.remember_device') }}</span></label>
                     <button class="button button-primary" type="submit">{{ __('participation.comment_submit') }}</button>
@@ -183,7 +183,7 @@
                     @csrf
                     <input type="hidden" name="idempotency_key" value="{{ \App\Support\Security\IdempotencyKey::generate() }}">
                     @php($continuationError = $errors->continuation->first('body') ?: null)
-                    <x-form-field :label="__('participation.continuation_label')" name="body" id="continuation-body" :error="$continuationError"><textarea @if($continuationError) aria-describedby="continuation-body-description" @endif aria-invalid="{{ $continuationError ? 'true' : 'false' }}" id="continuation-body" name="body" maxlength="{{ config('lavbe.limits.continuation_body') }}" required>{{ $errors->hasBag('continuation') ? old('body') : '' }}</textarea></x-form-field>
+                    <x-form-field :label="__('participation.continuation_label')" name="body" id="continuation-body" :error="$continuationError"><textarea @if($continuationError) aria-describedby="continuation-body-description" @endif aria-invalid="{{ $continuationError ? 'true' : 'false' }}" id="continuation-body" name="body" data-codepoint-limit="{{ config('lavbe.limits.continuation_body') }}" data-over="{{ __('notebook.excess') }}" required>{{ $errors->hasBag('continuation') ? old('body') : '' }}</textarea></x-form-field>
                     @error('confirm_continuation', 'continuation')<p role="alert">{{ $message }}</p>@enderror
                     <label class="age-confirmation"><input id="confirm_continuation" type="checkbox" name="confirm_continuation" value="1" required><span>{{ __('participation.continuation_confirm') }}</span></label>
                     <button class="button button-primary" type="submit">{{ __('participation.comment_submit') }}</button>

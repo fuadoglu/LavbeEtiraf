@@ -7,4 +7,11 @@ return [
     'separate' => 'Utkast sparas separat. Publicerade inlägg ligger kvar.',
     'leave' => 'Osparade ändringar går förlorade. Fortsätta?',
     'switch' => 'Berättelsen ligger kvar på originalspråket. Öppna startsidan på det valda språket?',
+    'excess' => 'Antal tecken över gränsen · :count',
+    'keep_writing' => 'Fortsätt skriva',
+    'leave_unsaved' => 'Lämna utan att spara',
+    'draft_saved' => 'Utkast sparat',
+    'draft_failed' => 'De senaste ändringarna sparades inte. Stanna på sidan.',
+    'sending' => 'Skickar…',
+    'topic_optional' => 'Om du inte väljer ett ämne gör en moderator det.',
 ];

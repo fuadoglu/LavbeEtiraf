@@ -366,6 +366,15 @@ class GuestConfessionTest extends TestCase
         $this->assertDatabaseCount('confessions', 0);
     }
 
+    public function test_native_newline_and_emoji_match_the_editor_at_the_limit(): void
+    {
+        config(['lavbe.limits.confession_body' => 5]);
+        $payload = $this->payload();
+        $payload['body'] = "ab\r\n🙂c";
+        $this->post('/az/write', $payload)->assertCreated();
+        $this->assertSame("ab\n🙂c", Confession::query()->firstOrFail()->revisions()->firstOrFail()->body);
+    }
+
     public function test_revision_text_cannot_be_updated_in_place(): void
     {
         $this->post('/az/write', $this->payload())->assertCreated();

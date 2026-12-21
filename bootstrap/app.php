@@ -3,6 +3,7 @@
 use App\Http\Controllers\ReadinessController;
 use App\Http\Controllers\SchedulerHealthController;
 use App\Http\Middleware\IsolateEnvironment;
+use App\Http\Middleware\NormalizeEditorNewlines;
 use App\Http\Middleware\RetireReaderSession;
 use App\Support\Lavbe\LocaleRegistry;
 use Illuminate\Database\QueryException;
@@ -29,7 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(IsolateEnvironment::class);
         $middleware->authenticateSessions();
-        $middleware->web(append: [RetireReaderSession::class]);
+        $middleware->web(append: [NormalizeEditorNewlines::class, RetireReaderSession::class]);
         $middleware->redirectGuestsTo(fn (Request $request) => route('moderation.login', ['locale' => $request->route('locale') ?? app(LocaleRegistry::class)->fallback()['segment']]));
         $middleware->redirectUsersTo(fn (Request $request) => route('my.index', ['locale' => $request->route('locale') ?? app(LocaleRegistry::class)->fallback()['segment']]));
     })

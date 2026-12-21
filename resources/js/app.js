@@ -124,8 +124,31 @@
                 if (Number(localStorage.getItem(key)) > day) return dismiss();
                 localStorage.setItem(key, String(day + Number(notice.dataset.cookieNotice)));
             } catch { /* Storage blocked: keep the form available. */ }
-            document.body.append(notice);
-            notice.dataset.floating = '';
+            // Keep the SSR reading order, including after rotation and keyboard changes.
+            notice.dataset.ready = '';
+            const choices = notice.querySelector?.('form');
+            if (choices && window.fetch && document.querySelector('main textarea')) {
+                choices.addEventListener('submit', async event => {
+                    if (!event.submitter) return;
+                    event.preventDefault();
+                    if (choices.hasAttribute('aria-busy')) return;
+                    choices.setAttribute('aria-busy', 'true');
+                    try {
+                        const body = new URLSearchParams(new FormData(choices));
+                        body.set(event.submitter.name, event.submitter.value);
+                        const response = await window.fetch(choices.action, {
+                            method: 'POST', body, mode: 'same-origin', cache: 'no-store',
+                        });
+                        if (!response.ok) throw new Error();
+                        dismiss();
+                    } catch {
+                        const warning = notice.querySelector('[data-consent-failed]');
+                        if (warning) warning.hidden = false;
+                    } finally {
+                        choices.removeAttribute('aria-busy');
+                    }
+                });
+            }
             notice.addEventListener('click', event => {
                 if (event.target.closest('[data-dismiss-notice]')) dismiss();
             });
@@ -163,7 +186,7 @@
             const offset = viewport?.offsetTop || 0;
             let bottom = Math.min(root.clientHeight, offset + (viewport?.height || root.clientHeight));
             for (const bar of bottomBars) {
-                if (window.getComputedStyle(bar).position === 'fixed') {
+                if (bar.isConnected !== false && window.getComputedStyle(bar).position === 'fixed') {
                     bottom = Math.min(bottom, bar.getBoundingClientRect().top);
                 }
             }
@@ -174,11 +197,6 @@
         }
 
         function updateReadingInsets() {
-            if (notice?.isConnected) {
-                const nav = document.querySelector('.primary-nav');
-                const height = nav && window.getComputedStyle(nav).position === 'fixed' ? nav.getBoundingClientRect().height : 0;
-                notice.style.setProperty('--notice-nav', `${height}px`);
-            }
             const { top, bottom } = readingViewport();
             root.style.setProperty('--page-scroll-start', `${top}px`);
             root.style.setProperty('--page-scroll-end', `${root.clientHeight - bottom}px`);
@@ -253,16 +271,43 @@
 
     const characterInput = document.querySelector('[data-character-count-input]');
     const characterCount = document.querySelector('[data-character-count]');
-    // Normalize the visible text before any draft listener can persist it.
-    const updateRemaining = (event) => {
-        if (!characterInput || !characterCount || event?.isComposing) return;
-        const maximum = Number(characterCount.dataset.max);
-        const characters = [...characterInput.value];
-        if (characters.length > maximum) characterInput.value = characters.slice(0, maximum).join('');
-        characterCount.value = String(Math.max(0, maximum - characters.length));
+    // Match PHP mb_strlen and the Worker. Never rewrite an edit, including IME or undo.
+    const overLimit = new Set();
+    const counters = [];
+    const bindLimit = (field, maximum, output) => {
+        let error;
+        const update = event => {
+            if (event?.isComposing) return;
+            const remaining = maximum - Array.from(field.value).length;
+            if (output) output.value = String(Math.max(0, remaining));
+            const excess = remaining < 0;
+            if (!excess && !overLimit.has(field)) return;
+            const text = excess ? field.dataset?.over?.replace(':count', String(-remaining)) : '';
+            if (excess) overLimit.add(field);
+            else overLimit.delete(field);
+            field.setCustomValidity?.(text || '');
+            field.setAttribute?.('aria-invalid', String(excess));
+            if (!error && text) {
+                error = document.createElement('p');
+                error.className = 'field-error';
+                error.id = 'length-error-' + counters.indexOf(update);
+                error.setAttribute('role', 'alert');
+                field.after(error);
+                field.setAttribute('aria-describedby', [field.getAttribute('aria-describedby'), error.id].filter(Boolean).join(' '));
+            }
+            if (error) {
+                error.hidden = !excess;
+                error.textContent = text;
+                if (output) output.parentElement.hidden = excess;
+            }
+        };
+        counters.push(update);
+        field.addEventListener('input', update);
+        field.addEventListener('compositionend', update);
     };
-    characterInput?.addEventListener('input', updateRemaining);
-    characterInput?.addEventListener('compositionend', updateRemaining);
+    if (characterInput && characterCount) bindLimit(characterInput, Number(characterCount.dataset.max), characterCount);
+    document.querySelectorAll('[data-codepoint-limit]').forEach(field => bindLimit(field, Number(field.dataset.codepointLimit)));
+    const updateRemaining = () => counters.forEach(update => update());
     window.addEventListener?.('pageshow', updateRemaining);
     const draftForm = characterInput?.closest?.('[data-confession-draft]');
     const completedDraft = document.querySelector('[data-clear-confession-draft]');
@@ -270,16 +315,91 @@
     const draftKey = `lavbe-confession-draft:${draftScope}`;
     const pendingDraftKey = `lavbe-pending-confession-draft:${draftScope}`;
     const draftShortcut = document.querySelector('[data-device-draft]');
-    let draftSafe = false;
-    const dirty = () => characterInput?.value || draftForm?.elements.namedItem('title')?.value;
-    if (draftForm) {
-        languagePicker?.addEventListener('submit', (event) => {
-            const hasByline = draftForm.elements.namedItem('author_display_name')?.value.trim();
-            if (!hasByline && (!dirty() || draftSafe)) return;
-            const warning = draftForm.querySelector('[data-draft-controls]').dataset.leave;
-            if (warning && !window.confirm(warning)) event.preventDefault();
+    // Keep only an in-memory comparison while saving is off. A byline is never persisted.
+    const protectEditor = (form, controls, changed) => {
+        let leaving = false;
+        let open = false;
+        const warn = event => {
+            if (leaving || !changed()) return;
+            event.preventDefault();
+            event.returnValue = true;
+        };
+        const refresh = () => {
+            if (!leaving && changed()) window.addEventListener?.('beforeunload', warn);
+            else window.removeEventListener?.('beforeunload', warn);
+        };
+        const release = () => {
+            leaving = true;
+            refresh();
+        };
+        const guard = (event, go) => {
+            if (leaving || event.defaultPrevented || !changed()) return;
+            const copy = controls.dataset;
+            const dialog = document.createElement?.('dialog');
+            if (!dialog?.showModal) {
+                if (window.confirm(copy.leave)) release();
+                else event.preventDefault();
+                return;
+            }
+            event.preventDefault();
+            if (open) return;
+            open = true;
+            dialog.className = 'leave-editor';
+            dialog.setAttribute('aria-labelledby', 'leave-question');
+            const question = document.createElement('p');
+            question.id = 'leave-question';
+            question.textContent = copy.leave;
+            const choice = (text, primary) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = primary ? 'button button-primary' : 'button button-secondary';
+                button.textContent = text;
+                button.autofocus = primary;
+                button.onclick = () => dialog.close(primary ? 'stay' : 'leave');
+                return button;
+            };
+            dialog.append(question, choice(copy.keep, true), choice(copy.exit, false));
+            dialog.onclose = () => {
+                dialog.remove();
+                open = false;
+                if (dialog.returnValue === 'leave') {
+                    release();
+                    go();
+                }
+            };
+            document.body.append(dialog);
+            dialog.showModal();
+        };
+        document.addEventListener('click', event => {
+            if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
+            const link = event.target.closest?.('a[href]');
+            if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
+            if (link.getAttribute('href') === '#write-editor') {
+                event.preventDefault();
+                characterInput.focus({ preventScroll: true });
+                characterInput.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+                return;
+            }
+            if (link.getAttribute('href').startsWith('#') || !/^https?:$/.test(link.protocol)) return;
+            guard(event, () => window.location.assign(link.href));
         });
-    }
+        const guardSubmit = event => {
+            const target = event.currentTarget;
+            guard(event, () => target.requestSubmit(event.submitter));
+        };
+        languagePicker?.addEventListener('submit', guardSubmit);
+        form.addEventListener('input', refresh);
+        form.addEventListener('change', refresh);
+        const resume = () => {
+            leaving = false;
+            form.removeAttribute?.('aria-busy');
+            refresh();
+        };
+        window.addEventListener?.('pageshow', resume);
+        window.addEventListener?.('focus', refresh);
+        refresh();
+        return { release, refresh, resume };
+    };
     try {
         if (draftShortcut) {
             const key = 'lavbe-confession-draft:' + draftShortcut.dataset.deviceDraft;
@@ -296,162 +416,258 @@
         localStorage.removeItem('lavbe-confession-draft');
         sessionStorage.removeItem('lavbe-tab-draft');
         sessionStorage.removeItem('lavbe-pending-confession-draft');
-        if (draftScope && completedDraft) {
+    } catch {
+        // Storage denial must not disable the editor or the leave warning.
+    }
+    const finishDraft = receipt => {
+        try {
             const pending = sessionStorage.getItem(pendingDraftKey);
-            const saved = JSON.parse(localStorage.getItem(draftKey));
-            const receipt = completedDraft.dataset.submission;
-            if (!receipt || (receipt === pending && completedDraft.dataset.clearConfessionDraft === draftScope)) {
-                if (pending && saved?.submission === pending) localStorage.removeItem(draftKey);
-                sessionStorage.removeItem(pendingDraftKey);
-            }
-        }
-        if (draftScope && draftForm) {
-            const title = draftForm.elements.namedItem('title');
-            const contentLanguage = draftForm.elements.namedItem('content_locale');
-            const topic = draftForm.elements.namedItem('category_key');
-            const subtopic = draftForm.elements.namedItem('subtopic_key');
-            const expectation = draftForm.elements.namedItem('response_expectation');
-            const reviews = draftForm.querySelector('[type="checkbox"][name="reviews_open"]');
-            const restoreOption = (field, value) => {
-                if (field && Array.from(field.options).some(option => option.value === value)) field.value = value;
-            };
-            const defaultLanguage = draftForm.dataset.defaultContentLanguage;
-            let followsPageLanguage = contentLanguage?.value === defaultLanguage;
-            const controls = draftForm.querySelector('[data-draft-controls]');
-            const optIn = controls.querySelector('[data-draft-opt-in]');
-            const clear = controls.querySelector('[data-draft-clear]');
-            const conflict = controls.querySelector('[data-draft-conflict]');
-            const retention = Number(controls.dataset.draftRetentionMs);
-            let saved = JSON.parse(localStorage.getItem(draftKey));
-            let knownRevision = saved?.revision ?? null;
-            let blocked = false;
-            if (saved?.expiresAt && saved.expiresAt <= Date.now()) {
+            if (!pending || pending !== receipt.dataset.submission || receipt.dataset.clearConfessionDraft !== draftScope) return;
+            if (JSON.parse(localStorage.getItem(draftKey))?.submission === pending) localStorage.removeItem(draftKey);
+            sessionStorage.removeItem(pendingDraftKey);
+        } catch { /* Preserve a draft if the receipt cannot be matched. */ }
+    };
+    if (draftScope && completedDraft) finishDraft(completedDraft);
+    if (draftScope && draftForm) {
+        const field = name => draftForm.elements.namedItem(name);
+        const title = field('title');
+        const contentLanguage = field('content_locale');
+        const topic = field('category_key');
+        const subtopic = field('subtopic_key');
+        const expectation = field('response_expectation');
+        const reviews = draftForm.querySelector('[type="checkbox"][name="reviews_open"]');
+        const byline = field('author_display_name');
+        const schedule = field('publish_at');
+        const defaultLanguage = draftForm.dataset.defaultContentLanguage;
+        const controls = draftForm.querySelector('[data-draft-controls]');
+        const optIn = controls.querySelector('[data-draft-opt-in]');
+        const clear = controls.querySelector('[data-draft-clear]');
+        const conflict = controls.querySelector('[data-draft-conflict]');
+        const status = controls.querySelector('[data-draft-status]');
+        const announce = text => {
+            if (!status || status.textContent === text) return;
+            status.hidden = !text;
+            status.textContent = text || '';
+        };
+        const restoreOption = (select, value) => {
+            if (select && Array.from(select.options).some(option => option.value === value)) select.value = value;
+        };
+        const hasText = () => characterInput.value || title.value;
+        const privateInput = () => byline?.value || schedule?.value;
+        const fields = () => ({
+            body: characterInput.value, title: title.value, topic: topic?.value, subtopic: subtopic?.value,
+            contentLanguage: contentLanguage?.value, expectation: expectation?.value, reviews: reviews?.checked,
+        });
+        const snapshot = () => JSON.stringify(fields());
+        const isOver = () => [characterInput, title, byline].some(input => overLimit.has(input));
+        let clean = hasText() ? null : snapshot();
+        let failed = false;
+        let expires = 0;
+        let saved;
+        const read = () => JSON.parse(localStorage.getItem(draftKey));
+        try {
+            saved = read();
+            if (saved?.expiresAt <= Date.now()) {
                 localStorage.removeItem(draftKey);
                 saved = null;
-                knownRevision = null;
             }
-            const emptyForm = !characterInput.value && !title.value;
-            if (saved?.version === 2 && saved.expiresAt > Date.now()) {
-                optIn.checked = true;
-                if (emptyForm) {
-                    characterInput.value = saved.body;
-                    title.value = saved.title;
-                    restoreOption(topic, saved.topic);
-                    syncTopics?.(saved.subtopic ?? '');
-                    restoreOption(expectation, saved.expectation);
-                    if (reviews && typeof saved.reviews === 'boolean') reviews.checked = saved.reviews;
-                    draftSafe = true;
-                    if (contentLanguage && saved.followsPageLanguage !== true && Array.from(contentLanguage.options).some((option) => option.value === saved.contentLanguage)) {
-                        contentLanguage.value = saved.contentLanguage;
-                    }
-                }
-                followsPageLanguage = contentLanguage?.value === defaultLanguage
-                    && !(saved.followsPageLanguage === false && saved.contentLanguage === defaultLanguage);
+        } catch { /* Report storage failure on opt-in. */ }
+        let knownRevision = saved?.revision ?? null;
+        let blocked = false;
+        if (saved?.version === 2 && saved.expiresAt > Date.now()) {
+            optIn.checked = true;
+            if (!hasText()) {
+                characterInput.value = saved.body;
+                title.value = saved.title;
+                restoreOption(topic, saved.topic);
+                syncTopics?.(saved.subtopic ?? '');
+                restoreOption(expectation, saved.expectation);
+                if (reviews && typeof saved.reviews === 'boolean') reviews.checked = saved.reviews;
+                if (!saved.followsPageLanguage) restoreOption(contentLanguage, saved.contentLanguage);
+                clean = snapshot();
+                expires = saved.expiresAt;
             }
-            // A second tab may write before its storage event reaches this page.
-            const canChangeDraft = () => {
-                if (blocked) return false;
-                const current = JSON.parse(localStorage.getItem(draftKey));
-                if ((current?.revision ?? null) === knownRevision) return true;
-                draftSafe = false;
+        }
+        let followsPageLanguage = contentLanguage?.value === defaultLanguage
+            && !(saved?.followsPageLanguage === false && saved.contentLanguage === defaultLanguage);
+        updateRemaining();
+        const expired = () => expires > 0 && expires <= Date.now();
+        const editor = protectEditor(draftForm, controls, () => !!(
+            privateInput() || failed || expired() || snapshot() !== clean
+        ));
+        const fail = () => {
+            failed = true;
+            announce(controls.dataset.failed);
+            editor.refresh();
+            return false;
+        };
+        // A second tab may write before its storage event reaches this page.
+        const canChangeDraft = () => {
+            if (blocked) return false;
+            try {
+                if ((read()?.revision ?? null) === knownRevision) return true;
                 blocked = true;
                 conflict.hidden = false;
-                return false;
-            };
-            const saveDraft = (submission = null) => {
-                draftSafe = false;
-                try {
-                    if (!optIn.checked || !canChangeDraft()) return;
-                    const body = characterInput.value;
-                    if (body.trim() || title.value.trim()) {
-                        const revision = Math.random().toString(36).slice(2);
-                        localStorage.setItem(draftKey, JSON.stringify({
-                            topic: topic?.value, subtopic: subtopic?.value, expectation: expectation?.value, reviews: reviews?.checked,
-                            version: 2, body, title: title.value, contentLanguage: contentLanguage?.value, followsPageLanguage, submission,
-                            expiresAt: Date.now() + retention, revision,
-                        }));
-                        knownRevision = revision;
-                        draftSafe = true;
-                    } else {
-                        localStorage.removeItem(draftKey);
-                        knownRevision = null;
-                    }
-                } catch {
-                    // Browser storage may be unavailable or full.
-                }
-            };
-            contentLanguage?.addEventListener('change', () => {
-                followsPageLanguage = contentLanguage.value === defaultLanguage;
-                saveDraft();
-            });
-            for (const field of [topic, subtopic, expectation, reviews]) {
-                field?.addEventListener('change', () => saveDraft());
-            }
-            languagePicker?.addEventListener('submit', () => {
-                // Older drafts had no record of whether the language was chosen separately.
-                if (saved && typeof saved.followsPageLanguage !== 'boolean' && followsPageLanguage) saveDraft();
-            });
-            optIn.addEventListener('change', () => {
-                if (optIn.checked) saveDraft();
-                else {
-                    draftSafe = false;
-                    if (canChangeDraft()) localStorage.removeItem(draftKey);
-                    knownRevision = null;
-                }
-            });
-            clear.addEventListener('click', () => {
-                if ((dirty() && clear.title && !window.confirm(clear.title + '?')) || !canChangeDraft()) return;
-                draftSafe = false;
+            } catch { /* Unreadable revisions cannot be replaced safely. */ }
+            return fail();
+        };
+        const forget = () => {
+            if (!canChangeDraft()) return false;
+            try {
                 localStorage.removeItem(draftKey);
-                if (topic) topic.value = '';
-                syncTopics?.('');
-                if (expectation) expectation.value = '';
-                if (reviews) reviews.checked = true;
-                const byline = draftForm.elements.namedItem('author_display_name');
-                if (byline) byline.value = '';
-                const age = draftForm.elements.namedItem('age_confirmed');
-                if (age) age.checked = false;
-                const rememberDevice = draftForm.elements.namedItem('remember_device');
-                if (rememberDevice) rememberDevice.checked = false;
-                const publishAt = draftForm.elements.namedItem('publish_at');
-                if (publishAt) publishAt.value = '';
-                sessionStorage.removeItem(pendingDraftKey);
-                characterInput.value = '';
-                title.value = '';
-                if (contentLanguage) contentLanguage.value = defaultLanguage;
-                followsPageLanguage = true;
-                optIn.checked = false;
-                blocked = false;
-                conflict.hidden = true;
                 knownRevision = null;
-                characterInput.dispatchEvent(new Event('input'));
-            });
-            window.addEventListener?.('storage', (event) => {
-                if (event.key === draftKey && optIn.checked && event.newValue !== event.oldValue) {
-                    draftSafe = false;
-                    blocked = true;
-                    conflict.hidden = false;
-                }
-            });
-            for (const field of [characterInput, title]) {
-                field.addEventListener('input', (event) => {
-                    if (!event.isComposing) saveDraft();
-                });
-                field.addEventListener('compositionend', () => saveDraft());
+                expires = 0;
+                clean = hasText() ? null : snapshot();
+                failed = false;
+                announce('');
+                editor.refresh();
+                return true;
+            } catch {
+                return fail();
             }
-            draftForm.addEventListener('submit', () => {
-                if (!optIn.checked || blocked) return;
-                const submission = draftForm.dataset.draftMarker || draftForm.elements.namedItem('idempotency_key').value;
-                saveDraft(submission);
-                try {
-                    sessionStorage.setItem(pendingDraftKey, submission);
-                } catch {
-                    // Keep the draft if the submission cannot be matched.
-                }
-            });
+        };
+        const saveDraft = (submission = null) => {
+            if (!optIn.checked || !canChangeDraft()) return false;
+            if (isOver()) return fail();
+            if (!hasText()) return forget();
+            try {
+                const revision = Math.random().toString(36).slice(2);
+                const expiresAt = Date.now() + Number(controls.dataset.draftRetentionMs);
+                localStorage.setItem(draftKey, JSON.stringify({
+                    ...fields(), version: 2, followsPageLanguage, submission, expiresAt, revision,
+                }));
+                knownRevision = revision;
+                expires = expiresAt;
+                clean = snapshot();
+                failed = false;
+                announce(controls.dataset.saved);
+                editor.refresh();
+                return true;
+            } catch {
+                return fail();
+            }
+        };
+        contentLanguage?.addEventListener('change', () => {
+            followsPageLanguage = contentLanguage.value === defaultLanguage;
+            saveDraft();
+        });
+        for (const input of [topic, subtopic, expectation, reviews]) {
+            input?.addEventListener('change', () => saveDraft());
         }
-    } catch {
-        // The form remains usable if browser storage cannot be read.
+        languagePicker?.addEventListener('submit', () => {
+            if (saved && typeof saved.followsPageLanguage !== 'boolean' && followsPageLanguage) saveDraft();
+        });
+        optIn.addEventListener('change', () => {
+            if (optIn.checked) saveDraft();
+            else if (!forget()) optIn.checked = true;
+        });
+        clear.addEventListener('click', () => {
+            if ((hasText() || privateInput() || knownRevision) && clear.title && !window.confirm(clear.title + '?')) return;
+            if ((knownRevision || blocked) && !forget()) return;
+            for (const input of [topic, expectation, byline, schedule, characterInput, title]) {
+                if (input) input.value = '';
+            }
+            syncTopics?.('');
+            if (reviews) reviews.checked = true;
+            for (const checkbox of [field('age_confirmed'), field('remember_device'), optIn]) {
+                if (checkbox) checkbox.checked = false;
+            }
+            if (contentLanguage) contentLanguage.value = defaultLanguage;
+            followsPageLanguage = true;
+            try { sessionStorage.removeItem(pendingDraftKey); } catch { /* Storage is optional. */ }
+            clean = snapshot();
+            expires = 0;
+            failed = false;
+            announce('');
+            updateRemaining();
+            editor.refresh();
+        });
+        window.addEventListener?.('storage', event => {
+            if (optIn.checked && (event.key === draftKey || event.key === null)) canChangeDraft();
+        });
+        const verify = () => {
+            if (optIn.checked && canChangeDraft() && expired()) fail();
+        };
+        window.addEventListener?.('pageshow', verify);
+        window.addEventListener?.('focus', verify);
+        for (const input of [characterInput, title]) {
+            input.addEventListener('input', event => {
+                if (!event.isComposing) saveDraft();
+            });
+            input.addEventListener('compositionend', () => saveDraft());
+        }
+        let sending = false;
+        draftForm.addEventListener('submit', async event => {
+            if (event?.defaultPrevented) return;
+            updateRemaining();
+            if (sending || isOver()) {
+                event?.preventDefault();
+                return;
+            }
+            const submission = draftForm.dataset.draftMarker;
+            if (saveDraft(submission) && submission) {
+                try { sessionStorage.setItem(pendingDraftKey, submission); } catch { /* Preserve unmatched drafts. */ }
+            }
+            sending = true;
+            draftForm.setAttribute?.('aria-busy', 'true');
+            announce(controls.dataset.sending);
+            if (draftScope !== 'guest' || !event || !window.fetch || !submission) {
+                editor.release();
+                return;
+            }
+            // A transport failure is ambiguous. Retry only on request with the same key.
+            event.preventDefault();
+            const button = event.submitter || draftForm.querySelector('button[type=submit]');
+            const request = new AbortController();
+            const timeout = setTimeout(() => request.abort(), 30000);
+            const inputs = new URLSearchParams(new FormData(draftForm));
+            draftForm.inert = true;
+            try {
+                const response = await window.fetch(draftForm.action, {
+                    method: 'POST', body: inputs, signal: request.signal,
+                    mode: 'same-origin', credentials: 'same-origin', cache: 'no-store',
+                });
+                if (!response.headers.get('content-type')?.includes('text/html')) throw new Error();
+                const result = new DOMParser().parseFromString(await response.text(), 'text/html');
+                const receipt = result.querySelector('.submission-result[data-clear-confession-draft="guest"]');
+                if (!response.ok || receipt?.dataset.submission !== submission) {
+                    const invalid = result.querySelector('[aria-invalid="true"][name]');
+                    const message = invalid?.closest('.form-field')?.querySelector('.field-description');
+                    const focus = invalid && field(invalid.name);
+                    if (message && focus) {
+                        draftForm.inert = false;
+                        focus.setAttribute('aria-invalid', 'true');
+                        focus.addEventListener('input', () => focus.setAttribute('aria-invalid', 'false'), { once: true });
+                        announce(message.textContent);
+                        focus.focus();
+                        return;
+                    }
+                    throw new Error();
+                }
+                editor.release();
+                finishDraft(receipt);
+                document.title = result.title;
+                document.querySelectorAll('a[href="#write-editor"]').forEach(link => link.href = draftForm.action);
+                draftForm.closest('.composer-page').replaceWith(receipt);
+                receipt.tabIndex = -1;
+                receipt.focus();
+            } catch {
+                announce(controls.dataset.unavailable);
+                draftForm.inert = false;
+                button?.focus();
+            } finally {
+                clearTimeout(timeout);
+                if (draftForm.isConnected) {
+                    draftForm.inert = false;
+                    sending = false;
+                    editor.resume();
+                }
+            }
+        });
+        window.addEventListener?.('pageshow', () => {
+            if (sending) announce('');
+            sending = false;
+        });
     }
     // Restore the counter only after the saved text has been applied.
     updateRemaining();

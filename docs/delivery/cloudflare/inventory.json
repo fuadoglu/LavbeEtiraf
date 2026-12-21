@@ -2131,6 +2131,7 @@
       "app/Http/Controllers/SitemapController.php",
       "app/Http/Controllers/StaffSetupController.php",
       "app/Http/Middleware/IsolateEnvironment.php",
+      "app/Http/Middleware/NormalizeEditorNewlines.php",
       "app/Http/Middleware/NormalizeFeedPage.php",
       "app/Http/Middleware/PrivateResponseHeaders.php",
       "app/Http/Middleware/RequireFreshModeratorMfa.php",

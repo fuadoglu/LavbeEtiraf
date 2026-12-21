@@ -531,6 +531,16 @@ detail.get("/:locale/confession/:id", async (c) => {
                     canonical,
                 }}
             />
+            {!!story.reviews_open && (
+                <a
+                    class="comment-jump"
+                    href="#comment-body-new"
+                    data-nosnippet=""
+                >
+                    <Icon name="pen-line" cls="icon-small" />
+                    {d.comment_label}
+                </a>
+            )}
             {(recommended.length > 0 || category) && (
                 <section
                     class="participation-section recommended-stories"
