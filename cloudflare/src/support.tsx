@@ -70,14 +70,21 @@ export function Support({
             <input type="hidden" name="idempotency_key" value={requestKey()} />
             <button
                 class="button button-secondary"
-                aria-label={count + " " + copy}
+                aria-label={copy}
+                aria-describedby="story-support-count"
                 aria-pressed={active ? "true" : "false"}
                 type="submit"
             >
                 <span class="support-indicator">
                     <Icon name="heart" />
-                    <span class="support-count">
-                        {count.toLocaleString("en-US")}
+                    <span
+                        class="support-count"
+                        aria-hidden="true"
+                        data-count={count.toLocaleString(l.code)}
+                    >
+                        <span hidden id="story-support-count">
+                            {count.toLocaleString(l.code)}
+                        </span>
                     </span>
                 </span>
                 <span>{copy}</span>

@@ -5,6 +5,9 @@
     $languageCode = $lavbeLocale['code'];
     $heading = $subtopic !== null ? $subtopicLinks[$subtopic] : ($topic['labels'][$languageCode] ?? __('lavbe.feed_title'));
     $description = $subtopicDescription ?? $topic['descriptions'][$languageCode] ?? __('lavbe.feed_meta_description');
+    if ($confessions->currentPage() > 1) {
+        $description .= ' · '.__('lavbe.pagination_page', ['page' => $confessions->currentPage()]);
+    }
     $title = $searchTitle.($confessions->currentPage() > 1 ? ' · '.__('lavbe.pagination_page', ['page' => $confessions->currentPage()]) : '');
     $topicParams = ['locale' => $lavbeLocale['segment'], 'category' => $category];
     $writeUrl = route('confessions.create', $topicParams + ['subtopic' => $subtopic]);
@@ -110,6 +113,7 @@
                         <span class="empty-mark" aria-hidden="true"></span>
                         @if($sort === 'weekly')
                             <h2>{{ __('lavbe.feed_weekly_empty') }}</h2>
+                            <p><a class="text-link" href="{{ url()->current() }}">{{ __('telemetry.latest') }}</a></p>
                         @else
                             <h2>{{ $category ? __('lavbe.category_empty') : __('lavbe.feed_empty') }}</h2>
                             <p>{{ __('lavbe.feed_empty_description') }}</p>

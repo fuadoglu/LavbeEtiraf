@@ -392,7 +392,7 @@ export function Page({
                 : undefined);
     const directory = categoryIcon ? "category-favicons" : "page-favicons";
     return (
-        <html data-theme="day" lang={l.code} dir={l.dir}>
+        <>{raw("<!doctype html>")}<html data-theme="day" lang={l.code} dir={l.dir}>
             <head>
                 <meta charset="utf-8" />
                 <meta
@@ -558,6 +558,6 @@ export function Page({
                     </footer>
                 </div>
             </body>
-        </html>
+        </html></>
     );
 }

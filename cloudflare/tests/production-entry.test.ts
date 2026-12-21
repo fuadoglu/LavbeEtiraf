@@ -821,3 +821,72 @@ test("GA4 requires consent, eligible anonymous pages, and a matching active sett
         await session.dispose();
     }
 });
+
+test("both origins collapse only verified public slash routes in one hop with standards-mode HTML", async () => {
+    for (const l of catalog.languages) {
+        const p = "/" + l.segment;
+        for (const root of [origin, "https://www.lavbe.com"]) {
+            for (const method of ["GET", "HEAD"]) {
+                const response = await visit(
+                    root + p + "/?page=1&sort=new",
+                    method,
+                );
+                expect(response.status).toBe(308);
+                expect(response.headers.get("location")).toBe(origin + p);
+                expect(response.headers.has("Set-Cookie")).toBe(false);
+                expect(await response.text()).toBe("");
+            }
+        }
+        const text = await (await get(p)).text();
+        expect(text).toMatch(/^<!doctype html><html/i);
+        expect(text.match(/<!doctype/gi)).toHaveLength(1);
+        const doc = parseHTML(text).document;
+        expect(doc.querySelector("[data-language-empty]")?.textContent).toBe(
+            "",
+        );
+        expect(
+            doc
+                .querySelector("[data-language-empty]")
+                ?.getAttribute("data-empty-message"),
+        ).toBe(l.noLanguage);
+        expect(doc.title).toContain(l.telemetry.title);
+    }
+    for (const p of ["/az/topics/family", "/az/topics/family/mother", path]) {
+        const r = await visit("http://www.lavbe.com" + p + "/?utm_source=test");
+        expect(r.status).toBe(308);
+        expect(r.headers.get("Location")).toBe(origin + p + "?utm_source=test");
+    }
+    for (const p of [
+        "/az/unknown/",
+        "/az/topics/not-real/",
+        "/az/?page=80",
+        "/az/?page=0",
+        "/az/?token=private",
+        "/az/moderation/",
+        "/az/confession/" + randomUUID() + "/",
+        "/xx/",
+    ]) {
+        const r = await get(p);
+        expect(r.status).toBe(404);
+        expect(r.headers.has("Location")).toBe(false);
+    }
+    for (const p of [
+        path,
+        "/az/moderation/login",
+        "/az/write",
+        "/az/legal/cookies",
+    ]) {
+        const b = await (await get(p)).text();
+        expect(b).toMatch(/^<!doctype html><html/i);
+    }
+    expect(await (await visit(origin + "/az", "HEAD")).text()).toBe("");
+    for (const p of [
+        "/sitemap.xml",
+        "/az/manifest.webmanifest",
+        "/robots.txt",
+    ]) {
+        expect((await (await get(p)).text()).toLowerCase()).not.toContain(
+            "<!doctype",
+        );
+    }
+}, 90000);

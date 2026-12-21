@@ -238,8 +238,14 @@ export function description(body: string, limit: number) {
         const length = Array.from(sentence).length;
         if (length > limit / 2 && length <= limit) return sentence;
     }
-    const clipped = chars.slice(0, limit - 1),
-        boundary = clipped.lastIndexOf(" ");
+    // Grapheme boundaries preserve combining marks, modifiers and emoji sequences.
+    const safe = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+    const clipped: string[] = [];
+    for (const { segment } of safe.segment(text)) {
+        if (clipped.length + Array.from(segment).length > limit - 1) break;
+        clipped.push(...Array.from(segment));
+    }
+    const boundary = clipped.lastIndexOf(" ");
     return (
         (boundary > limit / 2 ? clipped.slice(0, boundary) : clipped)
             .join("")

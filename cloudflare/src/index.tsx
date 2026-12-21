@@ -261,7 +261,7 @@ app.on(
         const source = topic ?? category;
         const heading = source?.label ?? language.title;
         const title =
-            (source?.title ?? language.title) +
+            (source?.title ?? language.telemetry.title) +
             (page > 1
                 ? " · " + language.page.replace("{n}", String(page))
                 : "");
@@ -274,7 +274,7 @@ app.on(
             cat,
             sub,
             index,
-            description: source?.description ?? language.description,
+            description: (source?.description ?? language.description)+(page>1?" · "+language.page.replace("{n}",String(page)):""),
             alternates: index && page === 1 ? alternates(stats, path) : [],
             next: more ? origin + pathname + query(sort, page + 1) : undefined,
         };

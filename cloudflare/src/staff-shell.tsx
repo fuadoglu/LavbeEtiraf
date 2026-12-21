@@ -1,3 +1,4 @@
+import {raw} from "hono/html";
 import { destination } from "./staff-destination";
 import { getContext } from "hono/context-storage";
 import type { Child } from "hono/jsx";
@@ -73,7 +74,7 @@ export function StaffPage({
         .find(([uri]) => uri.split("?section=")[0] === current);
     const pageIcon = active?.[2] ?? "shield-check";
     return (
-        <html lang={l.code} dir={l.dir} data-theme="day">
+        <>{raw("<!doctype html>")}<html lang={l.code} dir={l.dir} data-theme="day">
             <head>
                 <meta charset="utf-8" />
                 <meta
@@ -288,6 +289,6 @@ export function StaffPage({
                     </main>
                 </div>
             </body>
-        </html>
+        </html></>
     );
 }

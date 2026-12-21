@@ -952,3 +952,9 @@ Sahibin ayrıca tapşırığı ilə [boş D1 bazası və dinamik Worker](cloudfl
 **Issue:** [#332](https://github.com/fuadoglu/LavbeEtiraf/issues/332). **Asılılıq:** LAV-160. **Qəbul:** CF-07, CF-08, CF-09, CF-12, SEO-12, SEO-13, SEO-14, SEO-20, SEO-21.
 
 Razılığın ləğvini, həssas səhifələrin təcridini və IndexNow limitlərini yoxla. Operator panelində sübut, əhatə, mənbə, gecikmə və səbəb ayrı görünsün. GSC avtomatlaşdırmasını yalnız təsdiqli property və icazə ilə işlət.
+
+## LAV-162 · Standart HTML, canonical URL, sürət və əlçatanlıq
+
+**Issue:** [#333](https://github.com/fuadoglu/LavbeEtiraf/issues/333). **Asılılıq:** LAV-161. **Qəbul:** CF-04, CF-05, CF-09, CF-10, SEO-08, SEO-09, SEO-19, LOC-01.
+
+Standart sənəd rejimini, GET və HEAD normallaşdırmasını, həqiqi 404 cavablarını, 17 dil, klaviatura, mobil, razılıq, həftə keçidi, D1 və səhifə sürətini sına.

@@ -39,3 +39,14 @@ class SubtopicSmokeTests(unittest.TestCase):
         child.alternates.clear()
         with self.assertRaisesRegex(ValueError, "hreflang mismatch"):
             check_subtopic(self.base, "pt-BR", entries)
+
+    @patch("check_seo_release.fetch")
+    def test_standards_mode_requires_exactly_one_leading_doctype(self, fetch):
+        from email.message import Message
+        from check_seo_release import check_page
+        headers = Message()
+        headers["Content-Type"] = "text/html"
+        for invalid in ["", "<p></p><!doctype html>", "<!doctype html><!DOCTYPE HTML>"]:
+            fetch.return_value = invalid + "<html></html>", headers
+            with self.assertRaisesRegex(ValueError, "one HTML doctype"):
+                check_page(self.base, "pt-BR", "fixture")
