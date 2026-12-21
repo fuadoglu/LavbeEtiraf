@@ -38,13 +38,13 @@
                     @csrf
                     <input type="hidden" name="expected_lock_version" value="{{ $confession->lock_version }}">
                     <x-form-field name="title" :label="__('guest.write_subject')">
-                        <input id="title" name="title" required maxlength="{{ config('lavbe.limits.confession_title') }}" value="{{ old('title', $latest->title) }}">
+                        <input id="title" name="title" required data-codepoint-limit="{{ config('lavbe.limits.confession_title') }}" data-over="{{ __('notebook.excess') }}" value="{{ old('title', $latest->title) }}">
                     </x-form-field>
                     <x-form-field name="author_display_name" :label="__('guest.author_name_label')" :hint="__('guest.author_name_hint')">
-                        <input id="author_display_name" name="author_display_name" autocomplete="off" maxlength="{{ config('lavbe.limits.author_display_name') }}" value="{{ old('author_display_name', $latest->author_display_name) }}" aria-describedby="author_display_name-description">
+                        <input id="author_display_name" name="author_display_name" autocomplete="off" data-codepoint-limit="{{ config('lavbe.limits.author_display_name') }}" data-over="{{ __('notebook.excess') }}" value="{{ old('author_display_name', $latest->author_display_name) }}" aria-describedby="author_display_name-description">
                     </x-form-field>
                     <x-form-field name="body" :label="__('guest.write_body')">
-                        <textarea id="body" name="body" required rows="8" maxlength="{{ config('lavbe.limits.confession_body') }}">{{ old('body', $latest->body) }}</textarea>
+                        <textarea id="body" name="body" required rows="8" data-codepoint-limit="{{ config('lavbe.limits.confession_body') }}" data-over="{{ __('notebook.excess') }}">{{ old('body', $latest->body) }}</textarea>
                     </x-form-field>
                     <button class="button button-primary" type="submit">{{ __('guest.write_submit') }}</button>
                 </form>

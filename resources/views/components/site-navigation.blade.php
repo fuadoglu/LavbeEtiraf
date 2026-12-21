@@ -10,7 +10,7 @@
         <x-icon name="book-open" />
         <span>{{ __('navigation.read') }}</span>
     </a>
-    <a class="nav-link nav-write @if(request()->routeIs('confessions.create', 'confessions.store')) is-active @endif" href="{{ route('confessions.create', ['locale' => $lavbeLocale['segment'] ?? request()->route('locale', 'en')]) }}" @if(request()->routeIs('confessions.create', 'confessions.store')) aria-current="page" @endif>
+    <a class="nav-link nav-write @if(request()->routeIs('confessions.create', 'confessions.store')) is-active @endif" href="{{ request()->routeIs('confessions.create') ? '#body' : route('confessions.create', ['locale' => $lavbeLocale['segment'] ?? request()->route('locale', 'en')]) }}" @if(request()->routeIs('confessions.create', 'confessions.store')) aria-current="page" @endif>
         <x-icon name="pen-line" />
         <span>{{ __('navigation.write') }}</span>
     </a>

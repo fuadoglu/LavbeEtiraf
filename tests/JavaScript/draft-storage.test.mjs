@@ -79,12 +79,18 @@ test('paste and IME edits save only the visible text and clearing resets device 
     nodes.optIn.checked = true;
     nodes.remember.checked = true;
     const key = 'lavbe-confession-draft:guest';
-    nodes.body.value = '🙂'.repeat(6000) + 'excluded';
+    nodes.body.value = '🙂'.repeat(6000);
+    nodes.body.listeners.input({ isComposing: false });
+    nodes.body.value += 'excluded';
     nodes.body.listeners.input({ isComposing: false });
     assert.equal(JSON.parse(stored.get(key)).body, '🙂'.repeat(6000));
     nodes.body.value = '語'.repeat(6100);
     nodes.body.listeners.compositionend();
-    assert.equal(JSON.parse(stored.get(key)).body, '語'.repeat(6000));
+    assert.equal(JSON.parse(stored.get(key)).body, '🙂'.repeat(6000));
+    assert.equal(nodes.body.value, '語'.repeat(6100));
+    nodes.body.value = '語'.repeat(6000);
+    nodes.body.listeners.input({ isComposing: false });
+    assert.equal(JSON.parse(stored.get(key)).body, nodes.body.value);
     nodes.clear.listeners.click();
     assert.equal(nodes.remember.checked, false);
     assert.equal(stored.has(key), false);
@@ -118,8 +124,7 @@ test('staff drafts restore only in their own account and role scope', () => {
     assert.equal(setup(initial).nodes.title.value, '');
 });
 
-test('a staff success receipt only removes the exact pending draft in its submitting tab', () => {
-    const scope = 'staff-first';
+for (const scope of ['staff-first', 'guest']) test(scope + ' success requires a matching submission in this tab', () => {
     const marker = 'staff-marker';
     const key = 'lavbe-confession-draft:' + scope;
     const pendingKey = 'lavbe-pending-confession-draft:' + scope;
@@ -147,6 +152,7 @@ test('a staff success receipt only removes the exact pending draft in its submit
         });
         return tab.get(pendingKey);
     };
+    assert.equal(confirm(marker, undefined), marker);
     assert.equal(confirm('other-tab', marker), 'other-tab');
     assert.equal(confirm(marker, 'older-submission'), marker);
     assert.equal(stored.get(key), submitted);
@@ -195,7 +201,7 @@ test('a legacy draft matching the page language follows the next topbar language
         revision: 'legacy-revision', sourceTab: 'legacy-tab',
     });
     const { nodes, stored } = setup({ [key]: legacy });
-    nodes.languagePicker.listeners.submit();
+    nodes.languagePicker.listeners.submit({ currentTarget: nodes.languagePicker });
 
     const restored = setup(Object.fromEntries(stored), 'guest', 'de');
     assert.equal(restored.nodes.body.value, 'Synthetic text');
@@ -281,4 +287,29 @@ test('unknown and mismatched stored subtopics never survive restoration', () => 
         assert.equal(nodes.subtopic.value, '');
         assert.equal(nodes.subtopic.disabled, false);
     }
+});
+
+test('an over-limit revision keeps the last saved draft and warns until corrected', () => {
+    const { nodes, stored } = setup();
+    nodes.body.value = 'Z'.repeat(6000);
+    nodes.optIn.checked = true;
+    nodes.optIn.listeners.change();
+    const old = stored.get('lavbe-confession-draft:guest');
+    nodes.body.value = '語' + nodes.body.value;
+    nodes.body.listeners.input({});
+    assert.equal(stored.get('lavbe-confession-draft:guest'), old);
+    let warnings = 0;
+    const leave = { preventDefault() { warnings++; } };
+    nodes.languagePicker.listeners.submit(leave);
+    assert.equal(warnings, 1);
+    nodes.body.value = nodes.body.value.substring(1);
+    nodes.body.listeners.input({});
+    nodes.languagePicker.listeners.submit(leave);
+    assert.equal(warnings, 1);
+    nodes.optIn.checked = false;
+    nodes.optIn.listeners.change();
+    assert.equal(stored.size, 0);
+    assert.equal(nodes.body.value, 'Z'.repeat(6000));
+    nodes.languagePicker.listeners.submit(leave);
+    assert.equal(warnings, 2);
 });

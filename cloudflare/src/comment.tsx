@@ -130,7 +130,8 @@ function Composer({
                 <textarea
                     id={id}
                     name="body"
-                    maxlength={d.commentLength}
+                    data-codepoint-limit={d.commentLength}
+                    data-over={l.write.excess}
                     aria-invalid="false"
                     required
                 ></textarea>
@@ -999,7 +1000,8 @@ function AuthorComposer({
                         <textarea
                             id={field}
                             name="body"
-                            maxlength={d.responseLength}
+                            data-codepoint-limit={d.responseLength}
+                            data-over={l.write.excess}
                             aria-invalid="false"
                             required
                         >
@@ -1033,7 +1035,8 @@ export function Continuation({ l, csrf, canonical }: Props) {
                         name="body"
                         id="continuation-body"
                         aria-invalid="false"
-                        maxlength={d.continuationLength}
+                        data-codepoint-limit={d.continuationLength}
+                        data-over={l.write.excess}
                         required
                     ></textarea>
                 </div>

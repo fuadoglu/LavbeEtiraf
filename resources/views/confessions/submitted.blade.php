@@ -4,7 +4,7 @@
 @section('page-icon', 'pen-line')
 
 @section('content')
-    <section class="write-page submission-result" data-clear-confession-draft="{{ \App\Support\Security\DraftScope::key(request()) }}">
+    <section class="write-page submission-result" data-submission="{{ hash_hmac('sha256', (string) request()->input('idempotency_key'), config('app.key')) }}" data-clear-confession-draft="{{ \App\Support\Security\DraftScope::key(request()) }}">
         <h1>{{ __('guest.write_pending_title') }}</h1>
         <p>{{ __(\App\Support\Automation\Engine::reviewDisclosed() ? 'automation.notice' : 'guest.write_pending_body') }}</p>
         <p class="submission-alias">{{ $confession->author_alias }}</p>

@@ -136,6 +136,7 @@ export function ThemeToggle({ l }: { l: Language }) {
 }
 
 export function ReaderHeader({
+    editing,
     l,
     base,
     csrf,
@@ -144,6 +145,7 @@ export function ReaderHeader({
     l: Language;
     base: string;
     csrf?: string;
+    editing?: boolean;
     returnTo?: string;
 }) {
     const path = returnTo?.split("?")[0] ?? "/" + l.segment;
@@ -168,7 +170,11 @@ export function ReaderHeader({
                             (route === "/write" ? " nav-write" : "") +
                             (active ? " is-active" : "")
                         }
-                        href={base + route}
+                        href={
+                            editing && route === "/write"
+                                ? "#body"
+                                : base + route
+                        }
                         aria-current={
                             active
                                 ? route === "/my" &&
@@ -215,7 +221,7 @@ export function ReaderHeader({
             </div>
             <a
                 class="header-write"
-                href={base + "/write"}
+                href={editing ? "#body" : base + "/write"}
                 aria-current={write ? "page" : undefined}
             >
                 <Icon name="pen-line" />

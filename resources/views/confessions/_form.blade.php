@@ -1,15 +1,15 @@
         @php($defaultLanguage = $defaultContentLocale ?? $lavbeLocale['code'])
-        <form class="write-form confession-write-form" data-confession-draft="{{ \App\Support\Security\DraftScope::key(request()) }}" data-default-content-language="{{ $defaultLanguage }}" method="post" action="{{ $formAction }}">
+        <form class="write-form confession-write-form" data-draft-marker="{{ hash_hmac('sha256', $idempotencyKey, config('app.key')) }}" data-confession-draft="{{ \App\Support\Security\DraftScope::key(request()) }}" data-default-content-language="{{ $defaultLanguage }}" method="post" action="{{ $formAction }}">
             @csrf
             <input type="hidden" name="idempotency_key" value="{{ $idempotencyKey }}">
 
             <x-form-field name="body" :label="__('guest.write_body')" :hint="__('guest.write_body_hint', ['limit' => config('lavbe.limits.confession_body')])" :error="$errors->first('body')">
-                <textarea aria-invalid="{{ old('_form_errors.body') || $errors->has('body') ? 'true' : 'false' }}" @if(old('_focus_field') === 'body' || ($errors->has('body') && ! $errors->has('title'))) autofocus @endif id="body" aria-describedby="body-description body-remaining" name="body" rows="8" data-character-count-input required>{{ old('body') }}</textarea>
-                <p class="character-counter"><output id="body-remaining" for="body" data-character-count data-max="{{ config('lavbe.limits.confession_body') }}">{{ max(0, (int) config('lavbe.limits.confession_body') - mb_strlen((string) old('body'), 'UTF-8')) }}</output> {{ __('guest.characters_remaining') }}</p>
+                <textarea aria-invalid="{{ old('_form_errors.body') || $errors->has('body') ? 'true' : 'false' }}" @if(old('_focus_field') === 'body' || ($errors->has('body') && ! $errors->has('title'))) autofocus @endif id="body" aria-describedby="body-description body-remaining" name="body" rows="8" data-character-count-input data-over="{{ __('notebook.excess') }}" required>{{ old('body') }}</textarea>
+                <p class="character-counter"><output id="body-remaining" for="body" data-character-count aria-live="off" data-max="{{ config('lavbe.limits.confession_body') }}">{{ max(0, (int) config('lavbe.limits.confession_body') - mb_strlen((string) old('body'), 'UTF-8')) }}</output> {{ __('guest.characters_remaining') }}</p>
             </x-form-field>
 
             <x-form-field name="title" :label="__('guest.write_subject')" :error="$errors->first('title')">
-                <input @if(old('_form_errors.title') || $errors->has('title')) aria-describedby="title-description" @endif @if(old('_focus_field') === 'title' || $errors->has('title')) autofocus @endif aria-invalid="{{ old('_form_errors.title') || $errors->has('title') ? 'true' : 'false' }}" type="text" id="title" name="title" required maxlength="{{ config('lavbe.limits.confession_title') }}" value="{{ old('title') }}" autocomplete="off">
+                <input @if(old('_form_errors.title') || $errors->has('title')) aria-describedby="title-description" @endif @if(old('_focus_field') === 'title' || $errors->has('title')) autofocus @endif aria-invalid="{{ old('_form_errors.title') || $errors->has('title') ? 'true' : 'false' }}" type="text" id="title" name="title" required data-codepoint-limit="{{ config('lavbe.limits.confession_title') }}" data-over="{{ __('notebook.excess') }}" value="{{ old('title') }}" autocomplete="off">
             </x-form-field>
 
             <x-content-language-select :languages="$contentLanguages" :default="$defaultLanguage" />
@@ -35,7 +35,7 @@
                 <h2 id="sharing-options-heading">{{ __('guest.write_options') }}</h2>
                 <x-form-field name="author_display_name" :label="__('guest.author_name_label')" :error="$errors->first('author_display_name')">
                     @php($invalidAuthor = old('_form_errors.author_display_name') || $errors->has('author_display_name'))
-                    <input id="author_display_name" name="author_display_name" aria-describedby="author-visibility{{ $invalidAuthor ? ' author_display_name-description' : '' }}" aria-invalid="{{ $invalidAuthor ? 'true' : 'false' }}" maxlength="{{ config('lavbe.limits.author_display_name') }}" value="{{ old('author_display_name') }}" autocomplete="off">
+                    <input id="author_display_name" name="author_display_name" aria-describedby="author-visibility{{ $invalidAuthor ? ' author_display_name-description' : '' }}" aria-invalid="{{ $invalidAuthor ? 'true' : 'false' }}" data-codepoint-limit="{{ config('lavbe.limits.author_display_name') }}" data-over="{{ __('notebook.excess') }}" value="{{ old('author_display_name') }}" autocomplete="off">
                     <p class="field-description" id="author-visibility">{{ __('guest.author_name_hint') }}</p>
                 </x-form-field>
                 <x-form-field name="response_expectation" :label="__('guest.write_expectation')">
@@ -56,7 +56,7 @@
                 </label>
             </section>
 
-            <div class="draft-storage-controls" data-draft-controls data-leave="{{ __('notebook.leave') }}" data-draft-retention-ms="{{ (int) config('pwa.draft_retention_days') * 86400000 }}">
+            <div class="draft-storage-controls" data-draft-controls data-keep="{{ __('notebook.keep_writing') }}" data-exit="{{ __('notebook.leave_unsaved') }}" data-saved="{{ __('notebook.draft_saved') }}" data-failed="{{ __('notebook.draft_failed') }}" data-unavailable="{{ __('guest.write_unavailable') }}" data-sending="{{ __('notebook.sending') }}" data-leave="{{ __('notebook.leave') }}" data-draft-retention-ms="{{ (int) config('pwa.draft_retention_days') * 86400000 }}">
                 <div class="draft-storage-actions">
                     <label class="age-confirmation">
                         <input type="checkbox" data-draft-opt-in aria-describedby="draft-storage-note">
@@ -64,6 +64,7 @@
                     </label>
                     <button class="button button-secondary" type="button" data-draft-clear title="{{ __('guest.draft_clear') }}">{{ __('guest.draft_clear_short') }}</button>
                 </div>
+                <p data-draft-status role="status" class="field-description" hidden></p>
                 <p id="draft-storage-note" class="field-description">{{ __('guest.draft_storage_note') }}</p>
                 <p class="field-description" data-draft-conflict role="alert" hidden>{{ __('guest.draft_conflict') }}</p>
             </div>

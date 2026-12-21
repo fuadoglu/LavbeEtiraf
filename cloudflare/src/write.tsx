@@ -1,3 +1,4 @@
+import { draftMarker } from "./staff-draft";
 import { Hono, type Context } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import type { Child } from "hono/jsx";
@@ -252,6 +253,7 @@ function Field({
 }
 
 export function Composer({
+    marker,
     l,
     csrf,
     input,
@@ -260,6 +262,7 @@ export function Composer({
 }: {
     l: Language;
     csrf: string;
+    marker?: string;
     staff?: {
         scope: string;
         marker: string;
@@ -312,7 +315,7 @@ export function Composer({
             <form
                 class="write-form confession-write-form"
                 data-confession-draft={staff?.scope ?? "guest"}
-                data-draft-marker={staff?.marker}
+                data-draft-marker={staff?.marker ?? marker}
                 data-default-content-language={staff?.preferred ?? l.code}
                 method="post"
                 action={staff?.action ?? path(l)}
@@ -341,6 +344,7 @@ export function Composer({
                         name="body"
                         rows={8}
                         data-character-count-input=""
+                        data-over={t.excess}
                         required
                     >
                         {body}
@@ -350,6 +354,7 @@ export function Composer({
                             id="body-remaining"
                             for="body"
                             data-character-count=""
+                            aria-live="off"
                             data-max={t.bodyLimit}
                         >
                             {Math.max(0, t.bodyLimit - length(body))}
@@ -368,7 +373,8 @@ export function Composer({
                         id="title"
                         name="title"
                         required
-                        maxLength={t.titleLimit}
+                        data-codepoint-limit={t.titleLimit}
+                        data-over={t.excess}
                         value={input.title ?? ""}
                         autocomplete="off"
                     />
@@ -455,7 +461,8 @@ export function Composer({
                             )}
                             id="author_display_name"
                             name="author_display_name"
-                            maxLength={t.authorLimit}
+                            data-codepoint-limit={t.authorLimit}
+                            data-over={t.excess}
                             value={input.author_display_name ?? ""}
                             autocomplete="off"
                         />
@@ -518,6 +525,12 @@ export function Composer({
                 <div
                     class="draft-storage-controls"
                     data-draft-controls=""
+                    data-keep={t.keep_writing}
+                    data-exit={t.leave_unsaved}
+                    data-saved={t.draft_saved}
+                    data-failed={t.draft_failed}
+                    data-sending={t.sending}
+                    data-unavailable={t.write_unavailable}
                     data-leave={t.leave}
                     data-draft-retention-ms={t.retention}
                 >
@@ -539,6 +552,12 @@ export function Composer({
                             {t.draft_clear_short}
                         </button>
                     </div>
+                    <p
+                        data-draft-status=""
+                        role="status"
+                        class="field-description"
+                        hidden
+                    />
                     <p id="draft-storage-note" class="field-description">
                         {t.draft_storage_note}
                     </p>
@@ -695,6 +714,7 @@ function render(
             rows={[]}
             origin={url.origin}
             iconName="pen-line"
+            editing={c.req.method === "GET" && status === 200}
             returnTo={path(l) + (filters.size ? "?" + filters : "")}
             csrf={csrfToken(c)}
             content={content}
@@ -703,7 +723,12 @@ function render(
     );
 }
 
-function message(c: RequestContext, l: Language, status: 200 | 409 | 503) {
+function message(
+    c: RequestContext,
+    l: Language,
+    status: 200 | 409 | 503,
+    marker?: string,
+) {
     const t = l.write;
     const title =
         status === 503 ? t.write_unavailable : t.write_duplicate_title;
@@ -714,6 +739,7 @@ function message(c: RequestContext, l: Language, status: 200 | 409 | 503) {
         <section
             class="write-page submission-result"
             role="status"
+            data-submission={status === 200 ? marker : undefined}
             data-clear-confession-draft={status === 200 ? "guest" : undefined}
         >
             <h1>{title}</h1>
@@ -739,6 +765,7 @@ function receipt(
     publicId: string,
     alias: string,
     recovery: string,
+    marker: string,
 ) {
     const t = l.write;
     return render(
@@ -748,6 +775,7 @@ function receipt(
         <section
             class="write-page submission-result"
             data-clear-confession-draft="guest"
+            data-submission={marker}
         >
             <h1>{t.write_pending_title}</h1>
             <p>{t.write_pending_body}</p>
@@ -781,6 +809,7 @@ export function authorAlias(l: Language) {
 }
 async function store(c: RequestContext, l: Language, f: Form) {
     const content = byCode(f.content_locale ?? l.code)!;
+    const marker = await draftMarker(c, "guest", f.idempotency_key!);
     const revision = {
         title: f.title!,
         body: f.body!,
@@ -847,7 +876,7 @@ async function store(c: RequestContext, l: Language, f: Form) {
                     )
                     .bind(session, device, recoveryDigest, publicId),
             ]);
-            return receipt(c, l, content, publicId, alias, recovery);
+            return receipt(c, l, content, publicId, alias, recovery, marker);
         } catch (error) {
             if (
                 error instanceof Error &&
@@ -865,6 +894,7 @@ async function store(c: RequestContext, l: Language, f: Form) {
                 c,
                 l,
                 prior.payload_fingerprint === fingerprint ? 200 : 409,
+                marker,
             );
         }
     }
@@ -885,11 +915,27 @@ write.on(["GET", "POST"], "/:locale/write", async (c) => {
                 input: initial(l, new URL(c.req.url)),
                 errors: {},
             };
+            if (
+                !form.input.idempotency_key ||
+                !keyPattern(l).test(form.input.idempotency_key)
+            ) {
+                form.input.idempotency_key = freshToken();
+            }
+            const marker = await draftMarker(
+                c,
+                "guest",
+                form.input.idempotency_key,
+            );
             return render(
                 c,
                 l,
                 l.write.write_title,
-                <Composer l={l} csrf={csrfToken(c)} {...form} />,
+                <Composer
+                    marker={marker}
+                    l={l}
+                    csrf={csrfToken(c)}
+                    {...form}
+                />,
             );
         }
         const form = validate(l, await c.req.formData());
@@ -973,7 +1019,8 @@ export function WriteRevision({
                         {...props("title")}
                         required
                         autocomplete="off"
-                        maxLength={t.titleLimit}
+                        data-codepoint-limit={t.titleLimit}
+                        data-over={t.excess}
                         value={invalid?.input.title ?? story.title}
                     />
                 </Field>
@@ -986,7 +1033,8 @@ export function WriteRevision({
                     <input
                         {...props("author_display_name")}
                         autocomplete="off"
-                        maxLength={t.authorLimit}
+                        data-codepoint-limit={t.authorLimit}
+                        data-over={t.excess}
                         value={
                             invalid?.input.author_display_name ??
                             story.author_display_name ??
@@ -999,7 +1047,8 @@ export function WriteRevision({
                         {...props("body")}
                         rows={8}
                         required
-                        maxLength={t.bodyLimit}
+                        data-codepoint-limit={t.bodyLimit}
+                        data-over={t.excess}
                     >
                         {invalid?.input.body ?? story.body}
                     </textarea>

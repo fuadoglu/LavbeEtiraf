@@ -324,6 +324,7 @@ export function Cards({
 }
 type Props = Context & {
     csrf?: string;
+    editing?: boolean;
     returnTo?: string;
     content?: Child;
     iconName?: string;
@@ -348,6 +349,7 @@ export function Page({
     origin,
     search,
     csrf,
+    editing = false,
     returnTo,
     content: custom,
     iconName,
@@ -469,6 +471,7 @@ export function Page({
                         l={l}
                         base={base}
                         csrf={csrf}
+                        editing={editing}
                         returnTo={returnTo}
                     />
                     <main class="page-content" id="main" tabindex={-1}>

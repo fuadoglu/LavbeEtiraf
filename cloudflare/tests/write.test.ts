@@ -430,6 +430,7 @@ test("mobile writing preserves only opted-in fields across languages and clears 
         expect(saved.body).toBe(marker);
         expect(saved.subtopic).toBe("mother");
         expect(JSON.stringify(saved)).not.toContain("Synthetic author");
+        p.once("dialog", (dialog) => dialog.accept());
         await p.goto(base + "/fr/write");
         expect(await p.inputValue("#content_locale")).toBe("fr");
         expect(await p.inputValue("#body")).toBe(marker);

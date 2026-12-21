@@ -17,7 +17,7 @@ return (static function (string $locale): array {
             'validation_body_required', 'validation_title_max', 'validation_body_max', 'validation_age_required',
             'content_language_invalid', 'validation_topic', 'validation_expectation', 'validation_refresh',
         ],
-        'notebook' => ['leave'],
+        'notebook' => ['leave', 'excess', 'keep_writing', 'leave_unsaved', 'draft_saved', 'draft_failed', 'sending', 'topic_optional'],
         'participation' => ['reviews_open'],
         'topics' => ['invalid'],
         'ui' => ['close', 'back'],

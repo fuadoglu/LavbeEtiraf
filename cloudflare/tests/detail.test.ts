@@ -632,7 +632,7 @@ describe("Confession author participation", () => {
             const form = (await read(owner)).querySelector(
                 "#continuation-body",
             );
-            expect(form?.getAttribute("maxlength")).toBe(
+            expect(form?.getAttribute("data-codepoint-limit")).toBe(
                 String(d.continuationLength),
             );
             const unauthorized = await post(
