@@ -1,0 +1,22 @@
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "types": ["@cloudflare/workers-types", "node"],
+        "allowImportingTsExtensions": true
+    },
+    "include": [
+        "scripts/bridge/worker.ts",
+        "tests/contention.test.ts",
+        "tests/jobs.test.ts",
+        "tests/profiles.test.ts",
+        "tests/production-entry.test.ts",
+        "tests/production-indexnow.test.ts",
+        "tests/production-runtime.test.ts",
+        "tests/private-reader.test.ts",
+        "tests/staff-layout.test.ts",
+        "tests/staff-password.test.ts",
+        "tests/workspace.test.ts",
+        "bench/index-options.ts",
+        "bench/queue-sample.ts"
+    ]
+}

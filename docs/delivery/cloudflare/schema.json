@@ -1,0 +1,7237 @@
+{
+  "adsense_regions": {
+    "columns": {
+      "month": {
+        "source": "char(7)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "locale": {
+        "source": "varchar(12)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "region": {
+        "source": "char(2)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "impressions": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "usd_micros": {
+        "source": "bigint(20)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "fetched_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "month",
+          "locale",
+          "region"
+        ]
+      }
+    },
+    "foreign": [],
+    "checks": []
+  },
+  "ai_production_days": {
+    "columns": {
+      "day": {
+        "source": "date",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "locale": {
+        "source": "varchar(10)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "category": {
+        "source": "varchar(40)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "kind": {
+        "source": "varchar(16)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "target": {
+        "source": "smallint(5) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "day",
+          "locale",
+          "category",
+          "kind"
+        ]
+      }
+    },
+    "foreign": [],
+    "checks": []
+  },
+  "ai_production_rules": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "locale": {
+        "source": "varchar(10)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "category": {
+        "source": "varchar(40)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "kind": {
+        "source": "varchar(16)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "minimum": {
+        "source": "smallint(5) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      },
+      "maximum": {
+        "source": "smallint(5) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      },
+      "ceiling": {
+        "source": "smallint(5) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "updated_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "ai_production_rules_locale_category_kind_unique": {
+        "unique": true,
+        "columns": [
+          "locale",
+          "category",
+          "kind"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "foreign": [],
+    "checks": []
+  },
+  "ai_production_tasks": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "batch_id": {
+        "source": "char(36)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "day": {
+        "source": "date",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "locale": {
+        "source": "varchar(10)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "category": {
+        "source": "varchar(40)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "kind": {
+        "source": "varchar(16)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "slot": {
+        "source": "smallint(5) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "status": {
+        "source": "varchar(16)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "parent_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "parent_version": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "published_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "published_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "lease_until": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "ciphertext": {
+        "source": "text",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "fingerprint": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "similarity": {
+        "source": "char(16)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "updated_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "title_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "premise_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "opening_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "ending_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "brief": {
+        "source": "longtext",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_bin"
+      },
+      "premise_signatures": {
+        "source": "longtext",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_bin"
+      },
+      "editor_assessment": {
+        "source": "varchar(16)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "editor_scope": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      }
+    },
+    "keys": {
+      "ai_daily_slot": {
+        "unique": true,
+        "columns": [
+          "day",
+          "locale",
+          "category",
+          "kind",
+          "slot"
+        ]
+      },
+      "ai_editor_samples": {
+        "unique": false,
+        "columns": [
+          "editor_scope",
+          "locale",
+          "kind",
+          "day"
+        ]
+      },
+      "ai_production_tasks_batch_id_index": {
+        "unique": false,
+        "columns": [
+          "batch_id"
+        ]
+      },
+      "ai_production_tasks_day_status_index": {
+        "unique": false,
+        "columns": [
+          "day",
+          "status"
+        ]
+      },
+      "ai_production_tasks_fingerprint_unique": {
+        "unique": true,
+        "columns": [
+          "fingerprint"
+        ]
+      },
+      "ai_production_tasks_locale_kind_id_index": {
+        "unique": false,
+        "columns": [
+          "locale",
+          "kind",
+          "id"
+        ]
+      },
+      "ai_production_tasks_parent_id_index": {
+        "unique": false,
+        "columns": [
+          "parent_id"
+        ]
+      },
+      "ai_production_tasks_premise_hash_unique": {
+        "unique": true,
+        "columns": [
+          "premise_hash"
+        ]
+      },
+      "ai_production_tasks_title_hash_unique": {
+        "unique": true,
+        "columns": [
+          "title_hash"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      },
+      "production_history": {
+        "unique": false,
+        "columns": [
+          "day",
+          "locale",
+          "kind",
+          "category"
+        ]
+      },
+      "production_recent_stories": {
+        "unique": false,
+        "columns": [
+          "kind",
+          "id"
+        ]
+      }
+    },
+    "foreign": [],
+    "checks": [
+      "json_valid(\"brief\")",
+      "json_valid(\"premise_signatures\")"
+    ]
+  },
+  "ai_reviews": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "scope": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "model": {
+        "source": "varchar(128)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "policy": {
+        "source": "varchar(128)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "locale": {
+        "source": "varchar(10)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "kind": {
+        "source": "varchar(16)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "confession_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "target_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "revision_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "parent_version": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "target_version": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "state": {
+        "source": "varchar(16)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "verdict": {
+        "source": "varchar(16)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "reason": {
+        "source": "varchar(32)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "duration_ms": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "human_decision": {
+        "source": "varchar(24)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "wait_seconds": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "sample": {
+        "source": "tinyint(1)",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      },
+      "hidden_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "restored_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "created_at": {
+        "source": "datetime",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "ai_reviews_kind_revision_id_unique": {
+        "unique": true,
+        "columns": [
+          "kind",
+          "revision_id"
+        ]
+      },
+      "ai_reviews_locale_sample_id_index": {
+        "unique": false,
+        "columns": [
+          "locale",
+          "sample",
+          "id"
+        ]
+      },
+      "ai_reviews_locale_verdict_id_index": {
+        "unique": false,
+        "columns": [
+          "locale",
+          "verdict",
+          "id"
+        ]
+      },
+      "ai_reviews_scope_state_id_index": {
+        "unique": false,
+        "columns": [
+          "scope",
+          "state",
+          "id"
+        ]
+      },
+      "ai_reviews_state_created_at_index": {
+        "unique": false,
+        "columns": [
+          "state",
+          "created_at"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "foreign": [],
+    "checks": []
+  },
+  "ai_review_pilots": {
+    "columns": {
+      "scope": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "stopped_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "scope"
+        ]
+      }
+    },
+    "foreign": [],
+    "checks": []
+  },
+  "automation_controls": {
+    "columns": {
+      "id": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "version": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "1",
+        "extra": "",
+        "collation": null
+      },
+      "generate": {
+        "source": "tinyint(1)",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      },
+      "review": {
+        "source": "tinyint(1)",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      },
+      "publish": {
+        "source": "tinyint(1)",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      },
+      "approve": {
+        "source": "tinyint(1)",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      },
+      "languages": {
+        "source": "longtext",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_bin"
+      },
+      "pilot": {
+        "source": "longtext",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_bin"
+      },
+      "generation_budget": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      },
+      "review_budget": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "updated_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "monthly_budget": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "model_profile": {
+        "source": "varchar(120)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "story_model": {
+        "source": "varchar(120)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "story_rotation": {
+        "source": "tinyint(1)",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "foreign": [],
+    "checks": [
+      "json_valid(\"languages\")",
+      "json_valid(\"pilot\")"
+    ]
+  },
+  "automation_usage": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "day": {
+        "source": "date",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "purpose": {
+        "source": "varchar(16)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "locale": {
+        "source": "varchar(12)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "kind": {
+        "source": "varchar(16)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "model": {
+        "source": "varchar(120)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "reserved_cents": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "status": {
+        "source": "varchar(16)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "created_at": {
+        "source": "datetime",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "input_tokens": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "output_tokens": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "failure_code": {
+        "source": "varchar(24)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "production_task_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "estimated_microcents": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "elapsed_ms": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "quality_flagged": {
+        "source": "tinyint(1)",
+        "target": "INTEGER",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "automation_usage_day_purpose_index": {
+        "unique": false,
+        "columns": [
+          "day",
+          "purpose"
+        ]
+      },
+      "automation_usage_production_task_id_index": {
+        "unique": false,
+        "columns": [
+          "production_task_id"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      },
+      "usage_state_time": {
+        "unique": false,
+        "columns": [
+          "status",
+          "created_at"
+        ]
+      },
+      "usage_utc_time": {
+        "unique": false,
+        "columns": [
+          "created_at"
+        ]
+      }
+    },
+    "foreign": [],
+    "checks": []
+  },
+  "bulk_import_rows": {
+    "columns": {
+      "revision_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "fingerprint": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "original": {
+        "source": "tinyint(1)",
+        "target": "INTEGER",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "bulk_original_unique": {
+        "unique": true,
+        "columns": [
+          "fingerprint",
+          "original"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "revision_id"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "bulk_import_rows_revision_id_foreign",
+        "local": "revision_id",
+        "table": "confession_revisions",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "CASCADE"
+      }
+    ],
+    "checks": []
+  },
+  "cache": {
+    "columns": {
+      "key": {
+        "source": "varchar(255)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "value": {
+        "source": "mediumtext",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "expiration": {
+        "source": "bigint(20)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "cache_expiration_index": {
+        "unique": false,
+        "columns": [
+          "expiration"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "key"
+        ]
+      }
+    },
+    "foreign": [],
+    "checks": []
+  },
+  "cache_locks": {
+    "columns": {
+      "key": {
+        "source": "varchar(255)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "owner": {
+        "source": "varchar(255)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "expiration": {
+        "source": "bigint(20)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "cache_locks_expiration_index": {
+        "unique": false,
+        "columns": [
+          "expiration"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "key"
+        ]
+      }
+    },
+    "foreign": [],
+    "checks": []
+  },
+  "comment_ownerships": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "comment_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "user_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "session_token_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "owner_token_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "recovery_token_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "credential_version": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "1",
+        "extra": "",
+        "collation": null
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "updated_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "device_token_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      }
+    },
+    "keys": {
+      "comment_ownerships_comment_id_unique": {
+        "unique": true,
+        "columns": [
+          "comment_id"
+        ]
+      },
+      "comment_ownerships_device_token_hash_index": {
+        "unique": false,
+        "columns": [
+          "device_token_hash"
+        ]
+      },
+      "comment_ownerships_owner_token_hash_index": {
+        "unique": false,
+        "columns": [
+          "owner_token_hash"
+        ]
+      },
+      "comment_ownerships_recovery_token_hash_index": {
+        "unique": false,
+        "columns": [
+          "recovery_token_hash"
+        ]
+      },
+      "comment_ownerships_session_token_hash_index": {
+        "unique": false,
+        "columns": [
+          "session_token_hash"
+        ]
+      },
+      "comment_owner_account": {
+        "unique": false,
+        "columns": [
+          "user_id",
+          "comment_id"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "comment_ownerships_comment_id_foreign",
+        "local": "comment_id",
+        "table": "confession_comments",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "CASCADE"
+      },
+      {
+        "key": "comment_ownerships_user_id_foreign",
+        "local": "user_id",
+        "table": "users",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "SET NULL"
+      }
+    ],
+    "checks": []
+  },
+  "comment_responses": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "comment_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "status": {
+        "source": "varchar(20)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": "'unpublished'",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "body": {
+        "source": "text",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "public_revision_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "lock_version": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "1",
+        "extra": "",
+        "collation": null
+      },
+      "visibility_version": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": "1",
+        "extra": "",
+        "collation": null
+      },
+      "published_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "updated_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "comment_responses_comment_id_unique": {
+        "unique": true,
+        "columns": [
+          "comment_id"
+        ]
+      },
+      "comment_responses_public_revision_id_foreign": {
+        "unique": false,
+        "columns": [
+          "public_revision_id"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "comment_responses_comment_id_foreign",
+        "local": "comment_id",
+        "table": "confession_comments",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "CASCADE"
+      },
+      {
+        "key": "comment_responses_public_revision_id_foreign",
+        "local": "public_revision_id",
+        "table": "comment_response_revisions",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "SET NULL"
+      }
+    ],
+    "checks": []
+  },
+  "comment_response_revisions": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "response_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "revision": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "body": {
+        "source": "text",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "status": {
+        "source": "varchar(20)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": "'pending'",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "reviewed_by_user_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "reviewed_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "updated_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "comment_response_revisions_response_id_revision_unique": {
+        "unique": true,
+        "columns": [
+          "response_id",
+          "revision"
+        ]
+      },
+      "comment_response_revisions_reviewed_by_user_id_foreign": {
+        "unique": false,
+        "columns": [
+          "reviewed_by_user_id"
+        ]
+      },
+      "comment_response_revisions_status_created_at_index": {
+        "unique": false,
+        "columns": [
+          "status",
+          "created_at"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "comment_response_revisions_response_id_foreign",
+        "local": "response_id",
+        "table": "comment_responses",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "CASCADE"
+      },
+      {
+        "key": "comment_response_revisions_reviewed_by_user_id_foreign",
+        "local": "reviewed_by_user_id",
+        "table": "users",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "SET NULL"
+      }
+    ],
+    "checks": []
+  },
+  "confessions": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "locale": {
+        "source": "varchar(10)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "category_key": {
+        "source": "varchar(40)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "status": {
+        "source": "varchar(24)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": "'draft'",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "title": {
+        "source": "varchar(180)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "body": {
+        "source": "text",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "excerpt": {
+        "source": "text",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "published_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "public_updated_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "updated_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "public_id": {
+        "source": "varchar(43)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "author_alias": {
+        "source": "varchar(15)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "response_expectation": {
+        "source": "varchar(16)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "age_confirmed_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "submission_key_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "payload_fingerprint": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "lock_version": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "1",
+        "extra": "",
+        "collation": null
+      },
+      "visibility_version": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": "1",
+        "extra": "",
+        "collation": null
+      },
+      "ever_public": {
+        "source": "tinyint(1)",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      },
+      "deleted_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "republish_requested_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "public_revision_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "reviews_open": {
+        "source": "tinyint(1)",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "1",
+        "extra": "",
+        "collation": null
+      },
+      "support_count": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      },
+      "unique_read_count": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      },
+      "ad_review_visibility_version": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "staff_assignee_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "participation_pruned_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "is_editorial_example": {
+        "source": "tinyint(1)",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      },
+      "public_before_hide": {
+        "source": "tinyint(1)",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      },
+      "ad_rejection_visibility_version": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "origin": {
+        "source": "varchar(12)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": "'unknown'",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "first_published_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "confessions_author_alias_unique": {
+        "unique": true,
+        "columns": [
+          "author_alias"
+        ]
+      },
+      "confessions_category_support": {
+        "unique": false,
+        "columns": [
+          "locale",
+          "category_key",
+          "status",
+          "support_count",
+          "published_at",
+          "id"
+        ]
+      },
+      "confessions_first_published_at_origin_index": {
+        "unique": false,
+        "columns": [
+          "first_published_at",
+          "origin"
+        ]
+      },
+      "confessions_prunable_participation": {
+        "unique": false,
+        "columns": [
+          "status",
+          "participation_pruned_at",
+          "deleted_at"
+        ]
+      },
+      "confessions_public_category_feed": {
+        "unique": false,
+        "columns": [
+          "locale",
+          "category_key",
+          "status",
+          "published_at",
+          "id"
+        ]
+      },
+      "confessions_public_feed": {
+        "unique": false,
+        "columns": [
+          "locale",
+          "status",
+          "published_at",
+          "id"
+        ]
+      },
+      "confessions_public_id_unique": {
+        "unique": true,
+        "columns": [
+          "public_id"
+        ]
+      },
+      "confessions_public_origin_feed": {
+        "unique": false,
+        "columns": [
+          "locale",
+          "status",
+          "origin",
+          "published_at",
+          "id"
+        ]
+      },
+      "confessions_public_revision_id_foreign": {
+        "unique": false,
+        "columns": [
+          "public_revision_id"
+        ]
+      },
+      "confessions_public_sitemap": {
+        "unique": false,
+        "columns": [
+          "locale",
+          "status",
+          "public_updated_at",
+          "id"
+        ]
+      },
+      "confessions_published_at_index": {
+        "unique": false,
+        "columns": [
+          "published_at"
+        ]
+      },
+      "confessions_staff_assignee_id_status_index": {
+        "unique": false,
+        "columns": [
+          "staff_assignee_id",
+          "status"
+        ]
+      },
+      "confessions_submission_key_hash_unique": {
+        "unique": true,
+        "columns": [
+          "submission_key_hash"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "confessions_public_revision_id_foreign",
+        "local": "public_revision_id",
+        "table": "confession_revisions",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "SET NULL"
+      },
+      {
+        "key": "confessions_staff_assignee_id_foreign",
+        "local": "staff_assignee_id",
+        "table": "users",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "SET NULL"
+      }
+    ],
+    "checks": []
+  },
+  "confession_comments": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "confession_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "parent_comment_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "public_id": {
+        "source": "char(36)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "status": {
+        "source": "varchar(20)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": "'unpublished'",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "author_alias": {
+        "source": "varchar(15)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "body": {
+        "source": "text",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "public_revision_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "lock_version": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "1",
+        "extra": "",
+        "collation": null
+      },
+      "visibility_version": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": "1",
+        "extra": "",
+        "collation": null
+      },
+      "reaction_count": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      },
+      "idempotency_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "idempotency_fingerprint": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "published_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "updated_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "origin": {
+        "source": "varchar(12)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": "'unknown'",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "first_published_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "comments_public_parent": {
+        "unique": false,
+        "columns": [
+          "confession_id",
+          "status",
+          "published_at",
+          "id"
+        ]
+      },
+      "comment_thread_public": {
+        "unique": false,
+        "columns": [
+          "parent_comment_id",
+          "status",
+          "published_at"
+        ]
+      },
+      "confession_comments_first_published_at_origin_index": {
+        "unique": false,
+        "columns": [
+          "first_published_at",
+          "origin"
+        ]
+      },
+      "confession_comments_idempotency_hash_unique": {
+        "unique": true,
+        "columns": [
+          "idempotency_hash"
+        ]
+      },
+      "confession_comments_public_id_unique": {
+        "unique": true,
+        "columns": [
+          "public_id"
+        ]
+      },
+      "confession_comments_public_revision_id_foreign": {
+        "unique": false,
+        "columns": [
+          "public_revision_id"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "confession_comments_confession_id_foreign",
+        "local": "confession_id",
+        "table": "confessions",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "CASCADE"
+      },
+      {
+        "key": "confession_comments_parent_comment_id_foreign",
+        "local": "parent_comment_id",
+        "table": "confession_comments",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "SET NULL"
+      },
+      {
+        "key": "confession_comments_public_revision_id_foreign",
+        "local": "public_revision_id",
+        "table": "confession_comment_revisions",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "SET NULL"
+      }
+    ],
+    "checks": []
+  },
+  "confession_comment_reactions": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "comment_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "participant_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "is_active": {
+        "source": "tinyint(1)",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "1",
+        "extra": "",
+        "collation": null
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "updated_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "comment_reaction_participant_unique": {
+        "unique": true,
+        "columns": [
+          "comment_id",
+          "participant_hash"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "confession_comment_reactions_comment_id_foreign",
+        "local": "comment_id",
+        "table": "confession_comments",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "CASCADE"
+      }
+    ],
+    "checks": []
+  },
+  "confession_comment_revisions": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "comment_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "revision": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "body": {
+        "source": "text",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "status": {
+        "source": "varchar(20)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": "'pending'",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "reviewed_by_user_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "reviewed_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "updated_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "confession_comment_revisions_comment_id_revision_unique": {
+        "unique": true,
+        "columns": [
+          "comment_id",
+          "revision"
+        ]
+      },
+      "confession_comment_revisions_reviewed_by_user_id_foreign": {
+        "unique": false,
+        "columns": [
+          "reviewed_by_user_id"
+        ]
+      },
+      "confession_comment_revisions_status_created_at_index": {
+        "unique": false,
+        "columns": [
+          "status",
+          "created_at"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "confession_comment_revisions_comment_id_foreign",
+        "local": "comment_id",
+        "table": "confession_comments",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "CASCADE"
+      },
+      {
+        "key": "confession_comment_revisions_reviewed_by_user_id_foreign",
+        "local": "reviewed_by_user_id",
+        "table": "users",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "SET NULL"
+      }
+    ],
+    "checks": []
+  },
+  "confession_continuations": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "confession_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "public_id": {
+        "source": "char(36)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "status": {
+        "source": "varchar(20)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": "'unpublished'",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "body": {
+        "source": "text",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "public_revision_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "lock_version": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "1",
+        "extra": "",
+        "collation": null
+      },
+      "visibility_version": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": "1",
+        "extra": "",
+        "collation": null
+      },
+      "published_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "updated_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "confession_continuations_public_id_unique": {
+        "unique": true,
+        "columns": [
+          "public_id"
+        ]
+      },
+      "confession_continuations_public_revision_id_foreign": {
+        "unique": false,
+        "columns": [
+          "public_revision_id"
+        ]
+      },
+      "continuations_public_parent": {
+        "unique": false,
+        "columns": [
+          "confession_id",
+          "status",
+          "published_at",
+          "id"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "confession_continuations_confession_id_foreign",
+        "local": "confession_id",
+        "table": "confessions",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "CASCADE"
+      },
+      {
+        "key": "confession_continuations_public_revision_id_foreign",
+        "local": "public_revision_id",
+        "table": "confession_continuation_revisions",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "SET NULL"
+      }
+    ],
+    "checks": []
+  },
+  "confession_continuation_revisions": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "continuation_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "revision": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "body": {
+        "source": "text",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "status": {
+        "source": "varchar(20)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": "'pending'",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "reviewed_by_user_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "reviewed_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "updated_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "confession_continuation_revisions_reviewed_by_user_id_foreign": {
+        "unique": false,
+        "columns": [
+          "reviewed_by_user_id"
+        ]
+      },
+      "confession_continuation_revisions_status_created_at_index": {
+        "unique": false,
+        "columns": [
+          "status",
+          "created_at"
+        ]
+      },
+      "continuation_revision_unique": {
+        "unique": true,
+        "columns": [
+          "continuation_id",
+          "revision"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "confession_continuation_revisions_continuation_id_foreign",
+        "local": "continuation_id",
+        "table": "confession_continuations",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "CASCADE"
+      },
+      {
+        "key": "confession_continuation_revisions_reviewed_by_user_id_foreign",
+        "local": "reviewed_by_user_id",
+        "table": "users",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "SET NULL"
+      }
+    ],
+    "checks": []
+  },
+  "confession_follows": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "user_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "confession_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": false,
+        "default": "current_timestamp()",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "confession_follow_once": {
+        "unique": true,
+        "columns": [
+          "user_id",
+          "confession_id"
+        ]
+      },
+      "confession_follow_recipients": {
+        "unique": false,
+        "columns": [
+          "confession_id",
+          "user_id"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "confession_follows_confession_id_foreign",
+        "local": "confession_id",
+        "table": "confessions",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "CASCADE"
+      },
+      {
+        "key": "confession_follows_user_id_foreign",
+        "local": "user_id",
+        "table": "users",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "CASCADE"
+      }
+    ],
+    "checks": []
+  },
+  "confession_ownerships": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "confession_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "user_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "session_token_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "owner_token_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "recovery_token_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "credential_version": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "1",
+        "extra": "",
+        "collation": null
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "updated_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "device_token_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      }
+    },
+    "keys": {
+      "confession_ownerships_confession_id_unique": {
+        "unique": true,
+        "columns": [
+          "confession_id"
+        ]
+      },
+      "confession_ownerships_device_token_hash_index": {
+        "unique": false,
+        "columns": [
+          "device_token_hash"
+        ]
+      },
+      "confession_ownerships_recovery_token_hash_index": {
+        "unique": false,
+        "columns": [
+          "recovery_token_hash"
+        ]
+      },
+      "confession_ownerships_session_token_hash_index": {
+        "unique": false,
+        "columns": [
+          "session_token_hash"
+        ]
+      },
+      "confession_owner_account": {
+        "unique": false,
+        "columns": [
+          "user_id",
+          "confession_id"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "confession_ownerships_confession_id_foreign",
+        "local": "confession_id",
+        "table": "confessions",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "CASCADE"
+      },
+      {
+        "key": "confession_ownerships_user_id_foreign",
+        "local": "user_id",
+        "table": "users",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "SET NULL"
+      }
+    ],
+    "checks": []
+  },
+  "confession_participants": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "confession_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "participant_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "author_alias": {
+        "source": "varchar(15)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "updated_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "confession_participant_identity_unique": {
+        "unique": true,
+        "columns": [
+          "confession_id",
+          "participant_hash"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "confession_participants_confession_id_foreign",
+        "local": "confession_id",
+        "table": "confessions",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "CASCADE"
+      }
+    ],
+    "checks": []
+  },
+  "confession_readers": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "confession_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "reader_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "last_seen_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "confession_readers_confession_id_reader_hash_unique": {
+        "unique": true,
+        "columns": [
+          "confession_id",
+          "reader_hash"
+        ]
+      },
+      "confession_readers_last_seen_at_index": {
+        "unique": false,
+        "columns": [
+          "last_seen_at"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "confession_readers_confession_id_foreign",
+        "local": "confession_id",
+        "table": "confessions",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "CASCADE"
+      }
+    ],
+    "checks": []
+  },
+  "confession_revisions": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "confession_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "revision": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "title": {
+        "source": "varchar(120)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "author_display_name": {
+        "source": "varchar(120)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "body": {
+        "source": "text",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "category_key": {
+        "source": "varchar(40)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "response_expectation": {
+        "source": "varchar(16)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "status": {
+        "source": "varchar(24)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": "'pending'",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "updated_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "reviewed_by_user_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "reviewed_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "moderator_message": {
+        "source": "text",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "subtopic_key": {
+        "source": "varchar(64)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      }
+    },
+    "keys": {
+      "confession_revisions_confession_id_revision_unique": {
+        "unique": true,
+        "columns": [
+          "confession_id",
+          "revision"
+        ]
+      },
+      "confession_revisions_reviewed_by_user_id_foreign": {
+        "unique": false,
+        "columns": [
+          "reviewed_by_user_id"
+        ]
+      },
+      "confession_revisions_status_created_at_index": {
+        "unique": false,
+        "columns": [
+          "status",
+          "created_at"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "confession_revisions_confession_id_foreign",
+        "local": "confession_id",
+        "table": "confessions",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "CASCADE"
+      },
+      {
+        "key": "confession_revisions_reviewed_by_user_id_foreign",
+        "local": "reviewed_by_user_id",
+        "table": "users",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "SET NULL"
+      }
+    ],
+    "checks": []
+  },
+  "confession_search_documents": {
+    "columns": {
+      "confession_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "title": {
+        "source": "text",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "body": {
+        "source": "text",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      }
+    },
+    "keys": {
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "confession_id"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "confession_search_documents_confession_id_foreign",
+        "local": "confession_id",
+        "table": "confessions",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "CASCADE"
+      }
+    ],
+    "checks": []
+  },
+  "confession_search_grams": {
+    "columns": {
+      "locale": {
+        "source": "varchar(10)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "gram": {
+        "source": "char(16)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "confession_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "confession_search_grams_confession_id_index": {
+        "unique": false,
+        "columns": [
+          "confession_id"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "locale",
+          "gram",
+          "confession_id"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "confession_search_grams_confession_id_foreign",
+        "local": "confession_id",
+        "table": "confession_search_documents",
+        "column": "confession_id",
+        "update": "RESTRICT",
+        "delete": "CASCADE"
+      }
+    ],
+    "checks": []
+  },
+  "confession_subtopics": {
+    "columns": {
+      "confession_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "revision_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "locale": {
+        "source": "varchar(10)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "category_key": {
+        "source": "varchar(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "subtopic_key": {
+        "source": "varchar(64)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "content_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "method": {
+        "source": "varchar(12)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "updated_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "confession_subtopics_revision_id_foreign": {
+        "unique": false,
+        "columns": [
+          "revision_id"
+        ]
+      },
+      "confession_subtopic_discovery": {
+        "unique": false,
+        "columns": [
+          "locale",
+          "category_key",
+          "subtopic_key",
+          "content_hash"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "confession_id"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "confession_subtopics_confession_id_foreign",
+        "local": "confession_id",
+        "table": "confessions",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "CASCADE"
+      },
+      {
+        "key": "confession_subtopics_revision_id_foreign",
+        "local": "revision_id",
+        "table": "confession_revisions",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "CASCADE"
+      }
+    ],
+    "checks": []
+  },
+  "confession_support_reactions": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "confession_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "participant_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "is_active": {
+        "source": "tinyint(1)",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "1",
+        "extra": "",
+        "collation": null
+      },
+      "last_idempotency_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "last_payload_fingerprint": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "updated_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "confession_support_participant_unique": {
+        "unique": true,
+        "columns": [
+          "confession_id",
+          "participant_hash"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "confession_support_reactions_confession_id_foreign",
+        "local": "confession_id",
+        "table": "confessions",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "CASCADE"
+      }
+    ],
+    "checks": []
+  },
+  "editorial_calendar": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "grant_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "submission_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "fingerprint": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "locale": {
+        "source": "varchar(16)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "category_key": {
+        "source": "varchar(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "publish_at": {
+        "source": "datetime",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "ciphertext": {
+        "source": "text",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "status": {
+        "source": "varchar(16)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "attempts": {
+        "source": "smallint(5) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      },
+      "confession_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "updated_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "editorial_calendar_confession_id_foreign": {
+        "unique": false,
+        "columns": [
+          "confession_id"
+        ]
+      },
+      "editorial_calendar_grant_id_foreign": {
+        "unique": false,
+        "columns": [
+          "grant_id"
+        ]
+      },
+      "editorial_calendar_submission_hash_unique": {
+        "unique": true,
+        "columns": [
+          "submission_hash"
+        ]
+      },
+      "editorial_due": {
+        "unique": false,
+        "columns": [
+          "status",
+          "publish_at",
+          "id"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "editorial_calendar_confession_id_foreign",
+        "local": "confession_id",
+        "table": "confessions",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "SET NULL"
+      },
+      {
+        "key": "editorial_calendar_grant_id_foreign",
+        "local": "grant_id",
+        "table": "moderator_grants",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "SET NULL"
+      }
+    ],
+    "checks": []
+  },
+  "failed_jobs": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "uuid": {
+        "source": "varchar(255)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "connection": {
+        "source": "varchar(255)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "queue": {
+        "source": "varchar(255)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "payload": {
+        "source": "longtext",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "exception": {
+        "source": "longtext",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "failed_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": false,
+        "default": "current_timestamp()",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "failed_jobs_connection_queue_failed_at_index": {
+        "unique": false,
+        "columns": [
+          "connection",
+          "queue",
+          "failed_at"
+        ]
+      },
+      "failed_jobs_uuid_unique": {
+        "unique": true,
+        "columns": [
+          "uuid"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "foreign": [],
+    "checks": []
+  },
+  "growth_months": {
+    "columns": {
+      "month": {
+        "source": "char(7)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "locale": {
+        "source": "varchar(16)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "indexed_pages": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "impressions": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "clicks": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "ad_impressions": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "earnings": {
+        "source": "decimal(16,4)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "currency": {
+        "source": "char(3)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "search_updated_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "ads_updated_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "measured_responses": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "ad_responses": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "ad_page_views": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "active_view_pct": {
+        "source": "decimal(5,2)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "month",
+          "locale"
+        ]
+      }
+    },
+    "foreign": [],
+    "checks": []
+  },
+  "growth_search_countries": {
+    "columns": {
+      "month": {
+        "source": "char(7)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "locale": {
+        "source": "varchar(16)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "country": {
+        "source": "char(3)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "impressions": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "clicks": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "fetched_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "month",
+          "locale",
+          "country"
+        ]
+      }
+    },
+    "foreign": [],
+    "checks": []
+  },
+  "growth_search_performance": {
+    "columns": {
+      "site_key": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "locale": {
+        "source": "varchar(16)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "period": {
+        "source": "varchar(10)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "clicks": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "impressions": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "position": {
+        "source": "decimal(16,8)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "incomplete": {
+        "source": "tinyint(1)",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "fetched_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "site_key",
+          "period",
+          "locale"
+        ]
+      }
+    },
+    "foreign": [],
+    "checks": []
+  },
+  "growth_search_topics": {
+    "columns": {
+      "site_key": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "month": {
+        "source": "char(7)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "locale": {
+        "source": "varchar(10)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "country": {
+        "source": "char(3)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "category_key": {
+        "source": "varchar(40)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "intent": {
+        "source": "varchar(12)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "impressions": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "clicks": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "fetched_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "site_key",
+          "month",
+          "locale",
+          "country",
+          "category_key",
+          "intent"
+        ]
+      }
+    },
+    "foreign": [],
+    "checks": []
+  },
+  "indexnow_deliveries": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "moderation_outbox_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "event_key": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "attempts": {
+        "source": "smallint(5) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      },
+      "next_attempt_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "claimed_until": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "delivered_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "failed_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "response_code": {
+        "source": "smallint(5) unsigned",
+        "target": "INTEGER",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "last_error_code": {
+        "source": "varchar(40)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "updated_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "site_key": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      }
+    },
+    "keys": {
+      "indexnow_deliveries_event_key_unique": {
+        "unique": true,
+        "columns": [
+          "event_key"
+        ]
+      },
+      "indexnow_deliveries_moderation_outbox_id_foreign": {
+        "unique": false,
+        "columns": [
+          "moderation_outbox_id"
+        ]
+      },
+      "indexnow_deliveries_next_attempt_at_index": {
+        "unique": false,
+        "columns": [
+          "next_attempt_at"
+        ]
+      },
+      "indexnow_delivery_pending": {
+        "unique": false,
+        "columns": [
+          "delivered_at",
+          "failed_at",
+          "next_attempt_at"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "indexnow_deliveries_moderation_outbox_id_foreign",
+        "local": "moderation_outbox_id",
+        "table": "moderation_outbox",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "CASCADE"
+      }
+    ],
+    "checks": []
+  },
+  "jobs": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "queue": {
+        "source": "varchar(255)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "payload": {
+        "source": "longtext",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "attempts": {
+        "source": "smallint(5) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "reserved_at": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "available_at": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "created_at": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "jobs_queue_index": {
+        "unique": false,
+        "columns": [
+          "queue"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "foreign": [],
+    "checks": []
+  },
+  "job_batches": {
+    "columns": {
+      "id": {
+        "source": "varchar(255)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "name": {
+        "source": "varchar(255)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "total_jobs": {
+        "source": "int(11)",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "pending_jobs": {
+        "source": "int(11)",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "failed_jobs": {
+        "source": "int(11)",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "failed_job_ids": {
+        "source": "longtext",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "options": {
+        "source": "mediumtext",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "cancelled_at": {
+        "source": "int(11)",
+        "target": "INTEGER",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "created_at": {
+        "source": "int(11)",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "finished_at": {
+        "source": "int(11)",
+        "target": "INTEGER",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "foreign": [],
+    "checks": []
+  },
+  "migrations": {
+    "columns": {
+      "id": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "migration": {
+        "source": "varchar(255)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "batch": {
+        "source": "int(11)",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "foreign": [],
+    "checks": []
+  },
+  "moderation_appeals": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "target_type": {
+        "source": "varchar(16)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "target_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "confession_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "hide_audit_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "owner_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "idempotency_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "payload_fingerprint": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "details": {
+        "source": "text",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "status": {
+        "source": "varchar(16)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": "'pending'",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "resolution": {
+        "source": "varchar(16)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "reviewed_by_user_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "resolution_audit_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "lock_version": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "1",
+        "extra": "",
+        "collation": null
+      },
+      "reviewed_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "updated_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "staff_assignee_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "appeal_parent_status": {
+        "unique": false,
+        "columns": [
+          "confession_id",
+          "status"
+        ]
+      },
+      "appeal_queue_status_time": {
+        "unique": false,
+        "columns": [
+          "status",
+          "created_at"
+        ]
+      },
+      "moderation_appeals_hide_audit_id_unique": {
+        "unique": true,
+        "columns": [
+          "hide_audit_id"
+        ]
+      },
+      "moderation_appeals_idempotency_hash_unique": {
+        "unique": true,
+        "columns": [
+          "idempotency_hash"
+        ]
+      },
+      "moderation_appeals_resolution_audit_id_foreign": {
+        "unique": false,
+        "columns": [
+          "resolution_audit_id"
+        ]
+      },
+      "moderation_appeals_reviewed_by_user_id_foreign": {
+        "unique": false,
+        "columns": [
+          "reviewed_by_user_id"
+        ]
+      },
+      "moderation_appeals_staff_assignee_id_status_index": {
+        "unique": false,
+        "columns": [
+          "staff_assignee_id",
+          "status"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "moderation_appeals_confession_id_foreign",
+        "local": "confession_id",
+        "table": "confessions",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "CASCADE"
+      },
+      {
+        "key": "moderation_appeals_hide_audit_id_foreign",
+        "local": "hide_audit_id",
+        "table": "moderation_audits",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "RESTRICT"
+      },
+      {
+        "key": "moderation_appeals_resolution_audit_id_foreign",
+        "local": "resolution_audit_id",
+        "table": "moderation_audits",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "SET NULL"
+      },
+      {
+        "key": "moderation_appeals_reviewed_by_user_id_foreign",
+        "local": "reviewed_by_user_id",
+        "table": "users",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "SET NULL"
+      },
+      {
+        "key": "moderation_appeals_staff_assignee_id_foreign",
+        "local": "staff_assignee_id",
+        "table": "users",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "SET NULL"
+      }
+    ],
+    "checks": []
+  },
+  "moderation_audits": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "actor_user_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "grant_snapshot": {
+        "source": "longtext",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_bin"
+      },
+      "target_type": {
+        "source": "varchar(32)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "target_key": {
+        "source": "varchar(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "target_public_id": {
+        "source": "varchar(43)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "revision_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "decision": {
+        "source": "varchar(32)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "reason_code": {
+        "source": "varchar(40)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "reason": {
+        "source": "varchar(500)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "internal_note_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "author_message_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "previous_state": {
+        "source": "varchar(32)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "new_state": {
+        "source": "varchar(32)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "expected_lock_version": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "resulting_lock_version": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "previous_public_revision_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "new_public_revision_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "idempotency_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "idempotency_fingerprint": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "request_id": {
+        "source": "char(36)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": false,
+        "default": "current_timestamp()",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "moderation_audits_actor_time": {
+        "unique": false,
+        "columns": [
+          "actor_user_id",
+          "created_at"
+        ]
+      },
+      "moderation_audits_idempotency_hash_unique": {
+        "unique": true,
+        "columns": [
+          "idempotency_hash"
+        ]
+      },
+      "moderation_audits_month_actor": {
+        "unique": false,
+        "columns": [
+          "target_type",
+          "created_at",
+          "actor_user_id"
+        ]
+      },
+      "moderation_audits_target_time": {
+        "unique": false,
+        "columns": [
+          "target_type",
+          "target_key",
+          "created_at"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "moderation_audits_actor_user_id_foreign",
+        "local": "actor_user_id",
+        "table": "users",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "SET NULL"
+      }
+    ],
+    "checks": [
+      "json_valid(\"grant_snapshot\")"
+    ]
+  },
+  "moderation_outbox": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "event_key": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "target_public_id": {
+        "source": "varchar(43)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "event_type": {
+        "source": "varchar(32)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "visibility_version": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "revision_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "revision_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "locale": {
+        "source": "varchar(10)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "category_key": {
+        "source": "varchar(40)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "occurred_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "dispatched_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "attempts": {
+        "source": "smallint(5) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      },
+      "last_error_code": {
+        "source": "varchar(40)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "updated_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "moderation_outbox_event_key_unique": {
+        "unique": true,
+        "columns": [
+          "event_key"
+        ]
+      },
+      "moderation_outbox_pending": {
+        "unique": false,
+        "columns": [
+          "dispatched_at",
+          "occurred_at"
+        ]
+      },
+      "moderation_outbox_target_generation": {
+        "unique": false,
+        "columns": [
+          "target_public_id",
+          "visibility_version"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "foreign": [],
+    "checks": []
+  },
+  "moderator_grants": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "user_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "role": {
+        "source": "varchar(16)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "locale": {
+        "source": "varchar(10)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": "'*'",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "is_active": {
+        "source": "tinyint(1)",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "1",
+        "extra": "",
+        "collation": null
+      },
+      "granted_by_user_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "changed_by_user_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "reason": {
+        "source": "varchar(500)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "revoked_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "updated_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "moderator_grants_actor_role_locale_unique": {
+        "unique": true,
+        "columns": [
+          "user_id",
+          "role",
+          "locale"
+        ]
+      },
+      "moderator_grants_changed_by_user_id_foreign": {
+        "unique": false,
+        "columns": [
+          "changed_by_user_id"
+        ]
+      },
+      "moderator_grants_granted_by_user_id_foreign": {
+        "unique": false,
+        "columns": [
+          "granted_by_user_id"
+        ]
+      },
+      "moderator_grants_lookup": {
+        "unique": false,
+        "columns": [
+          "locale",
+          "role",
+          "is_active",
+          "user_id"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "moderator_grants_changed_by_user_id_foreign",
+        "local": "changed_by_user_id",
+        "table": "users",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "SET NULL"
+      },
+      {
+        "key": "moderator_grants_granted_by_user_id_foreign",
+        "local": "granted_by_user_id",
+        "table": "users",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "SET NULL"
+      },
+      {
+        "key": "moderator_grants_user_id_foreign",
+        "local": "user_id",
+        "table": "users",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "CASCADE"
+      }
+    ],
+    "checks": []
+  },
+  "moderator_mfas": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "user_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "secret_ciphertext": {
+        "source": "text",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "pending_secret_ciphertext": {
+        "source": "text",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "confirmed_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "last_counter": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "updated_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "moderator_mfas_user_id_unique": {
+        "unique": true,
+        "columns": [
+          "user_id"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "moderator_mfas_user_id_foreign",
+        "local": "user_id",
+        "table": "users",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "CASCADE"
+      }
+    ],
+    "checks": []
+  },
+  "moderator_recovery_codes": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "user_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "code_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "used_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "updated_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "moderator_recovery_codes_code_hash_unique": {
+        "unique": true,
+        "columns": [
+          "code_hash"
+        ]
+      },
+      "moderator_recovery_codes_user_id_used_at_index": {
+        "unique": false,
+        "columns": [
+          "user_id",
+          "used_at"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "moderator_recovery_codes_user_id_foreign",
+        "local": "user_id",
+        "table": "users",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "CASCADE"
+      }
+    ],
+    "checks": []
+  },
+  "participation_idempotencies": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "idempotency_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "payload_fingerprint": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "target_type": {
+        "source": "varchar(24)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "target_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "action": {
+        "source": "varchar(24)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": false,
+        "default": "current_timestamp()",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "participation_idempotencies_idempotency_hash_unique": {
+        "unique": true,
+        "columns": [
+          "idempotency_hash"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "foreign": [],
+    "checks": []
+  },
+  "participation_outbox": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "event_key": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "confession_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "event_type": {
+        "source": "varchar(32)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "visibility_version": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "target_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "follower_cursor_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "occurred_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "dispatched_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "attempts": {
+        "source": "smallint(5) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      },
+      "last_error_code": {
+        "source": "varchar(40)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "updated_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "participation_outbox_confession_id_foreign": {
+        "unique": false,
+        "columns": [
+          "confession_id"
+        ]
+      },
+      "participation_outbox_event_key_unique": {
+        "unique": true,
+        "columns": [
+          "event_key"
+        ]
+      },
+      "participation_outbox_pending": {
+        "unique": false,
+        "columns": [
+          "dispatched_at",
+          "occurred_at"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "participation_outbox_confession_id_foreign",
+        "local": "confession_id",
+        "table": "confessions",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "CASCADE"
+      }
+    ],
+    "checks": []
+  },
+  "password_reset_tokens": {
+    "columns": {
+      "email": {
+        "source": "varchar(255)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "token": {
+        "source": "varchar(255)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "email"
+        ]
+      }
+    },
+    "foreign": [],
+    "checks": []
+  },
+  "provider_costs": {
+    "columns": {
+      "month": {
+        "source": "char(7)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "project_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "reported_microcents": {
+        "source": "bigint(20)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "estimated_microcents": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "checked_at": {
+        "source": "datetime",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "month"
+        ]
+      }
+    },
+    "foreign": [],
+    "checks": []
+  },
+  "public_traffic_months": {
+    "columns": {
+      "month": {
+        "source": "char(7)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "locale": {
+        "source": "varchar(12)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "surface": {
+        "source": "varchar(16)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "responses": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      },
+      "slot_responses": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "month",
+          "locale",
+          "surface"
+        ]
+      }
+    },
+    "foreign": [],
+    "checks": []
+  },
+  "report_groups": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "target_type": {
+        "source": "varchar(16)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "target_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "confession_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "channel": {
+        "source": "varchar(12)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "status": {
+        "source": "varchar(16)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": "'pending'",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "priority": {
+        "source": "varchar(16)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": "'normal'",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "report_count": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      },
+      "last_reason_code": {
+        "source": "varchar(32)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "lock_version": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "1",
+        "extra": "",
+        "collation": null
+      },
+      "resolved_by_user_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "resolution": {
+        "source": "varchar(16)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "first_reported_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": false,
+        "default": "current_timestamp()",
+        "extra": "",
+        "collation": null
+      },
+      "last_reported_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": false,
+        "default": "current_timestamp()",
+        "extra": "",
+        "collation": null
+      },
+      "resolved_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "updated_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "staff_assignee_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "review_started_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "urgent_reason": {
+        "source": "varchar(16)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      }
+    },
+    "keys": {
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      },
+      "report_groups_resolved_by_user_id_foreign": {
+        "unique": false,
+        "columns": [
+          "resolved_by_user_id"
+        ]
+      },
+      "report_groups_staff_assignee_id_status_index": {
+        "unique": false,
+        "columns": [
+          "staff_assignee_id",
+          "status"
+        ]
+      },
+      "report_groups_status_priority_review_started_at_index": {
+        "unique": false,
+        "columns": [
+          "status",
+          "priority",
+          "review_started_at"
+        ]
+      },
+      "report_parent_status": {
+        "unique": false,
+        "columns": [
+          "confession_id",
+          "status"
+        ]
+      },
+      "report_queue_priority": {
+        "unique": false,
+        "columns": [
+          "status",
+          "priority",
+          "created_at"
+        ]
+      },
+      "report_target_channel_unique": {
+        "unique": true,
+        "columns": [
+          "target_type",
+          "target_id",
+          "channel"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "report_groups_confession_id_foreign",
+        "local": "confession_id",
+        "table": "confessions",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "CASCADE"
+      },
+      {
+        "key": "report_groups_resolved_by_user_id_foreign",
+        "local": "resolved_by_user_id",
+        "table": "users",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "SET NULL"
+      },
+      {
+        "key": "report_groups_staff_assignee_id_foreign",
+        "local": "staff_assignee_id",
+        "table": "users",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "SET NULL"
+      }
+    ],
+    "checks": []
+  },
+  "report_submissions": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "report_group_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "reporter_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "idempotency_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "payload_fingerprint": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "reason_code": {
+        "source": "varchar(32)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "details": {
+        "source": "text",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": false,
+        "default": "current_timestamp()",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      },
+      "reporter_fact_once_per_group": {
+        "unique": true,
+        "columns": [
+          "report_group_id",
+          "reporter_hash",
+          "payload_fingerprint"
+        ]
+      },
+      "report_submissions_idempotency_hash_unique": {
+        "unique": true,
+        "columns": [
+          "idempotency_hash"
+        ]
+      },
+      "report_submission_group_time": {
+        "unique": false,
+        "columns": [
+          "report_group_id",
+          "created_at"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "report_submissions_report_group_id_foreign",
+        "local": "report_group_id",
+        "table": "report_groups",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "CASCADE"
+      }
+    ],
+    "checks": []
+  },
+  "scheduled_job_statuses": {
+    "columns": {
+      "job": {
+        "source": "varchar(48)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "succeeded_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "failed_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "job"
+        ]
+      }
+    },
+    "foreign": [],
+    "checks": []
+  },
+  "search_evidence": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "site_key": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "confession_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "visibility_version": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "public_revision_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "engine": {
+        "source": "varchar(20)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "source": {
+        "source": "varchar(16)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "signal": {
+        "source": "varchar(24)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "value": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "observed_at": {
+        "source": "datetime",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "created_at": {
+        "source": "datetime",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "fingerprint": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      }
+    },
+    "keys": {
+      "evidence_filter": {
+        "unique": false,
+        "columns": [
+          "site_key",
+          "engine",
+          "signal",
+          "observed_at"
+        ]
+      },
+      "evidence_recent": {
+        "unique": false,
+        "columns": [
+          "site_key",
+          "observed_at",
+          "id"
+        ]
+      },
+      "evidence_version": {
+        "unique": false,
+        "columns": [
+          "confession_id",
+          "visibility_version",
+          "public_revision_id",
+          "engine",
+          "observed_at"
+        ]
+      },
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      },
+      "search_evidence_fingerprint_unique": {
+        "unique": true,
+        "columns": [
+          "fingerprint"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "search_evidence_confession_id_foreign",
+        "local": "confession_id",
+        "table": "confessions",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "CASCADE"
+      }
+    ],
+    "checks": []
+  },
+  "search_sync_state": {
+    "columns": {
+      "site_key": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "task": {
+        "source": "varchar(48)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "work_day": {
+        "source": "date",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "attempts": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      },
+      "attempted_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "completed_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "last_issue": {
+        "source": "varchar(24)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      }
+    },
+    "keys": {
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "site_key",
+          "task"
+        ]
+      }
+    },
+    "foreign": [],
+    "checks": []
+  },
+  "search_url_checks": {
+    "columns": {
+      "confession_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "site_key": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "visibility_version": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "indexed": {
+        "source": "tinyint(1)",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "checked_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "reason": {
+        "source": "varchar(32)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "first_pass_seconds": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "last_crawled_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "first_fresh_pass_seconds": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "observed_windows": {
+        "source": "longtext",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_bin"
+      }
+    },
+    "keys": {
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "confession_id",
+          "site_key"
+        ]
+      },
+      "search_url_checks_site_key_checked_at_index": {
+        "unique": false,
+        "columns": [
+          "site_key",
+          "checked_at"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "search_url_checks_confession_id_foreign",
+        "local": "confession_id",
+        "table": "confessions",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "CASCADE"
+      }
+    ],
+    "checks": [
+      "json_valid(\"observed_windows\")"
+    ]
+  },
+  "seo_check_results": {
+    "columns": {
+      "locale": {
+        "source": "varchar(16)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "checked_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "checked": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "unavailable": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "wrong_canonical": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "not_indexable": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "missing_link": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "sitemap_errors": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "origin_hash": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "privacy": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "service_error": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "samples": {
+        "source": "longtext",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_bin"
+      }
+    },
+    "keys": {
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "locale"
+        ]
+      }
+    },
+    "foreign": [],
+    "checks": [
+      "json_valid(\"samples\")"
+    ]
+  },
+  "sessions": {
+    "columns": {
+      "id": {
+        "source": "varchar(255)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "user_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "ip_address": {
+        "source": "varchar(45)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "user_agent": {
+        "source": "text",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "payload": {
+        "source": "longtext",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "last_activity": {
+        "source": "int(11)",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      },
+      "sessions_last_activity_index": {
+        "unique": false,
+        "columns": [
+          "last_activity"
+        ]
+      },
+      "sessions_user_id_index": {
+        "unique": false,
+        "columns": [
+          "user_id"
+        ]
+      }
+    },
+    "foreign": [],
+    "checks": []
+  },
+  "site_integration_settings": {
+    "columns": {
+      "id": {
+        "source": "tinyint(3) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "ga4_enabled": {
+        "source": "tinyint(1)",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      },
+      "ga4_measurement_id": {
+        "source": "varchar(32)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "ads_enabled": {
+        "source": "tinyint(1)",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      },
+      "adsense_client_id": {
+        "source": "varchar(32)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "story_slot_enabled": {
+        "source": "tinyint(1)",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      },
+      "story_slot_id": {
+        "source": "varchar(32)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "updated_by_user_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "lock_version": {
+        "source": "int(10) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "1",
+        "extra": "",
+        "collation": null
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "updated_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "ads_txt_enabled": {
+        "source": "tinyint(1)",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      },
+      "mobile_story_slot_id": {
+        "source": "varchar(20)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "home_slot_enabled": {
+        "source": "tinyint(1)",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      },
+      "home_slot_id": {
+        "source": "varchar(20)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "mobile_home_slot_id": {
+        "source": "varchar(20)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "topic_slot_enabled": {
+        "source": "tinyint(1)",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      },
+      "topic_slot_id": {
+        "source": "varchar(20)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "mobile_topic_slot_id": {
+        "source": "varchar(20)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      }
+    },
+    "keys": {
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      },
+      "site_integration_settings_updated_by_user_id_foreign": {
+        "unique": false,
+        "columns": [
+          "updated_by_user_id"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "site_integration_settings_updated_by_user_id_foreign",
+        "local": "updated_by_user_id",
+        "table": "users",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "SET NULL"
+      }
+    ],
+    "checks": []
+  },
+  "users": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "name": {
+        "source": "varchar(255)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "email": {
+        "source": "varchar(255)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "email_verified_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "password": {
+        "source": "varchar(255)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "remember_token": {
+        "source": "varchar(100)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "updated_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "preferred_locale": {
+        "source": "varchar(10)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": "'en'",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "in_app_notifications": {
+        "source": "tinyint(1)",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "1",
+        "extra": "",
+        "collation": null
+      },
+      "email_notifications": {
+        "source": "tinyint(1)",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      },
+      "staff_enrolled_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      },
+      "users_email_unique": {
+        "unique": true,
+        "columns": [
+          "email"
+        ]
+      }
+    },
+    "foreign": [],
+    "checks": []
+  },
+  "user_notifications": {
+    "columns": {
+      "id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "auto_increment",
+        "collation": null
+      },
+      "user_id": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "event_key": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "event_type": {
+        "source": "varchar(32)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "in_app": {
+        "source": "tinyint(1)",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "1",
+        "extra": "",
+        "collation": null
+      },
+      "read_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "email_sent_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "email_skipped_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "email_claimed_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "email_attempts": {
+        "source": "smallint(5) unsigned",
+        "target": "INTEGER",
+        "nullable": false,
+        "default": "0",
+        "extra": "",
+        "collation": null
+      },
+      "last_error_code": {
+        "source": "varchar(40)",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "created_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": false,
+        "default": "current_timestamp()",
+        "extra": "",
+        "collation": null
+      },
+      "email_next_attempt_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      },
+      "email_failed_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": true,
+        "default": "NULL",
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "id"
+        ]
+      },
+      "user_notification_email_pending": {
+        "unique": false,
+        "columns": [
+          "email_sent_at",
+          "email_skipped_at",
+          "email_claimed_at",
+          "created_at"
+        ]
+      },
+      "user_notification_email_retry": {
+        "unique": false,
+        "columns": [
+          "email_failed_at",
+          "email_next_attempt_at"
+        ]
+      },
+      "user_notification_event_once": {
+        "unique": true,
+        "columns": [
+          "user_id",
+          "event_key"
+        ]
+      },
+      "user_notification_inbox": {
+        "unique": false,
+        "columns": [
+          "user_id",
+          "in_app",
+          "created_at"
+        ]
+      }
+    },
+    "foreign": [
+      {
+        "key": "user_notifications_user_id_foreign",
+        "local": "user_id",
+        "table": "users",
+        "column": "id",
+        "update": "RESTRICT",
+        "delete": "CASCADE"
+      }
+    ],
+    "checks": []
+  }
+}

@@ -1,0 +1,16 @@
+{
+    "$schema": "node_modules/wrangler/config-schema.json",
+    "name": "lavbe-reader-loopback",
+    "main": "src/reader-window.ts",
+    "compatibility_date": "2026-05-01",
+    "workers_dev": false,
+    "preview_urls": false,
+    "triggers": { "crons": [] },
+    "assets": {
+        "directory": ".generated/static",
+        "binding": "ASSETS",
+        "run_worker_first": true,
+        "html_handling": "none"
+    },
+    "services": [{ "binding": "READER", "service": "lavbe-private-reader" }]
+}

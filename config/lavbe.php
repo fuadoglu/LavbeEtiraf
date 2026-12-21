@@ -89,6 +89,7 @@ return [
         ],
         'actions' => [
             'guest_submission' => ['attempts' => 10, 'decay_seconds' => 60],
+            'language_selection' => ['attempts' => 60, 'decay_seconds' => 60],
             'guest_owner_transition' => ['attempts' => 10, 'decay_seconds' => 60],
             'guest_recovery' => ['attempts' => 5, 'decay_seconds' => 60],
             'moderator_login' => ['attempts' => 5, 'decay_seconds' => 60],

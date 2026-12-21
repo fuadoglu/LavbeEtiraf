@@ -1,0 +1,3884 @@
+{
+  "definitions": {
+    "get": 54,
+    "post": 58,
+    "match": 1
+  },
+  "runtime_routes": 118,
+  "routes": [
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "/",
+      "name": "root",
+      "action": "Closure",
+      "middleware": [
+        "web"
+      ],
+      "path": "routes/web.php:54",
+      "dynamic": false,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "_ui/admin-preview",
+      "name": "admin.preview",
+      "action": "Closure",
+      "middleware": [
+        "web"
+      ],
+      "path": "routes/web.php:270",
+      "dynamic": false,
+      "environment": "local/testing"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "admin",
+      "name": "admin.placeholder",
+      "action": "Closure",
+      "middleware": [
+        "web"
+      ],
+      "path": "routes/web.php:276",
+      "dynamic": false,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "ads.txt",
+      "name": "ads.txt",
+      "action": "App\\Http\\Controllers\\SiteIntegrationController@adsTxt",
+      "middleware": [
+        "web"
+      ],
+      "path": null,
+      "dynamic": false,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "ready",
+      "name": "ready",
+      "action": "App\\Http\\Controllers\\ReadinessController",
+      "middleware": [],
+      "path": null,
+      "dynamic": false,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "robots.txt",
+      "name": "robots",
+      "action": "App\\Http\\Controllers\\SitemapController@robots",
+      "middleware": [
+        "web"
+      ],
+      "path": null,
+      "dynamic": false,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "scheduler-health",
+      "name": "scheduler-health",
+      "action": "App\\Http\\Controllers\\SchedulerHealthController",
+      "middleware": [],
+      "path": null,
+      "dynamic": false,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "sitemap-{locale}-{page}.xml",
+      "name": "sitemap.part",
+      "action": "App\\Http\\Controllers\\SitemapController@locale",
+      "middleware": [
+        "web"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "sitemap.xml",
+      "name": "sitemap.index",
+      "action": "App\\Http\\Controllers\\SitemapController@index",
+      "middleware": [
+        "web"
+      ],
+      "path": null,
+      "dynamic": false,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "storage/{path}",
+      "name": "storage.local",
+      "action": "Closure",
+      "middleware": [],
+      "path": "vendor/laravel/framework/src/Illuminate/Filesystem/FilesystemServiceProvider.php:111",
+      "dynamic": true,
+      "environment": "framework-config"
+    },
+    {
+      "domain": null,
+      "method": "PUT",
+      "uri": "storage/{path}",
+      "name": "storage.local.upload",
+      "action": "Closure",
+      "middleware": [],
+      "path": "vendor/laravel/framework/src/Illuminate/Filesystem/FilesystemServiceProvider.php:119",
+      "dynamic": true,
+      "environment": "framework-config"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "topic/{category}",
+      "name": "topic.legacy",
+      "action": "Closure",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\NormalizeFeedPage"
+      ],
+      "path": "routes/web.php:251",
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "up",
+      "name": null,
+      "action": "Illuminate\\Foundation\\Http\\HealthCheck",
+      "middleware": [],
+      "path": null,
+      "dynamic": false,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{key}.txt",
+      "name": "indexnow.key",
+      "action": "App\\Http\\Controllers\\IndexNowKeyController",
+      "middleware": [
+        "web"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}",
+      "name": "home",
+      "action": "App\\Http\\Controllers\\FeedController",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\NormalizeFeedPage"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/appeal/{type}/{targetPublicId}",
+      "name": "appeals.create",
+      "action": "App\\Http\\Controllers\\AppealController@create",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/appeal/{type}/{targetPublicId}",
+      "name": "appeals.store",
+      "action": "App\\Http\\Controllers\\AppealController@store",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/comment/{commentPublicId}",
+      "name": "participation.comment.status",
+      "action": "App\\Http\\Controllers\\ParticipationController@commentStatus",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/comment/{commentPublicId}/recover",
+      "name": "participation.comment.recovery.form",
+      "action": "App\\Http\\Controllers\\ParticipationController@recoveryForm",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/comment/{commentPublicId}/recover",
+      "name": "participation.comment.recovery",
+      "action": "App\\Http\\Controllers\\ParticipationController@recover",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/comment/{commentPublicId}/withdraw",
+      "name": "participation.comment.withdraw",
+      "action": "App\\Http\\Controllers\\ParticipationController@withdrawComment",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/confession/{publicId}",
+      "name": "confessions.public",
+      "action": "App\\Http\\Controllers\\PublicConfessionController@show",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/confession/{publicId}/ad-check",
+      "name": "confessions.ad-check",
+      "action": "App\\Http\\Controllers\\PublicConfessionController@adCheck",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/confession/{publicId}/comment",
+      "name": "confessions.comments.create",
+      "action": "App\\Http\\Controllers\\ParticipationController@commentForm",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/confession/{publicId}/comments",
+      "name": "confessions.comments.store",
+      "action": "App\\Http\\Controllers\\ParticipationController@comment",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/confession/{publicId}/comments/{commentPublicId}/reaction",
+      "name": "confessions.comments.reaction",
+      "action": "App\\Http\\Controllers\\ParticipationController@commentReaction",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/confession/{publicId}/comments/{commentPublicId}/response",
+      "name": "confessions.comment.response",
+      "action": "App\\Http\\Controllers\\ParticipationController@respond",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/confession/{publicId}/continuations",
+      "name": "confessions.continuations.store",
+      "action": "App\\Http\\Controllers\\ParticipationController@continuation",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/confession/{publicId}/support",
+      "name": "confessions.support",
+      "action": "App\\Http\\Controllers\\ParticipationController@support",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/external-consent",
+      "name": "external-consent.update",
+      "action": "App\\Http\\Controllers\\ExternalConsentController@update",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/external-consent/check",
+      "name": "external-consent.check",
+      "action": "App\\Http\\Controllers\\ExternalConsentController@check",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/feed/ad-check",
+      "name": "feed.ad-check",
+      "action": "App\\Http\\Controllers\\ExternalConsentController@feedCheck",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "signed:relative"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/fiction/{category?}",
+      "name": "fiction",
+      "action": "Closure",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters"
+      ],
+      "path": "routes/web.php:73",
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/language",
+      "name": "locale.select",
+      "action": "App\\Http\\Controllers\\LocaleSelectionController",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/legal/report/{type}/{targetPublicId}",
+      "name": "reports.legal.create",
+      "action": "App\\Http\\Controllers\\ReportController@legalNotice",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/legal/{page}",
+      "name": "legal.page",
+      "action": "Closure",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters"
+      ],
+      "path": "routes/web.php:90",
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/manifest.webmanifest",
+      "name": "pwa.manifest",
+      "action": "App\\Http\\Controllers\\PwaManifestController@show",
+      "middleware": [
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/moderation",
+      "name": "moderation.queue",
+      "action": "App\\Http\\Controllers\\ModerationController@index",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/moderation/appeals",
+      "name": "moderation.appeals",
+      "action": "App\\Http\\Controllers\\ModerationController@appeals",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/moderation/appeals/{appealId}",
+      "name": "moderation.appeals.show",
+      "action": "App\\Http\\Controllers\\ModerationController@appeal",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/appeals/{appealId}/decision",
+      "name": "moderation.appeals.decide",
+      "action": "App\\Http\\Controllers\\ModerationController@decideAppeal",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/assignment/{kind}/{caseId}",
+      "name": "moderation.assignment",
+      "action": "App\\Http\\Controllers\\ModerationAssignmentController@update",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/moderation/audit",
+      "name": "moderation.audit",
+      "action": "App\\Http\\Controllers\\ModerationAdminController@audit",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa",
+        "App\\Http\\Middleware\\RequireModeratorAdmin"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/moderation/automation",
+      "name": "moderation.automation",
+      "action": "App\\Http\\Controllers\\AutomationController@index",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/automation/drafts",
+      "name": "moderation.automation.draft",
+      "action": "App\\Http\\Controllers\\AutomationController@draft",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa",
+        "App\\Http\\Middleware\\RequireModeratorAdmin"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/automation/rule",
+      "name": "moderation.automation.rule",
+      "action": "App\\Http\\Controllers\\AutomationController@rule",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa",
+        "App\\Http\\Middleware\\RequireModeratorAdmin"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/automation/samples/{id}",
+      "name": "moderation.automation.sample",
+      "action": "App\\Http\\Controllers\\AutomationController@sample",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/automation/settings",
+      "name": "moderation.automation.settings",
+      "action": "App\\Http\\Controllers\\AutomationController@settings",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa",
+        "App\\Http\\Middleware\\RequireModeratorAdmin"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/moderation/bulk-write",
+      "name": "moderation.bulk.create",
+      "action": "App\\Http\\Controllers\\BulkConfessionController@create",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/bulk-write/preview",
+      "name": "moderation.bulk.preview",
+      "action": "App\\Http\\Controllers\\BulkConfessionController@preview",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa",
+        "throttle:8,1"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/bulk-write/publish",
+      "name": "moderation.bulk.publish",
+      "action": "App\\Http\\Controllers\\BulkConfessionController@publish",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa",
+        "throttle:8,1"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/moderation/calendar",
+      "name": "moderation.calendar",
+      "action": "App\\Http\\Controllers\\ModerationController@createConfession",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa",
+        "App\\Http\\Middleware\\RequireModeratorAdmin"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/calendar",
+      "name": "moderation.calendar.store",
+      "action": "App\\Http\\Controllers\\GuestConfessionController@store",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa",
+        "App\\Http\\Middleware\\RequireModeratorAdmin"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/calendar/{entry}/cancel",
+      "name": "moderation.calendar.cancel",
+      "action": "App\\Http\\Controllers\\ModerationController@cancelScheduled",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa",
+        "App\\Http\\Middleware\\RequireModeratorAdmin"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/moderation/confessions/{confessionId}",
+      "name": "moderation.show",
+      "action": "App\\Http\\Controllers\\ModerationController@show",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/confessions/{confessionId}/ads",
+      "name": "moderation.confessions.ads",
+      "action": "App\\Http\\Controllers\\SiteIntegrationController@reviewAdSuitability",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa",
+        "App\\Http\\Middleware\\RequireModeratorAdmin"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/confessions/{confessionId}/decision",
+      "name": "moderation.decide",
+      "action": "App\\Http\\Controllers\\ModerationController@decide",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/confessions/{confessionId}/subtopic",
+      "name": "moderation.subtopic",
+      "action": "App\\Http\\Controllers\\ModerateSubtopicController",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/moderation/grants",
+      "name": "moderation.grants",
+      "action": "App\\Http\\Controllers\\ModerationAdminController@index",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa",
+        "App\\Http\\Middleware\\RequireModeratorAdmin"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/grants",
+      "name": "moderation.grants.store",
+      "action": "App\\Http\\Controllers\\ModerationAdminController@store",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa",
+        "App\\Http\\Middleware\\RequireModeratorAdmin"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/grants/search",
+      "name": "moderation.grants.search",
+      "action": "App\\Http\\Controllers\\ModerationAdminController@index",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa",
+        "App\\Http\\Middleware\\RequireModeratorAdmin"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/grants/{grantId}/revoke",
+      "name": "moderation.grants.revoke",
+      "action": "App\\Http\\Controllers\\ModerationAdminController@revoke",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa",
+        "App\\Http\\Middleware\\RequireModeratorAdmin"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/moderation/growth",
+      "name": "moderation.growth",
+      "action": "App\\Http\\Controllers\\GrowthController@index",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa",
+        "App\\Http\\Middleware\\RequireModeratorAdmin"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/growth",
+      "name": "moderation.growth.import",
+      "action": "App\\Http\\Controllers\\GrowthController@import",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa",
+        "App\\Http\\Middleware\\RequireModeratorAdmin"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/growth/evidence/confirm",
+      "name": "moderation.growth.evidence.confirm",
+      "action": "App\\Http\\Controllers\\SearchEvidenceImportController@confirm",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa",
+        "App\\Http\\Middleware\\RequireModeratorAdmin"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/growth/evidence/export",
+      "name": "moderation.growth.evidence.export",
+      "action": "App\\Http\\Controllers\\GrowthController@export",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa",
+        "App\\Http\\Middleware\\RequireModeratorAdmin"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/growth/evidence/preview",
+      "name": "moderation.growth.evidence.preview",
+      "action": "App\\Http\\Controllers\\SearchEvidenceImportController@preview",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa",
+        "App\\Http\\Middleware\\RequireModeratorAdmin"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/moderation/login",
+      "name": "moderation.login",
+      "action": "App\\Http\\Controllers\\ModeratorAuthController@loginForm",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/login",
+      "name": "moderation.login.submit",
+      "action": "App\\Http\\Controllers\\ModeratorAuthController@login",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/logout",
+      "name": "moderation.logout",
+      "action": "App\\Http\\Controllers\\ModeratorAuthController@logout",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/moderation/mfa/challenge",
+      "name": "moderation.mfa.challenge",
+      "action": "App\\Http\\Controllers\\ModeratorAuthController@challenge",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/mfa/confirm",
+      "name": "moderation.mfa.confirm",
+      "action": "App\\Http\\Controllers\\ModeratorAuthController@confirmEnrollment",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/moderation/mfa/enroll",
+      "name": "moderation.mfa.enroll",
+      "action": "App\\Http\\Controllers\\ModeratorAuthController@enroll",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/mfa/verify",
+      "name": "moderation.mfa.verify",
+      "action": "App\\Http\\Controllers\\ModeratorAuthController@verifyChallenge",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/moderation/participation",
+      "name": "moderation.participation",
+      "action": "App\\Http\\Controllers\\ModerationController@participation",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/participation/{type}/{targetId}/decision",
+      "name": "moderation.participation.decide",
+      "action": "App\\Http\\Controllers\\ModerationController@decideParticipation",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/moderation/profile",
+      "name": "moderation.profile",
+      "action": "App\\Http\\Controllers\\ModeratorProfileController@edit",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa",
+        "App\\Http\\Middleware\\RequireModeratorAdmin"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/profile/email",
+      "name": "moderation.profile.email",
+      "action": "App\\Http\\Controllers\\ModeratorProfileController@requestEmailChange",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa",
+        "App\\Http\\Middleware\\RequireModeratorAdmin",
+        "throttle:8,1,staff-profile"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/profile/email/confirm",
+      "name": "moderation.profile.email.confirm",
+      "action": "App\\Http\\Controllers\\ModeratorProfileController@confirmEmailChange",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa",
+        "App\\Http\\Middleware\\RequireModeratorAdmin",
+        "throttle:8,1,staff-profile"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/profile/name",
+      "name": "moderation.profile.name",
+      "action": "App\\Http\\Controllers\\ModeratorProfileController@updateName",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa",
+        "App\\Http\\Middleware\\RequireModeratorAdmin",
+        "throttle:8,1,staff-profile"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/profile/password",
+      "name": "moderation.profile.password",
+      "action": "App\\Http\\Controllers\\ModeratorProfileController@updatePassword",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa",
+        "App\\Http\\Middleware\\RequireModeratorAdmin",
+        "throttle:8,1,staff-profile"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/moderation/reports",
+      "name": "moderation.reports",
+      "action": "App\\Http\\Controllers\\ModerationController@reports",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/moderation/reports/{groupId}",
+      "name": "moderation.reports.show",
+      "action": "App\\Http\\Controllers\\ModerationController@report",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/reports/{groupId}/decision",
+      "name": "moderation.reports.decide",
+      "action": "App\\Http\\Controllers\\ModerationController@decideReport",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/search",
+      "name": "moderation.queue.search",
+      "action": "App\\Http\\Controllers\\ModerationController@index",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/moderation/settings",
+      "name": "moderation.settings",
+      "action": "App\\Http\\Controllers\\SiteIntegrationController@edit",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa",
+        "App\\Http\\Middleware\\RequireModeratorAdmin"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/settings",
+      "name": "moderation.settings.update",
+      "action": "App\\Http\\Controllers\\SiteIntegrationController@update",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa",
+        "App\\Http\\Middleware\\RequireModeratorAdmin"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/moderation/setup",
+      "name": "moderation.setup",
+      "action": "App\\Http\\Controllers\\StaffSetupController@form",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/setup",
+      "name": "moderation.setup.store",
+      "action": "App\\Http\\Controllers\\StaffSetupController@store",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "throttle:5,1,staff_setup"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/moderation/write",
+      "name": "moderation.confessions.create",
+      "action": "App\\Http\\Controllers\\ModerationController@createConfession",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/moderation/write",
+      "name": "moderation.confessions.store",
+      "action": "App\\Http\\Controllers\\GuestConfessionController@store",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "App\\Http\\Middleware\\RequireModeratorAccount",
+        "auth.session",
+        "App\\Http\\Middleware\\RequireFreshModeratorMfa"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/my",
+      "name": "my.index",
+      "action": "App\\Http\\Controllers\\GuestConfessionController@deviceIndex",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/my/device",
+      "name": "confessions.device",
+      "action": "App\\Http\\Controllers\\GuestConfessionController@deviceIndex",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/my/device/forget",
+      "name": "confessions.device.forget",
+      "action": "App\\Http\\Controllers\\GuestConfessionController@forgetDevice",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/my/recover",
+      "name": "confessions.recovery.lookup",
+      "action": "App\\Http\\Controllers\\GuestConfessionController@recover",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/my/transfer",
+      "name": "legacy.start",
+      "action": "App\\Http\\Controllers\\LegacyTransferController@index",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/my/transfer",
+      "name": "legacy.verify",
+      "action": "App\\Http\\Controllers\\LegacyTransferController@verify",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "throttle:5,1,legacy_verify"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/my/transfer/confirm",
+      "name": "legacy.confirm",
+      "action": "App\\Http\\Controllers\\LegacyTransferController@confirm",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "throttle:20,1,legacy_transfer"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/my/transfer/exit",
+      "name": "legacy.exit",
+      "action": "App\\Http\\Controllers\\LegacyTransferController@exit",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/my/transfer/select",
+      "name": "legacy.select",
+      "action": "App\\Http\\Controllers\\LegacyTransferController@select",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders",
+        "throttle:20,1,legacy_transfer"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/my/{publicId}",
+      "name": "confessions.status",
+      "action": "App\\Http\\Controllers\\GuestConfessionController@status",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/my/{publicId}/recover",
+      "name": "confessions.recovery.form",
+      "action": "App\\Http\\Controllers\\GuestConfessionController@recoveryForm",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/my/{publicId}/recover",
+      "name": "confessions.recovery",
+      "action": "App\\Http\\Controllers\\GuestConfessionController@recover",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/my/{publicId}/republish",
+      "name": "confessions.republish",
+      "action": "App\\Http\\Controllers\\GuestConfessionController@requestRepublish",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/my/{publicId}/reviews",
+      "name": "confessions.reviews",
+      "action": "App\\Http\\Controllers\\ParticipationController@reviews",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/my/{publicId}/revision",
+      "name": "confessions.revise",
+      "action": "App\\Http\\Controllers\\GuestConfessionController@revise",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/my/{publicId}/withdraw",
+      "name": "confessions.withdraw",
+      "action": "App\\Http\\Controllers\\GuestConfessionController@withdraw",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/reader-consent",
+      "name": "reader-consent.update",
+      "action": "App\\Http\\Controllers\\ReaderConsentController@update",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/report/{channel}/{type}/{targetPublicId}",
+      "name": "reports.store",
+      "action": "App\\Http\\Controllers\\ReportController@store",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/report/{type}/{targetPublicId}",
+      "name": "reports.create",
+      "action": "App\\Http\\Controllers\\ReportController@create",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|POST|HEAD",
+      "uri": "{locale}/search",
+      "name": "search",
+      "action": "App\\Http\\Controllers\\SearchController",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "throttle:reader-search"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/sitemap-{page}.xml",
+      "name": "sitemap.locale.page",
+      "action": "App\\Http\\Controllers\\SitemapController@locale",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/sitemap.xml",
+      "name": "sitemap.locale",
+      "action": "App\\Http\\Controllers\\SitemapController@locale",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/supported",
+      "name": "confessions.supported",
+      "action": "App\\Http\\Controllers\\ParticipationController@supported",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/topics/{category}",
+      "name": "topic.show",
+      "action": "App\\Http\\Controllers\\FeedController",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\NormalizeFeedPage"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/topics/{category}/{subtopic}",
+      "name": "subtopic.show",
+      "action": "App\\Http\\Controllers\\FeedController",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\NormalizeFeedPage"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/write",
+      "name": "confessions.create",
+      "action": "App\\Http\\Controllers\\GuestConfessionController@create",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "POST",
+      "uri": "{locale}/write",
+      "name": "confessions.store",
+      "action": "App\\Http\\Controllers\\GuestConfessionController@store",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters",
+        "App\\Http\\Middleware\\PrivateResponseHeaders"
+      ],
+      "path": null,
+      "dynamic": true,
+      "environment": "web"
+    }
+  ],
+  "files": {
+    "bootstrap/app.php": [
+      "bootstrap/app.php"
+    ],
+    "routes/web.php": [
+      "routes/web.php"
+    ],
+    "routes/console.php": [
+      "routes/console.php"
+    ],
+    "spec/*.json": [
+      "spec/catalog.json",
+      "spec/locale-contract.json",
+      "spec/subtopics.json"
+    ],
+    "database/migrations/*.php": [
+      "database/migrations/0001_01_01_000000_create_users_table.php",
+      "database/migrations/0001_01_01_000001_create_cache_table.php",
+      "database/migrations/0001_01_01_000002_create_jobs_table.php",
+      "database/migrations/2026_11_19_000000_create_public_confession_read_model.php",
+      "database/migrations/2026_11_19_000001_add_guest_submission_identity_to_confessions.php",
+      "database/migrations/2026_11_19_000002_add_session_owner_hash_to_confession_ownerships.php",
+      "database/migrations/2026_11_19_000003_create_moderation_workflow.php",
+      "database/migrations/2026_11_19_000004_add_public_content_lastmod.php",
+      "database/migrations/2026_11_19_000005_create_participation_workflow.php",
+      "database/migrations/2026_11_19_000006_create_reports_and_appeals.php",
+      "database/migrations/2026_11_19_000007_create_accounts_and_notifications.php",
+      "database/migrations/2026_11_19_000008_create_indexnow_deliveries.php",
+      "database/migrations/2026_11_20_000000_add_feed_publication_sequence.php",
+      "database/migrations/2026_11_20_000001_add_author_display_name_to_confession_revisions.php",
+      "database/migrations/2026_11_20_000001_reclassify_legacy_grief_confessions.php",
+      "database/migrations/2026_11_20_000002_add_comment_threads_and_reactions.php",
+      "database/migrations/2026_11_21_000000_create_confession_reader_counts.php",
+      "database/migrations/2026_11_21_000000_drop_unused_feed_publication_sequence.php",
+      "database/migrations/2026_11_21_000001_add_device_token_to_confession_ownerships.php",
+      "database/migrations/2026_11_21_000002_add_last_seen_to_confession_readers.php",
+      "database/migrations/2026_11_21_000003_add_email_retry_schedule.php",
+      "database/migrations/2026_11_21_000004_add_device_token_to_comment_ownerships.php",
+      "database/migrations/2026_11_21_000005_add_follower_cursor_to_participation_outbox.php",
+      "database/migrations/2026_11_22_000000_allow_new_report_facts.php",
+      "database/migrations/2026_11_23_000000_uniquify_confession_author_aliases.php",
+      "database/migrations/2026_11_23_000001_create_site_integration_settings.php",
+      "database/migrations/2026_12_04_000001_normalize_moderator_grant_languages.php",
+      "database/migrations/2026_12_04_000002_add_staff_assignments_to_moderation_cases.php",
+      "database/migrations/2026_12_04_000003_prepare_moderation_retention.php",
+      "database/migrations/2026_12_04_000004_add_editorial_example_to_confessions.php",
+      "database/migrations/2026_12_18_000000_index_public_confession_search.php",
+      "database/migrations/2026_12_19_000001_preserve_pre_hide_visibility.php",
+      "database/migrations/2026_12_19_000002_index_guest_recovery.php",
+      "database/migrations/2026_12_19_000003_track_staff_enrolment.php",
+      "database/migrations/2026_12_19_000012_index_staff_bulk_imports.php",
+      "database/migrations/2026_12_19_000014_add_growth_reporting.php",
+      "database/migrations/2026_12_19_000015_add_delivery_counts.php",
+      "database/migrations/2026_12_19_000016_track_report_review_cycles.php",
+      "database/migrations/2026_12_19_000020_add_search_automation.php",
+      "database/migrations/2026_12_19_000021_add_search_country_reports.php",
+      "database/migrations/2026_12_20_000010_add_content_origin_and_automation_limits.php",
+      "database/migrations/2026_12_20_000030_create_ai_production_tables.php",
+      "database/migrations/2026_12_20_000040_create_review_observations.php",
+      "database/migrations/2026_12_21_000010_add_editorial_signatures_and_usage.php",
+      "database/migrations/2026_12_21_000020_add_ad_placement_and_viewability.php",
+      "database/migrations/2026_12_21_000030_add_premise_terms_to_production.php",
+      "database/migrations/2026_12_22_000120_add_inspection_metrics.php",
+      "database/migrations/2026_12_22_010000_add_feed_placements_and_traffic.php",
+      "database/migrations/2026_12_22_030000_add_ai_cost_reporting.php",
+      "database/migrations/2026_12_22_040000_record_provider_costs.php",
+      "database/migrations/2026_12_22_050120_index_recommendation_support.php",
+      "database/migrations/2026_12_22_050121_create_growth_search_topics.php",
+      "database/migrations/2026_12_22_060000_create_editorial_calendar.php",
+      "database/migrations/2026_12_22_070000_create_adsense_regions.php",
+      "database/migrations/2026_12_22_080000_index_staff_outcomes.php",
+      "database/migrations/2026_12_23_001000_create_confession_subtopics.php",
+      "database/migrations/2026_12_23_002000_add_subtopic_key_to_confession_revisions.php",
+      "database/migrations/2026_12_23_003000_index_origin_feed.php",
+      "database/migrations/2026_12_23_004000_add_model_profile_to_automation_controls.php",
+      "database/migrations/2026_12_23_005000_add_story_plan_to_automation_controls.php",
+      "database/migrations/2026_12_24_000001_track_ai_quality_and_latency.php",
+      "database/migrations/2026_12_25_000001_measure_inspection_windows.php",
+      "database/migrations/2026_12_25_000002_store_search_evidence.php",
+      "database/migrations/2026_12_25_000003_add_search_performance.php",
+      "database/migrations/2026_12_25_000004_extend_seo_audit.php",
+      "database/migrations/2026_12_25_000005_bind_indexnow_receipts_to_origin.php"
+    ],
+    "app/Http/**/*.php": [
+      "app/Http/Controllers/AppealController.php",
+      "app/Http/Controllers/AutomationController.php",
+      "app/Http/Controllers/BulkConfessionController.php",
+      "app/Http/Controllers/Controller.php",
+      "app/Http/Controllers/ExternalConsentController.php",
+      "app/Http/Controllers/FeedController.php",
+      "app/Http/Controllers/GrowthController.php",
+      "app/Http/Controllers/GuestConfessionController.php",
+      "app/Http/Controllers/IndexNowKeyController.php",
+      "app/Http/Controllers/LegacyTransferController.php",
+      "app/Http/Controllers/LocaleSelectionController.php",
+      "app/Http/Controllers/ModerateSubtopicController.php",
+      "app/Http/Controllers/ModerationAdminController.php",
+      "app/Http/Controllers/ModerationAssignmentController.php",
+      "app/Http/Controllers/ModerationController.php",
+      "app/Http/Controllers/ModeratorAuthController.php",
+      "app/Http/Controllers/ModeratorProfileController.php",
+      "app/Http/Controllers/ParticipationController.php",
+      "app/Http/Controllers/PublicConfessionController.php",
+      "app/Http/Controllers/PwaManifestController.php",
+      "app/Http/Controllers/ReaderConsentController.php",
+      "app/Http/Controllers/ReadinessController.php",
+      "app/Http/Controllers/ReportController.php",
+      "app/Http/Controllers/SchedulerHealthController.php",
+      "app/Http/Controllers/SearchController.php",
+      "app/Http/Controllers/SearchEvidenceImportController.php",
+      "app/Http/Controllers/SiteIntegrationController.php",
+      "app/Http/Controllers/SitemapController.php",
+      "app/Http/Controllers/StaffSetupController.php",
+      "app/Http/Middleware/IsolateEnvironment.php",
+      "app/Http/Middleware/NormalizeFeedPage.php",
+      "app/Http/Middleware/PrivateResponseHeaders.php",
+      "app/Http/Middleware/RequireFreshModeratorMfa.php",
+      "app/Http/Middleware/RequireModeratorAccount.php",
+      "app/Http/Middleware/RequireModeratorAdmin.php",
+      "app/Http/Middleware/RetireReaderSession.php",
+      "app/Http/Middleware/SetLocale.php",
+      "app/Http/Middleware/ValidatePaginationParameters.php"
+    ],
+    "resources/views/**/*.blade.php": [
+      "resources/views/admin/preview.blade.php",
+      "resources/views/appeals/create.blade.php",
+      "resources/views/appeals/submitted.blade.php",
+      "resources/views/components/category-art.blade.php",
+      "resources/views/components/consent-actions.blade.php",
+      "resources/views/components/content-language-select.blade.php",
+      "resources/views/components/dialog.blade.php",
+      "resources/views/components/external-consent-guard.blade.php",
+      "resources/views/components/external-consent-settings.blade.php",
+      "resources/views/components/feed-card.blade.php",
+      "resources/views/components/feed-items.blade.php",
+      "resources/views/components/feed-skeleton.blade.php",
+      "resources/views/components/form-field.blade.php",
+      "resources/views/components/icon.blade.php",
+      "resources/views/components/moderation-assignment-filter.blade.php",
+      "resources/views/components/moderation-assignment.blade.php",
+      "resources/views/components/moderation-auth.blade.php",
+      "resources/views/components/moderation-case.blade.php",
+      "resources/views/components/moderation-empty.blade.php",
+      "resources/views/components/moderation-filters.blade.php",
+      "resources/views/components/moderation-heading.blade.php",
+      "resources/views/components/moderation-nav.blade.php",
+      "resources/views/components/moderation-results.blade.php",
+      "resources/views/components/moderation-shell.blade.php",
+      "resources/views/components/pagination.blade.php",
+      "resources/views/components/public-analytics.blade.php",
+      "resources/views/components/public-search-meta.blade.php",
+      "resources/views/components/reader-consent-banner.blade.php",
+      "resources/views/components/reader-consent-settings.blade.php",
+      "resources/views/components/site-header.blade.php",
+      "resources/views/components/site-navigation.blade.php",
+      "resources/views/components/status.blade.php",
+      "resources/views/components/story-ad.blade.php",
+      "resources/views/components/story-prose.blade.php",
+      "resources/views/components/story-search-meta.blade.php",
+      "resources/views/components/story-stats.blade.php",
+      "resources/views/components/subtopic-options.blade.php",
+      "resources/views/components/subtopic-search-meta.blade.php",
+      "resources/views/components/topic-links.blade.php",
+      "resources/views/components/topic-panel.blade.php",
+      "resources/views/components/topic-picker.blade.php",
+      "resources/views/components/valley-mark.blade.php",
+      "resources/views/confessions/_form.blade.php",
+      "resources/views/confessions/conflict.blade.php",
+      "resources/views/confessions/create.blade.php",
+      "resources/views/confessions/device-index.blade.php",
+      "resources/views/confessions/duplicate.blade.php",
+      "resources/views/confessions/limited.blade.php",
+      "resources/views/confessions/not-found.blade.php",
+      "resources/views/confessions/public.blade.php",
+      "resources/views/confessions/recover.blade.php",
+      "resources/views/confessions/recovered.blade.php",
+      "resources/views/confessions/status.blade.php",
+      "resources/views/confessions/submitted.blade.php",
+      "resources/views/confessions/unavailable.blade.php",
+      "resources/views/errors/403.blade.php",
+      "resources/views/errors/404.blade.php",
+      "resources/views/errors/419.blade.php",
+      "resources/views/errors/429.blade.php",
+      "resources/views/errors/4xx.blade.php",
+      "resources/views/errors/500.blade.php",
+      "resources/views/errors/503.blade.php",
+      "resources/views/errors/5xx.blade.php",
+      "resources/views/home.blade.php",
+      "resources/views/layouts/app.blade.php",
+      "resources/views/legal/_copy.blade.php",
+      "resources/views/legal/draft.blade.php",
+      "resources/views/moderation/_bulk-guide.blade.php",
+      "resources/views/moderation/_bulk-pair-table.blade.php",
+      "resources/views/moderation/_case-content.blade.php",
+      "resources/views/moderation/_decision-reason.blade.php",
+      "resources/views/moderation/_evidence.blade.php",
+      "resources/views/moderation/_inspection-state.blade.php",
+      "resources/views/moderation/_language.blade.php",
+      "resources/views/moderation/_public-traffic.blade.php",
+      "resources/views/moderation/_queue-overview.blade.php",
+      "resources/views/moderation/_review-clock.blade.php",
+      "resources/views/moderation/_subtopic.blade.php",
+      "resources/views/moderation/adsense-report.blade.php",
+      "resources/views/moderation/appeal.blade.php",
+      "resources/views/moderation/appeals.blade.php",
+      "resources/views/moderation/audit.blade.php",
+      "resources/views/moderation/automation.blade.php",
+      "resources/views/moderation/automation/brief.blade.php",
+      "resources/views/moderation/automation/costs.blade.php",
+      "resources/views/moderation/automation/drafts.blade.php",
+      "resources/views/moderation/automation/plan.blade.php",
+      "resources/views/moderation/automation/review.blade.php",
+      "resources/views/moderation/automation/settings.blade.php",
+      "resources/views/moderation/bulk-confessions.blade.php",
+      "resources/views/moderation/challenge.blade.php",
+      "resources/views/moderation/confession-submitted.blade.php",
+      "resources/views/moderation/create-confession.blade.php",
+      "resources/views/moderation/enroll.blade.php",
+      "resources/views/moderation/evidence-import.blade.php",
+      "resources/views/moderation/grants.blade.php",
+      "resources/views/moderation/growth.blade.php",
+      "resources/views/moderation/login.blade.php",
+      "resources/views/moderation/participation.blade.php",
+      "resources/views/moderation/profile.blade.php",
+      "resources/views/moderation/queue.blade.php",
+      "resources/views/moderation/recovery-codes.blade.php",
+      "resources/views/moderation/report.blade.php",
+      "resources/views/moderation/reports.blade.php",
+      "resources/views/moderation/search-insights.blade.php",
+      "resources/views/moderation/setup.blade.php",
+      "resources/views/moderation/show.blade.php",
+      "resources/views/moderation/site-settings.blade.php",
+      "resources/views/moderation/staff-outcomes.blade.php",
+      "resources/views/participation/comment-card.blade.php",
+      "resources/views/participation/comment-form.blade.php",
+      "resources/views/participation/comment-recover.blade.php",
+      "resources/views/participation/comment-status.blade.php",
+      "resources/views/participation/submitted.blade.php",
+      "resources/views/participation/supported.blade.php",
+      "resources/views/reports/create.blade.php",
+      "resources/views/reports/form.blade.php",
+      "resources/views/reports/submitted.blade.php",
+      "resources/views/search.blade.php",
+      "resources/views/transition/transfer.blade.php"
+    ],
+    "public/**/*": [
+      "public/.htaccess",
+      "public/favicon.ico",
+      "public/icons/category-favicons/baby.png",
+      "public/icons/category-favicons/briefcase-business.png",
+      "public/icons/category-favicons/coffee.png",
+      "public/icons/category-favicons/compass.png",
+      "public/icons/category-favicons/fingerprint.png",
+      "public/icons/category-favicons/graduation-cap.png",
+      "public/icons/category-favicons/heart-handshake.png",
+      "public/icons/category-favicons/heart-pulse.png",
+      "public/icons/category-favicons/house.png",
+      "public/icons/category-favicons/signpost.png",
+      "public/icons/category-favicons/users-round.png",
+      "public/icons/category-favicons/wallet.png",
+      "public/icons/flags/LICENSE",
+      "public/icons/flags/README.md",
+      "public/icons/flags/az.svg",
+      "public/icons/flags/br.svg",
+      "public/icons/flags/de.svg",
+      "public/icons/flags/dk.svg",
+      "public/icons/flags/es.svg",
+      "public/icons/flags/fi.svg",
+      "public/icons/flags/fr.svg",
+      "public/icons/flags/gb.svg",
+      "public/icons/flags/it.svg",
+      "public/icons/flags/jp.svg",
+      "public/icons/flags/kr.svg",
+      "public/icons/flags/nl.svg",
+      "public/icons/flags/no.svg",
+      "public/icons/flags/pl.svg",
+      "public/icons/flags/ru.svg",
+      "public/icons/flags/se.svg",
+      "public/icons/flags/tr.svg",
+      "public/icons/lavbe-feather-192.png",
+      "public/icons/lavbe-feather-512.png",
+      "public/icons/lavbe-feather.svg",
+      "public/icons/lavbe-heart.svg",
+      "public/icons/lavbe-logo.svg",
+      "public/icons/lucide/LICENSE",
+      "public/icons/lucide/arrow-left.svg",
+      "public/icons/lucide/baby.svg",
+      "public/icons/lucide/bell.svg",
+      "public/icons/lucide/book-open.svg",
+      "public/icons/lucide/briefcase-business.svg",
+      "public/icons/lucide/calendar-days.svg",
+      "public/icons/lucide/chevron-down.svg",
+      "public/icons/lucide/circle-check.svg",
+      "public/icons/lucide/circle-x.svg",
+      "public/icons/lucide/coffee.svg",
+      "public/icons/lucide/compass.svg",
+      "public/icons/lucide/eye.svg",
+      "public/icons/lucide/feather.svg",
+      "public/icons/lucide/fingerprint.svg",
+      "public/icons/lucide/flame.svg",
+      "public/icons/lucide/graduation-cap.svg",
+      "public/icons/lucide/heart-handshake.svg",
+      "public/icons/lucide/heart-pulse.svg",
+      "public/icons/lucide/heart.svg",
+      "public/icons/lucide/house.svg",
+      "public/icons/lucide/info.svg",
+      "public/icons/lucide/languages.svg",
+      "public/icons/lucide/layers.svg",
+      "public/icons/lucide/list-filter.svg",
+      "public/icons/lucide/menu.svg",
+      "public/icons/lucide/message-circle.svg",
+      "public/icons/lucide/moon.svg",
+      "public/icons/lucide/pen-line.svg",
+      "public/icons/lucide/route.svg",
+      "public/icons/lucide/search.svg",
+      "public/icons/lucide/settings-2.svg",
+      "public/icons/lucide/share-2.svg",
+      "public/icons/lucide/shield-check.svg",
+      "public/icons/lucide/signpost.svg",
+      "public/icons/lucide/sparkles.svg",
+      "public/icons/lucide/sun.svg",
+      "public/icons/lucide/triangle-alert.svg",
+      "public/icons/lucide/user-round.svg",
+      "public/icons/lucide/users-round.svg",
+      "public/icons/lucide/wallet.svg",
+      "public/icons/lucide/x.svg",
+      "public/icons/page-favicons/bell.png",
+      "public/icons/page-favicons/book-open.png",
+      "public/icons/page-favicons/calendar-days.png",
+      "public/icons/page-favicons/flame.png",
+      "public/icons/page-favicons/heart.png",
+      "public/icons/page-favicons/layers.png",
+      "public/icons/page-favicons/message-circle.png",
+      "public/icons/page-favicons/pen-line.png",
+      "public/icons/page-favicons/route.png",
+      "public/icons/page-favicons/search.png",
+      "public/icons/page-favicons/settings-2.png",
+      "public/icons/page-favicons/shield-check.png",
+      "public/icons/page-favicons/sparkles.png",
+      "public/icons/page-favicons/triangle-alert.png",
+      "public/icons/page-favicons/user-round.png",
+      "public/icons/page-favicons/users-round.png",
+      "public/index.php",
+      "public/offline-copy.json",
+      "public/offline.html",
+      "public/sw.js"
+    ],
+    "resources/js/**/*": [
+      "resources/js/app.js",
+      "resources/js/bulk-plan.js"
+    ],
+    "resources/lang/**/*": [
+      "resources/lang/az.json",
+      "resources/lang/az/account.php",
+      "resources/lang/az/adsense.php",
+      "resources/lang/az/ai_budget.php",
+      "resources/lang/az/automation.php",
+      "resources/lang/az/bulk_guide.php",
+      "resources/lang/az/bulk_plan.php",
+      "resources/lang/az/calendar.php",
+      "resources/lang/az/consent.php",
+      "resources/lang/az/evidence.php",
+      "resources/lang/az/growth.php",
+      "resources/lang/az/guest.php",
+      "resources/lang/az/insights.php",
+      "resources/lang/az/lavbe.php",
+      "resources/lang/az/legal.php",
+      "resources/lang/az/moderation.php",
+      "resources/lang/az/monetization.php",
+      "resources/lang/az/navigation.php",
+      "resources/lang/az/notebook.php",
+      "resources/lang/az/panel.php",
+      "resources/lang/az/participation.php",
+      "resources/lang/az/placements.php",
+      "resources/lang/az/reports.php",
+      "resources/lang/az/staff_outcomes.php",
+      "resources/lang/az/staffflow.php",
+      "resources/lang/az/state.php",
+      "resources/lang/az/studio.php",
+      "resources/lang/az/telemetry.php",
+      "resources/lang/az/topic_tools.php",
+      "resources/lang/az/topics.php",
+      "resources/lang/az/transition.php",
+      "resources/lang/az/ui.php",
+      "resources/lang/az/validation.php",
+      "resources/lang/da.json",
+      "resources/lang/da/account.php",
+      "resources/lang/da/adsense.php",
+      "resources/lang/da/ai_budget.php",
+      "resources/lang/da/automation.php",
+      "resources/lang/da/bulk_guide.php",
+      "resources/lang/da/bulk_plan.php",
+      "resources/lang/da/calendar.php",
+      "resources/lang/da/consent.php",
+      "resources/lang/da/evidence.php",
+      "resources/lang/da/growth.php",
+      "resources/lang/da/guest.php",
+      "resources/lang/da/insights.php",
+      "resources/lang/da/lavbe.php",
+      "resources/lang/da/legal.php",
+      "resources/lang/da/moderation.php",
+      "resources/lang/da/monetization.php",
+      "resources/lang/da/navigation.php",
+      "resources/lang/da/notebook.php",
+      "resources/lang/da/panel.php",
+      "resources/lang/da/participation.php",
+      "resources/lang/da/placements.php",
+      "resources/lang/da/reports.php",
+      "resources/lang/da/staff_outcomes.php",
+      "resources/lang/da/staffflow.php",
+      "resources/lang/da/state.php",
+      "resources/lang/da/studio.php",
+      "resources/lang/da/telemetry.php",
+      "resources/lang/da/topic_tools.php",
+      "resources/lang/da/topics.php",
+      "resources/lang/da/transition.php",
+      "resources/lang/da/ui.php",
+      "resources/lang/da/validation.php",
+      "resources/lang/de.json",
+      "resources/lang/de/account.php",
+      "resources/lang/de/adsense.php",
+      "resources/lang/de/ai_budget.php",
+      "resources/lang/de/automation.php",
+      "resources/lang/de/bulk_guide.php",
+      "resources/lang/de/bulk_plan.php",
+      "resources/lang/de/calendar.php",
+      "resources/lang/de/consent.php",
+      "resources/lang/de/evidence.php",
+      "resources/lang/de/growth.php",
+      "resources/lang/de/guest.php",
+      "resources/lang/de/insights.php",
+      "resources/lang/de/lavbe.php",
+      "resources/lang/de/legal.php",
+      "resources/lang/de/moderation.php",
+      "resources/lang/de/monetization.php",
+      "resources/lang/de/navigation.php",
+      "resources/lang/de/notebook.php",
+      "resources/lang/de/panel.php",
+      "resources/lang/de/participation.php",
+      "resources/lang/de/placements.php",
+      "resources/lang/de/reports.php",
+      "resources/lang/de/staff_outcomes.php",
+      "resources/lang/de/staffflow.php",
+      "resources/lang/de/state.php",
+      "resources/lang/de/studio.php",
+      "resources/lang/de/telemetry.php",
+      "resources/lang/de/topic_tools.php",
+      "resources/lang/de/topics.php",
+      "resources/lang/de/transition.php",
+      "resources/lang/de/ui.php",
+      "resources/lang/de/validation.php",
+      "resources/lang/en.json",
+      "resources/lang/en/account.php",
+      "resources/lang/en/adsense.php",
+      "resources/lang/en/ai_budget.php",
+      "resources/lang/en/automation.php",
+      "resources/lang/en/bulk_guide.php",
+      "resources/lang/en/bulk_plan.php",
+      "resources/lang/en/calendar.php",
+      "resources/lang/en/consent.php",
+      "resources/lang/en/evidence.php",
+      "resources/lang/en/growth.php",
+      "resources/lang/en/guest.php",
+      "resources/lang/en/insights.php",
+      "resources/lang/en/lavbe.php",
+      "resources/lang/en/legal.php",
+      "resources/lang/en/moderation.php",
+      "resources/lang/en/monetization.php",
+      "resources/lang/en/navigation.php",
+      "resources/lang/en/notebook.php",
+      "resources/lang/en/panel.php",
+      "resources/lang/en/participation.php",
+      "resources/lang/en/placements.php",
+      "resources/lang/en/reports.php",
+      "resources/lang/en/staff_outcomes.php",
+      "resources/lang/en/staffflow.php",
+      "resources/lang/en/state.php",
+      "resources/lang/en/studio.php",
+      "resources/lang/en/telemetry.php",
+      "resources/lang/en/topic_tools.php",
+      "resources/lang/en/topics.php",
+      "resources/lang/en/transition.php",
+      "resources/lang/en/ui.php",
+      "resources/lang/en/validation.php",
+      "resources/lang/es.json",
+      "resources/lang/es/account.php",
+      "resources/lang/es/adsense.php",
+      "resources/lang/es/ai_budget.php",
+      "resources/lang/es/automation.php",
+      "resources/lang/es/bulk_guide.php",
+      "resources/lang/es/bulk_plan.php",
+      "resources/lang/es/calendar.php",
+      "resources/lang/es/consent.php",
+      "resources/lang/es/evidence.php",
+      "resources/lang/es/growth.php",
+      "resources/lang/es/guest.php",
+      "resources/lang/es/insights.php",
+      "resources/lang/es/lavbe.php",
+      "resources/lang/es/legal.php",
+      "resources/lang/es/moderation.php",
+      "resources/lang/es/monetization.php",
+      "resources/lang/es/navigation.php",
+      "resources/lang/es/notebook.php",
+      "resources/lang/es/panel.php",
+      "resources/lang/es/participation.php",
+      "resources/lang/es/placements.php",
+      "resources/lang/es/reports.php",
+      "resources/lang/es/staff_outcomes.php",
+      "resources/lang/es/staffflow.php",
+      "resources/lang/es/state.php",
+      "resources/lang/es/studio.php",
+      "resources/lang/es/telemetry.php",
+      "resources/lang/es/topic_tools.php",
+      "resources/lang/es/topics.php",
+      "resources/lang/es/transition.php",
+      "resources/lang/es/ui.php",
+      "resources/lang/es/validation.php",
+      "resources/lang/fi.json",
+      "resources/lang/fi/account.php",
+      "resources/lang/fi/adsense.php",
+      "resources/lang/fi/ai_budget.php",
+      "resources/lang/fi/automation.php",
+      "resources/lang/fi/bulk_guide.php",
+      "resources/lang/fi/bulk_plan.php",
+      "resources/lang/fi/calendar.php",
+      "resources/lang/fi/consent.php",
+      "resources/lang/fi/evidence.php",
+      "resources/lang/fi/growth.php",
+      "resources/lang/fi/guest.php",
+      "resources/lang/fi/insights.php",
+      "resources/lang/fi/lavbe.php",
+      "resources/lang/fi/legal.php",
+      "resources/lang/fi/moderation.php",
+      "resources/lang/fi/monetization.php",
+      "resources/lang/fi/navigation.php",
+      "resources/lang/fi/notebook.php",
+      "resources/lang/fi/panel.php",
+      "resources/lang/fi/participation.php",
+      "resources/lang/fi/placements.php",
+      "resources/lang/fi/reports.php",
+      "resources/lang/fi/staff_outcomes.php",
+      "resources/lang/fi/staffflow.php",
+      "resources/lang/fi/state.php",
+      "resources/lang/fi/studio.php",
+      "resources/lang/fi/telemetry.php",
+      "resources/lang/fi/topic_tools.php",
+      "resources/lang/fi/topics.php",
+      "resources/lang/fi/transition.php",
+      "resources/lang/fi/ui.php",
+      "resources/lang/fi/validation.php",
+      "resources/lang/fr.json",
+      "resources/lang/fr/account.php",
+      "resources/lang/fr/adsense.php",
+      "resources/lang/fr/ai_budget.php",
+      "resources/lang/fr/automation.php",
+      "resources/lang/fr/bulk_guide.php",
+      "resources/lang/fr/bulk_plan.php",
+      "resources/lang/fr/calendar.php",
+      "resources/lang/fr/consent.php",
+      "resources/lang/fr/evidence.php",
+      "resources/lang/fr/growth.php",
+      "resources/lang/fr/guest.php",
+      "resources/lang/fr/insights.php",
+      "resources/lang/fr/lavbe.php",
+      "resources/lang/fr/legal.php",
+      "resources/lang/fr/moderation.php",
+      "resources/lang/fr/monetization.php",
+      "resources/lang/fr/navigation.php",
+      "resources/lang/fr/notebook.php",
+      "resources/lang/fr/panel.php",
+      "resources/lang/fr/participation.php",
+      "resources/lang/fr/placements.php",
+      "resources/lang/fr/reports.php",
+      "resources/lang/fr/staff_outcomes.php",
+      "resources/lang/fr/staffflow.php",
+      "resources/lang/fr/state.php",
+      "resources/lang/fr/studio.php",
+      "resources/lang/fr/telemetry.php",
+      "resources/lang/fr/topic_tools.php",
+      "resources/lang/fr/topics.php",
+      "resources/lang/fr/transition.php",
+      "resources/lang/fr/ui.php",
+      "resources/lang/fr/validation.php",
+      "resources/lang/it.json",
+      "resources/lang/it/account.php",
+      "resources/lang/it/adsense.php",
+      "resources/lang/it/ai_budget.php",
+      "resources/lang/it/automation.php",
+      "resources/lang/it/bulk_guide.php",
+      "resources/lang/it/bulk_plan.php",
+      "resources/lang/it/calendar.php",
+      "resources/lang/it/consent.php",
+      "resources/lang/it/evidence.php",
+      "resources/lang/it/growth.php",
+      "resources/lang/it/guest.php",
+      "resources/lang/it/insights.php",
+      "resources/lang/it/lavbe.php",
+      "resources/lang/it/legal.php",
+      "resources/lang/it/moderation.php",
+      "resources/lang/it/monetization.php",
+      "resources/lang/it/navigation.php",
+      "resources/lang/it/notebook.php",
+      "resources/lang/it/panel.php",
+      "resources/lang/it/participation.php",
+      "resources/lang/it/placements.php",
+      "resources/lang/it/reports.php",
+      "resources/lang/it/staff_outcomes.php",
+      "resources/lang/it/staffflow.php",
+      "resources/lang/it/state.php",
+      "resources/lang/it/studio.php",
+      "resources/lang/it/telemetry.php",
+      "resources/lang/it/topic_tools.php",
+      "resources/lang/it/topics.php",
+      "resources/lang/it/transition.php",
+      "resources/lang/it/ui.php",
+      "resources/lang/it/validation.php",
+      "resources/lang/ja.json",
+      "resources/lang/ja/account.php",
+      "resources/lang/ja/adsense.php",
+      "resources/lang/ja/ai_budget.php",
+      "resources/lang/ja/automation.php",
+      "resources/lang/ja/bulk_guide.php",
+      "resources/lang/ja/bulk_plan.php",
+      "resources/lang/ja/calendar.php",
+      "resources/lang/ja/consent.php",
+      "resources/lang/ja/evidence.php",
+      "resources/lang/ja/growth.php",
+      "resources/lang/ja/guest.php",
+      "resources/lang/ja/insights.php",
+      "resources/lang/ja/lavbe.php",
+      "resources/lang/ja/legal.php",
+      "resources/lang/ja/moderation.php",
+      "resources/lang/ja/monetization.php",
+      "resources/lang/ja/navigation.php",
+      "resources/lang/ja/notebook.php",
+      "resources/lang/ja/panel.php",
+      "resources/lang/ja/participation.php",
+      "resources/lang/ja/placements.php",
+      "resources/lang/ja/reports.php",
+      "resources/lang/ja/staff_outcomes.php",
+      "resources/lang/ja/staffflow.php",
+      "resources/lang/ja/state.php",
+      "resources/lang/ja/studio.php",
+      "resources/lang/ja/telemetry.php",
+      "resources/lang/ja/topic_tools.php",
+      "resources/lang/ja/topics.php",
+      "resources/lang/ja/transition.php",
+      "resources/lang/ja/ui.php",
+      "resources/lang/ja/validation.php",
+      "resources/lang/ko.json",
+      "resources/lang/ko/account.php",
+      "resources/lang/ko/adsense.php",
+      "resources/lang/ko/ai_budget.php",
+      "resources/lang/ko/automation.php",
+      "resources/lang/ko/bulk_guide.php",
+      "resources/lang/ko/bulk_plan.php",
+      "resources/lang/ko/calendar.php",
+      "resources/lang/ko/consent.php",
+      "resources/lang/ko/evidence.php",
+      "resources/lang/ko/growth.php",
+      "resources/lang/ko/guest.php",
+      "resources/lang/ko/insights.php",
+      "resources/lang/ko/lavbe.php",
+      "resources/lang/ko/legal.php",
+      "resources/lang/ko/moderation.php",
+      "resources/lang/ko/monetization.php",
+      "resources/lang/ko/navigation.php",
+      "resources/lang/ko/notebook.php",
+      "resources/lang/ko/panel.php",
+      "resources/lang/ko/participation.php",
+      "resources/lang/ko/placements.php",
+      "resources/lang/ko/reports.php",
+      "resources/lang/ko/staff_outcomes.php",
+      "resources/lang/ko/staffflow.php",
+      "resources/lang/ko/state.php",
+      "resources/lang/ko/studio.php",
+      "resources/lang/ko/telemetry.php",
+      "resources/lang/ko/topic_tools.php",
+      "resources/lang/ko/topics.php",
+      "resources/lang/ko/transition.php",
+      "resources/lang/ko/ui.php",
+      "resources/lang/ko/validation.php",
+      "resources/lang/nb.json",
+      "resources/lang/nb/account.php",
+      "resources/lang/nb/adsense.php",
+      "resources/lang/nb/ai_budget.php",
+      "resources/lang/nb/automation.php",
+      "resources/lang/nb/bulk_guide.php",
+      "resources/lang/nb/bulk_plan.php",
+      "resources/lang/nb/calendar.php",
+      "resources/lang/nb/consent.php",
+      "resources/lang/nb/evidence.php",
+      "resources/lang/nb/growth.php",
+      "resources/lang/nb/guest.php",
+      "resources/lang/nb/insights.php",
+      "resources/lang/nb/lavbe.php",
+      "resources/lang/nb/legal.php",
+      "resources/lang/nb/moderation.php",
+      "resources/lang/nb/monetization.php",
+      "resources/lang/nb/navigation.php",
+      "resources/lang/nb/notebook.php",
+      "resources/lang/nb/panel.php",
+      "resources/lang/nb/participation.php",
+      "resources/lang/nb/placements.php",
+      "resources/lang/nb/reports.php",
+      "resources/lang/nb/staff_outcomes.php",
+      "resources/lang/nb/staffflow.php",
+      "resources/lang/nb/state.php",
+      "resources/lang/nb/studio.php",
+      "resources/lang/nb/telemetry.php",
+      "resources/lang/nb/topic_tools.php",
+      "resources/lang/nb/topics.php",
+      "resources/lang/nb/transition.php",
+      "resources/lang/nb/ui.php",
+      "resources/lang/nb/validation.php",
+      "resources/lang/nl.json",
+      "resources/lang/nl/account.php",
+      "resources/lang/nl/adsense.php",
+      "resources/lang/nl/ai_budget.php",
+      "resources/lang/nl/automation.php",
+      "resources/lang/nl/bulk_guide.php",
+      "resources/lang/nl/bulk_plan.php",
+      "resources/lang/nl/calendar.php",
+      "resources/lang/nl/consent.php",
+      "resources/lang/nl/evidence.php",
+      "resources/lang/nl/growth.php",
+      "resources/lang/nl/guest.php",
+      "resources/lang/nl/insights.php",
+      "resources/lang/nl/lavbe.php",
+      "resources/lang/nl/legal.php",
+      "resources/lang/nl/moderation.php",
+      "resources/lang/nl/monetization.php",
+      "resources/lang/nl/navigation.php",
+      "resources/lang/nl/notebook.php",
+      "resources/lang/nl/panel.php",
+      "resources/lang/nl/participation.php",
+      "resources/lang/nl/placements.php",
+      "resources/lang/nl/reports.php",
+      "resources/lang/nl/staff_outcomes.php",
+      "resources/lang/nl/staffflow.php",
+      "resources/lang/nl/state.php",
+      "resources/lang/nl/studio.php",
+      "resources/lang/nl/telemetry.php",
+      "resources/lang/nl/topic_tools.php",
+      "resources/lang/nl/topics.php",
+      "resources/lang/nl/transition.php",
+      "resources/lang/nl/ui.php",
+      "resources/lang/nl/validation.php",
+      "resources/lang/pl.json",
+      "resources/lang/pl/account.php",
+      "resources/lang/pl/adsense.php",
+      "resources/lang/pl/ai_budget.php",
+      "resources/lang/pl/automation.php",
+      "resources/lang/pl/bulk_guide.php",
+      "resources/lang/pl/bulk_plan.php",
+      "resources/lang/pl/calendar.php",
+      "resources/lang/pl/consent.php",
+      "resources/lang/pl/evidence.php",
+      "resources/lang/pl/growth.php",
+      "resources/lang/pl/guest.php",
+      "resources/lang/pl/insights.php",
+      "resources/lang/pl/lavbe.php",
+      "resources/lang/pl/legal.php",
+      "resources/lang/pl/moderation.php",
+      "resources/lang/pl/monetization.php",
+      "resources/lang/pl/navigation.php",
+      "resources/lang/pl/notebook.php",
+      "resources/lang/pl/panel.php",
+      "resources/lang/pl/participation.php",
+      "resources/lang/pl/placements.php",
+      "resources/lang/pl/reports.php",
+      "resources/lang/pl/staff_outcomes.php",
+      "resources/lang/pl/staffflow.php",
+      "resources/lang/pl/state.php",
+      "resources/lang/pl/studio.php",
+      "resources/lang/pl/telemetry.php",
+      "resources/lang/pl/topic_tools.php",
+      "resources/lang/pl/topics.php",
+      "resources/lang/pl/transition.php",
+      "resources/lang/pl/ui.php",
+      "resources/lang/pl/validation.php",
+      "resources/lang/pt-BR.json",
+      "resources/lang/pt-BR/account.php",
+      "resources/lang/pt-BR/adsense.php",
+      "resources/lang/pt-BR/ai_budget.php",
+      "resources/lang/pt-BR/automation.php",
+      "resources/lang/pt-BR/bulk_guide.php",
+      "resources/lang/pt-BR/bulk_plan.php",
+      "resources/lang/pt-BR/calendar.php",
+      "resources/lang/pt-BR/consent.php",
+      "resources/lang/pt-BR/evidence.php",
+      "resources/lang/pt-BR/growth.php",
+      "resources/lang/pt-BR/guest.php",
+      "resources/lang/pt-BR/insights.php",
+      "resources/lang/pt-BR/lavbe.php",
+      "resources/lang/pt-BR/legal.php",
+      "resources/lang/pt-BR/moderation.php",
+      "resources/lang/pt-BR/monetization.php",
+      "resources/lang/pt-BR/navigation.php",
+      "resources/lang/pt-BR/notebook.php",
+      "resources/lang/pt-BR/panel.php",
+      "resources/lang/pt-BR/participation.php",
+      "resources/lang/pt-BR/placements.php",
+      "resources/lang/pt-BR/reports.php",
+      "resources/lang/pt-BR/staff_outcomes.php",
+      "resources/lang/pt-BR/staffflow.php",
+      "resources/lang/pt-BR/state.php",
+      "resources/lang/pt-BR/studio.php",
+      "resources/lang/pt-BR/telemetry.php",
+      "resources/lang/pt-BR/topic_tools.php",
+      "resources/lang/pt-BR/topics.php",
+      "resources/lang/pt-BR/transition.php",
+      "resources/lang/pt-BR/ui.php",
+      "resources/lang/pt-BR/validation.php",
+      "resources/lang/pt_BR/navigation.php",
+      "resources/lang/pt_BR/ui.php",
+      "resources/lang/ru.json",
+      "resources/lang/ru/account.php",
+      "resources/lang/ru/adsense.php",
+      "resources/lang/ru/ai_budget.php",
+      "resources/lang/ru/automation.php",
+      "resources/lang/ru/bulk_guide.php",
+      "resources/lang/ru/bulk_plan.php",
+      "resources/lang/ru/calendar.php",
+      "resources/lang/ru/consent.php",
+      "resources/lang/ru/evidence.php",
+      "resources/lang/ru/growth.php",
+      "resources/lang/ru/guest.php",
+      "resources/lang/ru/insights.php",
+      "resources/lang/ru/lavbe.php",
+      "resources/lang/ru/legal.php",
+      "resources/lang/ru/moderation.php",
+      "resources/lang/ru/monetization.php",
+      "resources/lang/ru/navigation.php",
+      "resources/lang/ru/notebook.php",
+      "resources/lang/ru/panel.php",
+      "resources/lang/ru/participation.php",
+      "resources/lang/ru/placements.php",
+      "resources/lang/ru/reports.php",
+      "resources/lang/ru/staff_outcomes.php",
+      "resources/lang/ru/staffflow.php",
+      "resources/lang/ru/state.php",
+      "resources/lang/ru/studio.php",
+      "resources/lang/ru/telemetry.php",
+      "resources/lang/ru/topic_tools.php",
+      "resources/lang/ru/topics.php",
+      "resources/lang/ru/transition.php",
+      "resources/lang/ru/ui.php",
+      "resources/lang/ru/validation.php",
+      "resources/lang/sv.json",
+      "resources/lang/sv/account.php",
+      "resources/lang/sv/adsense.php",
+      "resources/lang/sv/ai_budget.php",
+      "resources/lang/sv/automation.php",
+      "resources/lang/sv/bulk_guide.php",
+      "resources/lang/sv/bulk_plan.php",
+      "resources/lang/sv/calendar.php",
+      "resources/lang/sv/consent.php",
+      "resources/lang/sv/evidence.php",
+      "resources/lang/sv/growth.php",
+      "resources/lang/sv/guest.php",
+      "resources/lang/sv/insights.php",
+      "resources/lang/sv/lavbe.php",
+      "resources/lang/sv/legal.php",
+      "resources/lang/sv/moderation.php",
+      "resources/lang/sv/monetization.php",
+      "resources/lang/sv/navigation.php",
+      "resources/lang/sv/notebook.php",
+      "resources/lang/sv/panel.php",
+      "resources/lang/sv/participation.php",
+      "resources/lang/sv/placements.php",
+      "resources/lang/sv/reports.php",
+      "resources/lang/sv/staff_outcomes.php",
+      "resources/lang/sv/staffflow.php",
+      "resources/lang/sv/state.php",
+      "resources/lang/sv/studio.php",
+      "resources/lang/sv/telemetry.php",
+      "resources/lang/sv/topic_tools.php",
+      "resources/lang/sv/topics.php",
+      "resources/lang/sv/transition.php",
+      "resources/lang/sv/ui.php",
+      "resources/lang/sv/validation.php",
+      "resources/lang/tr.json",
+      "resources/lang/tr/account.php",
+      "resources/lang/tr/adsense.php",
+      "resources/lang/tr/ai_budget.php",
+      "resources/lang/tr/automation.php",
+      "resources/lang/tr/bulk_guide.php",
+      "resources/lang/tr/bulk_plan.php",
+      "resources/lang/tr/calendar.php",
+      "resources/lang/tr/consent.php",
+      "resources/lang/tr/evidence.php",
+      "resources/lang/tr/growth.php",
+      "resources/lang/tr/guest.php",
+      "resources/lang/tr/insights.php",
+      "resources/lang/tr/lavbe.php",
+      "resources/lang/tr/legal.php",
+      "resources/lang/tr/moderation.php",
+      "resources/lang/tr/monetization.php",
+      "resources/lang/tr/navigation.php",
+      "resources/lang/tr/notebook.php",
+      "resources/lang/tr/panel.php",
+      "resources/lang/tr/participation.php",
+      "resources/lang/tr/placements.php",
+      "resources/lang/tr/reports.php",
+      "resources/lang/tr/staff_outcomes.php",
+      "resources/lang/tr/staffflow.php",
+      "resources/lang/tr/state.php",
+      "resources/lang/tr/studio.php",
+      "resources/lang/tr/telemetry.php",
+      "resources/lang/tr/topic_tools.php",
+      "resources/lang/tr/topics.php",
+      "resources/lang/tr/transition.php",
+      "resources/lang/tr/ui.php",
+      "resources/lang/tr/validation.php"
+    ]
+  },
+  "schedule": [
+    "  *      *  * * *  lavbe:heartbeat",
+    "  *      *  * * *  php artisan lavbe:indexnow",
+    "  2      *  * * *  php artisan lavbe:search-automation sitemap",
+    "  */5    *  * * *  php artisan lavbe:search-automation reports",
+    "  3-59/5 *  * * *  php artisan lavbe:search-automation inspect",
+    "  0      0  * * *  php artisan lavbe:prune-expired-cache",
+    "  30     3  * * *  php artisan lavbe:prune-confession-readers",
+    "  0      0  * * *  php artisan lavbe:prune-moderation-data --apply",
+    "  */5    *  * * *  php artisan lavbe:monitor --notify",
+    "  *      *  * * *  php artisan lavbe:review",
+    "  */15   *  * * *  php artisan lavbe:produce",
+    "  5      20 * * *  php artisan lavbe:produce --limit=0",
+    "  *      *  * * *  php artisan lavbe:publish-scheduled"
+  ],
+  "transactions": [
+    [
+      "app/Console/Commands/AutomateSearch.php",
+      40,
+      "Cache::lock"
+    ],
+    [
+      "app/Console/Commands/BootstrapModeratorAdmin.php",
+      36,
+      "DB::transaction"
+    ],
+    [
+      "app/Console/Commands/BootstrapModeratorAdmin.php",
+      38,
+      "lockForUpdate"
+    ],
+    [
+      "app/Console/Commands/BootstrapModeratorAdmin.php",
+      39,
+      "lockForUpdate"
+    ],
+    [
+      "app/Console/Commands/BootstrapModeratorAdmin.php",
+      45,
+      "lockForUpdate"
+    ],
+    [
+      "app/Console/Commands/SyncSearchConsole.php",
+      133,
+      "DB::transaction"
+    ],
+    [
+      "app/Console/Commands/SyncWebmasterEvidence.php",
+      44,
+      "DB::transaction"
+    ],
+    [
+      "app/Console/Commands/VisibilityJournal.php",
+      109,
+      "DB::transaction"
+    ],
+    [
+      "app/Console/Commands/VisibilityJournal.php",
+      111,
+      "lockForUpdate"
+    ],
+    [
+      "app/Http/Controllers/AutomationController.php",
+      145,
+      "DB::transaction"
+    ],
+    [
+      "app/Http/Controllers/AutomationController.php",
+      157,
+      "lockForUpdate"
+    ],
+    [
+      "app/Http/Controllers/AutomationController.php",
+      205,
+      "DB::transaction"
+    ],
+    [
+      "app/Http/Controllers/BulkConfessionController.php",
+      196,
+      "DB::transaction"
+    ],
+    [
+      "app/Http/Controllers/BulkConfessionController.php",
+      197,
+      "lockForUpdate"
+    ],
+    [
+      "app/Http/Controllers/BulkConfessionController.php",
+      199,
+      "lockForUpdate"
+    ],
+    [
+      "app/Http/Controllers/GuestConfessionController.php",
+      116,
+      "DB::transaction"
+    ],
+    [
+      "app/Http/Controllers/GuestConfessionController.php",
+      127,
+      "lockForUpdate"
+    ],
+    [
+      "app/Http/Controllers/GuestConfessionController.php",
+      151,
+      "lockForUpdate"
+    ],
+    [
+      "app/Http/Controllers/GuestConfessionController.php",
+      292,
+      "DB::transaction"
+    ],
+    [
+      "app/Http/Controllers/GuestConfessionController.php",
+      368,
+      "DB::transaction"
+    ],
+    [
+      "app/Http/Controllers/GuestConfessionController.php",
+      369,
+      "lockForUpdate"
+    ],
+    [
+      "app/Http/Controllers/GuestConfessionController.php",
+      425,
+      "DB::transaction"
+    ],
+    [
+      "app/Http/Controllers/GuestConfessionController.php",
+      426,
+      "lockForUpdate"
+    ],
+    [
+      "app/Http/Controllers/GuestConfessionController.php",
+      572,
+      "DB::transaction"
+    ],
+    [
+      "app/Http/Controllers/GuestConfessionController.php",
+      573,
+      "lockForUpdate"
+    ],
+    [
+      "app/Http/Controllers/GuestConfessionController.php",
+      577,
+      "lockForUpdate"
+    ],
+    [
+      "app/Http/Controllers/LegacyTransferController.php",
+      57,
+      "DB::transaction"
+    ],
+    [
+      "app/Http/Controllers/ModerateSubtopicController.php",
+      24,
+      "DB::transaction"
+    ],
+    [
+      "app/Http/Controllers/ModerateSubtopicController.php",
+      25,
+      "lockForUpdate"
+    ],
+    [
+      "app/Http/Controllers/ModerateSubtopicController.php",
+      26,
+      "lockForUpdate"
+    ],
+    [
+      "app/Http/Controllers/ModerationAdminController.php",
+      107,
+      "DB::transaction"
+    ],
+    [
+      "app/Http/Controllers/ModerationAdminController.php",
+      118,
+      "lockForUpdate"
+    ],
+    [
+      "app/Http/Controllers/ModerationAdminController.php",
+      154,
+      "DB::transaction"
+    ],
+    [
+      "app/Http/Controllers/ModerationAdminController.php",
+      161,
+      "lockForUpdate"
+    ],
+    [
+      "app/Http/Controllers/ModerationAssignmentController.php",
+      28,
+      "DB::transaction"
+    ],
+    [
+      "app/Http/Controllers/ModerationAssignmentController.php",
+      29,
+      "lockForUpdate"
+    ],
+    [
+      "app/Http/Controllers/ModerationAssignmentController.php",
+      30,
+      "lockForUpdate"
+    ],
+    [
+      "app/Http/Controllers/ModerationAssignmentController.php",
+      31,
+      "lockForUpdate"
+    ],
+    [
+      "app/Http/Controllers/ModerationAssignmentController.php",
+      51,
+      "lockForUpdate"
+    ],
+    [
+      "app/Http/Controllers/ModeratorProfileController.php",
+      43,
+      "DB::transaction"
+    ],
+    [
+      "app/Http/Controllers/ModeratorProfileController.php",
+      44,
+      "lockForUpdate"
+    ],
+    [
+      "app/Http/Controllers/ModeratorProfileController.php",
+      165,
+      "DB::transaction"
+    ],
+    [
+      "app/Http/Controllers/ModeratorProfileController.php",
+      166,
+      "lockForUpdate"
+    ],
+    [
+      "app/Http/Controllers/SiteIntegrationController.php",
+      90,
+      "DB::transaction"
+    ],
+    [
+      "app/Http/Controllers/SiteIntegrationController.php",
+      91,
+      "lockForUpdate"
+    ],
+    [
+      "app/Http/Controllers/SiteIntegrationController.php",
+      147,
+      "DB::transaction"
+    ],
+    [
+      "app/Http/Controllers/SiteIntegrationController.php",
+      148,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Accounts/LegacyTransfer.php",
+      45,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Accounts/LegacyTransfer.php",
+      46,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Accounts/LegacyTransfer.php",
+      48,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Accounts/LegacyTransfer.php",
+      53,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Accounts/LegacyTransfer.php",
+      55,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Accounts/LegacyTransfer.php",
+      56,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Analytics/AdSenseReport.php",
+      79,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Analytics/AdSenseReport.php",
+      80,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Analytics/MonthlyReports.php",
+      61,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Analytics/UniqueReadCounter.php",
+      51,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Automation/Engine.php",
+      24,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Automation/Engine.php",
+      224,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Automation/Production/Planner.php",
+      40,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Automation/Production/Planner.php",
+      42,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Automation/Production/Planner.php",
+      51,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Automation/Production/Planner.php",
+      295,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Automation/Production/Publication.php",
+      85,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Automation/Production/Publication.php",
+      102,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Automation/Production/Studio.php",
+      65,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Automation/Production/Studio.php",
+      177,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Automation/Production/Studio.php",
+      179,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Automation/Production/Studio.php",
+      197,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Automation/Production/Studio.php",
+      200,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Automation/Production/Studio.php",
+      248,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Automation/Production/Studio.php",
+      250,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Automation/Production/Studio.php",
+      307,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Automation/Review/ReviewCandidate.php",
+      54,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Automation/Review/ReviewCandidate.php",
+      64,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Automation/Review/ReviewCandidate.php",
+      76,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Automation/Review/ReviewCandidate.php",
+      83,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Automation/Review/ReviewMonitor.php",
+      103,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Automation/Review/ReviewMonitor.php",
+      105,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Automation/Review/ReviewMonitor.php",
+      106,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Automation/Review/ReviewMonitor.php",
+      108,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Automation/Review/ReviewMonitor.php",
+      130,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Automation/Review/ReviewRunner.php",
+      68,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Automation/Review/ReviewRunner.php",
+      73,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Automation/Review/ReviewRunner.php",
+      106,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Automation/Review/ReviewRunner.php",
+      110,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Lavbe/ConfessionSearch.php",
+      51,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Lavbe/SubtopicIndex.php",
+      36,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Lavbe/SubtopicIndex.php",
+      38,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Lavbe/SubtopicIndex.php",
+      48,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Lavbe/SubtopicIndex.php",
+      59,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/AppealService.php",
+      33,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Moderation/AppealService.php",
+      34,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/AppealService.php",
+      36,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/AppealService.php",
+      41,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/AppealService.php",
+      56,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/AppealService.php",
+      123,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Moderation/AppealService.php",
+      124,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/AppealService.php",
+      125,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/AppealService.php",
+      132,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/AppealService.php",
+      139,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/BulkImportHistory.php",
+      30,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/EditorialCalendar.php",
+      17,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Moderation/EditorialCalendar.php",
+      18,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/EditorialCalendar.php",
+      19,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/EditorialCalendar.php",
+      39,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Moderation/EditorialCalendar.php",
+      40,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/EditorialCalendar.php",
+      41,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/EditorialCalendar.php",
+      52,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/EditorialCalendar.php",
+      66,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Moderation/EditorialCalendar.php",
+      70,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Moderation/EditorialCalendar.php",
+      71,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/EditorialCalendar.php",
+      87,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/EditorialCalendar.php",
+      92,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/EditorialCalendar.php",
+      93,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/EditorialCalendar.php",
+      94,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/ModerationRetention.php",
+      88,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Moderation/ModerationRetention.php",
+      89,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/ModerationService.php",
+      68,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Moderation/ModerationService.php",
+      76,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/ModerationService.php",
+      81,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/ModerationService.php",
+      89,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/ModerationService.php",
+      100,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/ModerationService.php",
+      261,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Moderation/ModerationService.php",
+      268,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/ModerationService.php",
+      269,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/ModerationService.php",
+      408,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/ModerationService.php",
+      414,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/ModerationService.php",
+      488,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/ModerationService.php",
+      489,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/ModerationService.php",
+      491,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/ModerationService.php",
+      492,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/ModerationService.php",
+      494,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/ModerationService.php",
+      495,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/ModeratorMfaService.php",
+      130,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Moderation/ModeratorMfaService.php",
+      131,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/ModeratorMfaService.php",
+      165,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Moderation/ModeratorMfaService.php",
+      166,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/ModeratorMfaService.php",
+      183,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/ReportService.php",
+      44,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Moderation/ReportService.php",
+      45,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/ReportService.php",
+      49,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/ReportService.php",
+      64,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/ReportService.php",
+      165,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Moderation/ReportService.php",
+      166,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/ReportService.php",
+      167,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/ReportService.php",
+      174,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/ReportService.php",
+      181,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/StaffInvitation.php",
+      66,
+      "Cache::lock"
+    ],
+    [
+      "app/Support/Moderation/StaffInvitation.php",
+      74,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Moderation/StaffInvitation.php",
+      75,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Participation/ParticipationService.php",
+      49,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Participation/ParticipationService.php",
+      50,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Participation/ParticipationService.php",
+      51,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Participation/ParticipationService.php",
+      82,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Participation/ParticipationService.php",
+      83,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Participation/ParticipationService.php",
+      90,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Participation/ParticipationService.php",
+      168,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Participation/ParticipationService.php",
+      175,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Participation/ParticipationService.php",
+      235,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Participation/ParticipationService.php",
+      238,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Participation/ParticipationService.php",
+      254,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Participation/ParticipationService.php",
+      288,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Participation/ParticipationService.php",
+      325,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Participation/ParticipationService.php",
+      328,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Participation/ParticipationService.php",
+      341,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Participation/ParticipationService.php",
+      364,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Participation/ParticipationService.php",
+      365,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Participation/ParticipationService.php",
+      393,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Participation/ParticipationService.php",
+      405,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Participation/ParticipationService.php",
+      436,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Participation/ParticipationService.php",
+      444,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Search/EvidenceImport.php",
+      127,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Search/EvidenceImport.php",
+      155,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Search/EvidenceStore.php",
+      58,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Search/EvidenceStore.php",
+      62,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Search/IndexNowDispatcher.php",
+      168,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Search/IndexNowDispatcher.php",
+      183,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Search/InspectionBudget.php",
+      30,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Search/InspectionBudget.php",
+      33,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Search/SearchInsights.php",
+      26,
+      "DB::transaction"
+    ],
+    [
+      "app/Support/Search/SearchInsights.php",
+      28,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Search/SearchInsights.php",
+      34,
+      "lockForUpdate"
+    ],
+    [
+      "database/migrations/2026_11_20_000001_reclassify_legacy_grief_confessions.php",
+      10,
+      "DB::transaction"
+    ],
+    [
+      "database/seeders/AzerbaijaniDemoConfessionSeeder.php",
+      172,
+      "DB::transaction"
+    ],
+    [
+      "database/seeders/AzerbaijaniDemoConfessionSeeder.php",
+      226,
+      "DB::transaction"
+    ]
+  ]
+}

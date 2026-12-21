@@ -779,6 +779,18 @@ PWA-02 üzrə domen keçidində köhnə tətbiqin service worker və ikon keşl�
 
 Cookiebot seçimini saxla. Google rejimində GA4-ü oxucunun ayrıca analitika seçiminə, reklamı isə həm Lavbe-dəki icazəyə, həm də Google-un razılıq nəticəsinə bağla. [İnteqrasiyaları](../seo-ads-analytics.md) ayrı-ayrılıqda işə salmağı və dayandırmağı yoxla. Hesab və domen təsdiqini, real şəbəkə sınağını və reklam göstərimini avtomatik testlərdən ayrı sənədləşdir.
 
+## LAV-133 · Cloudflare üçün lokal uyğunluq sınağı
+
+**Issue:** [#275](https://github.com/fuadoglu/LavbeEtiraf/issues/275). **Asılılıq:** LAV-130. **Qəbul:** CF-01, CF-02, OWN-09, SEO-01, SEARCH-01.
+
+[Qərar](cloudflare/decision.md), [ölçmələr](cloudflare/seo-performance.md), [sınaq vəziyyəti](cloudflare/status.md) və [geri dönüş](cloudflare/runbook.md) alternativ tətbiqin sərhədlərini müəyyən edir. İstehsal Laravel olaraq qalır.
+
+## LAV-134 · Lokal miqrasiya məşqi
+
+**Issue:** [#278](https://github.com/fuadoglu/LavbeEtiraf/issues/278). **Asılılıq:** LAV-133. **Qəbul:** CF-03, CF-02, OWN-09.
+
+[Miqrasiya müqaviləsi](cloudflare/migration.md) yalnız təcrid edilmiş sintetik bazaların sxemini və geri dönüş məşqini əhatə edir.
+
 ## LAV-131 · AI istehsalı üzrə audit
 
 **Issue:** [#272](https://github.com/fuadoglu/LavbeEtiraf/issues/272). **Asılılıq:** LAV-130. **Qəbul:** AI-11, AI-12, AI-13, AI-01, AI-05, AI-07, AI-09, AI-10.
@@ -791,6 +803,66 @@ Cookiebot seçimini saxla. Google rejimində GA4-ü oxucunun ayrıca analitika s
 
 Standart səhifə və sıralama ünvanlarını birləşdir. 17 dildə məzmunun təsdiqi, geri çəkilməsi, bərpası və silinməsinin HTML, xəritə və bildirişlərə təsirini birlikdə sına.
 
+## LAV-136 · SEO dəyişikliklərinin alternativ tətbiqdə yoxlanması
+
+**Issue:** [#282](https://github.com/fuadoglu/LavbeEtiraf/issues/282). **Asılılıq:** LAV-132, LAV-134, LAV-135. **Qəbul:** CF-01, CF-02, CF-03, SEO-19, SEO-20.
+
+Lent, sıralama, yönləndirmə və indeksləmə qaydalarını 17 dildə eyni məlumatla müqayisə et. Yoxlama büdcəsini və yeni müşahidə sütunlarını sxemə daxil et, geri dönüşü təkrar sına.
+
+## LAV-137 · Oxucu tətbiqinin oflayn rejimi və manifesti
+
+**Issue:** [#284](https://github.com/fuadoglu/LavbeEtiraf/issues/284). **Asılılıq:** LAV-136. **Qəbul:** CF-04, PWA-01, PWA-02.
+
+17 manifesti, ikonları, versiyalı faylları, keş yenilənməsini və geriyə keçidi müqayisə et. Oflayn rejimdə şəxsi ekranın və silinmiş yazının mətni görünməməlidir.
+
+## LAV-138 · Oxucu lentinin mövzuları və sıralaması
+
+**Issue:** [#286](https://github.com/fuadoglu/LavbeEtiraf/issues/286). **Asılılıq:** LAV-137. **Qəbul:** CF-04, SEO-19, UI-01, UI-03.
+
+Mövzu siyahısını, illüstrasiyaları, dərc olunmuş alt mövzulara keçidləri, sıralama və mövzu rənglərini eyni tərcümələr və Vite resursları ilə göstər. Keçidləri Laravel cavabı ilə müqayisə et. Mobil klaviatura, fokus və ekran enini yoxla.
+
+## LAV-139 · Oxucu əməliyyatları və şəxsi formalar
+
+**Issue:** [#288](https://github.com/fuadoglu/LavbeEtiraf/issues/288). **Asılılıq:** LAV-138. **Qəbul:** CF-04, CF-06, PWA-03, SEO-19, LOC-01, SEARCH-01, OWN-06, OWN-07, OWN-09, OWN-10, UI-10, MOD-03, ADV-10, READ-04.
+
+Dil seçimi və axtarışda yazılan mətni qoru. Təsdiqlənməmiş versiyaları açıq səthlərdən ayır. İki cihaz, təkrar sorğu, bərpa kodunun rotasiyası, şikayət, rəylər və razılıqla sayılan unikal baxışı sintetik məlumatla sına. [Ölçmələri](cloudflare/seo-performance.md) və [qalan işi](cloudflare/status.md) sənədləşdir.
+
+## LAV-140 · Axtarış xidmətləri və çoxhissəli XML
+
+**Issue:** [#290](https://github.com/fuadoglu/LavbeEtiraf/issues/290). **Asılılıq:** LAV-139. **Qəbul:** CF-05, SEO-01, SEO-06, SEO-08, SEO-09, SEO-12, SEO-19, ADV-04.
+
+17 dilin sabit ünvanlarını, əvvəlki yönləndirmələri, texniki faylları və səhifə başlıqlarını eyni sintetik kataloqda tutuşdur. Son təsdiq, geri çəkmə və silinmə zamanı HTML, axtarış və XML uyğun qalsın. 50 min URL həddində səhifələməni yoxla. Standart sınaq rejimində kənar indekslənməni bağla. [Sınaq nəticələrini](cloudflare/seo-performance.md) qeyd et.
+
+## LAV-142 · Qonaq etirazı və seçilmiş yazının köçürülməsi
+
+**Issue:** [#293](https://github.com/fuadoglu/LavbeEtiraf/issues/293). **Asılılıq:** LAV-140. **Qəbul:** CF-06, MOD-02, OWN-02, OWN-06, OWN-10.
+
+Etirazı son gizlətmə qərarı və təsdiqlənmiş sahib ilə bağla. Köhnə hesabdan yalnız seçilən yazını köçür. Bərpa zamanı əvvəlki sessiyanı, təkrarı və paralel təsdiqləri sına. [Məhdudiyyətlər](cloudflare/status.md) yerli sınaqla istehsal qərarını ayırır.
+
+## LAV-144 · Heyət girişi, dəvət, profil və dil səlahiyyətləri
+
+**Issue:** [#297](https://github.com/fuadoglu/LavbeEtiraf/issues/297). **Asılılıq:** LAV-142. **Qəbul:** CF-07, MOD-07, MOD-12, MOD-19.
+
+Yerli sintetik mühitdə heyət sessiyasını oxucu brauzerinə bağla. Dəvət avtomatik səlahiyyət vermir. MFA, bərpa, təkrar təsdiq, profil, dil icazəsi, audit və son administratorun qorunması paralel sorğularda da işləməlidir. Əlaqə və kodlar kənar xidmətə getmir.
+
+## LAV-145 · Heyətin iş növbəsi və etiraf qərarları
+
+**Issue:** [#298](https://github.com/fuadoglu/LavbeEtiraf/issues/298). **Asılılıq:** LAV-144. **Qəbul:** CF-07, MOD-01, MOD-11, ADV-05.
+
+Moderatorun dil sərhədini, məxfi axtarışı, təyinatı, açıq və gözləyən versiyaları, müəllifə özəl cavabı və məzmunun geri götürülməsini yoxla. Yayımla reklam icazəsi ayrı qərarlardır. Geri qaytarılmayan əməliyyatda aktual MFA və admin rolu tələb olunur.
+
+## LAV-146 · İştirak, şikayət və etiraz üzrə moderasiya
+
+**Issue:** [#301](https://github.com/fuadoglu/LavbeEtiraf/issues/301). **Asılılıq:** LAV-145. **Qəbul:** CF-07, MOD-01, MOD-02, MOD-11.
+
+Rəy, cavab və davamı ayrıca təsdiqlə. Məhdud giriş, sahibliyin yoxlanması, eyni işə ikinci moderator baxışı və gizlədilən məzmunun bərpası lokal sınaqda sübut olunmalıdır.
+
+## LAV-147 · Birbaşa və planlı yayım, toplu idxal
+
+**Issue:** [#303](https://github.com/fuadoglu/LavbeEtiraf/issues/303). **Asılılıq:** LAV-146. **Qəbul:** CF-07, MOD-07, MOD-09.
+
+Dil icazəsini və MFA-nı göndəriş anında təkrar yoxla. Tək və toplu yayım üçün təkrar göndərişdən qorunma, təqvim, vaxtı çatmış yazının dərc edilməsi və ləğv, şifrəli CSV önbaxışı və atomik dərc sınaqları tələb olunur.
+
 ## LAV-141 · Axtarış sistemləri üzrə ölçülərin mənbəyi və yoxlanması
 
 **Issue:** [#291](https://github.com/fuadoglu/LavbeEtiraf/issues/291). **Asılılıq:** LAV-135. **Qəbul:** SEO-21, SEO-20, SEO-10, SEO-12, MOD-09, LOC-02.
@@ -802,3 +874,81 @@ Bing, Yandex və operatorun yoxladığı CSV qeydlərini mənbə, tarix, sayt v�
 **Issue:** [#294](https://github.com/fuadoglu/LavbeEtiraf/issues/294). **Asılılıq:** LAV-132, LAV-135, LAV-141. **Qəbul:** SEO-22, SEO-19, SEO-20, SEO-21.
 
 A8 üzrə gecikmiş sitemap cavabı, əhatə hesabı, host, təkrar təqdimat və OAuth səlahiyyətlərini yenidən sına. Sintetik kataloqun ölçüsünü dəyişərək SQL sayını, p50, p95, yaddaş və paralel işi müqayisə et. Mobil ölçməni canlı istifadəçi nəticələrindən ayrı saxla. [Sübut və geri dönüş](seo-verification.md).
+
+## LAV-148 · Axtarış sübutları və reklam ayarları
+
+**Issue:** [#305](https://github.com/fuadoglu/LavbeEtiraf/issues/305). **Asılılıq:** LAV-143, LAV-147. **Qəbul:** CF-07, CF-09, SEO-21, ADV-05.
+
+Lokal Worker-də adminə şirkət parametrləri, reklam uyğunluğu və müşahidə hesabatı ver. Dil və görünürlük sərhədlərini, təhlükəsiz ixracı, idxalın bütövlüyünü, 17 dili, ayrı razılıqları və xarici sorğuların bağlı qalmasını yoxla.
+
+## LAV-149 · Redaksiya avtomatlaşdırmasının lokal sınağı
+
+**Issue:** [#308](https://github.com/fuadoglu/LavbeEtiraf/issues/308). **Asılılıq:** LAV-148. **Qəbul:** CF-07, CF-08, AI-01.
+
+İdarəetmə, dil səlahiyyəti, büdcə, rezervasiya, əvvəlki qərarın yoxlanması, təkrar yayımın qarşısının alınması və vaxtı keçən qaralama ssenarilərini sintetik adapterlə yoxla. Xarici xərc, jurnal və real xidmət istifadəsi olmamalıdır.
+
+## LAV-150 · Planlayıcı, növbə və hazırlıq yoxlamaları
+
+**Issue:** [#310](https://github.com/fuadoglu/LavbeEtiraf/issues/310). **Asılılıq:** LAV-149. **Qəbul:** CF-08, OPS-01, SEO-20, SEO-21.
+
+On iki iş, bir ürək döyüntüsü, icazəsiz icranın rəddi, təkrar çatdırma, dayanmış işin bərpası, yalnız sintetik axtarış adapterləri, saxlanma və mühitə aid giriş məhdudiyyətləri yoxlanır. D1 işin vəziyyətini saxlayır. Növbəyə məxfi mətn, e-poçt və açar yazılmır.
+
+## LAV-151 · Mobil görünüş və şriftlərin yüklənməsi
+
+**Issue:** [#312](https://github.com/fuadoglu/LavbeEtiraf/issues/312). **Asılılıq:** LAV-143, LAV-150. **Qəbul:** CF-09, SEO-22.
+
+Şrift gecikəndə mətnin hərəkətini azalt, dəftər üslubunu saxla. Beş dil, üç səhifə növü, beş təkrar üzrə dəyişiklikdən əvvəl və sonra median və ən zəif nəticəni bildiriş və sınaq reklam yerləri ilə birlikdə müqayisə et.
+
+## LAV-152 · Açıq versiya və unudulmuş cihaz
+
+**Issue:** [#314](https://github.com/fuadoglu/LavbeEtiraf/issues/314). **Asılılıq:** LAV-151. **Qəbul:** CF-05, CF-06, SEO-19.
+
+Təsdiqlənmiş versiyanın yazısı, mətni və görünən müəllif adı ictimai nüsxəyə uyğun gəlməlidir. Gözləyən və ya rədd edilmiş dəyişiklik açıq nəticələrə düşmür. Cihazı unutduqdan sonra əvvəlki brauzer sessiyası ilə şəxsi siyahı, reaksiyalar, saxlanmış sahələr və sahiblik bərpa olunmur.
+
+## LAV-153 · Yük, disk və növbə xərcləri
+
+**Issue:** [#316](https://github.com/fuadoglu/LavbeEtiraf/issues/316). **Asılılıq:** LAV-152. **Qəbul:** CF-10.
+
+Gündəlik planlaşdırmanı lokal D1-də ölç. Bağlı versiyalarla tam 100 minlik sınağı və alternativ indekslərin təsirini müqayisə et. Disk həddi, ilk dolan kvota, gəlir və xəbərdarlıqları sənədləşdir.
+
+## LAV-154 · Yerli qəbul sübutları və geri dönüş
+
+**Issue:** [#318](https://github.com/fuadoglu/LavbeEtiraf/issues/318). **Asılılıq:** LAV-153. **Qəbul:** CF-01, CF-03, CF-11.
+
+Marşrut müqaviləsini ssenari nəticəsindən ayır. İmzalı reklam yoxlaması, ayrıca rəy və bərpa səhifələri üzrə səhv statuslarını uyğunlaşdır. Mühitləri ayır, lokal sınaqda canlı xidmətə çıxış vermə. İşlək Laravel üzərində yeni sintetik etiraf və cihaz hüquqlarının geri dönüşünü, ziddiyyət zamanı imtinanı yoxla.
+
+## LAV-155 · Ayrı D1 bazası ilə qapalı oxu sınağı
+
+**Issue:** [#320](https://github.com/fuadoglu/LavbeEtiraf/issues/320). **Asılılıq:** LAV-154. **Qəbul:** CF-04, CF-05, CF-11.
+
+Sınaq xidmətini yalnız daxili RPC çağırışı ilə aç. 17 dilin lent və etiraf səhifələrini sintetik məlumatla göstər. Yazı, kənar şəbəkə, açıq ünvan, qismən idxal və istifadəçi sessiyalarının ötürülməsini blokla. Lokal ölçmələri və provayderin nəticələrini ayrıca göstər.
+
+## LAV-156 · Qapalı dinamik Cloudflare mühiti
+
+**Issue:** [#322](https://github.com/fuadoglu/LavbeEtiraf/issues/322). **Asılılıq:** LAV-155. **Qəbul:** CF-04, CF-05, CF-06, CF-07, CF-08, CF-10, CF-11.
+
+Sahibin ayrıca tapşırığı ilə [boş D1 bazası və dinamik Worker](cloudflare/workspace.md) qur. İlk admin girişində MFA tələb et. Qonağın yazı, rəy, davam və dəstəyini, moderator təsdiqini, adminin birbaşa, toplu və planlı yayımını ayrıca yoxlama bazasında sına. İstehsal məlumatı, domen dəyişikliyi, ödəniş və xarici göndərişlər həcmin xaricindədir.
+
+## LAV-157 · Cloudflare-də oxucu və heyət səhifələrinin Laravel ilə müqayisəsi
+
+**Issue:** [#324](https://github.com/fuadoglu/LavbeEtiraf/issues/324). **Asılılıq:** LAV-156. **Qəbul:** CF-01, CF-04, CF-05, CF-06, CF-07, CF-08, CF-09, CF-10, CF-11.
+
+[Qapalı mühitdə](cloudflare/workspace.md) 119 marşrutun cavabını və rol üzrə davranışları ayrıca yoxla. Oxucu kartları, səhifələmə, cihaz məxfiliyi, şikayətlər, heyətin yazı və təqvim formaları, növbə, dil və geri keçidlər üzrə fərqləri aradan qaldır. Yazma sınaqlarını ayrıca sintetik bazada apar. Əsas domen, köhnə məlumatlar və ödənişli xidmətlər dəyişmir.
+
+## LAV-158 · Domen və ictimai Cloudflare xidməti
+
+**Issue:** [#326](https://github.com/fuadoglu/LavbeEtiraf/issues/326). **Asılılıq:** LAV-157. **Qəbul:** CF-04, CF-05, CF-06, CF-07, CF-08, CF-09, CF-10, CF-11, CF-12.
+
+[İctimai keçid](cloudflare/production.md) üçün ayrıca Worker qur. Əsas məzmunu, sonrakı dəyişiklikləri, tarixçəni və sayğacları qoru. Şəxsi giriş və administrator səlahiyyəti ayrılır. Pulsuz tarifdən kənara çıxma. Köhnə arxivə toxunma.
+
+## LAV-160 · Cloudflare paketinin bərpası və şəxsi brauzerdə MFA
+
+**Issue:** [#330](https://github.com/fuadoglu/LavbeEtiraf/issues/330). **Asılılıq:** LAV-158. **Qəbul:** MOD-17, CF-04, CF-07, CF-12, LOC-01.
+
+[İctimai Worker paketini](cloudflare/production.md) repodan bərpa et və yayım nüsxəsi ilə müqayisə et. Canlı verilənlər və giriş sirləri Git-dən kənarda qalır. Heyətə şəxsi brauzer seçimi ver. Müddətin dəyişməməsini, ləğvi, həssas əməliyyatları, fərqli hesabı və 17 dilin mətnlərini yoxla.
+
+## LAV-161 · Məxfilik, faktiki ölçmə və axtarış sübutu
+
+**Issue:** [#332](https://github.com/fuadoglu/LavbeEtiraf/issues/332). **Asılılıq:** LAV-160. **Qəbul:** CF-07, CF-08, CF-09, CF-12, SEO-12, SEO-13, SEO-14, SEO-20, SEO-21.
+
+Razılığın ləğvini, həssas səhifələrin təcridini və IndexNow limitlərini yoxla. Operator panelində sübut, əhatə, mənbə, gecikmə və səbəb ayrı görünsün. GSC avtomatlaşdırmasını yalnız təsdiqli property və icazə ilə işlət.

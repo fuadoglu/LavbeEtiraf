@@ -1,0 +1,66 @@
+name: Cloudflare compatibility lab
+
+on:
+  pull_request:
+    paths:
+      - 'cloudflare/**'
+      - 'docs/delivery/cloudflare/**'
+      - '.github/workflows/cloudflare-lab.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cf-lab-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+      WRANGLER_HIDE_BANNER: 'true'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl, pdo_sqlite, pdo_mysql
+          coverage: none
+        env:
+          update: 'false'
+      - name: Prepare the Laravel HTTP reference
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          npm ci --ignore-scripts --no-audit
+          npm run build
+      - name: Compare PHP with local workerd and D1
+        working-directory: cloudflare
+        run: |
+          npm ci --ignore-scripts --no-audit
+          ./node_modules/.bin/playwright install --with-deps chromium webkit --only-shell
+          npm run check
+          python3 -B scripts/test_private_reader_fixture.py
+          python3 -B -m unittest discover -s scripts -p test_package_production.py
+          python3 -B scripts/costs.py
+          git diff --exit-code ../docs/delivery/cloudflare/costs.csv
+      - name: Provision a disposable local MariaDB for the import drill
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y mariadb-server mariadb-client
+      - name: Exercise synthetic transfer, checkpoint, replay and reverse sync
+        working-directory: cloudflare
+        run: |
+          python3 -B scripts/locks.py
+          git diff --exit-code ../docs/delivery/cloudflare/transactions.csv
+          npm run rehearse -- --check
+          python3 -B scripts/bridge/drill.py

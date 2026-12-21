@@ -1,0 +1,33 @@
+{
+    "name": "REPLACE_WITH_EXISTING_WORKER_NAME",
+    "main": "entry.ts",
+    "compatibility_date": "2026-05-01",
+    "compatibility_flags": ["nodejs_als"],
+    "workers_dev": false,
+    "preview_urls": false,
+    "triggers": {"crons": ["* * * * *"]},
+    "observability": {"enabled": false},
+    "assets": {
+        "directory": ".generated/static",
+        "binding": "ASSETS",
+        "run_worker_first": true,
+        "html_handling": "none",
+        "not_found_handling": "none"
+    },
+    "d1_databases": [
+        {
+            "binding": "DB",
+            "database_name": "REPLACE_WITH_EXISTING_DATABASE_NAME",
+            "database_id": "REPLACE_WITH_EXISTING_DATABASE_UUID",
+            "migrations_dir": "migrations"
+        }
+    ],
+    "account_id": "REPLACE_WITH_EXISTING_ACCOUNT_ID",
+    "vars": {
+        "PRODUCTION_HOST": "lavbe.com",
+        "PRODUCTION_MODE": "public-v1",
+        "OPERATOR_NAME": "REPLACE_WITH_APPROVED_PUBLIC_NAME",
+        "PRIVACY_EMAIL": "REPLACE_WITH_PUBLIC_CONTACT",
+        "INDEXNOW_ENABLED": "0"
+    }
+}

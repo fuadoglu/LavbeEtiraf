@@ -11,6 +11,11 @@
     }
     if (moderationMenu && window.matchMedia) {
         const compact = window.matchMedia(moderationMenu.dataset.moderationMenu);
+        // The CSP-restricted Worker serves the same menu without an inline initializer.
+        if (!moderationMenu.hasAttribute('data-moderation-enhanced')) {
+            moderationMenu.dataset.moderationEnhanced = '';
+            moderationMenu.open = !compact.matches;
+        }
         const summary = moderationMenu.querySelector('summary');
         const currentLink = moderationMenu.querySelector('[aria-current="page"]');
 
@@ -217,8 +222,11 @@
         if (draftScope && completedDraft) {
             const pending = sessionStorage.getItem(pendingDraftKey);
             const saved = JSON.parse(localStorage.getItem(draftKey));
-            if (pending && saved?.submission === pending) localStorage.removeItem(draftKey);
-            sessionStorage.removeItem(pendingDraftKey);
+            const receipt = completedDraft.dataset.submission;
+            if (!receipt || (receipt === pending && completedDraft.dataset.clearConfessionDraft === draftScope)) {
+                if (pending && saved?.submission === pending) localStorage.removeItem(draftKey);
+                sessionStorage.removeItem(pendingDraftKey);
+            }
         }
         if (draftScope && draftForm) {
             const title = draftForm.elements.namedItem('title');
@@ -356,7 +364,7 @@
             }
             draftForm.addEventListener('submit', () => {
                 if (!optIn.checked || blocked) return;
-                const submission = draftForm.elements.namedItem('idempotency_key').value;
+                const submission = draftForm.dataset.draftMarker || draftForm.elements.namedItem('idempotency_key').value;
                 saveDraft(submission);
                 try {
                     sessionStorage.setItem(pendingDraftKey, submission);
