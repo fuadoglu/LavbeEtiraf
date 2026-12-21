@@ -1,3 +1,4 @@
+import { searchReport } from "./search-report";
 import type { ReaderContext } from "./grants";
 import { visibleAs, type Language } from "./data";
 import type { Settings } from "./ads-check";
@@ -12,6 +13,7 @@ export async function serviceStatus(
     period: string,
     locale: string,
     details: boolean,
+    q: Record<string, string>,
 ) {
     const db = c.env.DB,
         now = c.get("now"),
@@ -22,7 +24,7 @@ export async function serviceStatus(
         Record<string, string | number | null>
     >([
         db.prepare(
-            "SELECT state,attempted_at,last_success,next_at,json_extract(evidence,'$.downloaded') downloaded,json_extract(evidence,'$.errors') errors FROM search_sync WHERE service='google'",
+            "SELECT state,attempted_at,last_success,next_at,(SELECT json_extract(evidence,'$.downloaded') FROM search_sync WHERE service='sitemap') downloaded,(SELECT json_extract(evidence,'$.errors') FROM search_sync WHERE service='sitemap') errors FROM search_sync WHERE service='google'",
         ),
         db
             .prepare(
@@ -38,9 +40,18 @@ export async function serviceStatus(
             .bind(now.slice(0, 10), site, site, now),
         db
             .prepare(
-                "SELECT device,sum(impressions) impressions,sum(clicks) clicks,sum(impressions*position)/nullif(sum(impressions),0) pos FROM search_devices WHERE day BETWEEN ? AND ? AND (?='' OR locale=?) GROUP BY device",
+                "SELECT device,sum(impressions) impressions,sum(clicks) clicks,sum(impressions*position)/nullif(sum(impressions),0) pos FROM search_devices WHERE day BETWEEN ? AND ? AND (?='' OR locale=?) AND (?='' OR device=?) AND (?='' OR country=?) GROUP BY device",
             )
-            .bind(period + "-01", period + "-31", locale, locale),
+            .bind(
+                period + "-01",
+                period + "-31",
+                locale,
+                locale,
+                q.device || "",
+                q.device || "",
+                q.country || "",
+                q.country || "",
+            ),
         db
             .prepare(
                 "SELECT surface,sum(responses) n,max(day) latest FROM reader_daily WHERE day BETWEEN ? AND ? AND (?='' OR locale=?) GROUP BY surface",
@@ -49,11 +60,11 @@ export async function serviceStatus(
         details
             ? db
                   .prepare(
-                      "SELECT i.*,s.locale FROM search_samples i JOIN stories s ON s.id=i.story AND s.visibility_version=i.version AND coalesce(s.public_revision,0)=i.revision WHERE " +
+                      "SELECT i.*,s.locale,s.public_id,max(s.published_at,coalesce(s.public_updated_at,s.published_at)) changed FROM search_samples i JOIN stories s ON s.id=i.story AND s.visibility_version=i.version AND coalesce(s.public_revision,0)=i.revision WHERE " +
                           visibleAs("s") +
-                          " AND (?='' OR s.locale=?) AND i.checked_at>=max(s.published_at,coalesce(s.public_updated_at,s.published_at)) ORDER BY checked_at DESC LIMIT 12",
+                          " AND (?='' OR s.locale=?) AND i.checked_at>=max(s.published_at,coalesce(s.public_updated_at,s.published_at)) AND i.checked_at<=? ORDER BY checked_at DESC LIMIT 12",
                   )
-                  .bind(now, locale, locale)
+                  .bind(now, locale, locale, now)
             : db.prepare("SELECT 1 WHERE 0"),
     ]);
     const google = sync!.results[0],
@@ -105,7 +116,7 @@ export async function serviceStatus(
                 {row(t.next, google?.next_at)}
                 {row(e.sitemap, google?.downloaded)}
                 {row(g.sitemap_errors, google?.errors)}
-                {row("Search Analytics · PT", facts.perf)}
+                {row("Search Analytics · API / CSV · UTC", facts.perf)}
                 {row("Bing · CSV", facts.bing ?? t.disconnected)}
                 {row("IndexNow", queueState)}
                 {row("HTTP", job?.code)}
@@ -202,6 +213,7 @@ export async function serviceStatus(
                     )}
                 </dl>
             )}
+            {await searchReport(c, l, period, q)}
             {devices!.results.map((r) => (
                 <details>
                     <summary>
@@ -239,6 +251,11 @@ export async function serviceStatus(
                         {row("indexingState", r.indexing_state)}
                         {row("pageFetchState", r.fetch_state)}
                         {row(e.crawled, r.last_crawl)}
+                        {r.last_crawl &&
+                            String(r.last_crawl) < String(r.changed) &&
+                            row(t.stale, r.changed)}
+                        {row("URL", r.public_id)}
+                        {row("HTTP", null)}
                         {row("canonical", r.declared)}
                         {row("Google canonical", r.selected)}
                         {row(e.sitemap, r.in_sitemap)}

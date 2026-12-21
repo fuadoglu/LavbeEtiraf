@@ -705,3 +705,56 @@ test("never confirms an unapproved revision even with inconsistent publication f
     expect(await count("growth_observations")).toBe(0);
     expect(await count("staff_growth_previews")).toBe(0);
 });
+
+test("Search Console reporting keeps scopes and incomplete filtered breakdowns separate", async () => {
+    const actor = await staffFixture(env);
+    const date = month + "-01";
+    await run(
+        "INSERT INTO search_sync VALUES('google',?,?,'data',?,?,1,?)",
+        now,
+        now,
+        now,
+        date,
+        JSON.stringify({ scope: "sc-domain:lavbe.com" }),
+    );
+    for (const [scope, total] of [
+        ["sc-domain:lavbe.com", 800],
+        ["host", 600],
+        ["en", 400],
+    ] as const)
+        await run(
+            "INSERT INTO search_daily VALUES(?,?,2,?,2,?)",
+            scope,
+            date,
+            total,
+            now,
+        );
+    for (const [device, country, n] of [
+        ["MOBILE", "USA", 90],
+        ["DESKTOP", "USA", 60],
+        ["MOBILE", "CAN", 40],
+    ] as const)
+        await run(
+            "INSERT INTO search_devices VALUES(?,'en',?,?,0,?,1,?)",
+            date,
+            device,
+            country,
+            n,
+            now,
+        );
+    const page = await doc(actor, "?device=MOBILE&country=USA&language=en");
+    const report = page.querySelector("[data-search-report]")!;
+    const series = Array.from(report.querySelectorAll("[data-search-series]"));
+    expect(series.map((item) => item.querySelector("dl")?.textContent)).toEqual(
+        [
+            expect.stringContaining("800"),
+            expect.stringContaining("600"),
+            expect.stringContaining("400"),
+            expect.stringContaining("90"),
+        ],
+    );
+    expect((await actor.request(base + "?device=invalid")).status).toBe(404);
+    expect(
+        (await actor.request(base + "?device=MOBILE&device=TABLET")).status,
+    ).toBe(404);
+});

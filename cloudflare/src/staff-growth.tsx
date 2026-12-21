@@ -612,6 +612,7 @@ function filters(ctx: Screen) {
     const page = (s: string) => /^[1-9][0-9]{0,5}$/.test(s);
     const rules: Record<string, (s: string) => boolean> = {
         language: (v) => !!locale(v),
+        device: (v) => ["DESKTOP", "MOBILE", "TABLET"].includes(v),
         country: (v) => /^[A-Z]{3}$/.test(v),
         month,
         engine: (v) => engines.includes(v),
@@ -2410,6 +2411,7 @@ endpoint("GET", async (ctx) => {
         data.period,
         q.language ?? "",
         !!q.details && staff.fresh,
+        q,
     );
     const total = (key: "items" | "approved") =>
         [...data.stats.values()].reduce((sum, row) => sum + row[key], 0);
