@@ -1,3 +1,4 @@
+import {raw} from "hono/html";
 import { Hono } from "hono";
 import type { ReaderApp } from "./grants";
 import { lang } from "./data";
@@ -55,7 +56,7 @@ operations.get("/_ui/admin-preview", (c) => {
         t = l.moderation,
         u = l.demo;
     return c.html(
-        <html lang={l.code}>
+        <>{raw("<!doctype html>")}<html lang={l.code}>
             <head>
                 <title>
                     {u.preview} · {catalog.site}
@@ -95,6 +96,6 @@ operations.get("/_ui/admin-preview", (c) => {
                     </label>
                 </main>
             </body>
-        </html>,
+        </html></>,
     );
 });

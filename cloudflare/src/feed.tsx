@@ -86,6 +86,8 @@ export function LanguageMenu({
                                     ".svg"
                                 }
                                 alt=""
+                                loading="lazy"
+                                decoding="async"
                                 width={32}
                                 height={32}
                             />
@@ -105,12 +107,11 @@ export function LanguageMenu({
                     ))}
                     <p
                         data-language-empty=""
+                        data-empty-message={l.noLanguage}
                         hidden
                         role="status"
                         aria-live="polite"
-                    >
-                        {l.noLanguage}
-                    </p>
+                    ></p>
                 </div>
             </form>
         </details>
@@ -467,6 +468,13 @@ export function Feed(
                                       ? l.ui.category_empty
                                       : l.ui.feed_empty}
                             </h2>
+                            {sort === "weekly" && (
+                                <p>
+                                    <a class="text-link" href={collection}>
+                                        {l.telemetry.latest}
+                                    </a>
+                                </p>
+                            )}
                             {sort !== "weekly" && (
                                 <p>{l.ui.feed_empty_description}</p>
                             )}

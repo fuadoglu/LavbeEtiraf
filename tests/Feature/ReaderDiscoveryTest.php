@@ -33,7 +33,9 @@ class ReaderDiscoveryTest extends TestCase
         $this->withCookie(config('session.cookie'), session()->getId());
         $this->get('/az/supported')->assertOk()->assertSee('Toggle support story');
         $this->get('/az/confession/'.$story->public_id)->assertOk()
-            ->assertSee('aria-label="1 '.__('participation.unsupport').'"', false);
+            ->assertSee('aria-describedby="story-support-count"', false)
+            ->assertSee('data-count="1"', false)
+            ->assertSee('aria-label="'.__('participation.unsupport').'"', false);
 
         $this->post('/az/confession/'.$story->public_id.'/support', ['action' => 'unsupport', 'idempotency_key' => str_repeat('b', 32)])
             ->assertRedirect('/az/confession/'.$story->public_id);

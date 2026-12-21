@@ -70,10 +70,10 @@
                     @csrf
                     <input type="hidden" name="action" value="{{ $hasSupported ? 'unsupport' : 'support' }}">
                     <input type="hidden" name="idempotency_key" value="{{ \App\Support\Security\IdempotencyKey::generate() }}">
-                    <button class="button button-secondary" aria-label="{{ number_format((int) $confession->support_count) }} {{ __($hasSupported ? 'participation.unsupport' : 'participation.support') }}" aria-pressed="{{ $hasSupported ? 'true' : 'false' }}" type="submit">
+                    <button class="button button-secondary" aria-describedby="story-support-count" aria-label="{{ __($hasSupported ? 'participation.unsupport' : 'participation.support') }}" aria-pressed="{{ $hasSupported ? 'true' : 'false' }}" type="submit">
                         <span class="confession-action-glyph" aria-hidden="true">
                             <x-icon name="heart" class="icon-small" />
-                            <span class="support-count">{{ number_format((int) $confession->support_count) }}</span>
+                            <span class="support-count" aria-hidden="true" data-count="{{ number_format((int) $confession->support_count) }}"><span hidden id="story-support-count">{{ number_format((int) $confession->support_count) }}</span></span>
                         </span>
                         <span>{{ __($hasSupported ? 'participation.unsupport' : 'participation.support') }}</span>
                     </button>

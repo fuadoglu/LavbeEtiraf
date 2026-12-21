@@ -32,7 +32,7 @@
                             @if(app()->getLocale() === $language['code'])<x-icon name="circle-check" class="icon-small language-selected" />@endif
                         </button>
                     @endforeach
-                    <p data-language-empty hidden role="status" aria-live="polite">{{ __('ui.language_no_match') }}</p>
+                    <p data-language-empty data-empty-message="{{ __('ui.language_no_match') }}" hidden role="status" aria-live="polite"></p>
                 </div>
             </form>
         </details>

@@ -227,6 +227,53 @@ async function handle(req: Request, env: Production, ctx: ExecutionContext) {
         disabled.test(path)
     )
         return failed(404);
+    // Probe only public, slash-terminated routes. The probe has no browser
+    // credentials and cannot record a read, issue a recommendation or submit a form.
+    if (read && path.length > 1 && path.endsWith("/")) {
+        const clean = path.slice(0, -1);
+        const allowed =
+            /^\/[a-z-]+(?:\/topics\/[a-z-]+(?:\/[a-z-]+)?|\/confession\/[a-f0-9-]{36})?$/;
+        if (
+            !allowed.test(clean) ||
+            !lang(clean.split("/")[1] ?? "") ||
+            [...url.searchParams.keys()].some(
+                (k) =>
+                    !/^(?:page|category|sort|comments_page|continuations_page|reply_page|thread|utm_[a-z_]+|gclid|fbclid)$/.test(
+                        k,
+                    ),
+            )
+        )
+            return failed(404);
+        if (!(await active(env))) return failed(503);
+        const target = origin + clean + url.search;
+        const probe = await app.fetch(
+            new Request(target, {
+                method: "HEAD",
+                headers: {
+                    "Sec-Purpose": "prefetch",
+                    "User-Agent": "Lavbe route validation",
+                },
+            }),
+            runtime(env, Date.now()),
+            ctx,
+        );
+        const destination =
+            probe.status === 301 ? probe.headers.get("Location") : target;
+        if (probe.status !== 200 && probe.status !== 301)
+            return failed(
+                probe.status === 410 ? 410 : probe.status >= 500 ? 503 : 404,
+            );
+        if (!destination || new URL(destination, origin).origin !== origin)
+            return failed(404);
+        return new Response(null, {
+            status: 308,
+            headers: {
+                ...secure,
+                "Cache-Control": "private, no-store",
+                Location: new URL(destination, origin).href,
+            },
+        });
+    }
     if (url.origin !== origin) {
         if (!read) return failed(403);
         return new Response(null, {

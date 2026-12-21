@@ -90,14 +90,16 @@
         const focusClearance = 8;
 
         function readingViewport() {
-            let bottom = root.clientHeight;
+            const viewport = window.visualViewport;
+            const offset = viewport?.offsetTop || 0;
+            let bottom = Math.min(root.clientHeight, offset + (viewport?.height || root.clientHeight));
             for (const bar of bottomBars) {
                 if (window.getComputedStyle(bar).position === 'fixed') {
                     bottom = Math.min(bottom, bar.getBoundingClientRect().top);
                 }
             }
             return {
-                top: Math.max(0, siteHeader.getBoundingClientRect().bottom) + focusClearance,
+                top: Math.max(offset, siteHeader.getBoundingClientRect().bottom) + focusClearance,
                 bottom: bottom - focusClearance,
             };
         }
@@ -120,8 +122,8 @@
             for (const element of [siteHeader, ...bottomBars]) observer.observe(element);
         }
 
-        document.addEventListener('focusin', ({ target }) => {
-            if (!target.parentElement?.closest('main, .site-footer') || target.closest('dialog')) return;
+        function revealFocused(target) {
+            if (!target?.parentElement?.closest('main, .site-footer') || target.closest('dialog')) return;
             window.requestAnimationFrame(() => {
                 if (document.activeElement !== target) return;
                 const { top, bottom } = readingViewport();
@@ -133,6 +135,12 @@
                 const distance = rect.top - visibleTop;
                 if (Math.abs(distance) >= 1) window.scrollBy({ top: distance, behavior: 'instant' });
             });
+        }
+        document.addEventListener('focusin', ({ target }) => revealFocused(target));
+        window.visualViewport?.addEventListener('resize', () => {
+            updateReadingInsets();
+            const field = document.activeElement;
+            if (field?.matches('textarea, input, select')) revealFocused(field);
         });
     }
 
@@ -406,7 +414,10 @@
             options.forEach((option, index) => {
                 option.hidden = query !== '' && !names[index].includes(query);
             });
-            noMatches.hidden = !options.every((option) => option.hidden);
+            const empty = query !== '' && options.every((option) => option.hidden);
+            noMatches.hidden = !empty;
+            const message = empty ? noMatches.dataset?.emptyMessage || '' : '';
+            if (noMatches.textContent !== message) noMatches.textContent = message;
         }
         languageSearch.addEventListener('input', filterLanguages);
         menu.addEventListener('toggle', () => {
@@ -595,6 +606,7 @@
                 button.replaceChildren(...next.childNodes);
                 button.setAttribute('aria-pressed', next.getAttribute('aria-pressed'));
                 if (next.hasAttribute('aria-label')) button.setAttribute('aria-label', next.getAttribute('aria-label'));
+                if (next.hasAttribute('aria-describedby')) button.setAttribute('aria-describedby', next.getAttribute('aria-describedby'));
                 if (target === 'support') {
                     const stat = fragment.content.querySelector('.confession-stats [data-support-stat]');
                     if (stat) document.querySelector('.confession-stats [data-support-stat]')?.replaceWith(stat);
