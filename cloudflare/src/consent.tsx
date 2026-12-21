@@ -229,7 +229,8 @@ export function Banner({ l }: { l: Language }) {
     )
         return null;
     return (
-        <aside
+        <section
+            data-nosnippet=""
             class="reader-consent-banner"
             data-cookie-notice={t.days}
             role="region"
@@ -254,7 +255,7 @@ export function Banner({ l }: { l: Language }) {
                 </p>
             </div>
             <Choices l={l} />
-        </aside>
+        </section>
     );
 }
 

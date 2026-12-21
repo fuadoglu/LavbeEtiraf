@@ -277,6 +277,7 @@ function Search({
                 (rows.length === 0 ? (
                     <section
                         class="search-empty"
+                        data-nosnippet=""
                         aria-labelledby="search-empty-title"
                     >
                         <h2 id="search-empty-title" tabindex={-1}>

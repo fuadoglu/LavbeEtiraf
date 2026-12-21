@@ -63,6 +63,7 @@ class ProductionPackage(unittest.TestCase):
         self.assertEqual((self.output / 'node_modules').resolve(), self.worker / 'node_modules')
         self.assertEqual(production.read(self.output / 'wrangler.jsonc'), self.settings)
         self.assertEqual(set(production.read(self.output / 'notices.json').values()), {'Fixture contact@example.invalid'})
+        self.assertTrue((self.output / '.generated/legacy.json').is_file())
         self.assertEqual({str(p.relative_to(self.output)) for p in self.output.rglob('*') if p.is_file()},
                          {*production.inputs(), 'entry.ts', 'wrangler.jsonc', 'notices.json'})
         write(self.output / 'sentinel', 'keep')

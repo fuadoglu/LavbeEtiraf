@@ -1210,3 +1210,128 @@ test("GA-02/03/04: isolated browser traffic, real interaction, revalidation and 
         await session.dispose();
     }
 }, 90000);
+
+test("SEO-01: dry-run the verified public inventory without touching mail or redirecting unmatched content", async () => {
+    const legacy = (await import("../.generated/legacy.json")).default;
+    for (const entry of legacy) {
+        const old = new URL(entry.old_url);
+        const reply = await visit(old.href);
+        if (old.hostname.startsWith("mail.")) {
+            expect(reply.status).toBe(403);
+            expect(reply.headers.get("location")).toBeNull();
+            continue;
+        }
+        let result = reply;
+        if ([301, 308].includes(reply.status)) {
+            const redirect = new URL(reply.headers.get("location")!);
+            expect(redirect.origin).toBe(origin);
+            expect(redirect.href).toBe(
+                entry.target_url || origin + old.pathname,
+            );
+            result = await visit(redirect.href);
+        }
+        expect(String(result.status), old.pathname).toBe(entry.final_status);
+        if (entry.target_url) {
+            const doc = parseHTML(await result.text()).document;
+            expect(
+                doc
+                    .querySelector('link[rel="canonical"]')
+                    ?.getAttribute("href"),
+            ).toBe(entry.target_url);
+            expect(
+                doc.documentElement.getAttribute("lang")?.toLowerCase(),
+            ).toBe(entry.language.toLowerCase());
+        } else expect(result.status).toBe(404);
+    }
+    for (const l of catalog.languages) {
+        const root = "/" + l.segment;
+        for (const [suffix, target] of [
+            ["/fiction", ""],
+            ["/fiction/family", "/topics/family"],
+            ["?sort=new", ""],
+            ["?page=1", ""],
+            ["?category=family", "/topics/family"],
+        ] as const) {
+            const res = await visit(
+                "http://www.lavbe.com" + root + suffix,
+                "HEAD",
+            );
+            expect(res.status).toBe(308);
+            expect(res.headers.get("location")).toBe(origin + root + target);
+        }
+    }
+    for (const p of [
+        "/az/fiction/invalid",
+        "/az?category=https://outside.invalid",
+        "/az?category=family&category=work",
+        "/az/fiction?token=private",
+    ]) {
+        const r = await visit("https://www.lavbe.com" + p);
+        expect(r.status).toBe(404);
+        expect(r.headers.get("location")).toBeNull();
+    }
+    for (const p of ["/az/fiction", "/az?category=family", "/az/write"])
+        expect((await visit("https://www.lavbe.com" + p, "POST")).status).toBe(
+            403,
+        );
+}, 90000);
+
+test("SEO-02: localized menu and consent messages stay out of snippets in Chromium", async () => {
+    const { chromium } = await import("@playwright/test");
+    const chrome =
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+    const browser = await chromium.launch({
+        executablePath: existsSync(chrome) ? chrome : undefined,
+        args: ["--host-resolver-rules=MAP * ~NOTFOUND"],
+    });
+    try {
+        const page = await browser.newPage({ serviceWorkers: "block" });
+        await page.addInitScript("localStorage.clear()");
+        await page.route("**/*", async (route) => {
+            const url = new URL(route.request().url());
+            if (url.origin !== origin) return route.abort();
+            const r = await visit(url.href);
+            return route.fulfill({
+                status: r.status,
+                headers: {
+                    "content-type":
+                        r.headers.get("content-type") || "text/plain",
+                },
+                body: Buffer.from(await r.arrayBuffer()),
+            });
+        });
+        for (const l of catalog.languages) {
+            const u = origin + "/" + l.segment;
+            await page.goto(u);
+            expect(await page.title()).toContain(l.telemetry.title);
+            expect(
+                (
+                    await page
+                        .locator('meta[name="description"]')
+                        .getAttribute("content")
+                )?.length,
+            ).toBeGreaterThan(5);
+            expect(
+                await page.locator("link[rel=canonical]").getAttribute("href"),
+            ).toBe(u);
+            expect(await page.locator("h1").first().isVisible()).toBe(true);
+            expect(
+                await page
+                    .locator("[data-cookie-notice][data-nosnippet]")
+                    .count(),
+            ).toBe(1);
+            const empty = page.locator(
+                "div[data-nosnippet] [data-language-empty]",
+            );
+            expect(await empty.textContent()).toBe("");
+            await page.locator(".language-button").click();
+            await page
+                .locator("[data-language-search]")
+                .fill("zzzzz-no-language");
+            expect(await empty.textContent()).toBe(l.noLanguage);
+            expect(await empty.isVisible()).toBe(true);
+        }
+    } finally {
+        await browser.close();
+    }
+}, 90000);

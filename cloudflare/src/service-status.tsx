@@ -1,3 +1,6 @@
+import { Pagination } from "./search-page";
+import catalog from "../.generated/catalog.json";
+import legacy from "../.generated/legacy.json";
 import { searchReport } from "./search-report";
 import type { ReaderContext } from "./grants";
 import { visibleAs, type Language } from "./data";
@@ -84,6 +87,10 @@ export async function serviceStatus(
               : google?.state === "data"
                 ? t.data
                 : t.partial;
+    const size = catalog.staff.pageSize;
+    const last = Math.ceil(legacy.length / size);
+    const current = Math.min(last, Number(q.legacy_page || 1));
+    const entries = legacy.slice((current - 1) * size, current * size);
     const block = analyticsBlock(c, settings);
     const queueState = !live?.indexnow
         ? t.disconnected
@@ -214,6 +221,83 @@ export async function serviceStatus(
                 </dl>
             )}
             {await searchReport(c, l, period, q)}
+            <details
+                data-legacy-inventory=""
+                id="legacy"
+                open={!!q.legacy_page}
+            >
+                <summary>
+                    {t.legacy} · {legacy[0]?.evidence_date} · {legacy.length}
+                </summary>
+                <p class="field-description">{e.note}</p>
+                {Array.from(new Set(entries.map((r) => r.final_status))).map(
+                    (status) => (
+                        <details>
+                            <summary>
+                                HTTP {status} ·{" "}
+                                {
+                                    entries.filter(
+                                        (r) => r.final_status === status,
+                                    ).length
+                                }
+                            </summary>
+                            {entries
+                                .filter((r) => r.final_status === status)
+                                .map((r) => (
+                                    <details>
+                                        <summary>
+                                            {r.old_url} · HTTP {r.before_status}{" "}
+                                            → {r.final_status}
+                                        </summary>
+                                        <dl class="growth-stats">
+                                            {row(t.checked, r.checked_at)}
+                                            {row(
+                                                "Location",
+                                                r.initial_location || null,
+                                            )}
+                                            {row("HTTP →", r.hops)}
+                                            {row("URL", r.target_url || null)}
+                                            {row(
+                                                "canonical",
+                                                r.final_canonical || null,
+                                            )}
+                                            {row("robots", r.robots || null)}
+                                            {row(
+                                                "Google canonical",
+                                                r.google_canonical || null,
+                                            )}
+                                            {row(
+                                                e.crawled,
+                                                r.last_crawl || null,
+                                            )}
+                                            {row(
+                                                e.issues,
+                                                r.owner === "Mail"
+                                                    ? "Mail · " +
+                                                          e.service_error
+                                                    : r.hops === "2"
+                                                      ? e.wrong_canonical
+                                                      : r.final_status === "404"
+                                                        ? e.unavailable
+                                                        : t.next,
+                                            )}
+                                        </dl>
+                                    </details>
+                                ))}
+                        </details>
+                    ),
+                )}
+                <Pagination
+                    l={l}
+                    page={current}
+                    last={last}
+                    href={(n) =>
+                        "?" +
+                        new URLSearchParams({ ...q, legacy_page: String(n) }) +
+                        "#legacy"
+                    }
+                />
+            </details>
             {devices!.results.map((r) => (
                 <details>
                     <summary>

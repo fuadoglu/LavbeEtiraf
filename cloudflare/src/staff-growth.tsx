@@ -624,6 +624,7 @@ function filters(ctx: Screen) {
         version: (v) => /^(?:0|[1-9][0-9]{0,15})$/.test(v),
         observations_page: page,
         countries_page: page,
+        legacy_page: page,
         staff_page: page,
         details: (v) => v === "1",
     };
