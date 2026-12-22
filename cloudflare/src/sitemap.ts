@@ -6,6 +6,7 @@ import {
     iso,
     lang,
     languages,
+    thresholdQuery,
     visible,
     type Bindings,
     type Language,
@@ -21,7 +22,7 @@ type Config = {
 };
 type StoryRow = { id: number | string; public_id: string; lastmod: string };
 const protocolMax = 50_000;
-// Allow the two grouped eligibility queries and room for request middleware
+// Allow two local groups and up to three cross-language eligibility probes
 // within D1's free-tier ceiling of 50 statements per Worker invocation.
 const storyReadBudget = 44;
 
@@ -93,6 +94,133 @@ function planLanguage(language: Language, stats: Stats, config: Config) {
     }
     const landings = paths.filter((path) => eligible.has(path));
     return { landings, ...sitemapPlan(stories, landings.length, config) };
+}
+
+// A shard usually contains fewer than a full story page. Counting every
+// distinct topic in every language cannot change its part count in that case.
+async function indexParts(db: D1Database, now: string, config: Config) {
+    // A bounded integer primary key span proves that even the entire
+    // catalogue fits alongside all possible landings in one shard. The
+    // existence probes share its snapshot. Sparse IDs and text-key views
+    // that cannot prove this bound still get exact counts.
+    const maxLandings = (l: Language) =>
+        1 +
+        Object.values(l.categories).reduce(
+            (total, category) =>
+                total + 1 + Object.keys(category.subtopics).length,
+            0,
+        );
+    const capacity =
+        Math.min(protocolMax, Math.trunc(config.limit)) -
+        Math.max(1, Math.trunc(config.reserved), ...languages.map(maxLandings));
+    if (capacity > 0) {
+        const [bound, seen] = await db.batch<{
+            fits?: number;
+            code?: string;
+            n?: number;
+        }>([
+            db
+                .prepare(
+                    "WITH bounds AS (SELECT (SELECT min(id) FROM stories) lo,(SELECT max(id) FROM stories) hi) " +
+                        "SELECT typeof(lo)='integer' AND typeof(hi)='integer' AND hi-lo<? AS fits FROM bounds",
+                )
+                .bind(capacity),
+            thresholdQuery(db, now),
+        ]);
+        if (bound!.results[0]!.fits)
+            return new Map(
+                seen!.results
+                    .filter((row) => row.n)
+                    .map((row) => [row.code!, 1]),
+            );
+    }
+    const { results } = await db
+        .prepare(
+            "SELECT locale,count(*) n FROM stories WHERE " +
+                visible +
+                " GROUP BY locale",
+        )
+        .bind(now)
+        .all<{ locale: string; n: number }>();
+    const totals = new Map(results.map((row) => [row.locale, row.n]));
+    const parts = new Map<string, number>();
+    let exact: Stats | undefined;
+    for (const language of languages) {
+        const n = totals.get(language.code) ?? 0;
+        if (!n) continue;
+        const maximum = maxLandings(language);
+        const lower = sitemapPlan(n, 1, config).parts;
+        if (lower === sitemapPlan(n, maximum, config).parts) {
+            parts.set(language.code, lower);
+        } else {
+            // Includes tiny custom shard limits and spillover at 50,000 URLs.
+            exact ??= await counts(db, now);
+            parts.set(
+                language.code,
+                planLanguage(language, exact, config).parts,
+            );
+        }
+    }
+    return parts;
+}
+
+// Only a landing actually emitted on this page needs reciprocal hreflang.
+// Stop at the eligibility threshold, independently for each language/path.
+// Split by level to retain the locale/category/subtopic index prefixes.
+async function landingStats(
+    db: D1Database,
+    now: string,
+    language: Language,
+    paths: string[],
+    local: Stats,
+): Promise<Stats> {
+    const codes = languages
+        .filter((l) => l.code !== language.code)
+        .map((l) => l.code);
+    if (!paths.length || !codes.length) return local;
+    const statements: D1PreparedStatement[] = [];
+    const groups = paths.map((path) => [path, ...path.split("/").slice(2)]);
+    for (const level of [0, 1, 2]) {
+        const wanted = groups.filter((parts) => parts.length === level + 1);
+        if (!wanted.length) continue;
+        const limit =
+            level === 2 ? catalog.subMin : level ? catalog.categoryMin : 1;
+        const probe =
+            "SELECT " +
+            (level ? "DISTINCT content_hash" : "1") +
+            " FROM stories WHERE locale=l.value AND " +
+            visible +
+            (level
+                ? " AND category_key=json_extract(p.value,'$[1]') AND content_hash IS NOT NULL"
+                : "") +
+            (level === 2 ? " AND subtopic=json_extract(p.value,'$[2]')" : "") +
+            " LIMIT ?";
+        statements.push(
+            db
+                .prepare(
+                    "SELECT l.value code,json_extract(p.value,'$[0]') path,? n FROM json_each(?) p CROSS JOIN json_each(?) l " +
+                        "WHERE (SELECT count(*) FROM (" +
+                        probe +
+                        "))>=?",
+                )
+                .bind(
+                    limit,
+                    JSON.stringify(wanted),
+                    JSON.stringify(codes),
+                    now,
+                    limit,
+                    limit,
+                ),
+        );
+    }
+    const batches = await db.batch<{ code: string; path: string; n: number }>(
+        statements,
+    );
+    return local.concat(
+        batches.flatMap((batch) =>
+            batch.results.map((row) => ({ ...row, indexable: true })),
+        ),
+    );
 }
 
 function landingXML(
@@ -208,14 +336,13 @@ function streamPart(
 export function createSitemapRoutes(config: Config) {
     const routes = new Hono<App>();
     routes.get("/sitemap.xml", async (c) => {
-        const stats = await counts(c.env.DB, c.get("now"));
+        const sizes = await indexParts(c.env.DB, c.get("now"), config);
         const { origin } = new URL(c.req.url);
         const parts: string[] = [];
         for (const language of languages) {
-            const plan = planLanguage(language, stats, config);
-            if (parts.length + plan.parts > protocolMax)
-                return c.body(null, 503);
-            for (let page = 1; page <= plan.parts; page++) {
+            const size = sizes.get(language.code) ?? 0;
+            if (parts.length + size > protocolMax) return c.body(null, 503);
+            for (let page = 1; page <= size; page++) {
                 const url =
                     origin +
                     "/sitemap-" +
@@ -255,7 +382,7 @@ export function createSitemapRoutes(config: Config) {
                 return c.notFound();
             const now = c.get("now"),
                 db = c.env.DB;
-            const stats = await counts(db, now);
+            const stats = await counts(db, now, language.code);
             const plan = planLanguage(language, stats, config);
             // Laravel keeps the two historical page-one URLs valid even after
             // the final withdrawal, but never advertises an empty canonical shard.
@@ -267,7 +394,15 @@ export function createSitemapRoutes(config: Config) {
                 slice.landingOffset,
                 slice.landingOffset + slice.landingSize,
             );
-            const landing = landingXML(origin, language, stats, paths);
+            const landing =
+                c.req.method === "HEAD"
+                    ? ""
+                    : landingXML(
+                          origin,
+                          language,
+                          await landingStats(db, now, language, paths, stats),
+                          paths,
+                      );
             return new Response(
                 c.req.method === "HEAD"
                     ? null

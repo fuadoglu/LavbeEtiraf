@@ -244,7 +244,7 @@ function listQuery(state: State, filter: Filters, q: string) {
         closed: "s.status IN ('unpublished','public','withdrawn') AND r.status IN ('changes_requested','rejected')",
     }[state];
     const stamp = live ? "s.published_at" : "r.submitted_at";
-    const order = publicState ? " DESC" : " ASC";
+    const order = " ASC";
     const terms = [visible, where, selected("s")],
         args: string[] = [];
     if (filter.topic) {
@@ -262,6 +262,29 @@ function listQuery(state: State, filter: Filters, q: string) {
                 "),lower(?))>0 OR s.public_id=? OR s.id=?)",
         );
         args.push(q, q, /^\d{1,18}$/.test(q) ? q : "");
+    }
+    if (publicState) {
+        // Count only matching keys. Read titles and join staff for the
+        // requested page, not the entire multilingual archive.
+        // Inlining lets SQLite stop within each locale when its next row
+        // cannot beat the page boundary. Keep the aggregate in the same statement.
+        const index =
+            filter.subtopic && filter.topic
+                ? "by_topic"
+                : filter.topic
+                  ? "category_feed"
+                  : "by_language";
+        const sql =
+            ", matches AS NOT MATERIALIZED (SELECT s.id,s.published_at FROM stories s INDEXED BY " +
+            index +
+            " WHERE " +
+            terms.join(" AND ") +
+            "), window_ids AS (SELECT id FROM matches ORDER BY published_at DESC,id DESC LIMIT ? OFFSET ?) " +
+            "SELECT CAST(s.id AS TEXT) id,s.public_id,s.locale,s.title,s.category_key topic,s.subtopic subtopic," +
+            "CAST(s.public_revision AS TEXT) revision,s.published_at stamp,staff.name assignee,(SELECT count(*) FROM matches) total " +
+            "FROM window_ids w CROSS JOIN stories s ON s.id=w.id LEFT JOIN staff_users staff ON staff.id=s.staff_assignee_id " +
+            "ORDER BY s.published_at DESC,s.id DESC";
+        return { sql, args };
     }
     const sql =
         "SELECT CAST(s.id AS TEXT) id,s.public_id,s.locale," +

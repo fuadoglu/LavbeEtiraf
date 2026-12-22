@@ -220,6 +220,10 @@ test("monthly imports, observations, detail and export require administration an
     await observation(1, "indexed");
     const summary = await doc(actor, scope);
     expect(summary.querySelector("[data-eligible]")?.textContent).toBe("2");
+    const outsideVersion = await doc(actor, scope + "&version=9999");
+    expect(outsideVersion.querySelector("[data-eligible]")?.textContent).toBe(
+        "0",
+    );
     expect(summary.querySelector('[data-signal="indexed"]')).toBeTruthy();
     expect(summary.querySelector("#visibility-details")).toBeNull();
     expect(summary.toString().includes(a.public_id)).toBe(false);

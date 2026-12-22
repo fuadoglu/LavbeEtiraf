@@ -352,3 +352,41 @@ describe("Local D1 sitemap HTTP responses", () => {
         }
     });
 });
+
+test("locale probes preserve distinct hashes, reciprocal alternates and immediate withdrawal with sparse keys", async () => {
+    const rows = ["az", "en"].flatMap((l, i) =>
+        Array.from({ length: catalog.subMin }, (_, j) =>
+            story(i * 100 + j + 1, l),
+        ),
+    );
+    const { db, mf } = await lab(rows);
+    try {
+        const load = async (path: string) => {
+            const response = await mf.dispatchFetch(origin + path);
+            expect(response.status).toBe(200);
+            return response.text();
+        };
+        const shard = "/sitemap-az-1.xml";
+        // A high key forces the exact-count fallback without adding a
+        // second shard. Foreign keys stay valid on this flat fixture.
+        await db.prepare("UPDATE stories SET id=1000000 WHERE id=1").run();
+        const expected = origin + "/en/topics/family/mother";
+        expect(await load(shard)).toContain(expected);
+        await db
+            .prepare(
+                "UPDATE stories SET content_hash=(SELECT content_hash FROM stories WHERE public_id=?) WHERE public_id=?",
+            )
+            .bind(story(101).public_id, story(102).public_id)
+            .run();
+        const changed = await load(shard);
+        expect(changed).not.toContain(expected);
+        expect(changed).toContain(origin + "/az/topics/family/mother");
+        await db
+            .prepare("UPDATE stories SET status='withdrawn' WHERE locale='en'")
+            .run();
+        expect(await load("/sitemap.xml")).not.toContain("/sitemap-en-1.xml");
+        expect(await load(shard)).not.toContain('hreflang="en"');
+    } finally {
+        await mf.dispose();
+    }
+});

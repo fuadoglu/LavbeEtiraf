@@ -1,3 +1,4 @@
+import { metered } from "./d1-metrics.ts";
 import { writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
@@ -58,48 +59,7 @@ async function run(path: string, search = false) {
 // D1 .first() returns a record without metadata. Use the same bound SQL via
 // .all(), then project the first record. Store aggregate counters only.
 async function counters(path: string, search: boolean) {
-    const metrics = {
-        queries: 0,
-        reads: 0,
-        writes: 0,
-        throttleReads: 0,
-        throttleWrites: 0,
-    };
-    function record(sql: string, result: D1Result) {
-        metrics.queries++;
-        metrics.reads += result.meta.rows_read;
-        metrics.writes += result.meta.rows_written;
-        if (sql.includes("reader_limits")) {
-            metrics.throttleReads += result.meta.rows_read;
-            metrics.throttleWrites += result.meta.rows_written;
-        }
-        return result;
-    }
-    function observed(sql: string, statement: D1PreparedStatement) {
-        return {
-            sql,
-            statement,
-            bind: (...args: unknown[]) =>
-                observed(sql, statement.bind(...args)),
-            all: async () => record(sql, await statement.all()),
-            run: async () => record(sql, await statement.run()),
-            first: async (column?: string) => {
-                const first = record(sql, await statement.all()).results[0];
-                return (column ? first?.[column] : first) ?? null;
-            },
-        };
-    }
-    const binding = {
-        prepare: (sql: string) => observed(sql, db.prepare(sql)),
-        batch: async (statements: ReturnType<typeof observed>[]) => {
-            const results = await db.batch(
-                statements.map((item) => item.statement),
-            );
-            return results.map((result, i) =>
-                record(statements[i]!.sql, result),
-            );
-        },
-    };
+    const { binding, metrics } = metered(db);
     // Node exposes the same native constant-time operation on node:crypto.
     if (!("timingSafeEqual" in crypto.subtle))
         Object.defineProperty(crypto.subtle, "timingSafeEqual", {

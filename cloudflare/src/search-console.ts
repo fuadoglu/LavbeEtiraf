@@ -129,24 +129,38 @@ export async function target(db: D1Database, now: string) {
                 " AND age)",
         )
         .join(" OR ");
-    return db
-        .prepare(
-            "WITH live AS (SELECT CAST(s.id AS TEXT) id,s.locale,s.category_key,s.public_id,CAST(s.visibility_version AS TEXT) version,CAST(coalesce(s.public_revision,0) AS TEXT) revision, CAST((unixepoch(?)-unixepoch(max(s.published_at,coalesce(s.public_updated_at,s.published_at))))/3600 AS INTEGER) age, (SELECT max(i.checked_at) FROM search_samples i WHERE i.story=s.id AND i.version=s.visibility_version AND i.revision=coalesce(s.public_revision,0)) last FROM stories s WHERE " +
-                visibleAs("s") +
-                ") SELECT * FROM live WHERE age>=0 AND (last IS NULL OR last<=datetime(?,'-7 days') OR ((" +
-                windows +
-                ") AND last<=datetime(?,'-" +
-                Number(policy.grace) +
-                " hours'))) ORDER BY " +
-                (fair ? "(locale=?) DESC,last IS NOT NULL,last," : "") +
-                "(" +
-                windows +
-                ") DESC,(locale=? AND category_key=?) DESC,last IS NOT NULL,last,age " +
-                desc +
-                ",id LIMIT 1",
-        )
-        .bind(now, now, now, now, ...(fair ? [focus] : []), focus, cat)
-        .first<Target>();
+    const pick = (focused: boolean) =>
+        db
+            .prepare(
+                "WITH live AS (SELECT CAST(s.id AS TEXT) id,s.locale,s.category_key,s.public_id,CAST(s.visibility_version AS TEXT) version,CAST(coalesce(s.public_revision,0) AS TEXT) revision, CAST((unixepoch(?)-unixepoch(max(s.published_at,coalesce(s.public_updated_at,s.published_at))))/3600 AS INTEGER) age, (SELECT max(i.checked_at) FROM search_samples i WHERE i.story=s.id AND i.version=s.visibility_version AND i.revision=coalesce(s.public_revision,0)) last FROM stories s WHERE " +
+                    visibleAs("s") +
+                    (focused ? " AND s.locale=?" : "") +
+                    ") SELECT * FROM live WHERE age>=0 AND (last IS NULL OR last<=datetime(?,'-7 days') OR ((" +
+                    windows +
+                    ") AND last<=datetime(?,'-" +
+                    Number(policy.grace) +
+                    " hours'))) ORDER BY " +
+                    (fair ? "(locale=?) DESC,last IS NOT NULL,last," : "") +
+                    "(" +
+                    windows +
+                    ") DESC,(locale=? AND category_key=?) DESC,last IS NOT NULL,last,age " +
+                    desc +
+                    ",id LIMIT 1",
+            )
+            .bind(
+                now,
+                now,
+                ...(focused ? [focus] : []),
+                now,
+                now,
+                ...(fair ? [focus] : []),
+                focus,
+                cat,
+            )
+            .first<Target>();
+    // Locale is the first sort key only on fair turns. The indexed slice
+    // has exactly the same winner; a missing eligible row needs the global pass.
+    return (fair ? await pick(true) : null) ?? pick(false);
 }
 type Call = <T>(url: string, body?: unknown) => Promise<T>;
 async function inspect(

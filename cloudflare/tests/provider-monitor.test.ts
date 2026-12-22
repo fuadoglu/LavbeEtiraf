@@ -3,6 +3,7 @@ import { describe, test, expect, afterEach } from "vitest";
 import { randomUUID, generateKeyPairSync } from "node:crypto";
 import { lab } from "./lab";
 import {
+    target,
     scheduledSearch,
     property,
     metricRows,
@@ -796,4 +797,31 @@ describe("GA4 Realtime aggregate delivery", () => {
         await scheduledAnalytics(ga(22), secret, config, send);
         expect(await read()).toMatchObject({ last_success: null, attempts: 2 });
     });
+});
+
+test("fair inspection prefers the selected locale, then falls back when its last publication is hidden", async () => {
+    const t = "2026-12-16 12:15:00";
+    const turn = Math.floor(Date.parse(t.replace(" ", "T") + "Z") / 900000);
+    expect(turn % 2).toBe(1);
+    const index = Math.floor(turn / 2) % languages.length;
+    const preferred = languages[index]!.code,
+        other = languages[(index + 1) % languages.length]!.code;
+    site = await lab(
+        [other, preferred].map((locale, i) => ({
+            locale,
+            category_key: "family",
+            subtopic: null,
+            public_id: randomUUID(),
+            title: "Example",
+            body: "Sample " + i,
+            status: "public",
+            published_at: "2026-12-14 00:00:00",
+        })),
+    );
+    expect((await target(site.db, t))?.locale).toBe(preferred);
+    await site.db
+        .prepare("UPDATE stories SET status='hidden' WHERE locale=?")
+        .bind(preferred)
+        .run();
+    expect((await target(site.db, t))?.locale).toBe(other);
 });

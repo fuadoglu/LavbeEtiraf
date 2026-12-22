@@ -11,6 +11,10 @@ const host = new URL(productionOrigin).hostname;
 const segments = new Map(languages.map((l) => [l.code, l.segment]));
 const leaseSeconds = 120;
 const timeoutMs = 8000;
+// Normal events are enqueued transactionally by discovery_enqueued. The
+// reconciliation pass exists only for old / missing receipts. Offset it
+// from minute zero, reserved for production maintenance.
+const reconciliationMinutes = 15;
 type Entry = {
     id: string;
     public_id: string;
@@ -108,17 +112,24 @@ export async function sendIndexNow(env: Bindings, token?: string) {
 
     // One atomic per-origin lease, acquired only for eligible work. Attempt
     // fields on events must change only during settlement (D1 triggers).
-    const [, , selected] = await db.batch<Entry>([
-        db
-            .prepare(
-                "INSERT OR IGNORE INTO discovery_outbox(story,locale,kind,lock_version,visibility_version,public_revision_id,event_type) " +
-                    "SELECT e.* FROM discovery_current_effects e WHERE NOT EXISTS (SELECT 1 FROM discovery_outbox d WHERE d.story=e.story AND d.kind=e.kind AND d.lock_version=e.lock_version) LIMIT ?",
-            )
-            .bind(cap),
+    const jobs: D1PreparedStatement[] = [];
+    if (Math.floor(stamp / 60000) % reconciliationMinutes === 1) {
+        jobs.push(
+            db
+                .prepare(
+                    "INSERT OR IGNORE INTO discovery_outbox(story,locale,kind,lock_version,visibility_version,public_revision_id,event_type) " +
+                        "SELECT e.* FROM discovery_current_effects e WHERE NOT EXISTS (SELECT 1 FROM discovery_outbox d WHERE d.story=e.story AND d.kind=e.kind AND d.lock_version=e.lock_version) LIMIT ?",
+                )
+                .bind(cap),
+        );
+    }
+    jobs.push(
         db
             .prepare(
                 "INSERT INTO discovery_tasks(site_key,task,work_day,attempted_at,attempts,batch_key,next_attempt_at) " +
-                    "SELECT ?,'indexnow',?,?,1,?,? WHERE EXISTS(SELECT 1" +
+                    "SELECT ?,'indexnow',?,?,1,?,? WHERE NOT EXISTS(" +
+                    "SELECT 1 FROM discovery_tasks WHERE site_key=? AND task='indexnow' AND (attempted_at>=? OR next_attempt_at>?)) " +
+                    "AND EXISTS(SELECT 1" +
                     source +
                     " WHERE " +
                     ready +
@@ -132,6 +143,9 @@ export async function sendIndexNow(env: Bindings, token?: string) {
                 now,
                 claim,
                 at(leaseSeconds),
+                site,
+                now,
+                now,
                 ...filters,
             ),
         db
@@ -147,7 +161,8 @@ export async function sendIndexNow(env: Bindings, token?: string) {
                     " THEN 0 ELSE 1 END,d.id LIMIT ?",
             )
             .bind(site, claim, ...filters, cap),
-    ]);
+    );
+    const selected = (await db.batch<Entry>(jobs)).at(-1);
     if (!selected?.results.length) return;
     const entries = selected.results.map((row) => {
         const segment = segments.get(row.locale);
