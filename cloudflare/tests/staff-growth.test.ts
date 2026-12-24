@@ -390,6 +390,99 @@ test("visibility ranks within window, never misattributes delivery, and distingu
     ).toBe(false);
 });
 
+test("feed decisions overlap open forms without counting AI, excluded locales or non-public cards", async () => {
+    const actor = await staffFixture(env);
+    const closed = story(),
+        fiction = story(),
+        pending = story();
+    const excluded = { ...story(), locale: catalog.staff.excludedAds[0]! };
+    const other = { ...story(), category_key: "work", subtopic: null };
+    await env.db.batch(
+        [closed, fiction, pending, excluded, other].map((row) =>
+            env.db.prepare(insert).bind(...values(row)),
+        ),
+    );
+    await run(
+        "UPDATE stories SET reviews_open=0, origin='staff' WHERE public_id=?",
+        closed.public_id,
+    );
+    await run(
+        "UPDATE stories SET origin='ai' WHERE public_id=?",
+        fiction.public_id,
+    );
+    await run(
+        "UPDATE stories SET ad_decision='approved' WHERE public_id<>?",
+        pending.public_id,
+    );
+    await run(
+        "UPDATE stories SET ad_decision='rejected' WHERE public_id=?",
+        b.public_id,
+    );
+
+    const page = await doc(actor);
+    const scoped = await doc(actor, scope);
+    const counts = (section: Element | null) => [
+        ...["approved", "pending", "rejected"].map(
+            (key) =>
+                section?.querySelector('[data-feed-review="' + key + '"]')
+                    ?.textContent,
+        ),
+        section?.querySelector("[data-open-forms]")?.textContent,
+    ];
+    expect(counts(page.querySelector("#health"))).toEqual(["3", "1", "1", "6"]);
+    expect(counts(page.querySelector("#coverage [data-locale=en]"))).toEqual([
+        "3",
+        "1",
+        "1",
+        "5",
+    ]);
+    expect(
+        counts(
+            page.querySelector(
+                '#coverage [data-locale="' + excluded.locale + '"]',
+            ),
+        ),
+    ).toEqual(["0", "0", "0", "1"]);
+    expect(counts(scoped.querySelector("#health"))).toEqual([
+        "2",
+        "1",
+        "1",
+        "4",
+    ]);
+    expect(counts(scoped.querySelector("#coverage [data-locale=en]"))).toEqual([
+        "2",
+        "1",
+        "1",
+        "4",
+    ]);
+    expect(scoped.querySelector("#health")?.textContent).toContain(
+        catalog.languages[0]!.growth.consent,
+    );
+});
+
+test("reports each feed's settings independently of the disabled story slot", async () => {
+    await env.mf.dispose();
+    env = await lab([], true, undefined, "compare", "both");
+    const actor = await staffFixture(env);
+    await run(
+        "INSERT INTO staff_settings (id,lock_version,updated_by,ads_enabled,ads_txt_enabled,adsense_client_id,home_slot_enabled,home_slot_id)" +
+            " VALUES (1,1,?,1,1,?,1,'000003')",
+        actor.id,
+        "ca-pub-" + "0".repeat(16),
+    );
+    const page = await doc(actor);
+    const l = catalog.languages[0]!;
+    expect(
+        page.querySelector("#health [data-feed-settings=home]")?.textContent,
+    ).toBe(l.moderation.workspace_enabled);
+    expect(
+        page.querySelector("#health [data-feed-settings=topic]")?.textContent,
+    ).toBe(l.growth.slot);
+    expect(
+        page.querySelector("#health [data-feed-review=approved]")?.textContent,
+    ).toBe("0");
+});
+
 test("coverage counts distinct approved texts, preserving separate category and subtopic thresholds across locales", async () => {
     const actor = await staffFixture(env);
     const page = await doc(actor);
@@ -632,6 +725,31 @@ test("all supported language codes use their canonical URL segment and localized
         const d = parseHTML(await r.text()).document;
         const nav = d.querySelector("nav.workspace-jump-links");
         expect(nav?.getAttribute("aria-label")).toBe(language.growth.title);
+        const sources = d.querySelector("[data-service-status]")!;
+        for (const provider of ["Google Analytics", "AdSense"]) {
+            expect(sources.textContent).toContain(
+                provider + " · " + language.moderation.settings_title,
+            );
+        }
+        const locale = sources.querySelector(
+            '[data-search-report] select[name="language"]',
+        );
+        expect(locale?.closest("label")?.firstChild?.textContent?.trim()).toBe(
+            language.evidence.locale,
+        );
+        const summaries = Array.from(
+            sources.querySelectorAll("summary"),
+            (item) => item.textContent?.trim(),
+        );
+        expect(summaries).toContain("GA4 · " + language.evidence.details);
+        expect(summaries).not.toContain("GA4 · " + language.growth.consent);
+        expect(
+            sources.querySelector('[data-search-job="sitemap"] strong')
+                ?.textContent,
+        ).toContain(language.growth.search_sitemap);
+        expect(sources.textContent).toContain(
+            language.growth.sitemap_downloaded,
+        );
         const targets = [
             "#sources",
             "#health",
@@ -748,6 +866,13 @@ test("Search Console reporting keeps scopes and incomplete filtered breakdowns s
         );
     const page = await doc(actor, "?device=MOBILE&country=USA&language=en");
     const report = page.querySelector("[data-search-report]")!;
+    // Historical totals remain available after a binding is removed. The
+    // header must not present the saved scope as a current connection.
+    const english = catalog.languages.find((l) => l.code === "en")!;
+    expect(report.querySelector("h3")?.textContent).toContain(
+        english.telemetry.disconnected,
+    );
+    expect(report.querySelector("h3")?.textContent).not.toContain("sc-domain:");
     expect(
         page.querySelectorAll("[data-legacy-inventory] details details"),
     ).toHaveLength(catalog.staff.pageSize);

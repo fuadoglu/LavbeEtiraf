@@ -16,6 +16,11 @@ class FirstVisitConsentTest extends TestCase
     {
         $response = $this->get('/az')->assertOk()
             ->assertSee('data-cookie-notice="', false)
+            ->assertSeeInOrder([
+                __('consent.all_short'), '/az/legal/cookies#cookie-choices',
+                '<details class="reader-notice-options">', '<summary>',
+                'value="accept_all"', 'value="decline_all"', '</details>',
+            ], false)
             ->assertSee('value="accept_all"', false)
             ->assertSee('value="decline_all"', false)
             ->assertSee('/az/legal/cookies#cookie-choices', false)

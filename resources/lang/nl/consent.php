@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'all_title' => 'Kies je cookievoorkeuren',
-    'all_short' => 'Mogen we cookies gebruiken voor leesstatistieken, Google Analytics en Google-advertenties?',
+    'all_title' => 'Over cookies',
+    'all_short' => 'We gebruiken noodzakelijke cookies om de site te laten werken. Leesstatistieken, Google Analytics en Google-advertenties blijven uit totdat je ze inschakelt.',
     'all_body' => 'Met je toestemming kunnen we cookies gebruiken om unieke weergaven te tellen, bezoeken te analyseren met Google Analytics en Google-advertenties te tonen op geschikte pagina’s. Ook als je weigert, kun je verder lezen. Je kunt je keuzes altijd wijzigen in de cookie-instellingen.',
     'allow_all' => 'Alles toestaan',
     'decline_all' => 'Alles weigeren',

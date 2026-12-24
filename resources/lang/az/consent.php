@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'all_title' => 'Hansı kukilərə icazə verirsən?',
-    'all_short' => 'Oxu statistikası, Google Analytics və Google reklamları üçün kukilərə icazə verirsən?',
+    'all_title' => 'Kukilər haqqında',
+    'all_short' => 'Saytın işləməsi üçün zəruri kukilərdən istifadə edirik. Oxu statistikası, Google Analytics və Google reklamları yalnız seçiminlə aktivləşə bilər.',
     'all_body' => 'İcazənlə unikal oxunuşları saymaq, Google Analytics ilə ziyarətləri təhlil etmək və uyğun səhifələrdə Google reklamlarını göstərmək üçün kukilərdən istifadə edə bilərik. İmtina etsən də oxumağa davam edə bilərsən. Seçimini istənilən vaxt kuki ayarlarında dəyişə bilərsən.',
     'allow_all' => 'Hamısına icazə ver',
     'decline_all' => 'Hamısından imtina et',

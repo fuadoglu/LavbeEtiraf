@@ -1,8 +1,13 @@
-import { events, minutes } from "./analytics-report";
+import { analyticsDiagnostic, events, minutes } from "./analytics-report";
 import { Pagination } from "./search-page";
 import catalog from "../.generated/catalog.json";
 import legacy from "../.generated/legacy.json";
-import { searchReport } from "./search-report";
+import {
+    flag,
+    searchHealth,
+    searchJobsSql,
+    searchReport,
+} from "./search-report";
 import type { ReaderContext } from "./grants";
 import { languages, visibleAs, type Language } from "./data";
 import type { Settings } from "./ads-check";
@@ -26,9 +31,7 @@ export async function serviceStatus(
         e = l.evidence;
     const [sync, queue, sources, devices, visits, checks, analytics] =
         await db.batch<Record<string, string | number | null>>([
-            db.prepare(
-                "SELECT state,attempted_at,last_success,next_at,(SELECT json_extract(evidence,'$.downloaded') FROM search_sync WHERE service='sitemap') downloaded,(SELECT json_extract(evidence,'$.errors') FROM search_sync WHERE service='sitemap') errors FROM search_sync WHERE service='google'",
-            ),
+            db.prepare(searchJobsSql),
             db
                 .prepare(
                     "SELECT attempted_at,completed_at,next_attempt_at,last_issue,(SELECT response_code FROM discovery_outbox WHERE last_attempt_at=attempted_at ORDER BY id DESC LIMIT 1) code FROM discovery_tasks WHERE task='indexnow' AND site_key=?",
@@ -71,7 +74,8 @@ export async function serviceStatus(
                 : db.prepare("SELECT 1 WHERE 0"),
             db
                 .prepare(
-                    "SELECT state,next_at,last_success,json_extract(evidence,'$.positive') positive," +
+                    "SELECT state,attempted_at,next_at,last_success,json_extract(evidence,'$.positive') positive," +
+                        "json_extract(evidence,'$.diagnostic.stage') stage,json_extract(evidence,'$.diagnostic.http') http,json_extract(evidence,'$.diagnostic.code') code," +
                         events
                             .map(
                                 (k) =>
@@ -85,29 +89,21 @@ export async function serviceStatus(
                 )
                 .bind(settings.lock_version),
         ]);
-    const google = sync!.results[0],
-        job = queue!.results[0],
+    const job = queue!.results[0],
         facts = sources!.results[0]!,
-        live = c.env.SERVICES;
+        live = c.env.SERVICES,
+        search = searchHealth(sync!.results, l, now, !!live?.gsc);
     const value = (x: unknown) => (x == null ? g.unknown : String(x));
-    const state = !live?.gsc
-        ? t.disconnected
-        : google?.state === "denied"
-          ? t.denied
-          : google?.state === "quota"
-            ? e.quota
-            : google?.state === "delayed" ||
-                (google?.next_at && String(google.next_at) < now)
-              ? t.delayed
-              : google?.state === "data"
-                ? t.data
-                : t.partial;
     const size = catalog.staff.pageSize;
     const last = Math.ceil(legacy.length / size);
     const current = Math.min(last, Number(q.legacy_page || 1));
     const entries = legacy.slice((current - 1) * size, current * size);
     const block = analyticsBlock(c, settings);
     const ga = !block && live?.ga4Report ? analytics!.results[0] : undefined;
+    const issue =
+        ga && ga.state !== "data" && ga.state !== "empty"
+            ? analyticsDiagnostic(ga.stage, ga.http, ga.code)
+            : null;
     const fresh =
         ga &&
         String(ga.next_at) >= now &&
@@ -122,11 +118,15 @@ export async function serviceStatus(
               ? t.denied
               : ga.state === "quota"
                 ? e.quota
-                : !fresh
-                  ? t.delayed
-                  : ga.state === "data"
-                    ? t.data
-                    : 0;
+                : ga.state === "secret" ||
+                    ga.state === "request" ||
+                    ga.state === "upstream"
+                  ? g.failed
+                  : !fresh
+                    ? t.delayed
+                    : ga.state === "data"
+                      ? t.data
+                      : 0;
     const windowLabel = new Intl.NumberFormat(l.code, {
         style: "unit",
         unit: "minute",
@@ -157,11 +157,17 @@ export async function serviceStatus(
         >
             <h2>{t.sources} · UTC</h2>
             <dl class="growth-stats">
-                {row("Google Search Console", state)}
-                {row(g.updated, google?.last_success)}
-                {row(t.next, google?.next_at)}
-                {row(e.sitemap, google?.downloaded)}
-                {row(g.sitemap_errors, google?.errors)}
+                {row(g.search_console, search.status)}
+                {row(
+                    l.panel.last_success + " · sites.list",
+                    search.google.job?.last_success,
+                )}
+                {live?.gsc && row(t.next, search.google.job?.next_at)}
+                {search.reports.map((report) =>
+                    row(report.title, report.status),
+                )}
+                {row(g.sitemap_downloaded, search.sitemap.current?.downloaded)}
+                {row(g.sitemap_errors, search.sitemap.current?.errors)}
                 {row("Search Analytics · API / CSV · UTC", facts.perf)}
                 {row("Bing · CSV", facts.bing ?? t.disconnected)}
                 {row("IndexNow", queueState)}
@@ -169,8 +175,22 @@ export async function serviceStatus(
                 {row(e.observed_at, job?.attempted_at)}
                 {row(t.next, job?.next_attempt_at)}
                 {row("GA4 · Realtime · " + windowLabel, gaState)}
+                {issue &&
+                    row(
+                        "GA4 · " + e.problem,
+                        [
+                            issue.stage === "oauth"
+                                ? "OAuth 2.0"
+                                : "Analytics Data API · runRealtimeReport",
+                            issue.http && "HTTP " + issue.http,
+                            issue.code,
+                            ga?.attempted_at,
+                        ]
+                            .filter(Boolean)
+                            .join(" · "),
+                    )}
                 {row(
-                    "Google Analytics",
+                    "Google Analytics · " + l.moderation.settings_title,
                     block === "invalid"
                         ? g.invalid
                         : block === "workspace_disabled"
@@ -203,6 +223,12 @@ export async function serviceStatus(
                         : l.moderation.workspace_disabled,
                 )}
                 {row(
+                    "AdSense · " + l.moderation.settings_title,
+                    settings.ads_enabled
+                        ? l.moderation.workspace_enabled
+                        : l.moderation.workspace_disabled,
+                )}
+                {row(
                     "AdSense · " + t.ad,
                     !live?.ads
                         ? t.disconnected
@@ -222,7 +248,7 @@ export async function serviceStatus(
             </dl>
             <p class="field-description">{t.coverage}</p>
             <details>
-                <summary>GA4 · {g.consent}</summary>
+                <summary>GA4 · {e.details}</summary>
                 <p>
                     {[
                         l.placements.home,
@@ -263,7 +289,7 @@ export async function serviceStatus(
                     )}
                 </dl>
             )}
-            {await searchReport(c, l, period, q)}
+            {await searchReport(c, l, period, q, search)}
             <details
                 data-legacy-inventory=""
                 id="legacy"
@@ -401,7 +427,7 @@ export async function serviceStatus(
                         </div>
                         {row("canonical", r.declared)}
                         {row("Google canonical", r.selected)}
-                        {row(e.sitemap, r.in_sitemap)}
+                        {row(g.sitemap_reference, flag(l, r.in_sitemap))}
                         {row(e.observed_at + " (h)", r.window_hours)}
                     </dl>
                 </details>

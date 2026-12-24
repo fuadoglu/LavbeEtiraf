@@ -842,6 +842,8 @@ type Stats = {
     rejected: number;
     pending: number;
 };
+const feedDecisions = ["approved", "pending", "rejected"] as const;
+type ReviewStat = (typeof feedDecisions)[number] | "form";
 type Sample = {
     locale: string;
     checked: number;
@@ -1011,13 +1013,17 @@ async function dashboard(ctx: Screen, q: Fields) {
         base +
         ") SELECT a.locale,a.public_id,coalesce(a.exact_match,a.similar_text,a.similar_title) other,s.title,substr(s.body,1,?) excerpt " +
         "FROM candidates a JOIN stories s ON s.id=a.id WHERE coalesce(a.exact_match,a.similar_text,a.similar_title) IS NOT NULL ORDER BY a.id DESC LIMIT ?";
+    // A card can be approved for a feed even when the story accepts comments.
+    // Count the form independently of review decisions and per-request ad gates.
     const statsQuery =
-        "WITH items AS (SELECT s.locale,s.origin,s.folded_title,s.content_hash," +
-        " CASE WHEN s.locale IN (SELECT value FROM json_each(?)) THEN 'language' WHEN s.reviews_open=1 THEN 'form' ELSE s.ad_decision END state" +
+        "WITH items AS (SELECT s.locale,s.origin,s.folded_title,s.content_hash,s.reviews_open," +
+        " CASE WHEN s.locale IN (SELECT value FROM json_each(?)) THEN 'language'" +
+        " WHEN s.origin IN ('guest','staff') AND s.visibility_version>0 THEN s.ad_decision ELSE 'excluded' END state" +
         base +
         ")" +
         " SELECT locale,count(*) items,sum(origin='ai') fiction,count(*)-count(DISTINCT trim(folded_title)) titles,count(*)-count(DISTINCT content_hash) bodies," +
-        ["language", "form", "approved", "rejected", "pending"]
+        "sum(reviews_open=1) form," +
+        ["language", ...feedDecisions]
             .map((key) => "sum(state='" + key + "') " + key)
             .join(",") +
         " FROM items GROUP BY locale";
@@ -2035,6 +2041,26 @@ function TrafficPanel({ data, ctx, q }: Panel) {
     );
 }
 
+function reviewStats(l: Language, count: (key: ReviewStat) => number) {
+    return (
+        <>
+            {feedDecisions.map((key) => (
+                <div>
+                    <dt>
+                        {l.growth[key]} · {l.placements.home} /{" "}
+                        {l.placements.topic}
+                    </dt>
+                    <dd data-feed-review={key}>{count(key)}</dd>
+                </div>
+            ))}
+            <div>
+                <dt>{l.growth.form}</dt>
+                <dd data-open-forms="">{count("form")}</dd>
+            </div>
+        </>
+    );
+}
+
 function CoveragePanel({ data, ctx, q }: Panel) {
     const { l } = ctx,
         e = l.evidence,
@@ -2128,22 +2154,15 @@ function CoveragePanel({ data, ctx, q }: Panel) {
                                     </dd>
                                 )}
                             </div>
-                            {(
-                                [
-                                    "titles",
-                                    "bodies",
-                                    "approved",
-                                    "pending",
-                                    "rejected",
-                                    "form",
-                                    "language",
-                                ] as const
-                            ).map((key) => (
-                                <div>
-                                    <dt>{g[key]}</dt>
-                                    <dd>{stats?.[key] ?? 0}</dd>
-                                </div>
-                            ))}
+                            {(["titles", "bodies", "language"] as const).map(
+                                (key) => (
+                                    <div>
+                                        <dt>{g[key]}</dt>
+                                        <dd>{stats?.[key] ?? 0}</dd>
+                                    </div>
+                                ),
+                            )}
+                            {reviewStats(l, (key) => stats?.[key] ?? 0)}
                             {!!stats?.fiction && (
                                 <div>
                                     <dt>AI</dt>
@@ -2408,7 +2427,6 @@ endpoint("GET", async (ctx) => {
         });
     const form = await evidenceForm(ctx, flash);
     const state = await readSettings(c),
-        ad = adBlock(c, state),
         analytics = analyticsBlock(c, state);
     const status = await serviceStatus(
         c,
@@ -2420,7 +2438,7 @@ endpoint("GET", async (ctx) => {
         !!q.details && staff.fresh,
         q,
     );
-    const total = (key: "items" | "approved") =>
+    const total = (key: "items" | ReviewStat) =>
         [...data.stats.values()].reduce((sum, row) => sum + row[key], 0);
     return c.html(
         <StaffPage l={l} title={g.title} staff={staff} csrf={csrfToken(c)}>
@@ -2453,20 +2471,25 @@ endpoint("GET", async (ctx) => {
                         <dt>{m.state_public}</dt>
                         <dd>{total("items")}</dd>
                     </div>
-                    <div>
-                        <dt>{g.approved}</dt>
-                        <dd>{total("approved")}</dd>
-                    </div>
-                    <div>
-                        <dt>{m.settings_ads}</dt>
-                        <dd>
-                            {isHosted(c.env) && !c.env.SERVICES?.ads
-                                ? m.workspace_disabled
-                                : ad
-                                  ? g[ad]
-                                  : m.workspace_enabled}
-                        </dd>
-                    </div>
+                    {reviewStats(l, total)}
+                    {(["home", "topic"] as const).map((surface) => {
+                        const block = adBlock(c, state, surface);
+                        return (
+                            <div>
+                                <dt>
+                                    AdSense · {m.settings_title} ·{" "}
+                                    {l.placements[surface]}
+                                </dt>
+                                <dd data-feed-settings={surface}>
+                                    {isHosted(c.env) && !c.env.SERVICES?.ads
+                                        ? m.workspace_disabled
+                                        : block
+                                          ? g[block]
+                                          : m.workspace_enabled}
+                                </dd>
+                            </div>
+                        );
+                    })}
                     <div>
                         <dt>{m.settings_ga4}</dt>
                         <dd>

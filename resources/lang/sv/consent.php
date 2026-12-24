@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'all_title' => 'Välj dina inställningar för kakor',
-    'all_short' => 'Får vi använda kakor för lässtatistik, Google Analytics och Google-annonser?',
+    'all_title' => 'Om kakor',
+    'all_short' => 'Vi använder nödvändiga kakor för att webbplatsen ska fungera. Lässtatistik, Google Analytics och Google-annonser är avstängda tills du själv aktiverar dem.',
     'all_body' => 'Med ditt samtycke kan vi använda kakor för att räkna unika läsningar, analysera besök med Google Analytics och visa Google-annonser på lämpliga sidor. Du kan läsa vidare även om du tackar nej och när som helst ändra dina val i inställningarna för kakor.',
     'allow_all' => 'Tillåt alla',
     'decline_all' => 'Avvisa alla',

@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'all_title' => 'Cookieの利用を選択',
-    'all_short' => '閲覧数の集計、Google Analytics、Google 広告に Cookie を使用してもよろしいですか？',
+    'all_title' => 'Cookieについて',
+    'all_short' => 'サイトの動作に必要なCookieを使用しています。閲覧数の集計、Google アナリティクス、Google 広告は、ご自身で有効にするまでオフのままです。',
     'all_body' => '同意いただいた場合、重複を除いた閲覧数の集計、Google Analytics によるアクセス解析、対象ページでの Google 広告の表示に Cookie を使用することがあります。拒否しても引き続き読めます。選択内容はいつでも Cookie 設定で変更できます。',
     'allow_all' => 'すべて許可する',
     'decline_all' => 'すべて拒否する',

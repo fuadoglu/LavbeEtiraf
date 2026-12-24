@@ -441,11 +441,18 @@ async function run() {
                 });
                 await goto(p, "/az?sort=popular");
                 const banner = p.locator("[data-cookie-notice]");
-                const buttons = await banner
-                    .locator("button[type=submit]")
-                    .evaluateAll((list) => list.map((n) => [n.offsetWidth, n.offsetHeight]));
-                assert.equal(buttons.length, 2);
-                assert.ok(buttons[0].every((v, i) => v >= 44 && Math.abs(v - buttons[1][i]) <= 1));
+                const options = banner.locator("details.reader-notice-options");
+                assert.equal(await options.getAttribute("open"), null);
+                assert.ok(await banner.locator('a[href="/az/legal/cookies#cookie-choices"]').isVisible());
+                assert.equal(await options.locator("form").isVisible(), false);
+                if (choice !== "dismiss") {
+                    await options.locator("summary").click();
+                    const buttons = await options
+                        .locator("button[type=submit]")
+                        .evaluateAll((list) => list.map((n) => [n.offsetWidth, n.offsetHeight]));
+                    assert.equal(buttons.length, 2);
+                    assert.ok(buttons[0].every((v, i) => v >= 44 && Math.abs(v - buttons[1][i]) <= 1));
+                }
                 await banner
                     .locator(choice === "dismiss" ? "[data-dismiss-notice]" : "[value=" + choice + "]")
                     .click();
@@ -457,6 +464,26 @@ async function run() {
                     assert.ok(
                         !(await p.context().cookies()).some((c) => /consent|analytics|ads|reads/.test(c.name)),
                     );
+                await p.close();
+            }
+            for (const draft of ["", "Yarımçıq rəy"]) {
+                const p = await open();
+                await goto(p, story());
+                const comment = p.locator("#comment-body-new");
+                if (draft) await comment.fill(draft);
+                const banner = p.locator("[data-cookie-notice]");
+                await banner.locator("details.reader-notice-options > summary").click();
+                const [response] = await Promise.all([
+                    p.waitForResponse((r) => r.url() === origin + "/az/reader-consent"),
+                    banner.locator("[value=accept_all]").click(),
+                ]);
+                assert.equal(response.status(), 303);
+                assert.equal(response.request().isNavigationRequest(), !draft);
+                assert.equal(new URLSearchParams(response.request().postData()).has("body"), false);
+                await banner.waitFor({ state: "detached" });
+                await p.waitForLoadState();
+                assert.equal(p.url(), origin + story());
+                assert.equal(await comment.inputValue(), draft);
                 await p.close();
             }
             report.consent = true;
@@ -782,6 +809,7 @@ async function run() {
             await opt.uncheck();
             assert.equal(await draft(), null);
             assert.equal(await body.inputValue(), original);
+            await p.locator("[data-cookie-notice] details.reader-notice-options > summary").click();
             await p.locator("[data-cookie-notice] [value=decline_all]").click();
             await p.locator("[data-cookie-notice]").waitFor({ state: "detached" });
             assert.equal(await body.inputValue(), original);

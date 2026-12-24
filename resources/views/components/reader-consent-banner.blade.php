@@ -9,17 +9,20 @@
     $localeSegment = $lavbeLocale['segment'] ?? app(App\Support\Lavbe\LocaleRegistry::class)->fallback()['segment'];
 @endphp
 @if($canReturn && ! $hasChoice && (config('analytics.unique_read_tracking_enabled') || app(\App\Support\Analytics\ExternalTags::class)->enabled()))
-    <aside class="reader-consent-banner" data-cookie-notice="{{ config('analytics.reader_consent_days') }}" role="region" aria-labelledby="reader-consent-banner-title">
+    <aside class="reader-consent-banner" data-cookie-notice="{{ config('analytics.reader_consent_days') }}" @if(request()->routeIs('confessions.public') && ! request()->getQueryString()) data-notice-detail @endif role="region" aria-labelledby="reader-consent-banner-title">
         <button class="reader-notice-close" type="button" aria-label="{{ __('ui.close') }}" data-dismiss-notice><x-icon name="x" /></button>
         <div class="reader-consent-copy" data-nosnippet>
             <h2 id="reader-consent-banner-title">{{ __('consent.all_title') }}</h2>
             <p>
-                <span class="reader-notice-full">{{ __('consent.all_body') }}</span>
-                <span class="reader-notice-short">{{ __('consent.all_short') }}</span>
+                {{ __('consent.all_short') }}
                 <a href="{{ route('legal.page', ['locale' => $localeSegment, 'page' => 'cookies']) }}#cookie-choices">{{ __('consent.manage') }}</a>
             </p>
         </div>
-        @include('components.consent-actions')
+        <details class="reader-notice-options">
+            <summary>{{ __('placements.choices') }}</summary>
+            <p>{{ __('consent.all_body') }}</p>
+            @include('components.consent-actions')
+        </details>
         <p data-consent-failed role="alert" hidden>{{ __('guest.write_unavailable') }}</p>
     </aside>
 @endif

@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'all_title' => 'Choose your cookie preferences',
-    'all_short' => 'May we use cookies for reading statistics, Google Analytics and Google ads?',
+    'all_title' => 'About cookies',
+    'all_short' => 'We use essential cookies to run the site. Reading statistics, Google Analytics and Google ads are optional and stay off unless you enable them.',
     'all_body' => 'With your permission, we may use cookies to count unique reads, measure traffic with Google Analytics and show Google ads on eligible pages. You can keep reading if you decline and change your choices anytime in cookie settings.',
     'allow_all' => 'Allow all',
     'decline_all' => 'Decline all',

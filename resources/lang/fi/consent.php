@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'all_title' => 'Valitse evästeasetukset',
-    'all_short' => 'Sallitko evästeet lukutilastoja, Google Analyticsia ja Google-mainoksia varten?',
+    'all_title' => 'Tietoa evästeistä',
+    'all_short' => 'Käytämme sivuston toiminnan kannalta välttämättömiä evästeitä. Lukutilastot, Google Analytics ja Google-mainokset pysyvät poissa käytöstä, ellet ota niitä käyttöön.',
     'all_body' => 'Luvallasi voimme käyttää evästeitä yksilöllisten lukukertojen laskemiseen, käyntien analysointiin Google Analyticsilla ja Google-mainosten näyttämiseen mainontaan sopivilla sivuilla. Voit jatkaa lukemista, vaikka hylkäisit evästeet. Valintoja voi muuttaa milloin tahansa evästeasetuksissa.',
     'allow_all' => 'Salli kaikki',
     'decline_all' => 'Hylkää kaikki',

@@ -355,64 +355,223 @@ export function measurementScript(
 // A separate, default-off release gate requires operator confirmation of both
 // publisher and certified CMP. No external requests occur before site consent.
 const adSource = String.raw`
-(()=>{
- const own=document.currentScript;
- const {client,slot,mobile,check,version,after,label}=own.dataset;
- const bus='lavbe-consent-revoked';
- let closed=false,box,observer,rendered=false;
- const revoke=purpose=>{
-   if(purpose!=='ads'||closed)return;
-   closed=true;observer?.disconnect();box?.remove();
-   if(rendered)location.reload();
- };
- try{new BroadcastChannel(bus).onmessage=e=>revoke(e.data)}catch{}
- window.addEventListener('storage',e=>{if(e.key===bus)revoke(e.newValue)});
- window.addEventListener('pagehide',()=>{closed=true;box?.remove();observer?.disconnect()});
- async function allowed(){
-   if(closed||document.hidden||navigator.globalPrivacyControl||navigator.doNotTrack==='1')return false;
-   try{
-    const r=await fetch(check,{credentials:'same-origin',mode:'same-origin',cache:'no-store',redirect:'error',headers:{'X-Ad-Version':version},referrerPolicy:'no-referrer'});
-    return !closed&&!document.hidden&&r.status===204;
-   }catch{return false;}
- }
- function load(src,onload){
-   const el=document.createElement('script');
-   el.async=true;el.crossOrigin='anonymous';el.referrerPolicy='no-referrer';el.nonce=own.nonce;el.src=src;el.onload=onload;
-   el.onerror=()=>{if(!rendered)box?.remove()};document.head.appendChild(el);
- }
- async function show(){
-  if(rendered||!await allowed()||rendered)return;
-  rendered=true;
-  const ins=document.createElement('ins');
-  ins.className='adsbygoogle';ins.style.display='block';
-  ins.dataset.adClient=client;
-  ins.dataset.adSlot=matchMedia('(max-width: 767px)').matches&&mobile?mobile:slot;
-  ins.dataset.adFormat='horizontal';ins.dataset.fullWidthResponsive='true';
-  box.append(ins);
-  load('https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+client,()=>{
-   if(!closed)(window.adsbygoogle=window.adsbygoogle||[]).push({});
+(() => {
+  const own = document.currentScript;
+  const { client, slot, mobile, check, version, after, label } = own.dataset;
+  const bus = 'lavbe-consent-revoked';
+  const request = {
+    credentials: 'same-origin',
+    mode: 'same-origin',
+    cache: 'no-store',
+    redirect: 'error',
+    headers: { 'X-Ad-Version': version },
+    referrerPolicy: 'no-referrer',
+  };
+  const active = () =>
+    !closed &&
+    !document.hidden &&
+    !navigator.globalPrivacyControl &&
+    navigator.doNotTrack !== '1';
+  const pending = new AbortController(),
+    scripts = [];
+  let closed = false,
+    near = false,
+    started = false,
+    loading = false,
+    shown = false;
+  let box, observer, fill, channel, listener, deadline, retry, confirmation;
+  function stop() {
+    if (closed) return;
+    closed = true;
+    clearTimeout(deadline);
+    clearTimeout(retry);
+    pending.abort();
+    observer?.disconnect();
+    fill?.disconnect();
+    box?.remove();
+    channel?.close();
+    document.removeEventListener('visibilitychange', start);
+    for (const el of scripts) {
+      el.onload = el.onerror = null;
+      el.remove();
+    }
+    if (listener != null)
+      try {
+        window.__tcfapi('removeEventListener', 2, () => {}, listener);
+      } catch {}
+  }
+  function revoke(purpose) {
+    if (purpose !== 'ads' || closed) return;
+    stop();
+    // The first cross-tab signal can precede the cookie update. A reload
+    // before the server denies this slot would bootstrap it all over again.
+    if (shown) {
+      confirmation = new AbortController();
+      void confirmWithdrawal(2);
+    }
+  }
+  async function confirmWithdrawal(remaining) {
+    try {
+      const r = await fetch(check, { ...request, signal: confirmation.signal });
+      if (confirmation.signal.aborted) return;
+      if (r.status === 404) location.reload();
+      else if (r.status === 204 && remaining)
+        retry = setTimeout(() => confirmWithdrawal(remaining - 1), 500);
+    } catch {}
+  }
+  try {
+    channel = new BroadcastChannel(bus);
+    channel.onmessage = (e) => revoke(e.data);
+  } catch {}
+  window.addEventListener('storage', (e) => {
+    if (e.key === bus) revoke(e.newValue);
   });
- }
- async function start(){
-   if(!await allowed())return;
-   load('https://fundingchoicesmessages.google.com/i/'+client+'?ers=1',()=>{
-     if(closed||typeof window.__tcfapi!=='function')return;
-     window.__tcfapi('addEventListener',2,(tc,ok)=>{
-      if(!ok||!tc||!['tcloaded','useractioncomplete'].includes(tc.eventStatus))return;
-      if(tc.gdprApplies===false||(tc.gdprApplies===true&&tc.purpose?.consents?.[1]&&tc.vendor?.consents?.[755]))void show();
-      else revoke('ads');
-     });
-   });
- }
- document.addEventListener('DOMContentLoaded',()=>{
-   const anchor=document.querySelectorAll('.story-card')[Number(after)-1];
-   if(!anchor||closed||!('IntersectionObserver' in window))return;
-   box=document.createElement('aside');box.setAttribute('aria-label',label);box.className='reader-ad';box.textContent=label;
-   anchor.after(box);
-   observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer.disconnect();void start()}},{rootMargin:'240px'});
-   observer.observe(box);
- },{once:true});
-})();`;
+  window.addEventListener(
+    'pagehide',
+    () => {
+      stop();
+      confirmation?.abort();
+      clearTimeout(retry);
+    },
+    { once: true },
+  );
+  async function allowed() {
+    if (!active()) return false;
+    try {
+      const r = await fetch(check, { ...request, signal: pending.signal });
+      return active() && r.status === 204;
+    } catch {
+      return false;
+    }
+  }
+  function load(src, onload) {
+    if (!active()) return stop();
+    const el = document.createElement('script');
+    scripts.push(el);
+    el.async = true;
+    el.crossOrigin = 'anonymous';
+    el.referrerPolicy = 'no-referrer';
+    el.nonce = own.nonce;
+    el.src = src;
+    el.onload = () => {
+      if (active()) onload();
+      else stop();
+    };
+    el.onerror = stop;
+    document.head.appendChild(el);
+  }
+  async function show() {
+    if (closed || loading) return;
+    loading = true;
+    if (!(await allowed()) || !active()) return stop();
+    const ins = document.createElement('ins');
+    ins.className = 'adsbygoogle';
+    ins.style.display = 'block';
+    ins.dataset.adClient = client;
+    ins.dataset.adSlot = matchMedia('(max-width: 767px)').matches && mobile ? mobile : slot;
+    ins.dataset.adFormat = 'horizontal';
+    ins.dataset.fullWidthResponsive = 'true';
+    box.append(ins);
+    if (typeof MutationObserver === 'function') {
+      fill = new MutationObserver(() => {
+        const status = ins.getAttribute('data-ad-status');
+        if (status === 'unfilled') stop();
+        if (status === 'filled') fill.disconnect();
+      });
+      fill.observe(ins, { attributes: true, attributeFilter: ['data-ad-status'] });
+    }
+    load(
+      'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + client,
+      async () => {
+        if (!(await allowed()) || !active() || shown) return stop();
+        try {
+          (window.adsbygoogle = window.adsbygoogle || []).push({});
+          shown = true;
+          clearTimeout(deadline);
+        } catch {
+          stop();
+        }
+      },
+    );
+  }
+  // The Worker loads only Google's CMP. Keep the TCF checks in sync with
+  // external-consent-guard.blade.php, including the vendor disclosure.
+  function googleAdsAllowed(tc) {
+    if (tc.cmpId !== 300 || tc.cmpStatus !== 'loaded') return false;
+    if (tc.gdprApplies === false) return true;
+    const google = 755;
+    const vendor = tc.vendor;
+    const consent = tc.purpose?.consents;
+    return tc.gdprApplies === true &&
+      typeof tc.tcString === 'string' && tc.tcString.trim().length > 0 &&
+      vendor?.disclosedVendors?.[google] === true &&
+      vendor.consents?.[google] === true &&
+      [1, 3, 4].every(id => consent?.[id] === true) &&
+      [2, 7, 9, 10].every(id =>
+        consent[id] === true ||
+        (vendor.legitimateInterests?.[google] === true &&
+          tc.purpose.legitimateInterests?.[id] === true)
+      );
+  }
+  function listen(remaining) {
+    if (!active()) return stop();
+    // The CMP bootstrap may finish before its API is installed. Only retry
+    // finding the API, never the network load or an explicit negative choice.
+    if (typeof window.__tcfapi !== 'function') {
+      if (!remaining) return stop();
+      retry = setTimeout(() => listen(remaining - 1), 250);
+      return;
+    }
+    try {
+      window.__tcfapi('addEventListener', 2, (tc, ok) => {
+        if (closed) return;
+        if (tc?.listenerId != null) listener = tc.listenerId;
+        if (ok !== true || !tc || tc.cmpStatus === 'error') return stop();
+        if (!['tcloaded', 'useractioncomplete'].includes(tc.eventStatus)) {
+          // A pending first decision may resolve before the deadline. Never
+          // finish an in-flight placement on an earlier decision.
+          if (loading) stop();
+          return;
+        }
+        if (!googleAdsAllowed(tc)) return stop();
+        void show();
+      });
+    } catch {
+      stop();
+    }
+  }
+  async function start() {
+    if (!near || closed || started || document.hidden) return;
+    started = true;
+    observer.disconnect();
+    deadline = setTimeout(stop, 60000);
+    if (!(await allowed()) || !active()) return stop();
+    load('https://fundingchoicesmessages.google.com/i/' + client + '?ers=1', () => listen(20));
+  }
+  document.addEventListener(
+    'DOMContentLoaded',
+    () => {
+      const anchor = document.querySelectorAll('.story-card')[Number(after) - 1];
+      if (!anchor || closed || !('IntersectionObserver' in window)) return;
+      box = document.createElement('aside');
+      box.setAttribute('aria-label', label);
+      box.className = 'reader-ad';
+      box.textContent = label;
+      anchor.after(box);
+      document.addEventListener('visibilitychange', start);
+      observer = new IntersectionObserver(
+        (entries) => {
+          near = entries.some((e) => e.isIntersecting);
+          void start();
+        },
+        { rootMargin: '240px' },
+      );
+      observer.observe(box);
+    },
+    { once: true },
+  );
+})();
+`;
 export function placementScript(
     c: C,
     l: Language,

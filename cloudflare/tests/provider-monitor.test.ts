@@ -1,14 +1,22 @@
-import { scheduledAnalytics } from "../src/analytics-report";
+import {
+    analyticsDiagnostic,
+    scheduledAnalytics,
+} from "../src/analytics-report";
+import { readSettings } from "../src/ads-check";
+import { serviceStatus } from "../src/service-status";
+import type { ReaderApp } from "../src/grants";
 import { describe, test, expect, afterEach } from "vitest";
 import { randomUUID, generateKeyPairSync } from "node:crypto";
 import { lab } from "./lab";
 import {
     target,
     scheduledSearch,
+    inspectionLimit,
     property,
     metricRows,
     classify,
 } from "../src/search-console";
+import { searchHealth, searchJobsSql } from "../src/search-report";
 import {
     authorizeProduction,
     productionOrigin as host,
@@ -59,6 +67,38 @@ function runtime(offset = 0, analytics = true) {
     return env;
 }
 describe("read-only provider bridge", () => {
+    test("SC-02: a verified property alone never confirms the three independent reports", () => {
+        const l = languages[0]!;
+        const now = sqlTime(base);
+        const jobs = ["google", "sitemap", "performance", "inspection"].map(
+            (service) => ({
+                service,
+                scope: host + "/",
+                attempted_at: now,
+                last_success: now,
+                next_at: sqlTime(base + 900_000),
+                state: "data",
+                downloaded: service === "sitemap" ? now : null,
+                sampled: service === "inspection" ? 0 : null,
+            }),
+        );
+        const complete = searchHealth(jobs, l, now, true);
+        expect(complete.status).toBe(l.telemetry.data);
+        expect(
+            complete.reports.find((r) => r.key === "inspection")?.status,
+        ).toBe(l.growth.inspection_idle);
+        const missing = searchHealth(jobs.slice(0, 1), l, now, true);
+        expect(missing.status).toBe(l.telemetry.partial);
+        expect(missing.sitemap.status).toBe(l.growth.unknown);
+        jobs[1]!.scope = "sc-domain:lavbe.com";
+        expect(
+            searchHealth(jobs, l, now, true).sitemap.current,
+        ).toBeUndefined();
+        jobs[1]!.state = "upstream";
+        expect(searchHealth(jobs, l, now, true).sitemap.status).toBe(
+            l.growth.failed,
+        );
+    });
     test("exact verified property only, no third-party URL or query is persisted", () => {
         const row = (siteUrl: string) => ({
             siteUrl,
@@ -163,6 +203,13 @@ describe("read-only provider bridge", () => {
         expect(inspections).toBe(1);
         expect(
             await site.db
+                .prepare(
+                    "SELECT state FROM search_sync WHERE service='sitemap'",
+                )
+                .first("state"),
+        ).toBe("partial");
+        expect(
+            await site.db
                 .prepare("SELECT count(*) n FROM growth_performance")
                 .first("n"),
         ).toBe(2);
@@ -197,6 +244,92 @@ describe("read-only provider bridge", () => {
                 .prepare("SELECT state FROM search_sync WHERE service='google'")
                 .first("state"),
         ).toBe("denied");
+    });
+    test("SC-02: separate sitemap read, partial results and stale evidence from account access", async () => {
+        await prepare();
+        const language = languages.find((l) => l.code === "az")!;
+        const t = language.telemetry;
+        const downloaded = "2026-12-20T12:00:00Z";
+        let result: Record<string, unknown> = {};
+        let calls = 0;
+        const send = async (input: RequestInfo | URL) => {
+            const u = String(input);
+            if (u.endsWith("/token"))
+                return Response.json({ access_token: "fixture" });
+            if (u.endsWith("/sites"))
+                return Response.json({
+                    siteEntry: [
+                        {
+                            siteUrl: host + "/",
+                            permissionLevel: "siteFullUser",
+                        },
+                    ],
+                });
+            if (u.endsWith("/sitemaps")) {
+                calls++;
+                if (result.denied) return new Response(null, { status: 401 });
+                return Response.json({
+                    sitemap: [
+                        {
+                            path: host + "/sitemap.xml",
+                            errors: "0",
+                            warnings: "0",
+                            ...result,
+                        },
+                    ],
+                });
+            }
+            return Response.json({});
+        };
+        const health = async (n: number, enabled = true) =>
+            searchHealth(
+                (
+                    await site.db
+                        .prepare(searchJobsSql)
+                        .all<Record<string, string | number | null>>()
+                ).results,
+                language,
+                runtime(n).CLOCK!,
+                enabled,
+            );
+        await scheduledSearch(runtime(1), secret, send);
+        expect((await health(1)).status).toBe(language.growth.unknown);
+        for (const [i, extra] of [
+            { lastDownloaded: "invalid" },
+            { lastDownloaded: downloaded, isPending: true },
+            { lastDownloaded: downloaded, warnings: "2" },
+            { lastDownloaded: downloaded, errors: "1" },
+            { lastDownloaded: downloaded },
+            { denied: true },
+        ].entries()) {
+            result = extra;
+            const at = (i + 1) * 15;
+            await scheduledSearch(runtime(at), secret, send);
+            const snapshot = await health(at);
+            expect(snapshot.google.status).toBe(t.data);
+            expect(snapshot.status).toBe(t.partial);
+            expect(snapshot.sitemap.status).toBe(
+                i < 4 ? t.partial : i === 4 ? t.data : t.denied,
+            );
+            if (i === 4) {
+                expect(snapshot.sitemap.current?.downloaded).toBe(
+                    "2026-12-20 12:00:00",
+                );
+                expect((await health(at + 16)).sitemap.status).toBe(t.delayed);
+                expect((await health(at + 16)).sitemap.current).toBeUndefined();
+                expect((await health(at, false)).status).toBe(t.disconnected);
+                expect(
+                    (await health(at, false)).sitemap.current,
+                ).toBeUndefined();
+            }
+            if (i === 5) {
+                expect(snapshot.sitemap.job?.last_success).toBe(
+                    runtime(at - 15).CLOCK,
+                );
+                expect(snapshot.sitemap.current).toBeUndefined();
+            }
+        }
+        expect(calls).toBe(6);
     });
     test("anonymous daily totals require explicit consent and a successful document, with no identity", async () => {
         await prepare();
@@ -618,6 +751,111 @@ describe("GA4 Realtime aggregate delivery", () => {
             ),
         ]);
     }
+    test("GA4 separates OAuth from report failures and exposes only approved diagnostics for the same settings", async () => {
+        await start();
+        const app = new Hono<ReaderApp>();
+        app.get("/", async (c) => {
+            c.set("now", c.env.CLOCK!);
+            return c.html(
+                await serviceStatus(
+                    c,
+                    languages[0]!,
+                    "fixture",
+                    await readSettings(c),
+                    "2026-12",
+                    "",
+                    false,
+                    {},
+                ),
+            );
+        });
+        const panel = async (n: number) => {
+            const res = await app.fetch(new Request(host), ga(n));
+            expect(res.status).toBe(200);
+            return res.text();
+        };
+        const denied = (reason: string) =>
+            Response.json(
+                {
+                    error: {
+                        status: "PERMISSION_DENIED",
+                        message: "PRIVATE SERVICE_DISABLED",
+                        details: [
+                            {
+                                "@type":
+                                    "type.googleapis.com/google.rpc.ErrorInfo",
+                                reason,
+                                metadata: { consumer: "PRIVATE" },
+                            },
+                        ],
+                    },
+                },
+                { status: 403 },
+            );
+        const attempt = async (n: number, response: Response, oauth = false) =>
+            scheduledAnalytics(ga(n), secret, config, async (input) =>
+                String(input).endsWith("/token") && !oauth
+                    ? Response.json({ access_token: "private-token" })
+                    : response,
+            );
+        const diagnostic = async () => {
+            const { evidence } = (await read())!;
+            expect(evidence).not.toMatch(/PRIVATE|private-token/);
+            return JSON.parse(evidence).diagnostic;
+        };
+        await attempt(2, new Response("PRIVATE", { status: 400 }), true);
+        expect(await diagnostic()).toEqual({
+            stage: "oauth",
+            http: 400,
+            code: null,
+        });
+        expect(await panel(2)).toContain("OAuth 2.0 · HTTP 400");
+        for (const reason of [
+            "SERVICE_DISABLED",
+            "ACCESS_TOKEN_SCOPE_INSUFFICIENT",
+            "PRIVATE",
+            null,
+        ]) {
+            await site.db
+                .prepare("DELETE FROM search_sync WHERE service='ga4'")
+                .run();
+            await attempt(
+                2,
+                reason
+                    ? denied(reason)
+                    : new Response("PRIVATE SERVICE_DISABLED", { status: 403 }),
+            );
+            const code = reason === "PRIVATE" ? "PERMISSION_DENIED" : reason;
+            expect(await diagnostic()).toEqual({
+                stage: "realtime",
+                http: 403,
+                code,
+            });
+            const html = await panel(2);
+            expect(html).toContain(
+                "Analytics Data API · runRealtimeReport · HTTP 403",
+            );
+            expect(html).not.toContain("PRIVATE");
+            if (code) expect(html).toContain(code);
+            else
+                expect(html).not.toMatch(
+                    /PERMISSION_DENIED|SERVICE_DISABLED|ACCESS_TOKEN_SCOPE_INSUFFICIENT/,
+                );
+        }
+        expect(
+            analyticsDiagnostic("PRIVATE", 403, "SERVICE_DISABLED"),
+        ).toBeNull();
+        expect(
+            analyticsDiagnostic("realtime", 403, "PRIVATE")?.code,
+        ).toBeNull();
+        await attempt(362, Response.json(headers));
+        expect((await read())?.state).toBe("empty");
+        expect(await diagnostic()).toBeUndefined();
+        expect(await panel(362)).not.toContain("runRealtimeReport");
+        await attempt(367, denied("SERVICE_DISABLED"));
+        await site.db.prepare("UPDATE staff_settings SET lock_version=8").run();
+        expect(await panel(367)).not.toContain("SERVICE_DISABLED");
+    });
     test("only the approved stream and events use a separate read scope, with atomic retries and empty windows", async () => {
         await start();
         let result = Response.json({
@@ -824,4 +1062,43 @@ test("fair inspection prefers the selected locale, then falls back when its last
         .bind(preferred)
         .run();
     expect((await target(site.db, t))?.locale).toBe(other);
+});
+
+test("SC-03: the real quarter-hour cadence reaches all 36 priority pairs and all 17 fair locales", async () => {
+    const categories = Object.keys(languages[0]!.categories);
+    const priority = ["ko", "ja", "en"];
+    const rows = languages.flatMap(({ code }) =>
+        categories.map((category_key) => ({
+            locale: code,
+            category_key,
+            subtopic: null,
+            public_id: randomUUID(),
+            title: "Example",
+            body: code + " " + category_key,
+            status: "public",
+            published_at: "2026-12-01 00:00:00",
+        })),
+    );
+    site = await lab(rows);
+    expect(inspectionLimit).toBe(
+        Math.min(catalog.discoveryJobs.inspectionLimit, 96),
+    );
+    const pairs = new Set<string>(),
+        fair = new Set<string>();
+    // Start at :05 and hold the eligible population fixed. A schedule based
+    // on the unhalved clock visits only 18 priority pairs before repeating.
+    for (let tick = 0; tick < 2 * categories.length * priority.length; tick++) {
+        const selected = await target(
+            site.db,
+            sqlTime(base + tick * 15 * 60_000),
+        );
+        const row = rows.find((r) => r.public_id === selected?.public_id)!;
+        if (tick % 2) fair.add(row.locale);
+        else {
+            expect(priority).toContain(row.locale);
+            pairs.add(row.locale + "/" + row.category_key);
+        }
+    }
+    expect(fair.size).toBe(languages.length);
+    expect(pairs.size).toBe(36);
 });

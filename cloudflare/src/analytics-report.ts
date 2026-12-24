@@ -4,6 +4,7 @@ import {
     request,
     readToken,
     ProviderError,
+    denialCode,
     failure,
     retry,
 } from "./google-read";
@@ -19,6 +20,18 @@ export const events = [
 ] as const;
 export const minutes = 30;
 const interval = 5 * 60000;
+// Apply the same allowlist before persisting and before displaying a failure.
+export function analyticsDiagnostic(
+    stage: unknown,
+    status: unknown,
+    reason: unknown,
+) {
+    if (stage !== "oauth" && stage !== "realtime") return null;
+    const http =
+        [400, 401, 403, 429, 500, 502, 503, 504].find((n) => n === status) ??
+        null;
+    return { stage, http, code: http === 403 ? denialCode(reason) : null };
+}
 const id = (v: unknown) => typeof v === "string" && /^[1-9]\d{0,18}$/.test(v);
 function config(raw: string) {
     try {
@@ -106,7 +119,7 @@ export async function scheduledAnalytics(
                 "ON CONFLICT(service) DO UPDATE SET attempted_at=excluded.attempted_at,state=excluded.state,next_at=excluded.next_at," +
                 "attempts=CASE WHEN day=excluded.day THEN attempts+1 ELSE 1 END,day=excluded.day," +
                 "last_success=CASE WHEN json_extract(evidence,'$.version')=json_extract(excluded.evidence,'$.version') THEN last_success END," +
-                "evidence=CASE WHEN json_extract(evidence,'$.version')=json_extract(excluded.evidence,'$.version') THEN evidence ELSE excluded.evidence END " +
+                "evidence=CASE WHEN json_extract(evidence,'$.version')=json_extract(excluded.evidence,'$.version') THEN json_remove(evidence,'$.diagnostic') ELSE excluded.evidence END " +
                 "WHERE next_at<=excluded.attempted_at AND (day!=excluded.day OR attempts<?) " +
                 "RETURNING coalesce(json_extract(evidence,'$.failures'),0) failures,json_extract(evidence,'$.version') version,json_extract(evidence,'$.positive') positive",
         )
@@ -123,8 +136,10 @@ export async function scheduledAnalytics(
             positive: string | null;
         }>();
     if (!lease) return;
+    let stage: "oauth" | "realtime" | null = "oauth";
     try {
         const access = await readToken(secret, send, "analytics");
+        stage = "realtime";
         const report = await request<Report>(
             send,
             "https://analyticsdata.googleapis.com/v1beta/properties/" +
@@ -170,6 +185,7 @@ export async function scheduledAnalytics(
             },
         );
         const counts = totals(report);
+        stage = null;
         const seen = Object.values(counts).some((n) => n > 0);
         await db
             .prepare(
@@ -193,13 +209,17 @@ export async function scheduledAnalytics(
         const err = failure(e);
         await db
             .prepare(
-                "UPDATE search_sync SET state=?,next_at=?,evidence=json_set(evidence,'$.failures',?) WHERE service='ga4' AND attempted_at=?",
+                "UPDATE search_sync SET state=?,next_at=?,evidence=json_set(evidence,'$.failures',?,'$.diagnostic',json(?)) WHERE service='ga4' AND attempted_at=? AND EXISTS " +
+                    "(SELECT 1 FROM staff_settings WHERE id=1 AND ga4_enabled=1 AND lock_version=? AND ga4_measurement_id=?)",
             )
             .bind(
                 err.state,
                 retry(now, err, lease.failures),
                 lease.failures + 1,
+                JSON.stringify(analyticsDiagnostic(stage, err.http, err.code)),
                 now,
+                lease.version,
+                cfg.measurement,
             )
             .run();
     }

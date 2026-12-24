@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'all_title' => 'Hangi çerezlere izin veriyorsun?',
-    'all_short' => 'Okuma istatistikleri, Google Analytics ve Google reklamları için çerez kullanımına izin veriyor musun?',
+    'all_title' => 'Çerezler hakkında',
+    'all_short' => 'Sitenin çalışması için gerekli çerezleri kullanıyoruz. Okuma istatistikleri, Google Analytics ve Google reklamları sen izin verene kadar kapalı kalır.',
     'all_body' => 'İzin verirsen tekil okunma sayısını ölçmek, Google Analytics ile ziyaretleri analiz etmek ve uygun sayfalarda Google reklamları göstermek için çerez kullanabiliriz. Reddetsen de okumaya devam edebilir, tercihlerini dilediğin zaman çerez ayarlarından değiştirebilirsin.',
     'allow_all' => 'Tümüne izin ver',
     'decline_all' => 'Tümünü reddet',

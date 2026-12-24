@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'all_title' => '쿠키 사용 설정',
-    'all_short' => '조회 수 집계, Google Analytics, Google 광고에 쿠키 사용을 허용하시겠어요?',
+    'all_title' => '쿠키 안내',
+    'all_short' => '사이트 운영에 필요한 필수 쿠키를 사용합니다. 읽기 통계, Google 애널리틱스, Google 광고는 직접 허용하기 전까지 사용하지 않습니다.',
     'all_body' => '동의하시면 중복을 제외한 조회 수 집계, Google Analytics를 통한 방문 분석, 광고 게재가 가능한 페이지의 Google 광고 표시에 쿠키를 사용할 수 있습니다. 거절해도 글을 계속 읽을 수 있으며 쿠키 설정에서 언제든지 선택을 변경할 수 있습니다.',
     'allow_all' => '모두 허용',
     'decline_all' => '모두 거절',
