@@ -13,6 +13,24 @@ vi.mock("../.generated/catalog.json", () => ({
 }));
 afterEach(() => vi.useRealTimers());
 
+const tcf = {
+    listenerId: 7,
+    cmpId: 300,
+    cmpStatus: "loaded",
+    eventStatus: "useractioncomplete",
+    gdprApplies: true,
+    tcString: "fixture-only",
+    purpose: {
+        consents: { 1: true, 3: true, 4: true },
+        legitimateInterests: { 2: true, 7: true, 9: true, 10: true },
+    },
+    vendor: {
+        disclosedVendors: { 755: true },
+        consents: { 755: true },
+        legitimateInterests: { 755: true },
+    },
+};
+
 function reader(hidden = false) {
     vi.useFakeTimers();
     const env = {
@@ -49,7 +67,7 @@ function reader(hidden = false) {
     }));
     const reload = vi.fn();
     const ads: unknown[] = [];
-    let consent: (data: unknown, ok: boolean) => void;
+    let consent: (data: unknown, ok: unknown) => void;
     const api = vi.fn(
         (command: string, _version: number, callback: typeof consent) => {
             if (command === "addEventListener") consent = callback;
@@ -88,22 +106,23 @@ function reader(hidden = false) {
     const cmp = () => {
         window.__tcfapi = api;
     };
+    const report = (data: unknown, ok: unknown = true) => consent(data, ok);
     const choice = (accepted: boolean) =>
-        consent(
-            {
-                listenerId: 7,
-                gdprApplies: true,
-                eventStatus: "useractioncomplete",
-                purpose: { consents: { 1: true } },
-                vendor: { consents: { 755: accepted } },
-            },
-            true,
-        );
+        report({
+            ...tcf,
+            vendor: { ...tcf.vendor, consents: { 755: accepted } },
+        });
+    const listen = async () => {
+        await tick();
+        cmp();
+        external()[0]!.dispatchEvent(new Event("load"));
+    };
     return {
         tick,
         external,
         cmp,
         choice,
+        report,
         ads,
         api,
         fetch,
@@ -119,15 +138,124 @@ function reader(hidden = false) {
                 newValue: "ads",
             }),
         leave: () => events.get("pagehide")!(),
+        listen,
         async permit() {
-            await tick();
-            cmp();
-            external()[0]!.dispatchEvent(new Event("load"));
+            await listen();
             choice(true);
             await tick();
         },
     };
 }
+
+test.each([
+    ["different CMP", { cmpId: 134 }],
+    ["missing CMP", { cmpId: undefined }],
+    ["CMP still loading", { cmpStatus: "loading" }],
+    ["different CMP outside GDPR", { cmpId: 134, gdprApplies: false }],
+    ["unknown region", { gdprApplies: undefined }],
+    ["missing string", { tcString: undefined }],
+    ["empty string", { tcString: " " }],
+    ["unknown vendor", { vendor: undefined }],
+    ["no disclosure", { vendor: { ...tcf.vendor, disclosedVendors: {} } }],
+    ["invalid consent", { vendor: { ...tcf.vendor, consents: { 755: 1 } } }],
+    ["missing purposes", { purpose: undefined }],
+    [
+        "vendor basis missing",
+        { vendor: { ...tcf.vendor, legitimateInterests: {} } },
+    ],
+    ...[1, 3, 4].map(
+        (id) =>
+            [
+                "purpose " + id + " cannot use legitimate interest",
+                {
+                    purpose: {
+                        consents: { ...tcf.purpose.consents, [id]: false },
+                        legitimateInterests: {
+                            ...tcf.purpose.legitimateInterests,
+                            [id]: true,
+                        },
+                    },
+                },
+            ] as const,
+    ),
+    ...[2, 7, 9, 10].map(
+        (id) =>
+            [
+                "purpose " + id + " lacks both bases",
+                {
+                    purpose: {
+                        ...tcf.purpose,
+                        legitimateInterests: {
+                            ...tcf.purpose.legitimateInterests,
+                            [id]: false,
+                        },
+                    },
+                },
+            ] as const,
+    ),
+] as const)(
+    "Google CMP rejects %s and ignores later callbacks",
+    async (_, changes) => {
+        const page = reader();
+        await page.listen();
+        page.report({ ...tcf, ...changes });
+        page.choice(true);
+        await page.tick();
+        expect(page.fetch).toHaveBeenCalledOnce();
+        expect(page.external()).toHaveLength(0);
+        expect(page.slot()).toBeNull();
+        expect(page.ads).toHaveLength(0);
+        expect(vi.getTimerCount()).toBe(0);
+    },
+);
+
+test.each([
+    {
+        gdprApplies: false,
+        purpose: undefined,
+        vendor: undefined,
+        tcString: undefined,
+    },
+    {
+        gdprApplies: true,
+        purpose: {
+            consents: {
+                ...tcf.purpose.consents,
+                2: true,
+                7: true,
+                9: true,
+                10: true,
+            },
+        },
+        vendor: { ...tcf.vendor, legitimateInterests: undefined },
+    },
+])(
+    "Google CMP waits for a final signal (gdprApplies=$gdprApplies)",
+    async (changes) => {
+        const page = reader();
+        await page.listen();
+        page.report({ ...tcf, ...changes, eventStatus: "cmpuishown" });
+        await page.tick();
+        expect(page.external()).toHaveLength(1);
+        expect(page.fetch).toHaveBeenCalledOnce();
+        page.report({ ...tcf, ...changes, eventStatus: "tcloaded" });
+        await page.tick();
+        page.external()[1]!.dispatchEvent(new Event("load"));
+        await page.tick();
+        expect(page.ads).toHaveLength(1);
+        page.choice(false);
+        expect(page.slot()).toBeNull();
+    },
+);
+
+test("only a literal successful callback can authorize loading", async () => {
+    const page = reader();
+    await page.listen();
+    page.report(tcf, "true");
+    await page.tick();
+    expect(page.fetch).toHaveBeenCalledOnce();
+    expect(page.external()).toHaveLength(0);
+});
 
 test("hidden reader waits, late CMP resolves once and withdrawal cannot rebootstrap before denial", async () => {
     const page = reader(true);
@@ -207,7 +335,7 @@ test("a rejected initial slot check never requests a provider script", async () 
     expect(page.slot()).toBeNull();
 });
 
-test.each(["revoke", "leave", "cmp"] as const)(
+test.each(["revoke", "leave", "cmp", "pending"] as const)(
     "%s during the final server check invalidates even a late 204",
     async (action) => {
         const page = reader();
@@ -221,6 +349,8 @@ test.each(["revoke", "leave", "cmp"] as const)(
         );
         page.external()[1]!.dispatchEvent(new Event("load"));
         if (action === "cmp") page.choice(false);
+        else if (action === "pending")
+            page.report({ ...tcf, eventStatus: "cmpuishown" });
         else page[action]();
         expect(page.fetch.mock.lastCall![1].signal?.aborted).toBe(true);
         resolve({ status: 204 });

@@ -494,6 +494,25 @@ const adSource = String.raw`
       },
     );
   }
+  // The Worker loads only Google's CMP. Keep the TCF checks in sync with
+  // external-consent-guard.blade.php, including the vendor disclosure.
+  function googleAdsAllowed(tc) {
+    if (tc.cmpId !== 300 || tc.cmpStatus !== 'loaded') return false;
+    if (tc.gdprApplies === false) return true;
+    const google = 755;
+    const vendor = tc.vendor;
+    const consent = tc.purpose?.consents;
+    return tc.gdprApplies === true &&
+      typeof tc.tcString === 'string' && tc.tcString.trim().length > 0 &&
+      vendor?.disclosedVendors?.[google] === true &&
+      vendor.consents?.[google] === true &&
+      [1, 3, 4].every(id => consent?.[id] === true) &&
+      [2, 7, 9, 10].every(id =>
+        consent[id] === true ||
+        (vendor.legitimateInterests?.[google] === true &&
+          tc.purpose.legitimateInterests?.[id] === true)
+      );
+  }
   function listen(remaining) {
     if (!active()) return stop();
     // The CMP bootstrap may finish before its API is installed. Only retry
@@ -507,14 +526,15 @@ const adSource = String.raw`
       window.__tcfapi('addEventListener', 2, (tc, ok) => {
         if (closed) return;
         if (tc?.listenerId != null) listener = tc.listenerId;
-        if (!ok || !tc || tc.cmpStatus === 'error') return stop();
-        if (!['tcloaded', 'useractioncomplete'].includes(tc.eventStatus)) return;
-        if (
-          tc.gdprApplies === false ||
-          (tc.gdprApplies === true && tc.purpose?.consents?.[1] && tc.vendor?.consents?.[755])
-        )
-          void show();
-        else stop();
+        if (ok !== true || !tc || tc.cmpStatus === 'error') return stop();
+        if (!['tcloaded', 'useractioncomplete'].includes(tc.eventStatus)) {
+          // A pending first decision may resolve before the deadline. Never
+          // finish an in-flight placement on an earlier decision.
+          if (loading) stop();
+          return;
+        }
+        if (!googleAdsAllowed(tc)) return stop();
+        void show();
       });
     } catch {
       stop();
