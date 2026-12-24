@@ -1174,6 +1174,35 @@ test("GA-02/03/04: isolated browser traffic, real interaction, revalidation and 
                 if (fail && url.pathname.endsWith("/check"))
                     return route.abort();
                 const h = await request.allHeaders();
+                if (url.href === origin + "/az/reader-consent") {
+                    const saved = await session.dispatchFetch(url.href, {
+                        method: request.method(),
+                        redirect: "manual",
+                        headers: {
+                            "CF-Connecting-IP": "192.0.2.42",
+                            "Content-Type": h["content-type"] ?? "",
+                            "Sec-Fetch-Site":
+                                h["sec-fetch-site"] ?? "same-origin",
+                            Origin: h.origin ?? origin,
+                            Cookie: h.cookie ?? "",
+                        },
+                        body: request.postData(),
+                    });
+                    // Chromium follows redirects outside Playwright routing.
+                    // Resolve only this verified 303 in the in-process Worker.
+                    if (
+                        !request.isNavigationRequest() ||
+                        saved.status !== 303 ||
+                        saved.headers.get("location") !== path
+                    ) {
+                        unexpected.push("failed first-visit navigation");
+                        return route.abort();
+                    }
+                    granted = saved.headers
+                        .getSetCookie()
+                        .some((v) => v.startsWith(analyticsCookie + ";"));
+                    url.pathname = path;
+                }
                 const response = remote
                     ? await session.dispatchFetch(url.href, {
                           redirect: "manual",
@@ -1202,6 +1231,10 @@ test("GA-02/03/04: isolated browser traffic, real interaction, revalidation and 
                     "transfer-encoding",
                 ])
                     delete headers[k];
+                const proof = response.headers
+                    .getSetCookie()
+                    .find((v) => v.startsWith("__Host-lavbe-csrf="));
+                if (proof) headers["set-cookie"] = proof;
                 return route.fulfill({
                     status: response.status,
                     headers,
@@ -1248,7 +1281,27 @@ test("GA-02/03/04: isolated browser traffic, real interaction, revalidation and 
         const load = (suffix: string, referer?: string) =>
             page.goto(origin + suffix, { referer, waitUntil: "networkidle" });
         await load(path);
-        granted = true;
+        const notice = page.locator("[data-cookie-notice]");
+        const accept = notice.locator("[value=accept_all]");
+        expect(await page.locator("#comment-body-new").inputValue()).toBe("");
+        expect(await accept.isVisible()).toBe(false);
+        expect(loaders).toBe(0);
+        await notice.locator("details.reader-notice-options > summary").click();
+        expect(await accept.isVisible()).toBe(true);
+        expect(loaders).toBe(0);
+        expect(events).toEqual([]);
+        await Promise.all([
+            page.waitForResponse(collector, { timeout: 8000 }),
+            accept.click(),
+        ]);
+        await page.waitForLoadState("networkidle");
+        expect(loaders).toBe(1);
+        expect(events.filter((e) => e.name === "page_view")).toMatchObject([
+            { fields: { page_location: origin + "/az/confession" } },
+        ]);
+        expect(await notice.count()).toBe(0);
+        events.length = 0;
+        loaders = 0;
         fail = true;
         await load(path);
         fail = false;

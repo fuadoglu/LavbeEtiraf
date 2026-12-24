@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'all_title' => 'Wybierz ustawienia plików cookie',
-    'all_short' => 'Czy zgadzasz się na pliki cookie do statystyk czytania, Google Analytics i reklam Google?',
+    'all_title' => 'Informacje o plikach cookie',
+    'all_short' => 'Używamy plików cookie niezbędnych do działania strony. Statystyki czytania, Google Analytics i reklamy Google pozostają wyłączone, dopóki ich nie włączysz.',
     'all_body' => 'Za Twoją zgodą możemy używać plików cookie do liczenia unikalnych odsłon, analizy ruchu w Google Analytics i wyświetlania reklam Google na wybranych stronach. Jeśli odmówisz, nadal możesz czytać. Swój wybór możesz w każdej chwili zmienić w ustawieniach plików cookie.',
     'allow_all' => 'Zezwól na wszystkie',
     'decline_all' => 'Odrzuć wszystkie',

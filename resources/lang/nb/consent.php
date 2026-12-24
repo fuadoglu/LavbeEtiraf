@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'all_title' => 'Velg innstillinger for informasjonskapsler',
-    'all_short' => 'Kan vi bruke informasjonskapsler til lesestatistikk, Google Analytics og Google-annonser?',
+    'all_title' => 'Om informasjonskapsler',
+    'all_short' => 'Vi bruker nødvendige informasjonskapsler for at nettstedet skal fungere. Lesestatistikk, Google Analytics og Google-annonser er avslått til du selv slår dem på.',
     'all_body' => 'Med ditt samtykke kan vi bruke informasjonskapsler til å telle unike lesninger, analysere besøk med Google Analytics og vise Google-annonser på egnede sider. Du kan lese videre selv om du avslår, og når som helst endre valgene i innstillingene for informasjonskapsler.',
     'allow_all' => 'Tillat alle',
     'decline_all' => 'Avslå alle',

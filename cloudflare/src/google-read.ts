@@ -18,10 +18,44 @@ type Failure =
     | "timeout"
     | "partial"
     | "delayed";
+
+const reasons = [
+    "SERVICE_DISABLED",
+    "ACCESS_TOKEN_SCOPE_INSUFFICIENT",
+] as const;
+export function denialCode(value: unknown) {
+    return value === "PERMISSION_DENIED"
+        ? value
+        : (reasons.find((reason) => reason === value) ?? null);
+}
+// Only structured, recognized constants can leave the response parser.
+// A bare 403 does not identify a missing role, scope or disabled service.
+function forbidden(body: string) {
+    try {
+        const error = JSON.parse(body)?.error;
+        if (Array.isArray(error?.details)) {
+            for (const detail of error.details) {
+                if (
+                    detail?.["@type"] !==
+                    "type.googleapis.com/google.rpc.ErrorInfo"
+                )
+                    continue;
+                const code = denialCode(detail.reason);
+                if (code) return code;
+            }
+        }
+        if (error?.status === "PERMISSION_DENIED") return "PERMISSION_DENIED";
+    } catch {
+        // Proxies can return HTML or an empty body. Preserve the HTTP status.
+    }
+    return null;
+}
 export class ProviderError extends Error {
     constructor(
         readonly state: Failure,
         readonly wait = 0,
+        readonly http: number | null = null,
+        readonly code: ReturnType<typeof denialCode> = null,
     ) {
         super("Google report");
     }
@@ -41,11 +75,12 @@ export async function request<T>(send: Send, url: string, init: RequestInit) {
                 ? Number(raw)
                 : Math.ceil((Date.parse(raw) - Date.now()) / 1000);
             const wait = Math.max(0, Math.min(86400, seconds || 0));
+            const body = r.status === 403 ? await r.text() : "";
             const quota =
                 r.status === 429 ||
                 (r.status === 403 &&
                     /quotaExceeded|rateLimitExceeded|dailyLimitExceeded|RESOURCE_EXHAUSTED/i.test(
-                        await r.text(),
+                        body,
                     ));
             throw new ProviderError(
                 quota
@@ -60,6 +95,8 @@ export async function request<T>(send: Send, url: string, init: RequestInit) {
                             ? "upstream"
                             : "delayed",
                 wait,
+                r.status,
+                r.status === 403 && !quota ? forbidden(body) : null,
             );
         }
         return await r.json<T>();

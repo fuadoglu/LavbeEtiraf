@@ -632,6 +632,31 @@ test("all supported language codes use their canonical URL segment and localized
         const d = parseHTML(await r.text()).document;
         const nav = d.querySelector("nav.workspace-jump-links");
         expect(nav?.getAttribute("aria-label")).toBe(language.growth.title);
+        const sources = d.querySelector("[data-service-status]")!;
+        for (const provider of ["Google Analytics", "AdSense"]) {
+            expect(sources.textContent).toContain(
+                provider + " · " + language.moderation.settings_title,
+            );
+        }
+        const locale = sources.querySelector(
+            '[data-search-report] select[name="language"]',
+        );
+        expect(locale?.closest("label")?.firstChild?.textContent?.trim()).toBe(
+            language.evidence.locale,
+        );
+        const summaries = Array.from(
+            sources.querySelectorAll("summary"),
+            (item) => item.textContent?.trim(),
+        );
+        expect(summaries).toContain("GA4 · " + language.evidence.details);
+        expect(summaries).not.toContain("GA4 · " + language.growth.consent);
+        expect(
+            sources.querySelector('[data-search-job="sitemap"] strong')
+                ?.textContent,
+        ).toContain(language.growth.search_sitemap);
+        expect(sources.textContent).toContain(
+            language.growth.sitemap_downloaded,
+        );
         const targets = [
             "#sources",
             "#health",
@@ -748,6 +773,13 @@ test("Search Console reporting keeps scopes and incomplete filtered breakdowns s
         );
     const page = await doc(actor, "?device=MOBILE&country=USA&language=en");
     const report = page.querySelector("[data-search-report]")!;
+    // Historical totals remain available after a binding is removed. The
+    // header must not present the saved scope as a current connection.
+    const english = catalog.languages.find((l) => l.code === "en")!;
+    expect(report.querySelector("h3")?.textContent).toContain(
+        english.telemetry.disconnected,
+    );
+    expect(report.querySelector("h3")?.textContent).not.toContain("sc-domain:");
     expect(
         page.querySelectorAll("[data-legacy-inventory] details details"),
     ).toHaveLength(catalog.staff.pageSize);

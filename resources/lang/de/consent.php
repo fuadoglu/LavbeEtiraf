@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'all_title' => 'Cookie-Einstellungen wählen',
-    'all_short' => 'Erlaubst du Cookies für Lesestatistiken, Google Analytics und Google-Anzeigen?',
+    'all_title' => 'Hinweis zu Cookies',
+    'all_short' => 'Für den Betrieb der Website verwenden wir notwendige Cookies. Lesestatistiken, Google Analytics und Google-Anzeigen bleiben aus, bis du sie aktivierst.',
     'all_body' => 'Mit deiner Zustimmung können wir Cookies nutzen, um eindeutige Aufrufe zu zählen, Besuche mit Google Analytics auszuwerten und auf geeigneten Seiten Google-Anzeigen zu schalten. Du kannst auch bei Ablehnung weiterlesen und deine Auswahl jederzeit in den Cookie-Einstellungen ändern.',
     'allow_all' => 'Alle erlauben',
     'decline_all' => 'Alle ablehnen',

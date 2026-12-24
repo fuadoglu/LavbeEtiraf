@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'all_title' => 'Vælg dine cookieindstillinger',
-    'all_short' => 'Må vi bruge cookies til læsestatistik, Google Analytics og Google-annoncer?',
+    'all_title' => 'Om cookies',
+    'all_short' => 'Vi bruger nødvendige cookies for at få siden til at fungere. Læsestatistik, Google Analytics og Google-annoncer er slået fra, indtil du selv slår dem til.',
     'all_body' => 'Med dit samtykke kan vi bruge cookies til at tælle unikke læsninger, analysere besøg med Google Analytics og vise Google-annoncer på udvalgte sider. Du kan læse videre, selv om du afviser, og altid ændre dit valg i cookieindstillingerne.',
     'allow_all' => 'Tillad alle',
     'decline_all' => 'Afvis alle',

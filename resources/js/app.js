@@ -128,8 +128,24 @@
             notice.dataset.ready = '';
             const choices = notice.querySelector?.('form');
             if (choices && window.fetch && document.querySelector('main textarea')) {
+                const hasEdits = () => {
+                    const fields = document.querySelectorAll('main textarea, main input:not([type="hidden"]), main select');
+                    return Array.from(fields).some(field => {
+                        if (field.tagName === 'TEXTAREA') return field.value.length > 0;
+                        if (field.tagName === 'SELECT') return field.selectedIndex > 0;
+                        if (field.type === 'checkbox' || field.type === 'radio') return field.checked !== field.defaultChecked;
+                        return field.value !== field.defaultValue;
+                    });
+                };
                 choices.addEventListener('submit', async event => {
                     if (!event.submitter) return;
+                    // A normal 303 lets the server render the consented page with
+                    // its own CSP and exactly one measurement script. Never
+                    // navigate away from an in-progress comment, report or draft.
+                    if (event.submitter.value === 'accept_all' &&
+                        notice.dataset.noticeDetail !== undefined &&
+                        !window.location.hash && !window.location.search &&
+                        !choices.hasAttribute('aria-busy') && !hasEdits()) return;
                     event.preventDefault();
                     if (choices.hasAttribute('aria-busy')) return;
                     choices.setAttribute('aria-busy', 'true');

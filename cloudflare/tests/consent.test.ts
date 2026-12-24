@@ -64,9 +64,21 @@ test("first visit grants nothing, saved preferences are independent, lab adapter
     const r = await env.mf.dispatchFetch(base);
     const d = parseHTML(await r.text()).document;
     expect(d.querySelectorAll("[data-cookie-notice]").length).toBe(1);
+    const notice = d.querySelector("[data-cookie-notice]")!;
+    const options = notice.querySelector("details.reader-notice-options")!;
+    expect(options.hasAttribute("open")).toBe(false);
+    expect(options.querySelector("summary")?.textContent.trim()).toBeTruthy();
     expect(
-        d.querySelectorAll(".reader-consent-actions [name=choice]").length,
-    ).toBe(2);
+        Array.from(
+            options.querySelectorAll(".reader-consent-actions [name=choice]"),
+            (button) => button.getAttribute("value"),
+        ).sort(),
+    ).toEqual(["accept_all", "decline_all"]);
+    const preferences = notice.querySelector(
+        'a[href="/az/legal/cookies#cookie-choices"]',
+    )!;
+    expect(preferences.textContent.trim()).toBeTruthy();
+    expect(preferences.closest("details")).toBeNull();
     for (const name of Object.values(names))
         expect(cookies(r)[name] === undefined).toBe(true);
     const grant = await post("/reader-consent", {
@@ -93,8 +105,8 @@ test("first visit grants nothing, saved preferences are independent, lab adapter
     expect(
         /data-cookie-notice|googletagmanager|googlesyndication/.test(html),
     ).toBe(false);
-    const options = await env.mf.dispatchFetch(base + "/legal/cookies", saved);
-    const settings = parseHTML(await options.text()).document;
+    const page = await env.mf.dispatchFetch(base + "/legal/cookies", saved);
+    const settings = parseHTML(await page.text()).document;
     expect(settings.querySelector("[data-cookie-notice]")).toBeNull();
     expect(
         settings.querySelectorAll("#cookie-choices [name=choice]").length,

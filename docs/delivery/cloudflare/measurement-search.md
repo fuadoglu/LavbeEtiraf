@@ -2,6 +2,14 @@
 
 21 dekabr 2026 · [#338](https://github.com/fuadoglu/LavbeEtiraf/issues/338) · baza `40818d6`. [Qəbul matrisi](../acceptance.md) və [istehsal qaydaları](production.md) ilə birlikdə istifadə olunur. Hər bir qrupun geri dönüşünü ayrıca yoxla. Bu sənəd yayım, hesab dəyişikliyi və ya xidmət aktivləşdirməsi icazəsi vermir.
 
+## LAV-168 · Xidmətlər üzrə yoxlama
+
+- İlk ziyarətdə məlumat görünür. Bildirişi bağlamaq, oxumağı davam etdirmək və ya seçimləri açmaq razılıq vermir. [Google-un razılıq siyasəti](https://www.google.com/about/company/user-consent-policy/) və [AdSense CMP tələbləri](https://support.google.com/adsense/answer/13554116?hl=en) nəzərə alınır. Google xidmət hesabının icazələri oxucunun seçimini dəyişmir.
+- Etirafın əsas ünvanında rəy sahəsi boşdursa toplu icazədən sonra 303 ilə yenidən göstərilən sənədə server öz ölçmə qaydasını tətbiq edir. Yarımçıq rəy və ya qaralama varsa seçim fon sorğusu ilə saxlanır. Açıq sənədin CSP qaydası dəyişmir, ölçmə növbəti uyğun açılışdan başlayır. Rəy mətni seçim sorğusuna qoşulmur.
+- GA4 panelində etiketin aktivliyi, hesabatın alınması və sayılan hadisələr ayrıdır. OAuth xətasında xidmət hesabının token alma imkanını, Data API xətasında məhz Lavbe resursunun Viewer rolunu, uyğun axını və API vəziyyətini yoxla. Tək 403 səbəbi müəyyən etmir. Strukturlaşdırılmış cavabın yalnız icazəli xəta kodu, HTTP statusu və mərhələsi saxlanır. Düzəlişdən sonra eyni konfiqurasiya ilə növbəti uğurlu cavabı gözlə. Boş cavab da girişin işlədiyini təsdiqləyir.
+- Search Console icmalında bütün göstəricilər eyni D1 sorğusundan gəlir. Sayt siyahısı, sitemap, Search Analytics və URL Inspection ayrıca göstərilir. Xəritənin faktiki oxunma tarixi yoxdursa xətasız cavab da qisməndir. Cari qrafik UTC saatının 05, 20, 35 və 50-ci dəqiqələrində işləyir. Gündə ən çox 96 yoxlama mümkündür. Növbə üç prioritet dilin hər birini 12 mövzu ilə cütləşdirir. Digər hər ikinci dövr 17 dilin növbəsinə ayrılır. Uyğun URL yoxdursa həmin cüt üçün müşahidəyə zəmanət yoxdur.
+- Reklam keçidi, ads.txt, təsdiqli xidmət, səhifənin uyğunluğu və CMP ayrı yoxlanır. Cavab gəlmədikdə boş yer silinir. İmtinadan sonra əvvəlki cavabdan istifadə olunmur. Sintetik sınaq Google-un saytı təsdiqlədiyini və ya gəlir olduğunu sübut etmir.
+
 ## A · Oxu nə vaxt ölçülür
 
 İctimai və təsdiqlənmiş sənəd üçün əsas səhifə, mövzu, alt mövzu və etiraf ayrıca seçilir. Rəy forması HTML-də və JavaScript söndürüldükdə işləyir. Rəylərin sayı, rəy formasının açıq olması və davamların mövcudluğu adi ictimai oxunu istisna etmir. Müəllifin şəxsi əməliyyatları, heyət və etibarlı heyət cihazı, daxili axtarış, yazı, şikayət, DNT/GPC, bot, öncədən yükləmə, şəxsi parametrlər, uğursuz cavab və razılıqsız baxış kənarda qalır. Reklam, yerli sayım, unikal oxu və tarixçə öz şərtlərini saxlayır.

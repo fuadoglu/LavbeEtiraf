@@ -233,6 +233,13 @@ export function Banner({ l }: { l: Language }) {
             data-nosnippet=""
             class="reader-consent-banner"
             data-cookie-notice={t.days}
+            data-notice-detail={
+                c.req.method === "GET" &&
+                /^\/[a-z0-9-]+\/confession\/[a-z0-9-]+$/.test(c.req.path) &&
+                !new URL(c.req.url).search
+                    ? ""
+                    : undefined
+            }
             role="region"
             aria-labelledby="reader-consent-banner-title"
         >
@@ -247,14 +254,17 @@ export function Banner({ l }: { l: Language }) {
             <div class="reader-consent-copy" data-nosnippet="">
                 <h2 id="reader-consent-banner-title">{t.all_title}</h2>
                 <p>
-                    <span class="reader-notice-full">{t.all_body}</span>{" "}
-                    <span class="reader-notice-short">{t.all_short}</span>{" "}
+                    {t.all_short}{" "}
                     <a href={"/" + l.segment + "/legal/cookies#cookie-choices"}>
                         {t.manage}
                     </a>
                 </p>
             </div>
-            <Choices l={l} />
+            <details class="reader-notice-options">
+                <summary>{t.choices}</summary>
+                <p>{t.all_body}</p>
+                <Choices l={l} />
+            </details>
             <p data-consent-failed="" role="alert" hidden>
                 {l.write.write_unavailable}
             </p>

@@ -17,6 +17,13 @@ const inspectURL =
     "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect";
 const domain = "sc-domain:" + new URL(origin).hostname;
 const policy = catalog.discoveryJobs;
+// The minute cron runs Search Console at :05, :20, :35 and :50 UTC.
+const interval = 15 * 60_000;
+const offsetMs = 5 * 60_000;
+export const inspectionLimit = Math.min(
+    policy.inspectionLimit,
+    86_400_000 / interval,
+);
 type Property = { siteUrl: string; permissionLevel: string };
 export function property(rows: Property[], prefixOnly = false) {
     const sites = prefixOnly ? [origin + "/"] : [domain, origin + "/"];
@@ -109,16 +116,20 @@ type Target = {
     age: number;
 };
 export async function target(db: D1Database, now: string) {
-    // Rotate through 3 × 12 strata, spreading old and recent samples across the feed.
-    const turn = Math.floor(epoch(now) / 900000);
+    // Each rotation advances once per pair of ticks. Using the absolute
+    // tick for both indices would skip half the priority locale/topic pairs.
+    const turn = Math.floor(epoch(now) / interval);
     const fair = turn % 2 === 1;
-    const focus = fair
-        ? languages[Math.floor(turn / 2) % languages.length]!.code
-        : ["ko", "ja", "en"][turn % 3]!;
+    const round = Math.floor(turn / 2);
+    const locales = fair ? languages.map((l) => l.code) : ["ko", "ja", "en"];
+    const focus = locales[round % locales.length]!;
     const cats = Object.keys(languages[0]!.categories);
-    const cat = cats[Math.floor(turn / 3) % cats.length]!;
+    const categoryTurn = Math.floor(round / locales.length);
+    const cat = cats[categoryTurn % cats.length]!;
     const desc =
-        (Math.floor(turn / 3) + Math.floor(turn / 36)) % 2 ? "DESC" : "ASC";
+        (categoryTurn + Math.floor(categoryTurn / cats.length)) % 2
+            ? "DESC"
+            : "ASC";
     const windows = policy.hours
         .map(
             (h) =>
@@ -295,7 +306,8 @@ export async function daily(
 ) {
     const url = site + "/searchAnalytics/query";
     const end = offset(pacificDate(now), -1);
-    const code = languages[Math.floor(epoch(now) / 900000) % languages.length]!;
+    const code =
+        languages[Math.floor(epoch(now) / interval) % languages.length]!;
     const host = "^" + origin.replaceAll(".", "\\.") + "/";
     const segment = host + code.segment + "(/|$)";
     async function query(
@@ -510,18 +522,20 @@ async function sitemap(site: string, call: Call) {
     const root = maps.sitemap?.find((r) => r.path === origin + "/sitemap.xml");
     const count = (value?: string) =>
         value && /^\d{1,10}$/.test(value) ? Number(value) : null;
+    const downloaded = stamp(root?.lastDownloaded);
     return ok(
         {
             submitted: !!root,
-            downloaded: stamp(root?.lastDownloaded),
+            downloaded,
             errors: count(root?.errors),
             warnings: count(root?.warnings),
             pending: root?.isPending === true,
         },
         !!root &&
+            !!downloaded &&
             !root.isPending &&
             root.errors === "0" &&
-            !Number(root.warnings),
+            (root.warnings === undefined || count(root.warnings) === 0),
     );
 }
 
@@ -558,7 +572,7 @@ async function sync(
         const prior = prev.find((r) => r.service === service);
         if (prior && prior.next_at > now) continue;
         let state: string,
-            next = sqlTime(epoch(now) + 900000),
+            next = sqlTime(epoch(now) + interval),
             evidence: string | null = null;
         let attempts = 0;
         try {
@@ -623,14 +637,14 @@ export async function scheduledSearch(
         return;
     const now = env.CLOCK,
         ms = epoch(now);
-    if (ms % 900000 !== 300000) return;
+    if (ms % interval !== offsetMs || inspectionLimit <= 0) return;
     const db = env.DB,
         day = now.slice(0, 10);
     const lease = await db
         .prepare(
             "INSERT INTO search_sync(service,attempted_at,state,next_at,day,attempts) VALUES('google',?,'partial',?,?,1) ON CONFLICT(service) DO UPDATE SET attempted_at=excluded.attempted_at,next_at=excluded.next_at,attempts=CASE WHEN day=excluded.day THEN attempts+1 ELSE 1 END,day=excluded.day WHERE next_at<=excluded.attempted_at AND (day!=excluded.day OR attempts<?) RETURNING coalesce(json_extract(evidence,'$.failures'),0) failures",
         )
-        .bind(now, sqlTime(ms + 900000), day, policy.inspectionLimit)
+        .bind(now, sqlTime(ms + interval), day, inspectionLimit)
         .first<{ failures: number }>();
     if (!lease) return;
     try {

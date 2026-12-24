@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'all_title' => 'Elige tus preferencias de cookies',
-    'all_short' => '¿Permites el uso de cookies para estadísticas de lectura, Google Analytics y anuncios de Google?',
+    'all_title' => 'Información sobre las cookies',
+    'all_short' => 'Usamos cookies necesarias para que el sitio funcione. Las estadísticas de lectura, Google Analytics y los anuncios de Google siguen desactivados hasta que tú los habilites.',
     'all_body' => 'Con tu permiso, podemos usar cookies para contar lecturas únicas, analizar las visitas con Google Analytics y mostrar anuncios de Google en páginas aptas para publicidad. Si las rechazas, puedes seguir leyendo. Puedes cambiar tu elección en la configuración de cookies en cualquier momento.',
     'allow_all' => 'Permitir todas',
     'decline_all' => 'Rechazar todas',

@@ -994,3 +994,9 @@ Yazı səhifəsinə təkrar keçidi, Unicode limitlərini və könüllü qaralam
 **Issue:** [#344](https://github.com/fuadoglu/LavbeEtiraf/issues/344). **Asılılıq:** LAV-166. **Qəbul:** CF-02, CF-10, SEO-19.
 
 Sitemap, lent, tövsiyələr, moderasiya, Search Console və IndexNow üçün təkrar oxunuşları azalt. Eyni sintetik məlumatla D1 sətir sərfini [ölç](cloudflare/production.md). Nəticələrin görünürlüğü, səhifələmə, rol sərhədləri, geri çəkilmə və göndərmə qaydalarını sına. Hesab üzrə aylıq proqnozu sintetik ölçülərdən ayrı saxla.
+
+## LAV-168 · Google hesabatları və ilk ziyarət bildirişi
+
+**Issue:** [#346](https://github.com/fuadoglu/LavbeEtiraf/issues/346). **Asılılıq:** LAV-167. **Qəbul:** ADV-02, ADV-03, ADV-09, ADV-10, SEO-13, LOC-01.
+
+İlk girişdə 17 dildə qısa məlumat göstər. Könüllü seçimi, yarımçıq mətni və imtinanı qoru. GA4 hesabatının girişini, reklam xidmətini və hər Search Console işini [ayrıca yoxla](cloudflare/measurement-search.md). Hesab səlahiyyəti ilə oxucunun seçimini ayrı saxla.

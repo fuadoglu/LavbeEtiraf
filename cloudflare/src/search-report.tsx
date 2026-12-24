@@ -1,7 +1,7 @@
 import { languages, visibleAs, type Language } from "./data";
 import { productionOrigin } from "./workspace-runtime";
 import type { ReaderContext } from "./grants";
-import catalog from "../.generated/catalog.json";
+import { inspectionLimit } from "./search-console";
 
 type Row = Record<string, string | number | null>;
 type Filters = {
@@ -13,6 +13,86 @@ type Filters = {
 };
 const property = "sc-domain:" + new URL(productionOrigin).hostname;
 const devices = ["DESKTOP", "MOBILE", "TABLET"];
+// The overview and drill-down share one snapshot, even if a cron run
+// completes while the rest of the dashboard is loading.
+export const searchJobsSql = `SELECT service,state,attempted_at,last_success,next_at,
+    json_extract(evidence,'$.scope') scope,json_extract(evidence,'$.last') last,
+    json_extract(evidence,'$.days') days,json_extract(evidence,'$.locale') locale,
+    json_extract(evidence,'$.localeDays') localeDays,json_extract(evidence,'$.warnings') warnings,
+    json_extract(evidence,'$.submitted') submitted,json_extract(evidence,'$.pending') pending,
+    json_extract(evidence,'$.downloaded') downloaded,json_extract(evidence,'$.errors') errors,
+    json_extract(evidence,'$.sampled') sampled
+    FROM search_sync WHERE service IN('google','sitemap','performance','inspection')`;
+
+export function searchHealth(
+    rows: Row[],
+    l: Language,
+    now: string,
+    connected: boolean,
+) {
+    const g = l.growth,
+        t = l.telemetry;
+    const account = rows.find((j) => j.service === "google");
+    const scope =
+        account?.scope === property || account?.scope === productionOrigin + "/"
+            ? String(account.scope)
+            : null;
+    function report(key: string, title: string) {
+        const job = rows.find((j) => j.service === key);
+        // On errors the bridge retains the last successful evidence. Never
+        // display it as a fresh response from this run or another property.
+        const current =
+            connected &&
+            scope &&
+            job?.scope === scope &&
+            job.last_success === job.attempted_at &&
+            String(job.next_at) >= now &&
+            (job.state === "data" || job.state === "partial")
+                ? job
+                : undefined;
+        const healthy =
+            current?.state === "data" &&
+            (key !== "sitemap" || !!current.downloaded);
+        function label() {
+            if (!connected) return t.disconnected;
+            if (!job) return g.unknown;
+            if (job.state === "denied" || job.state === "unauthorized")
+                return t.denied;
+            if (job.state === "quota") return l.evidence.quota;
+            if (job.state === "secret") return g.invalid;
+            if (job.state === "delayed" || job.state === "timeout")
+                return t.delayed;
+            if (job.state !== "data" && job.state !== "partial")
+                return g.failed;
+            if (String(job.next_at) < now) return t.delayed;
+            if (!current) return t.unconfirmed;
+            if (!healthy) return t.partial;
+            if (key === "inspection" && job.sampled === 0)
+                return g.inspection_idle;
+            return t.data;
+        }
+        return { key, title, job, current, healthy, status: label() };
+    }
+    const google = report("google", "sites.list");
+    const sitemap = report("sitemap", g.search_sitemap);
+    const performance = report("performance", "Search Analytics");
+    const inspection = report("inspection", "URL Inspection");
+    const reports = [sitemap, performance, inspection];
+    const status =
+        google.healthy && reports.some((r) => !r.healthy)
+            ? t.partial
+            : google.status;
+    return { google, sitemap, reports, scope, status };
+}
+
+export function flag(l: Language, value: unknown) {
+    return value === 1
+        ? l.growth.yes
+        : value === 0
+          ? l.growth.no
+          : l.growth.unknown;
+}
+
 export function summary(rows: Row[]) {
     const impressions = rows.reduce((n, r) => n + Number(r.impressions), 0);
     const clicks = rows.reduce((n, r) => n + Number(r.clicks), 0);
@@ -36,6 +116,7 @@ export async function searchReport(
     l: Language,
     period: string,
     q: Filters,
+    health: ReturnType<typeof searchHealth>,
 ) {
     const db = c.env.DB,
         now = c.get("now"),
@@ -46,10 +127,7 @@ export async function searchReport(
         country = q.country || "",
         device = q.device || "";
     const range = [period + "-01", period + "-31", now];
-    const [jobs, dates, regions, parts, coverage] = await db.batch<Row>([
-        db.prepare(
-            "SELECT service,state,attempted_at,last_success,next_at,json_extract(evidence,'$.scope') scope,json_extract(evidence,'$.last') last,json_extract(evidence,'$.days') days,json_extract(evidence,'$.locale') locale,json_extract(evidence,'$.localeDays') localeDays,json_extract(evidence,'$.warnings') warnings,json_extract(evidence,'$.submitted') submitted,json_extract(evidence,'$.pending') pending FROM search_sync WHERE service IN('google','sitemap','performance','inspection')",
-        ),
+    const [dates, regions, parts, coverage] = await db.batch<Row>([
         db
             .prepare(
                 "SELECT scope,day,clicks,impressions,position,updated_at FROM search_daily WHERE scope IN(?,?,?,?) AND day BETWEEN ? AND ? AND updated_at<=? ORDER BY day DESC",
@@ -82,14 +160,8 @@ export async function searchReport(
             )
             .bind(now, now, ...(language ? [language] : [])),
     ]);
-    const google = jobs!.results.find((j) => j.service === "google");
     const count = coverage!.results[0]!;
-    const scope =
-        google?.scope === property
-            ? property
-            : google?.scope === productionOrigin + "/"
-              ? productionOrigin + "/"
-              : null;
+    const { google, scope, reports } = health;
     const field = (label: string, value: unknown) => (
         <div>
             <dt>{label}</dt>
@@ -137,12 +209,6 @@ export async function searchReport(
             )}
         </details>
     );
-    const label = {
-        google: "sites.list",
-        inspection: "URL Inspection",
-        sitemap: e.sitemap,
-        performance: "Search Analytics",
-    };
     return (
         <section data-search-report="">
             <h3>
@@ -152,66 +218,70 @@ export async function searchReport(
                 >
                     Google Search Console
                 </a>{" "}
-                · {scope ?? (c.env.SERVICES?.gsc ? g.unknown : t.disconnected)}
+                · {google.healthy ? scope : google.status}
             </h3>
-            {scope === productionOrigin + "/" && (
+            {google.healthy && scope === productionOrigin + "/" && (
                 <p>{t.unmeasured} · www · mail · HTTP</p>
             )}
             <details>
                 <summary>{g.jobs} · UTC</summary>
-                {Object.entries(label).map(([key, title]) => {
-                    const job = jobs!.results.find((j) => j.service === key);
-                    return (
-                        <article>
-                            <strong>
-                                {title} ·{" "}
-                                {!c.env.SERVICES?.gsc
-                                    ? t.disconnected
-                                    : job?.state === "data"
-                                      ? t.data
-                                      : job?.state === "quota"
-                                        ? e.quota
-                                        : job?.state === "denied"
-                                          ? t.denied
-                                          : (job?.state ?? g.unknown)}
-                            </strong>
-                            <dl class="growth-stats">
-                                {field(e.observed_at, job?.attempted_at)}
-                                {field(g.updated, job?.last_success)}
-                                {field(t.next, job?.next_at)}
-                                {job?.next_at &&
-                                    String(job.next_at) < now &&
-                                    field(t.delayed, job.next_at)}
-                                {key === "google" &&
-                                    field(
-                                        e.threshold,
-                                        catalog.discoveryJobs.inspectionLimit +
-                                            " / UTC",
+                {[google, ...reports].map(
+                    ({ key, title, job, current, status }) => {
+                        return (
+                            <article data-search-job={key}>
+                                <strong>
+                                    {title} · {status}
+                                </strong>
+                                <dl class="growth-stats">
+                                    {field(e.observed_at, job?.attempted_at)}
+                                    {field(
+                                        l.panel.last_success,
+                                        job?.last_success,
                                     )}
-                                {key === "performance" && (
-                                    <>
-                                        {field("PT · web · final", job?.last)}
-                                        {field(
-                                            e.daily,
-                                            job?.days == null
-                                                ? null
-                                                : job.days + " / 28",
+                                    {c.env.SERVICES?.gsc &&
+                                        field(t.next, job?.next_at)}
+                                    {key === "google" &&
+                                        field(
+                                            e.threshold,
+                                            inspectionLimit + " / UTC",
                                         )}
-                                        {field(g.language, job?.locale)}
-                                        {field(e.daily, job?.localeDays)}
-                                    </>
-                                )}
-                                {key === "sitemap" && (
-                                    <>
-                                        {field("warnings", job?.warnings)}
-                                        {field(g.pending, job?.pending)}
-                                        {field(e.sitemap, job?.submitted)}
-                                    </>
-                                )}
-                            </dl>
-                        </article>
-                    );
-                })}
+                                    {key === "performance" && current && (
+                                        <>
+                                            {field(
+                                                "PT · web · final",
+                                                current.last,
+                                            )}
+                                            {field(
+                                                e.daily,
+                                                current.days == null
+                                                    ? null
+                                                    : current.days + " / 28",
+                                            )}
+                                            {field(e.locale, current.locale)}
+                                            {field(e.daily, current.localeDays)}
+                                        </>
+                                    )}
+                                    {key === "sitemap" && current && (
+                                        <>
+                                            {field(
+                                                g.sitemap_submitted,
+                                                flag(l, current.submitted),
+                                            )}
+                                            {field(
+                                                g.pending,
+                                                flag(l, current.pending),
+                                            )}
+                                            {field(
+                                                g.sitemap_warnings,
+                                                current.warnings,
+                                            )}
+                                        </>
+                                    )}
+                                </dl>
+                            </article>
+                        );
+                    },
+                )}
             </details>
             {scope &&
                 series(
@@ -232,7 +302,7 @@ export async function searchReport(
                     <input type="month" name="month" value={period} />
                 </label>
                 <label>
-                    {g.language}
+                    {e.locale}
                     <select name="language">
                         <option value="">{e.all}</option>
                         {languages.map((v) => (

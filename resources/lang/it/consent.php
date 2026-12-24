@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'all_title' => 'Scegli le tue preferenze sui cookie',
-    'all_short' => 'Consenti i cookie per le statistiche di lettura, Google Analytics e gli annunci Google?',
+    'all_title' => 'Informazioni sui cookie',
+    'all_short' => 'Usiamo i cookie necessari al funzionamento del sito. Le statistiche di lettura, Google Analytics e gli annunci Google restano disattivati finché non li abiliti.',
     'all_body' => 'Con il tuo consenso possiamo usare i cookie per contare le letture uniche, analizzare le visite con Google Analytics e mostrare annunci Google sulle pagine idonee. Puoi continuare a leggere anche se rifiuti e modificare le tue scelte in qualsiasi momento nelle impostazioni dei cookie.',
     'allow_all' => 'Consenti tutti',
     'decline_all' => 'Rifiuta tutti',
