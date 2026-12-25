@@ -1434,6 +1434,10 @@ test("GA-02/03/04: isolated browser traffic, real interaction, revalidation and 
         } finally {
             await advancedSite.session.dispose();
         }
+        // Start a fresh first-visit scenario for the basic-mode fixture.
+        await page.evaluate(() =>
+            localStorage.removeItem("lavbe-cookie-notice-until"),
+        );
         limitedRun = false;
         events.length = 0;
         loaders = 0;
