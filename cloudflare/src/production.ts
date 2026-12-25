@@ -37,6 +37,8 @@ type Production = {
     GA4_REPORT?: string;
     GOOGLE_SITE_FILE?: string;
     APPROVED_LOCAL_COUNTS?: string;
+    APPROVED_DELIVERY_COUNTS?: string;
+    APPROVED_GA4_ADVANCED?: string;
     APPROVED_GOOGLE_ADS?: string;
     INDEXNOW_ENABLED?: string;
     ADS_TXT_PUBLISHER?: string;
@@ -154,6 +156,12 @@ function runtime(env: Production, time: number): Bindings {
             indexnow:
                 env.INDEXNOW_ENABLED === "1" &&
                 usableIndexNowKey(env.INDEXNOW_KEY),
+            delivery:
+                env.PRODUCTION_MODE === "public-v1" &&
+                env.APPROVED_DELIVERY_COUNTS === "v1",
+            advanced:
+                env.PRODUCTION_MODE === "public-v1" &&
+                env.APPROVED_GA4_ADVANCED === "v1",
             local:
                 env.PRODUCTION_MODE === "public-v1" &&
                 env.APPROVED_LOCAL_COUNTS === "v1",
@@ -420,6 +428,13 @@ async function tick(env: Production, time: number) {
     if (Math.floor(seconds / 60) % 1440 === 1 && bindings.SERVICES?.local)
         await bindings.DB.prepare(
             "DELETE FROM reader_daily WHERE day<date(?,'-90 days')",
+        )
+            .bind(bindings.CLOCK!)
+            .run();
+    // Continue to expire old totals even after collection is switched off.
+    if (Math.floor(seconds / 60) % 1440 === 1)
+        await bindings.DB.prepare(
+            "DELETE FROM delivery_daily WHERE day<=date(?,'-90 days')",
         )
             .bind(bindings.CLOCK!)
             .run();

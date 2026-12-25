@@ -1,5 +1,7 @@
 # SEO, AdSense və analitika
 
+**İctimai Cloudflare Worker üçün [LAV-169 qaydası](delivery/cloudflare/measurement-search.md) aşağıdakı ilkin rejimdən üstündür.** Server uğurlu ictimai səhifə cavablarını ayrıca, identifikatorsuz saya bilər. Könüllü oxu statistikası ayrıca qalır. Təsdiqlənmiş Advanced rejimində seçimədək Google kukisiz ümumi səhifə siqnalı ala bilər. İmtina bunu dayandırır. Razılıqsız yaddaş, oxu hadisələri və reklam bağlıdır.
+
 İcra səviyyəsində [lent müqaviləsi](architecture/feed-contract.md) və [səth, reklam və analitika matrisi](architecture/traffic-and-privacy.md) tətbiq olunur.
 
 ## İctimai URL və indeks müqaviləsi

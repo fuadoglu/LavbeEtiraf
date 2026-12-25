@@ -12,7 +12,7 @@ import type { ReaderContext } from "./grants";
 import { languages, visibleAs, type Language } from "./data";
 import type { Settings } from "./ads-check";
 import { publisher, analyticsBlock } from "./ads-check";
-import { localEnabled, responseLimit } from "./local-counts";
+import { deliveryEnabled, localEnabled, responseLimit } from "./local-counts";
 
 export async function serviceStatus(
     c: ReaderContext,
@@ -29,66 +29,86 @@ export async function serviceStatus(
         g = l.growth,
         t = l.telemetry,
         e = l.evidence;
-    const [sync, queue, sources, devices, visits, checks, analytics] =
-        await db.batch<Record<string, string | number | null>>([
-            db.prepare(searchJobsSql),
-            db
-                .prepare(
-                    "SELECT attempted_at,completed_at,next_attempt_at,last_issue,(SELECT response_code FROM discovery_outbox WHERE last_attempt_at=attempted_at ORDER BY id DESC LIMIT 1) code FROM discovery_tasks WHERE task='indexnow' AND site_key=?",
-                )
-                .bind(site),
-            db
-                .prepare(
-                    "SELECT (SELECT coalesce(sum(responses),0) FROM reader_daily WHERE day=?) today,(SELECT max(updated_at) FROM growth_performance WHERE site_key=?) perf,(SELECT max(observed_at) FROM growth_observations WHERE site_key=? AND engine='bing') bing,(SELECT max(ads_updated_at) FROM growth_months) ads,(SELECT count(*) FROM stories s WHERE " +
-                        visibleAs("s") +
-                        " AND s.reviews_open=1) opened",
-                )
-                .bind(now.slice(0, 10), site, site, now),
-            db
-                .prepare(
-                    "SELECT device,sum(impressions) impressions,sum(clicks) clicks,sum(impressions*position)/nullif(sum(impressions),0) pos FROM search_devices WHERE day BETWEEN ? AND ? AND (?='' OR locale=?) AND (?='' OR device=?) AND (?='' OR country=?) GROUP BY device",
-                )
-                .bind(
-                    period + "-01",
-                    period + "-31",
-                    locale,
-                    locale,
-                    q.device || "",
-                    q.device || "",
-                    q.country || "",
-                    q.country || "",
-                ),
-            db
-                .prepare(
-                    "SELECT surface,sum(responses) n,max(day) latest FROM reader_daily WHERE day BETWEEN ? AND ? AND (?='' OR locale=?) GROUP BY surface",
-                )
-                .bind(period + "-01", period + "-31", locale, locale),
-            details
-                ? db
-                      .prepare(
-                          "SELECT i.*,s.locale,s.public_id,max(s.published_at,coalesce(s.public_updated_at,s.published_at)) changed FROM search_samples i JOIN stories s ON s.id=i.story AND s.visibility_version=i.version AND coalesce(s.public_revision,0)=i.revision WHERE " +
-                              visibleAs("s") +
-                              " AND (?='' OR s.locale=?) AND i.checked_at>=max(s.published_at,coalesce(s.public_updated_at,s.published_at)) AND i.checked_at<=? ORDER BY checked_at DESC LIMIT 12",
-                      )
-                      .bind(now, locale, locale, now)
-                : db.prepare("SELECT 1 WHERE 0"),
-            db
-                .prepare(
-                    "SELECT state,attempted_at,next_at,last_success,json_extract(evidence,'$.positive') positive," +
-                        "json_extract(evidence,'$.diagnostic.stage') stage,json_extract(evidence,'$.diagnostic.http') http,json_extract(evidence,'$.diagnostic.code') code," +
-                        events
-                            .map(
-                                (k) =>
-                                    "json_extract(evidence,'$.counts." +
-                                    k +
-                                    "') AS " +
-                                    k,
-                            )
-                            .join(",") +
-                        " FROM search_sync WHERE service='ga4' AND json_extract(evidence,'$.version')=?",
-                )
-                .bind(settings.lock_version),
-        ]);
+    const [
+        sync,
+        queue,
+        sources,
+        devices,
+        visits,
+        checks,
+        analytics,
+        deliveries,
+    ] = await db.batch<Record<string, string | number | null>>([
+        db.prepare(searchJobsSql),
+        db
+            .prepare(
+                "SELECT attempted_at,completed_at,next_attempt_at,last_issue,(SELECT response_code FROM discovery_outbox WHERE last_attempt_at=attempted_at ORDER BY id DESC LIMIT 1) code FROM discovery_tasks WHERE task='indexnow' AND site_key=?",
+            )
+            .bind(site),
+        db
+            .prepare(
+                "SELECT (SELECT coalesce(sum(responses),0) FROM reader_daily WHERE day=?) today,(SELECT max(updated_at) FROM growth_performance WHERE site_key=?) perf,(SELECT max(observed_at) FROM growth_observations WHERE site_key=? AND engine='bing') bing,(SELECT max(ads_updated_at) FROM growth_months) ads,(SELECT count(*) FROM stories s WHERE " +
+                    visibleAs("s") +
+                    " AND s.reviews_open=1) opened",
+            )
+            .bind(now.slice(0, 10), site, site, now),
+        db
+            .prepare(
+                "SELECT device,sum(impressions) impressions,sum(clicks) clicks,sum(impressions*position)/nullif(sum(impressions),0) pos FROM search_devices WHERE day BETWEEN ? AND ? AND (?='' OR locale=?) AND (?='' OR device=?) AND (?='' OR country=?) GROUP BY device",
+            )
+            .bind(
+                period + "-01",
+                period + "-31",
+                locale,
+                locale,
+                q.device || "",
+                q.device || "",
+                q.country || "",
+                q.country || "",
+            ),
+        db
+            .prepare(
+                "SELECT surface,sum(responses) n,max(day) latest FROM reader_daily WHERE day BETWEEN ? AND ? AND (?='' OR locale=?) GROUP BY surface",
+            )
+            .bind(period + "-01", period + "-31", locale, locale),
+        details
+            ? db
+                  .prepare(
+                      "SELECT i.*,s.locale,s.public_id,max(s.published_at,coalesce(s.public_updated_at,s.published_at)) changed FROM search_samples i JOIN stories s ON s.id=i.story AND s.visibility_version=i.version AND coalesce(s.public_revision,0)=i.revision WHERE " +
+                          visibleAs("s") +
+                          " AND (?='' OR s.locale=?) AND i.checked_at>=max(s.published_at,coalesce(s.public_updated_at,s.published_at)) AND i.checked_at<=? ORDER BY checked_at DESC LIMIT 12",
+                  )
+                  .bind(now, locale, locale, now)
+            : db.prepare("SELECT 1 WHERE 0"),
+        db
+            .prepare(
+                "SELECT state,attempted_at,next_at,last_success,json_extract(evidence,'$.positive') positive," +
+                    "json_extract(evidence,'$.diagnostic.stage') stage,json_extract(evidence,'$.diagnostic.http') http,json_extract(evidence,'$.diagnostic.code') code," +
+                    events
+                        .map(
+                            (k) =>
+                                "json_extract(evidence,'$.counts." +
+                                k +
+                                "') AS " +
+                                k,
+                        )
+                        .join(",") +
+                    " FROM search_sync WHERE service='ga4' AND json_extract(evidence,'$.version')=?",
+            )
+            .bind(settings.lock_version),
+        deliveryEnabled(c)
+            ? db
+                  .prepare(
+                      "SELECT day,sum(home+topic+subtopic+story) total," +
+                          "sum(home) FILTER(WHERE ?1='' OR locale=?1) home," +
+                          "sum(topic) FILTER(WHERE ?1='' OR locale=?1) topic," +
+                          "sum(subtopic) FILTER(WHERE ?1='' OR locale=?1) subtopic," +
+                          "sum(story) FILTER(WHERE ?1='' OR locale=?1) story " +
+                          "FROM delivery_daily WHERE day BETWEEN ?2 AND ?3 GROUP BY day ORDER BY day DESC",
+                  )
+                  .bind(locale, period + "-01", period + "-31")
+            : db.prepare("SELECT 1 WHERE 0"),
+    ]);
     const job = queue!.results[0],
         facts = sources!.results[0]!,
         live = c.env.SERVICES,
@@ -148,6 +168,17 @@ export async function serviceStatus(
             <dd>{value(v)}</dd>
         </div>
     );
+    const surfaces = ["home", "topic", "subtopic", "story"] as const;
+    const days = deliveries!.results;
+    const filtered = days.filter((day) => day.home != null);
+    const totals = surfaces.map((key) =>
+        filtered.reduce((sum, r) => sum + Number(r[key]), 0),
+    );
+    const clipped = days.some((day) => Number(day.total) >= responseLimit);
+    const today = days.find((day) => day.day === now.slice(0, 10));
+    const dayTotal = (day: (typeof days)[number]) =>
+        surfaces.reduce((sum, key) => sum + Number(day[key]), 0);
+    const format = new Intl.NumberFormat(l.code);
     return (
         <section
             class="moderation-panel growth-panel"
@@ -208,7 +239,10 @@ export async function serviceStatus(
                 {row(g.form, facts.opened)}
                 {localEnabled(c) &&
                     row(
-                        "HTTP · " + now.slice(0, 10) + " UTC",
+                        l.placements.traffic +
+                            " · " +
+                            now.slice(0, 10) +
+                            " UTC",
                         facts.today +
                             " / " +
                             responseLimit +
@@ -273,6 +307,67 @@ export async function serviceStatus(
                     Google Analytics · Realtime
                 </a>
             </details>
+            {deliveryEnabled(c) && (
+                <section data-delivery-report="">
+                    <h3>
+                        {t.delivery} · {period} {locale}
+                    </h3>
+                    <p class="field-description">{t.delivery_note}</p>
+                    <dl class="growth-stats">
+                        {row(
+                            period + " · UTC",
+                            filtered.length
+                                ? format.format(
+                                      totals.reduce((a, b) => a + b, 0),
+                                  )
+                                : t.unmeasured,
+                        )}
+                        {period === now.slice(0, 7) &&
+                            row(
+                                now.slice(0, 10) + " · UTC",
+                                today?.home != null
+                                    ? format.format(dayTotal(today))
+                                    : t.unmeasured,
+                            )}
+                        {surfaces.map((key, i) =>
+                            row(
+                                key === "subtopic"
+                                    ? e.subtopics
+                                    : l.placements[key],
+                                filtered.length
+                                    ? format.format(totals[i]!)
+                                    : t.unmeasured,
+                            ),
+                        )}
+                    </dl>
+                    {clipped && (
+                        <p role="status">
+                            {e.limited} · {format.format(responseLimit)} / UTC
+                        </p>
+                    )}
+                    {filtered.length > 0 && (
+                        <details>
+                            <summary>{t.delivery} · UTC</summary>
+                            <dl class="growth-stats">
+                                {filtered.map((day) =>
+                                    row(
+                                        String(day.day),
+                                        format.format(dayTotal(day)) +
+                                            (Number(day.total) >= responseLimit
+                                                ? " · " + e.limited
+                                                : ""),
+                                    ),
+                                )}
+                            </dl>
+                        </details>
+                    )}
+                </section>
+            )}
+            {visits!.results.length > 0 && (
+                <h3>
+                    {l.placements.traffic} · {period} {locale}
+                </h3>
+            )}
             {visits!.results.length > 0 && (
                 <dl class="growth-stats">
                     {visits!.results.map((r) =>

@@ -254,7 +254,9 @@ export function Banner({ l }: { l: Language }) {
             <div class="reader-consent-copy" data-nosnippet="">
                 <h2 id="reader-consent-banner-title">{t.all_title}</h2>
                 <p>
-                    {t.all_short}{" "}
+                    {c.env.SERVICES?.advanced
+                        ? l.telemetry.advanced
+                        : t.all_short}{" "}
                     <a href={"/" + l.segment + "/legal/cookies#cookie-choices"}>
                         {t.manage}
                     </a>
@@ -263,6 +265,7 @@ export function Banner({ l }: { l: Language }) {
             <details class="reader-notice-options">
                 <summary>{t.choices}</summary>
                 <p>{t.all_body}</p>
+                {c.env.SERVICES?.advanced && <p>{l.telemetry.advanced_note}</p>}
                 <Choices l={l} />
             </details>
             <p data-consent-failed="" role="alert" hidden>
@@ -308,6 +311,7 @@ export function ConsentControls({ l }: { l: Language }) {
             >
                 <h2 id="cookie-choices-title">{t.all_title}</h2>
                 <p>{t.all_body}</p>
+                {c.env.SERVICES?.advanced && <p>{l.telemetry.advanced_note}</p>}
                 <Choices l={l} />
             </section>
             <section

@@ -8,21 +8,30 @@ type Surface = "home" | "topic" | "subtopic" | "story";
 export const responseLimit = 10000;
 const pending = new WeakMap<
     ReaderContext,
-    { locale: string; surface: Surface }
+    { locale: string; surface: Surface; volunteer: boolean; delivery: boolean }
 >();
 export const localEnabled = (c: ReaderContext) =>
     !!c.env.SERVICES?.local && publicRequest(c.env, new URL(c.req.url).origin);
+export const deliveryEnabled = (c: ReaderContext) =>
+    !!c.env.SERVICES?.delivery &&
+    publicRequest(c.env, new URL(c.req.url).origin);
 export const privateSignal = (c: ReaderContext) =>
     c.req.header("Sec-GPC") === "1" ||
     c.req.header("DNT") === "1" ||
     !!getCookie(c, "__Host-lavbe-staff") ||
     !!getCookie(c, "__Host-lavbe-staff-trust");
 export function markVisit(c: ReaderContext, l: Language, surface: Surface) {
+    const preference = getCookie(
+        c,
+        catalog.languages[0]!.consent.cookies.traffic,
+    );
+    const volunteer = localEnabled(c) && preference === "accepted";
+    const delivery =
+        deliveryEnabled(c) &&
+        (preference === undefined || preference === "accepted");
     if (
-        !localEnabled(c) ||
+        (!volunteer && !delivery) ||
         privateSignal(c) ||
-        getCookie(c, catalog.languages[0]!.consent.cookies.traffic) !==
-            "accepted" ||
         getCookie(c, "__Host-lavbe-device") ||
         c.req.method !== "GET" ||
         (c.req.header("Sec-Fetch-Dest") &&
@@ -38,7 +47,7 @@ export function markVisit(c: ReaderContext, l: Language, surface: Surface) {
         )
     )
         return;
-    pending.set(c, { locale: l.code, surface });
+    pending.set(c, { locale: l.code, surface, volunteer, delivery });
 }
 export async function finishVisit(c: ReaderContext) {
     const visit = pending.get(c);
@@ -50,6 +59,30 @@ export async function finishVisit(c: ReaderContext) {
     )
         return;
     const day = c.get("now").slice(0, 10);
+    // The operational counter includes consenting responses. Never add the
+    // two series. Each admission scans at most one row per language today.
+    if (visit.delivery) {
+        try {
+            await c.env.DB.prepare(
+                "INSERT INTO delivery_daily(day,locale,home,topic,subtopic,story) " +
+                    "SELECT ?,?,?,?,?,? WHERE (SELECT coalesce(sum(home+topic+subtopic+story),0) FROM delivery_daily WHERE day=?)<? " +
+                    "ON CONFLICT(day,locale) DO UPDATE SET home=home+excluded.home,topic=topic+excluded.topic,subtopic=subtopic+excluded.subtopic,story=story+excluded.story",
+            )
+                .bind(
+                    day,
+                    visit.locale,
+                    ...(["home", "topic", "subtopic", "story"] as const).map(
+                        (key) => Number(key === visit.surface),
+                    ),
+                    day,
+                    responseLimit,
+                )
+                .run();
+        } catch {
+            /* Independent of the opt-in series and public delivery. */
+        }
+    }
+    if (!visit.volunteer) return;
     // One atomic statement, no reader identifier. At most 68 rows/day and 10k increments.
     try {
         await c.env.DB.prepare(

@@ -1000,3 +1000,9 @@ Sitemap, lent, tövsiyələr, moderasiya, Search Console və IndexNow üçün t�
 **Issue:** [#346](https://github.com/fuadoglu/LavbeEtiraf/issues/346). **Asılılıq:** LAV-167. **Qəbul:** ADV-02, ADV-03, ADV-09, ADV-10, SEO-13, LOC-01.
 
 İlk girişdə 17 dildə qısa məlumat göstər. Könüllü seçimi, yarımçıq mətni və imtinanı qoru. GA4 hesabatının girişini, reklam xidmətini və hər Search Console işini [ayrıca yoxla](cloudflare/measurement-search.md). Hesab səlahiyyəti ilə oxucunun seçimini ayrı saxla.
+
+## LAV-169 · Müstəqil server statistikası və Google Consent Mode v2
+
+**Issue:** [#348](https://github.com/fuadoglu/LavbeEtiraf/issues/348). **Asılılıq:** LAV-168. **Qəbul:** ADV-11, ADV-09, ADV-10, LOC-01.
+
+Yalnız açıq HTML cavablarını şəxsiyyətsiz say. Könüllü sayımı, unikal oxunuşu və Google hesabatını ayrıca göstər. [Ölçmə müqaviləsi](cloudflare/measurement-search.md) seçimdən əvvəl kukisiz rejimi, imtinanı, büdcəni və geri dönüşü müəyyən edir.

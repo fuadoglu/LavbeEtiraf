@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'delivery' => 'Herkese açık sayfa yanıtları',
+    'delivery_note' => 'Lavbe herkese açık sayfaların başarılı yanıtlarını çerezsiz sayar. Yalnızca dile ve sayfa türüne göre günlük toplamlar 90 gün saklanır. Bunlar tekil okur sayısı değildir. İsteğe bağlı sayım ayrı gösterilir ve toplama eklenmez.',
+    'advanced' => 'Seçim yapana kadar Google çerezsiz bir sayfa sinyali alabilir. Reddedersen sinyaller durur. Tekil okunma ve reklamlar için iznin gerekir.',
+    'advanced_note' => 'İstek sırasında Google IP adresini görür. Dil ve sayfa türünü bildiririz. Yazının metnini, başlığını veya tam adresini paylaşmayız.',
     'title' => 'Anonim itiraflar ve hayat hikâyeleri',
     'latest' => 'Son itirafları oku',
     'history' => 'Tekrarları azaltmak için okuduğun ve önerilen yazıların kimliklerini şifrelenmiş bir oturum çerezinde saklayabiliriz. Aynı tarayıcıyı kullanan başkaları da etkilenebilir. İstediğin zaman kapatabilirsin. Geçmiş olmadan da öneriler sunulur.',

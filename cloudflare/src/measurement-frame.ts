@@ -30,6 +30,7 @@ const isolated = String.raw`
     const port = e.ports[0];
     let id,
       fields,
+      limited = true,
       blocked = true;
     const sent = new Set();
     const tag = function () {
@@ -45,13 +46,14 @@ const isolated = String.raw`
         )
           return;
         id = m.id;
+        limited = m.limited !== false;
         const suffix = {
           home: '',
           topic: 'topics',
           subtopic: 'subtopic',
           confession: 'confession',
         }[m.surface];
-        const ref = JSON.parse(own.dataset.engines).includes(m.ref) ? m.ref : '';
+        const ref = !limited && JSON.parse(own.dataset.engines).includes(m.ref) ? m.ref : '';
         fields = {
           page_location: origin + '/' + own.dataset.segment + '/' + suffix,
           page_referrer: ref,
@@ -66,7 +68,7 @@ const isolated = String.raw`
         Object.defineProperty(document, 'cookie', {
           get: () => [...values.values()].join('; '),
           set: (raw) => {
-            if (!memory || typeof raw !== 'string') return;
+            if (limited || !memory || typeof raw !== 'string') return;
             const pair = raw.split(';', 1)[0];
             const eq = pair.indexOf('=');
             const key = pair.slice(0, eq);
@@ -77,15 +79,15 @@ const isolated = String.raw`
         });
         window.dataLayer = [];
         window['ga-disable-' + id] = blocked = false;
-        // Consent to measurement has already been checked by the parent.
-        // It does not grant persistent storage inside the frame.
+        // Always establish all four v2 defaults before config. A limited
+        // frame cannot upgrade, store identifiers or emit engagement events.
         tag('consent', 'default', {
           analytics_storage: 'denied',
           ad_storage: 'denied',
           ad_user_data: 'denied',
           ad_personalization: 'denied',
         });
-        if (memory) tag('consent', 'update', { analytics_storage: 'granted' });
+        if (memory && !limited) tag('consent', 'update', { analytics_storage: 'granted' });
         tag('set', 'ads_data_redaction', true);
         tag('set', fields);
         tag('js', new Date());
@@ -113,6 +115,7 @@ const isolated = String.raw`
         return;
       }
       if (
+        limited ||
         blocked ||
         !['active_read_15s', 'story_end_visible', 'next_confession', 'locale_change'].includes(
           m.kind,

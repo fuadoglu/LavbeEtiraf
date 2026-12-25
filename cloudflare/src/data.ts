@@ -73,6 +73,8 @@ export type Bindings = {
         ga4Report?: boolean;
         indexnow: boolean;
         local: boolean;
+        delivery?: boolean;
+        advanced?: boolean;
         ads: boolean;
     };
     OPERATOR_EMAIL?: string;

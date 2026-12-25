@@ -25,7 +25,7 @@ const path = "/az/confession/" + id;
 let outbound = 0;
 let mf: Miniflare;
 let db: D1Database;
-async function sandbox(readonly = false) {
+async function sandbox(readonly = false, advanced = false) {
     const session = new Miniflare(
         convertV4MiniflareOptions({
             modules: true,
@@ -36,6 +36,12 @@ async function sandbox(readonly = false) {
             d1Databases: ["DB"],
             bindings: {
                 PRODUCTION_MODE: readonly ? "readonly-v1" : "public-v1",
+                ...(advanced
+                    ? {
+                          APPROVED_DELIVERY_COUNTS: "v1",
+                          APPROVED_GA4_ADVANCED: "v1",
+                      }
+                    : {}),
                 PRODUCTION_HOST: host,
                 GOOGLE_SITE_FILE: googleFile,
                 DATABASE_SEAL: seal,
@@ -627,8 +633,8 @@ const analyticsCookie =
     catalog.languages[0]!.consent.cookies.analytics + "=accepted";
 const measurement = "G-EXAMPLE1";
 const analyticsPublisher = "pub-9988776655443322";
-async function analyticsFixture(readonly = false) {
-    const site = await sandbox(readonly);
+async function analyticsFixture(readonly = false, advanced = false) {
+    const site = await sandbox(readonly, advanced);
     await site.storage.batch([
         site.storage.prepare(
             "INSERT INTO staff_users(id,name,email,verified_at,activated_at) VALUES('42','Synthetic','settings@example.invalid',unixepoch(),unixepoch())",
@@ -712,6 +718,121 @@ test("ad verification follows staff settings independently of delivery, and read
         await session.dispose();
     }
 });
+test("ADV-11: enabled production counts independent successful responses and respects privacy across all languages", async () => {
+    const { read, session, storage } = await analyticsFixture(false, true);
+    try {
+        const check = "/az/external-consent/check?version=7";
+        const first = { Cookie: "" };
+        const decision = async (headers: Record<string, string>) =>
+            (await read(check, headers)).json();
+        expect(await decision(first)).toEqual({
+            analytics: false,
+            cookieless: true,
+            ads: false,
+        });
+        expect(await decision({ Cookie: analyticsCookie })).toEqual({
+            analytics: true,
+            ads: false,
+        });
+        for (const h of [
+            { Cookie: analyticsCookie.replace("accepted", "declined") },
+            { Cookie: analyticsCookie.replace("accepted", "invalid") },
+            { Cookie: "__Host-lavbe-staff-trust=1" },
+            { Cookie: "", DNT: "1" },
+            { Cookie: "", "Sec-GPC": "1" },
+        ] as Record<string, string>[]) {
+            expect(await decision(h)).toEqual({ analytics: false, ads: false });
+        }
+        for (const l of catalog.languages) {
+            const res = await read("/" + l.segment, first);
+            expect(res.status).toBe(200);
+            const doc = parseHTML(await res.text()).document;
+            expect(
+                doc.querySelector("script[data-mode=limited]")?.dataset.surface,
+            ).toBe("home");
+            expect(
+                doc.querySelector("[data-cookie-notice]")?.textContent,
+            ).toContain(l.telemetry.advanced);
+            const legal = parseHTML(
+                await (
+                    await read("/" + l.segment + "/legal/cookies", first)
+                ).text(),
+            ).document;
+            expect(legal.body.textContent).toContain(l.telemetry.delivery_note);
+            expect(legal.body.textContent).toContain(l.telemetry.advanced_note);
+        }
+        const total = () =>
+            storage
+                .prepare(
+                    "SELECT sum(home+topic+subtopic+story) AS n FROM delivery_daily",
+                )
+                .first<number>("n");
+        expect(await total()).toBe(17);
+        for (const h of [
+            { "Sec-GPC": "1" },
+            { DNT: "1" },
+            { "User-Agent": "Googlebot" },
+            { Purpose: "prefetch" },
+            { Cookie: "__Host-lavbe-staff=1" },
+            {
+                Cookie:
+                    catalog.languages[0]!.consent.cookies.traffic + "=declined",
+            },
+        ] as Record<string, string>[])
+            await read("/az", { ...first, ...h });
+        for (const p of [
+            "/az/write",
+            "/az/search",
+            "/az?utm_source=private",
+            "/az/unknown",
+        ])
+            expect(await (await read(p, first)).text()).not.toContain(
+                measurement,
+            );
+        expect(await total()).toBe(17);
+        for (const p of [path, "/az/topics/family", "/az/topics/family/mother"])
+            await read(p, first);
+        expect(await total()).toBe(20);
+        expect(
+            await storage
+                .prepare("SELECT count(*) AS n FROM reader_daily")
+                .first("n"),
+        ).toBe(0);
+        await storage
+            .prepare(
+                "UPDATE delivery_daily SET home=home+9980 WHERE locale='az'",
+            )
+            .run();
+        await read("/az", first);
+        expect(await total()).toBe(10000);
+        await storage
+            .prepare(
+                "INSERT INTO delivery_daily(day,locale,home) VALUES('2026-01-01','en',1),('2026-01-02','en',2)",
+            )
+            .run();
+        await (
+            await session.getWorker()
+        ).scheduled({
+            scheduledTime: new Date("2026-04-01T00:01:00Z"),
+            cron: "* * * * *",
+        });
+        expect(
+            await storage
+                .prepare(
+                    "SELECT sum(home) AS n FROM delivery_daily WHERE day LIKE '2026-01-%'",
+                )
+                .first("n"),
+        ).toBe(2);
+        await storage.prepare("UPDATE staff_settings SET ga4_enabled=0").run();
+        expect(await decision(first)).toEqual({ analytics: false, ads: false });
+        expect(await (await read(path, first)).text()).not.toContain(
+            measurement,
+        );
+    } finally {
+        await session.dispose();
+    }
+}, 90000);
+
 test("GA4 requires consent, eligible anonymous pages, and a matching active setting", async () => {
     const { session, storage, read } = await analyticsFixture();
     try {
@@ -1117,6 +1238,8 @@ test("GA-01: production markup for 17 locales and four surfaces, with and withou
 test("GA-02/03/04: isolated browser traffic, real interaction, revalidation and cross-tab withdrawal", async () => {
     const { chromium } = await import("@playwright/test");
     const { session, read, storage } = await analyticsFixture();
+    const advancedSite = await analyticsFixture(false, true);
+    let limitedRun = false;
     const chrome =
         "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
     const browser = await chromium.launch({
@@ -1147,7 +1270,10 @@ test("GA-02/03/04: isolated browser traffic, real interaction, revalidation and 
  document.cookie='OTHER=CANARY; path=/';
  if(document.cookie !== '') throw Error('Unexpected cookie accepted');
  document.cookie='_ga=CANARY; path=/';
- if(window.credentialless) {
+ if(window.dataLayer[0][0]!=='consent'||window.dataLayer[0][1]!=='default'||Object.values(window.dataLayer[0][2]).some(v=>v!=='denied'))throw Error('Expected denied defaults first');
+ if(!window.dataLayer.some(e=>e[0]==='consent' && e[2].analytics_storage==='granted') && window.credentialless){
+   if(document.cookie !== '' || window.dataLayer.some(e=>e[0]==='consent'&&e[1]==='update'))throw Error('Unexpected escalation');
+ } else if(window.credentialless) {
    if(window.origin !== 'https://www.lavbe.com' || document.cookie !== '_ga=CANARY') throw Error('Invalid isolated state');
    if(!window.dataLayer.some(e=>e[0]==='consent' && e[2].analytics_storage==='granted')) throw Error('Missing grant');
  } else {
@@ -1213,16 +1339,19 @@ test("GA-02/03/04: isolated browser traffic, real interaction, revalidation and 
                               ...(h.cookie ? { Cookie: h.cookie } : {}),
                           },
                       })
-                    : await read(url.pathname + url.search, {
-                          Cookie: granted ? analyticsCookie : "",
-                          "Sec-Fetch-Dest":
-                              h["sec-fetch-dest"] ??
-                              (url.pathname.endsWith("/frame")
-                                  ? "iframe"
-                                  : "document"),
-                          "Sec-Fetch-Site":
-                              h["sec-fetch-site"] ?? "same-origin",
-                      });
+                    : await (limitedRun ? advancedSite.read : read)(
+                          url.pathname + url.search,
+                          {
+                              Cookie: granted ? analyticsCookie : "",
+                              "Sec-Fetch-Dest":
+                                  h["sec-fetch-dest"] ??
+                                  (url.pathname.endsWith("/frame")
+                                      ? "iframe"
+                                      : "document"),
+                              "Sec-Fetch-Site":
+                                  h["sec-fetch-site"] ?? "same-origin",
+                          },
+                      );
                 const headers = Object.fromEntries(response.headers);
                 for (const k of [
                     "content-length",
@@ -1280,6 +1409,34 @@ test("GA-02/03/04: isolated browser traffic, real interaction, revalidation and 
         });
         const load = (suffix: string, referer?: string) =>
             page.goto(origin + suffix, { referer, waitUntil: "networkidle" });
+        limitedRun = true;
+        try {
+            await load(path, "https://www.google.com/");
+            expect(loaders).toBe(1);
+            expect(events).toMatchObject([
+                {
+                    name: "page_view",
+                    hidden: true,
+                    fields: {
+                        page_referrer: "",
+                        page_location: origin + "/az/confession",
+                    },
+                },
+            ]);
+            expect(events).toHaveLength(1);
+            await page.locator(".confession-stats").scrollIntoViewIfNeeded();
+            await page.waitForTimeout(2150);
+            expect(events).toHaveLength(1);
+            expect(
+                (await ctx.cookies()).filter((c) => c.name.startsWith("_ga")),
+            ).toEqual([]);
+            expect(unexpected).toEqual([]);
+        } finally {
+            await advancedSite.session.dispose();
+        }
+        limitedRun = false;
+        events.length = 0;
+        loaders = 0;
         await load(path);
         const notice = page.locator("[data-cookie-notice]");
         const accept = notice.locator("[value=accept_all]");

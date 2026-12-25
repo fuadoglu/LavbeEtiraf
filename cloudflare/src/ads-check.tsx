@@ -121,25 +121,31 @@ export function adBlock(c: C, s: Settings, surface: Surface = "story") {
         return "invalid";
     return null;
 }
+// An absent choice and an explicit refusal must never be interchangeable.
+// Unknown cookie values, non-public deployments and privacy signals fail closed.
+export function analyticsMode(c: C) {
+    const choice = getCookie(c, cookies.analytics);
+    if (simulated(c)) return choice === "accepted" ? "full" : null;
+    if (!publicAnalytics(c) || privateSignal(c)) return null;
+    if (choice === "accepted") return "full";
+    return choice === undefined && c.env.SERVICES?.advanced ? "limited" : null;
+}
 function analyticsRequest(c: C) {
-    return (
-        consent(c, "analytics") &&
-        (simulated(c) ||
-            (publicAnalytics(c) &&
-                !privateSignal(c) &&
-                c.req.header("Sec-GPC") !== "1" &&
-                c.req.header("DNT") !== "1"))
-    );
+    return analyticsMode(c) !== null;
 }
 export async function externalPermissions(c: C) {
     const active = eligible(c) && analyticsRequest(c);
     const settings = active ? await readSettings(c) : defaults;
     const version = c.req.query("version");
+    const valid =
+        active &&
+        !analyticsBlock(c, settings) &&
+        (!version || version === String(settings.lock_version));
+    const limited = valid && analyticsMode(c) === "limited";
     return {
-        analytics:
-            active &&
-            !analyticsBlock(c, settings) &&
-            (!version || version === String(settings.lock_version)),
+        // Legacy clients must never interpret a limited signal as consent.
+        analytics: valid && !limited,
+        ...(limited ? { cookieless: true } : {}),
         ads: adConsent(c),
     };
 }
@@ -192,7 +198,7 @@ export function measurementDecision(
         return deny("unsafe_parameters");
     }
     if (!publicAnalytics(c)) return deny("disabled");
-    if (!consent(c, "analytics")) return deny("no_consent");
+    if (!analyticsRequest(c)) return deny("no_consent");
     if (!s) return deny("check_failed");
     if (!s.ga4_enabled) return deny("disabled");
     if (!gaId.test(s.ga4_measurement_id ?? "")) return deny("invalid_config");
@@ -372,7 +378,13 @@ export async function recordFeed(c: C, l: Language, feed: Feed, rows: Story[]) {
         if (!publicAnalytics(c) || !analyticsRequest(c)) return;
         const s = await readSettings(c).catch(() => defaults);
         if (measurementDecision(c, "subtopic", false, s).allowed)
-            return measurementScript(c, l, s, "subtopic");
+            return measurementScript(
+                c,
+                l,
+                s,
+                "subtopic",
+                analyticsMode(c) === "limited",
+            );
         return;
     }
     const { analytics, ads, totals, s } = await requested(c);
@@ -397,7 +409,13 @@ export async function recordFeed(c: C, l: Language, feed: Feed, rows: Story[]) {
     const measured = analytics && !analyticsBlock(c, s);
     if (publicAnalytics(c)) {
         const tracking = measurementDecision(c, surface, false, s).allowed
-            ? measurementScript(c, l, s, surface)
+            ? measurementScript(
+                  c,
+                  l,
+                  s,
+                  surface,
+                  analyticsMode(c) === "limited",
+              )
             : undefined;
         if (version && check && liveAds(c))
             return (
@@ -424,7 +442,13 @@ export async function recordStory(
         if (author || !analyticsRequest(c)) return;
         const s = await readSettings(c).catch(() => undefined);
         if (s && measurementDecision(c, "confession", author, s).allowed)
-            return measurementScript(c, l, s, "confession");
+            return measurementScript(
+                c,
+                l,
+                s,
+                "confession",
+                analyticsMode(c) === "limited",
+            );
         return;
     }
     if (!eligible(c)) return;
