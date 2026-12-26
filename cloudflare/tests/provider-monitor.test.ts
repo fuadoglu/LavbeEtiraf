@@ -1643,3 +1643,101 @@ test("SC-03: the real quarter-hour cadence reaches all 36 priority pairs and all
     expect(fair.size).toBe(languages.length);
     expect(pairs.size).toBe(36);
 });
+
+test("SC-03: only the URL Inspection POST has a longer deadline and a timeout never spends a second attempt", async () => {
+    await prepare();
+    const url =
+        "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect";
+    const prev = runtime(-15).CLOCK!;
+    await site.db
+        .prepare(
+            "INSERT INTO search_sync VALUES('inspection',?,?,'data',?,?,0,?)",
+        )
+        .bind(prev, prev, runtime().CLOCK!, prev.slice(0, 10), '{"sampled":1}')
+        .run();
+    const inspection = () =>
+        site.db
+            .prepare(
+                "SELECT state,attempts,last_success,next_at,evidence FROM search_sync WHERE service='inspection'",
+            )
+            .first();
+    const limits = new WeakMap<AbortSignal, number>();
+    const native = AbortSignal.timeout.bind(AbortSignal);
+    const spy = vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+        const signal = native(ms);
+        limits.set(signal, ms);
+        return signal;
+    });
+    const deadlines: number[] = [],
+        other: number[] = [];
+    const send = async (input: RequestInfo | URL, init?: RequestInit) => {
+        const address = String(input);
+        const limit = limits.get(init!.signal!)!;
+        if (address === url && init?.method === "POST") {
+            deadlines.push(limit);
+            if (deadlines.length === 1)
+                throw new DOMException("synthetic", "TimeoutError");
+            return Response.json({
+                inspectionResult: { indexStatusResult: { verdict: "PASS" } },
+            });
+        }
+        other.push(limit);
+        if (address.endsWith("/token"))
+            return Response.json({ access_token: "mock" });
+        if (address.endsWith("/sites"))
+            return Response.json({
+                siteEntry: [
+                    { siteUrl: host + "/", permissionLevel: "siteFullUser" },
+                ],
+            });
+        if (address.endsWith("/sitemaps"))
+            return Response.json({
+                sitemap: [
+                    {
+                        path: host + "/sitemap.xml",
+                        lastDownloaded: prev.replace(" ", "T") + "Z",
+                        errors: "0",
+                    },
+                ],
+            });
+        return Response.json({});
+    };
+    try {
+        await scheduledSearch(runtime(), secret, send);
+        await scheduledSearch(runtime(), secret, send);
+        expect(deadlines).toEqual([15000]);
+        expect(await inspection()).toMatchObject({
+            state: "timeout",
+            attempts: 1,
+            last_success: prev,
+            next_at: runtime(15).CLOCK,
+            evidence: '{"sampled":1}',
+        });
+        expect(
+            await site.db
+                .prepare(
+                    "SELECT last_success FROM search_sync WHERE service='sitemap'",
+                )
+                .first("last_success"),
+        ).toBe(runtime().CLOCK);
+        await scheduledSearch(runtime(15), secret, send);
+        expect(deadlines).toEqual([15000, 15000]);
+        expect(await inspection()).toMatchObject({
+            state: "data",
+            attempts: 0,
+            last_success: runtime(15).CLOCK,
+        });
+        await request(send, url, { method: "GET" });
+        await request(send, url + "?unexpected", { method: "POST" });
+        await request(
+            send,
+            "https://analyticsdata.googleapis.com/v1beta/properties/1:runRealtimeReport",
+            { method: "POST" },
+            "realtime",
+        );
+        expect(other.length).toBeGreaterThan(6);
+        expect(new Set(other)).toEqual(new Set([7000]));
+    } finally {
+        spy.mockRestore();
+    }
+});

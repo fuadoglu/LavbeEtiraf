@@ -49,6 +49,12 @@ GA4 Realtime sabit axın üzrə son 30 dəqiqənin beş hadisə sayını qaytar�
 6. `search_daily` cəmləri, `search_devices` detalları saxlayır. Eyni gün, dil və ölkə üçün əvvəlki `growth_performance` açarı qorunur. API və CSV toplanmır. İş icazəsi dəyişibsə köhnə cavab yazılmır. [URL Inspection](https://developers.google.com/webmaster-tools/v1/urlInspection.index/inspect) yalnız mövcud ictimai versiyalara aiddir. KO, JA və EN prioritetləri 17 dil üzrə növbə ilə balanslaşır. 24, 72 və 168 saat müşahidə hədəfləridir. Yoxlanmış nümunədəki nəticəni bütün bazaya aid etmə.
 7. GSC → Sitemaps bölməsində əsas XML artıq təqdim olunubsa yenidən göndərmə. Uğur əlaməti seçilmiş resurs, təzə `search_sync`, həqiqi dövr üçün cəmlər, xəritənin son oxunuşu və cari versiyadan yoxlanmış nümunədir. Hesabat olmayan günə sıfır yazma.
 
+### LAV-195 · URL yoxlaması gecikəndə
+
+[İş #401](https://github.com/fuadoglu/LavbeEtiraf/issues/401) üzrə yalnız [URL Inspection](https://developers.google.com/webmaster-tools/v1/urlInspection.index/inspect) xidmətinin tam uyğun ünvanına POST sorğusunu ən çox 15 saniyə gözləyirik. Bu, yerli seçimdir. Ən gec halda həmin dövrənin son yazısı 8 saniyə əlavə gözləyə bilər. OAuth, GA4, sayt xəritəsi, axtarış statistikası və digər sorğuların 7 saniyəlik həddi dəyişmir.
+
+Vaxt bitərsə son uğurlu yoxlamanın tarixi və nəticəsi qalır. Digər hesabatlar müstəqil yazılır. Eyni dövrədə ikinci cəhd edilmir. İlk belə xətadan sonra növbəti uyğun 15 dəqiqəlik dövrəni gözlə. Təkrar xətalarda mövcud artan fasilə qüvvədədir. Gecikmə indeks statusunu dəyişmir.
+
 ### LAV-175 · Ölkə bölgüsünün yenilənməsi
 
 Worker-də Search Console üzrə ölkə paneli, ölkə seçimi və cihaz bölgüsü eyni gün və dil üçün son uğurlu `search_devices` seçməsini oxuyur. `updated_at` idxal vaxtıdır. Ölkə növbəti bölgüdə yoxdursa, əvvəlki klikləri cari cəmə daxil edilmir. Dilin günlük yekunu ayrıca sorğudan alınır. Məhdud ölkə bölgüsünün cəmi yekundan fərqlənə bilər.

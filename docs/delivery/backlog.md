@@ -53,6 +53,12 @@ Laravel 13, minimum PHP 8.4, Blade, nümunə mühit faylı, Composer lock və My
 
 **Tarixi yoxlama qeydi.** 2026-11-19 macOS development mühitində PHP 8.4.10, Composer 2.8.10 və MariaDB 12.1.2 ilə işlədildi. Təmiz Laravel install-dan Composer lock `laravel/framework` v13.43.0 versiyasını seçdi. `php artisan migrate --force` keçdi; MySQL smoke testi 1 test/3 assertion, Laravel suite 3 test/7 assertion, `/up` sorğusu HTTP 200 qaytardı. `python3 scripts/check_docs.py` 15 sənəd və 27 qəbul ID-sini yoxladı, unittest 7 test keçirdi, atlas yoxlaması 18 ekran/180 UI kombinasiyasını yoxladı. Təmiz GitHub Actions [Application run](https://github.com/fuadoglu/LavbeEtiraf/actions/runs/44426405266) MySQL 8.4 migration, Laravel suite və smoke testini, [Documentation run](https://github.com/fuadoglu/LavbeEtiraf/actions/runs/44426405252) isə sənəd workflow-unu keçirdi.
 
+## LAV-196 · Carbon təhlükəsizlik yeniləməsi
+
+**Issue:** [#403](https://github.com/fuadoglu/LavbeEtiraf/issues/403). **Asılılıq:** LAV-001. **Qəbul:** BAS-01, BAS-02.
+
+Composer kilidində yalnız `nesbot/carbon` paketini düzəlişli stabil versiyaya keçir. Paket auditində istisna yaratmadan təmiz quraşdırmanı, tətbiq matrisini və Worker uyğunluğunu yoxla.
+
 ## LAV-002 · Dizayn sistemi və ekran komponentləri
 
 **Asılılıq:** LAV-000, LAV-001. **Qəbul:** UI-01, UI-04.
@@ -976,6 +982,12 @@ Mövzu həddi, təkrarlar, mənşə, etibarlı tövsiyələr və strukturlaşdı
 **Issue:** [#338](https://github.com/fuadoglu/LavbeEtiraf/issues/338). **Asılılıq:** LAV-163. **Qəbul:** ADV-02, ADV-03, ADV-09, CF-05, CF-09, CF-12, SEO-13, SEO-14, SEO-19
 
 Təcrid edilmiş oxu ölçməsini, Google-un saat qurşağı ilə gündəlik axtarış nəticələrini və sübutlu köhnə URL inventarını [buraxılış protokolu](cloudflare/measurement-search.md) ilə yoxla. Google-da qəbul və sonrakı tarama ayrıca təsdiq tələb edir.
+
+## LAV-195 · URL Inspection sorğusunun gözləmə müddəti
+
+**Issue:** [#401](https://github.com/fuadoglu/LavbeEtiraf/issues/401). **Asılılıq:** LAV-164. **Qəbul:** SEO-03, CF-08.
+
+Yalnız Google URL Inspection ünvanına POST sorğusunu 15 saniyəyədək gözlə. Digər xidmətlər üçün 7 saniyə limitini, eyni dövrə üzrə tək cəhdi və uğursuz sorğudan əvvəlki son uğurlu nəticəni qoru.
 
 ## LAV-165 · Google resursunun sərhədi və real ölçmənin yoxlanması
 
