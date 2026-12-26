@@ -14,20 +14,15 @@ EXPECTED_LOCALES = tuple("en de fr nl sv nb da fi ja ko es it pt-BR pl tr az ru"
 EXPECTED_CATEGORIES = tuple(
     "relationships family friends money work identity grief education wellbeing everyday values life-changes".split()
 )
-EXPECTED_WORK_IDS = {"LAV-126", "LAV-173"} | {
+EXPECTED_WORK_IDS = {
     f"LAV-{number:03d}"
-    for group in (range(17), range(30, 73), range(77, 86), range(88, 111), [125, 128, 177])
+    for group in (range(17), range(30, 73), range(77, 86), range(88, 180))
     for number in group
-} | {"LAV-111", "LAV-112", "LAV-113", "LAV-114", "LAV-115", "LAV-116", "LAV-117", "LAV-118", "LAV-119", "LAV-120", "LAV-121", "LAV-122", "LAV-123", "LAV-124"}
-EXPECTED_WORK_IDS.update({"LAV-127", "LAV-129", "LAV-130", "LAV-131", "LAV-132"})
-EXPECTED_WORK_IDS.update({"LAV-133", "LAV-134", "LAV-135", "LAV-136", "LAV-137", "LAV-138", "LAV-139", "LAV-140", "LAV-142", "LAV-144", "LAV-145", "LAV-146", "LAV-147", "LAV-148", "LAV-149", "LAV-150", "LAV-151", "LAV-152", "LAV-153", "LAV-154", "LAV-155", "LAV-156", "LAV-157", "LAV-158", "LAV-159", "LAV-160", "LAV-161", "LAV-162", "LAV-163", "LAV-164", "LAV-165", "LAV-166", "LAV-167", "LAV-168", "LAV-169", "LAV-170"})
+}
 LINK = re.compile(r"!?\[[^\]\n]+\]\(([^)\s]+)\)")
 HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*#*\s*$", re.MULTILINE)
 ACCEPTANCE_ID = re.compile(r"\b(?:CF|DOC|BAS|UI|LOC|OWN|ACC|MOD|AI|SEO|ADV|PWA|OPS|CFG|DISC|PAG|FEED|SEARCH|DEMO|BRAND|TAX|CAT|READ|FAV|SHARE)-\d{2}\b")
-EXPECTED_WORK_IDS.add("LAV-176")
 ACCEPTANCE_ROW = re.compile(r"^\| (" + ACCEPTANCE_ID.pattern + r") \|", re.MULTILINE)
-EXPECTED_WORK_IDS.update({"LAV-141", "LAV-143"})
-EXPECTED_WORK_IDS.add("LAV-172")
 ISSUE_HEADING = re.compile(r"^## (LAV-\d{3}) · .+$", re.MULTILINE)
 PLACEHOLDER = re.compile(r"\{([a-z][a-z0-9_]*)\}")
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -38,9 +33,6 @@ LANGUAGE_ROW = re.compile(
 CATEGORY_ROW = re.compile(
     r"^\| ([a-z-]+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \| ([a-z0-9-]+) \|$", re.MULTILINE
 )
-
-
-EXPECTED_WORK_IDS.add("LAV-175")
 
 
 def read_json(path):
@@ -136,9 +128,6 @@ def check_catalog(root, catalog, contract, report):
     report.check(set(contract["cardinal_forms"]) == set(EXPECTED_LOCALES), "Cardinal forms do not cover the exact locale set.")
     for code, forms in contract["cardinal_forms"].items():
         report.check("other" in forms and len(forms) == len(set(forms)), f"{code}: invalid cardinal forms.")
-
-
-EXPECTED_WORK_IDS.add("LAV-171")
 
 
 def check_backlog(root, report):

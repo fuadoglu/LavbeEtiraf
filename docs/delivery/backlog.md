@@ -633,12 +633,6 @@ Yazı formasında ilk seçim toxunuşunda sürüşmə mövqeyini qoru. Qaralama 
 
 PHP lock faylındakı məlum təhlükəsizlik bildirişləri bağlanır. Main üçün PR və CI nəticələri tələb olunur, asılılıqlar gündəlik yoxlanır. Tətbiq hazırlıq endpoint-ində verilənlər bazasını və sxemi yoxlayır. İctimai axtarış təsdiqli mətn üçün dil üzrə simvol indeksi və konfiqurasiya olunan limit tətbiq edir. **Sübut** Composer və npm auditləri, PHP/JS/sənəd testləri, MySQL və MariaDB, hazırlıq sərhədləri, indeks miqrasiyası və sintetik kataloqda sorğu planı.
 
-## LAV-173 · Worker asılılıqları və gündəlik audit
-
-**Issue:** [#356](https://github.com/fuadoglu/LavbeEtiraf/issues/356). **Asılılıq:** LAV-112. **Qəbul:** BAS-02.
-
-Composer və hər iki npm ağacı üçün nəticələri ayrıca göstər. Worker sınaqlarında `linkedom` üçün `htmlparser2` versiyası ayrıca seçilir. Birbaşa asılılıq uyğun versiyaya keçəndə bu məhdudiyyəti götürüb təmiz quraşdırma, audit və DOM sınaqlarını təkrarla. Ortaq dil, mövzu, JavaScript və üslub dəyişikliyi də Worker sınaqlarını başlatmalıdır.
-
 ## LAV-108 · Çoxdilli toplu etiraf paketləri
 
 **Issue:** [#226](https://github.com/fuadoglu/LavbeEtiraf/issues/226). **Asılılıq:** LAV-100, LAV-107. **Qəbul:** MOD-09.
@@ -710,12 +704,6 @@ Heyət panelinin naviqasiyası, başlıqları, formaları və bütün cihaz enl�
 **Issue:** [#250](https://github.com/fuadoglu/LavbeEtiraf/issues/250). **Asılılıq:** LAV-115, LAV-116, LAV-117, LAV-118. **Qəbul:** OPS-09, SEO-15, ADV-07, ADV-08, AI-07, MOD-16, DISC-01, DISC-02, DISC-03.
 
 Əvvəl boş dillərin axtarışa çıxmasını, xarici mühitə çıxışı, razılığın geri alınmasını, yayım məlumatlarını və bərpanı yoxla. Sonra idarəetmə, büdcə, ölçmə və reklamı, ardınca planlı nəşr, axtarış, tövsiyə və hesabatı inkişaf etdir. Canlı xidmətlər və hostinq ayrıca qərar tələb edir.
-
-## LAV-171 · Laravel-də iştirak məhdudiyyətlərinin bərpası
-
-**Issue:** [#351](https://github.com/fuadoglu/LavbeEtiraf/issues/351). **Asılılıq:** LAV-106, LAV-120. **Qəbul:** OPS-02, OPS-06, OPS-09, MOD-03, MOD-05.
-
-Etiraf açıq qaldıqda rəy, birbaşa cavab, müəllif cavabı və davamın məhdudiyyətlərini mətnsiz jurnaldan ayrıca bərpa et. [İzolə olunmuş bərpa məşqində](operations.md) köhnə nüsxəni, təkrar icranı, daha yeni qərarı və icazəli məzmunun görünməsini yoxla.
 
 ## LAV-127 · Heyətin giriş xətalarından sonra düzgün səhifəyə qayıdış
 
@@ -845,12 +833,6 @@ Dil seçimi və axtarışda yazılan mətni qoru. Təsdiqlənməmiş versiyalar�
 
 17 dilin sabit ünvanlarını, əvvəlki yönləndirmələri, texniki faylları və səhifə başlıqlarını eyni sintetik kataloqda tutuşdur. Son təsdiq, geri çəkmə və silinmə zamanı HTML, axtarış və XML uyğun qalsın. 50 min URL həddində səhifələməni yoxla. Standart sınaq rejimində kənar indekslənməni bağla. [Sınaq nəticələrini](cloudflare/seo-performance.md) qeyd et.
 
-## LAV-177 · Hüquqi sənədlərdə və 410 səhifəsində dil seçimi
-
-**Issue:** [#362](https://github.com/fuadoglu/LavbeEtiraf/issues/362). **Asılılıq:** LAV-139. **Qəbul:** LOC-06, CF-04, UI-05.
-
-Hər iki tətbiq 17 dildə yeddi hüquqi sənədin açarını qoruyur. Dil seçimində naməlum səhifə, başqa domen və uyğun olmayan yol seçilmiş dilin lentinə aparır. Worker silinmiş yazının 410 ekranında mətn göstərmədən dil formasına CSRF dəyəri verir. Düzgün sorğu 303, etibarsız təsdiq 403 qaytarır.
-
 ## LAV-142 · Qonaq etirazı və seçilmiş yazının köçürülməsi
 
 **Issue:** [#293](https://github.com/fuadoglu/LavbeEtiraf/issues/293). **Asılılıq:** LAV-140. **Qəbul:** CF-06, MOD-02, OWN-02, OWN-06, OWN-10.
@@ -959,12 +941,6 @@ Sahibin ayrıca tapşırığı ilə [boş D1 bazası və dinamik Worker](cloudfl
 
 [İctimai keçid](cloudflare/production.md) üçün ayrıca Worker qur. Əsas məzmunu, sonrakı dəyişiklikləri, tarixçəni və sayğacları qoru. Şəxsi giriş və administrator səlahiyyəti ayrılır. Pulsuz tarifdən kənara çıxma. Köhnə arxivə toxunma.
 
-## LAV-172 · Şikayət izahının saxlanma müddəti
-
-**Issue:** [#353](https://github.com/fuadoglu/LavbeEtiraf/issues/353). **Asılılıq:** LAV-146, LAV-158. **Qəbul:** MOD-02, MOD-14, CF-07, OPS-06, LOC-02.
-
-Worker-də [izahın silinməsini](../moderation-privacy.md) qeyd et. Müddətdən əvvəl, təmizləmədən sonra və yeni faktla açılan işdə tarixçəni, dil səlahiyyətini, təkrarı və qərarı yoxla. Saxlanan izahların bütövlük yoxlamasını qoru.
-
 ## LAV-159 · Heyət panelində axtarış və gündəlik işlər
 
 **Issue:** [#328](https://github.com/fuadoglu/LavbeEtiraf/issues/328). **Asılılıq:** LAV-158. **Qəbul:** UI-29, UI-35, UI-36, UI-37, UI-38, CF-04, CF-05.
@@ -1001,12 +977,6 @@ Mövzu həddi, təkrarlar, mənşə, etibarlı tövsiyələr və strukturlaşdı
 
 Təcrid edilmiş oxu ölçməsini, Google-un saat qurşağı ilə gündəlik axtarış nəticələrini və sübutlu köhnə URL inventarını [buraxılış protokolu](cloudflare/measurement-search.md) ilə yoxla. Google-da qəbul və sonrakı tarama ayrıca təsdiq tələb edir.
 
-## LAV-175 · Search Console ölkə hesabatının yenilənməsi
-
-**Issue:** [#359](https://github.com/fuadoglu/LavbeEtiraf/issues/359). **Asılılıq:** LAV-164. **Qəbul:** SEO-14, SEO-21.
-
-Worker-də eyni gün və dil üzrə ölkə bölgüsünü [son uğurlu idxaldan](cloudflare/measurement-search.md) göstər. Ölkənin çıxarılması, boş və natamam cavab, əvvəlki CSV məlumatının qorunması və təkrar uğurlu idxal sintetik provayderlə yoxlanır.
-
 ## LAV-165 · Google resursunun sərhədi və real ölçmənin yoxlanması
 
 **Issue:** [#340](https://github.com/fuadoglu/LavbeEtiraf/issues/340). **Asılılıq:** LAV-164. **Qəbul:** ADV-02, ADV-03, CF-05, CF-09, SEO-13, SEO-19
@@ -1018,12 +988,6 @@ Ayrıca təsdiqlənən HTTPS resursu üçün Google faylı yalnız öz ünvanın
 **Issue:** [#342](https://github.com/fuadoglu/LavbeEtiraf/issues/342). **Asılılıq:** LAV-165. **Qəbul:** UI-03, UI-06, UI-07, UI-08, UI-09, UI-10, UI-11, UI-15, UI-16, UI-17, UI-18, UI-19, UI-24, UI-25, UI-26, UI-27, UI-28, UI-32, UI-39, UI-40, CFG-02, LOC-01, LOC-02, LOC-03, LOC-04, LOC-05, LOC-06, LOC-07, LOC-08, PWA-03, ADV-02, ADV-03.
 
 Yazı səhifəsinə təkrar keçidi, Unicode limitlərini və könüllü qaralamanı sına. Mobil menyu, ilk razılıq, redaktor və müzakirə keçidinin [ölçmələrini](ui-writing-166.md) sintetik lokal mühitdə təkrarla.
-
-## LAV-176 · Qaralamanın müddəti və planlaşdırılmış yazının təsdiqi
-
-**Issue:** [#361](https://github.com/fuadoglu/LavbeEtiraf/issues/361). **Asılılıq:** LAV-166. **Qəbul:** PWA-03, LOC-06, MOD-16, LOC-02.
-
-Hər iki tətbiqdə [cihazdakı qaralamanı](../architecture/system.md) 7 gün keçdikdən sonra növbəti istifadədə təmizlə. Laravel-də uğurlu planlaşdırmanın təsdiqini cari göndərişlə əlaqələndir. Fərqli vərəqləri və digər nüsxələrin qorunmasını sintetik mətnlə yoxla.
 
 ## LAV-167 · D1 oxunuşları və aylıq xərc
 
@@ -1048,3 +1012,57 @@ Yalnız açıq HTML cavablarını şəxsiyyətsiz say. Könüllü sayımı, unik
 **Issue:** [#352](https://github.com/fuadoglu/LavbeEtiraf/issues/352). **Asılılıq:** LAV-169. **Qəbul:** ADV-02.
 
 [Realtime hesabatında](cloudflare/production.md#ga4-realtime-üçün-məhdud-oxu) ardıcıl 429 cavablarından sonra fasiləni mərhələli artır. Google-un göstərdiyi vaxtı və mövcud cəhd həddini qoru. Uğurlu cavabdan sonra adi cədvəli bərpa et. OAuth, Search Console və oxucu seçimləri dəyişmir.
+
+## LAV-171 · Laravel-də iştirak məhdudiyyətlərinin bərpası
+
+**Issue:** [#351](https://github.com/fuadoglu/LavbeEtiraf/issues/351). **Asılılıq:** LAV-106, LAV-120. **Qəbul:** OPS-02, OPS-06, OPS-09, MOD-03, MOD-05.
+
+Etiraf açıq qaldıqda rəy, birbaşa cavab, müəllif cavabı və davamın məhdudiyyətlərini mətnsiz jurnaldan ayrıca bərpa et. [İzolə olunmuş bərpa məşqində](operations.md) köhnə nüsxəni, təkrar icranı, daha yeni qərarı və icazəli məzmunun görünməsini yoxla.
+
+## LAV-172 · Şikayət izahının saxlanma müddəti
+
+**Issue:** [#353](https://github.com/fuadoglu/LavbeEtiraf/issues/353). **Asılılıq:** LAV-146, LAV-158. **Qəbul:** MOD-02, MOD-14, CF-07, OPS-06, LOC-02.
+
+Worker-də [izahın silinməsini](../moderation-privacy.md) qeyd et. Müddətdən əvvəl, təmizləmədən sonra və yeni faktla açılan işdə tarixçəni, dil səlahiyyətini, təkrarı və qərarı yoxla. Saxlanan izahların bütövlük yoxlamasını qoru.
+
+## LAV-173 · Worker asılılıqları və gündəlik audit
+
+**Issue:** [#356](https://github.com/fuadoglu/LavbeEtiraf/issues/356). **Asılılıq:** LAV-112. **Qəbul:** BAS-02.
+
+Composer və hər iki npm ağacı üçün nəticələri ayrıca göstər. Worker sınaqlarında `linkedom` üçün `htmlparser2` versiyası ayrıca seçilir. Birbaşa asılılıq uyğun versiyaya keçəndə bu məhdudiyyəti götürüb təmiz quraşdırma, audit və DOM sınaqlarını təkrarla. Ortaq dil, mövzu, JavaScript və üslub dəyişikliyi də Worker sınaqlarını başlatmalıdır.
+
+## LAV-174 · IndexNow üçün domen üzrə fasilə
+
+**Issue:** [#357](https://github.com/fuadoglu/LavbeEtiraf/issues/357). **Asılılıq:** LAV-169. **Qəbul:** SEO-12, CF-08.
+
+HTTP 429-dan sonra yeni paket əvvəlki fasiləni qısaltmır. Provayderin daha uzun gözləmə tələbi qorunur. Ardıcıl məhdudiyyətlərdə yalnız bir uyğun ünvan sınaqdan keçir. Uğursuz yekun qeydlər avtomatik yenidən göndərilmir.
+
+## LAV-175 · Search Console ölkə hesabatının yenilənməsi
+
+**Issue:** [#359](https://github.com/fuadoglu/LavbeEtiraf/issues/359). **Asılılıq:** LAV-164. **Qəbul:** SEO-14, SEO-21.
+
+Worker-də eyni gün və dil üzrə ölkə bölgüsünü [son uğurlu idxaldan](cloudflare/measurement-search.md) göstər. Ölkənin çıxarılması, boş və natamam cavab, əvvəlki CSV məlumatının qorunması və təkrar uğurlu idxal sintetik provayderlə yoxlanır.
+
+## LAV-176 · Qaralamanın müddəti və planlaşdırılmış yazının təsdiqi
+
+**Issue:** [#361](https://github.com/fuadoglu/LavbeEtiraf/issues/361). **Asılılıq:** LAV-166. **Qəbul:** PWA-03, LOC-06, MOD-16, LOC-02.
+
+Hər iki tətbiqdə [cihazdakı qaralamanı](../architecture/system.md) 7 gün keçdikdən sonra növbəti istifadədə təmizlə. Laravel-də uğurlu planlaşdırmanın təsdiqini cari göndərişlə əlaqələndir. Fərqli vərəqləri və digər nüsxələrin qorunmasını sintetik mətnlə yoxla.
+
+## LAV-177 · Hüquqi sənədlərdə və 410 səhifəsində dil seçimi
+
+**Issue:** [#362](https://github.com/fuadoglu/LavbeEtiraf/issues/362). **Asılılıq:** LAV-139. **Qəbul:** LOC-06, CF-04, UI-05.
+
+Hər iki tətbiq 17 dildə yeddi hüquqi sənədin açarını qoruyur. Dil seçimində naməlum səhifə, başqa domen və uyğun olmayan yol seçilmiş dilin lentinə aparır. Worker silinmiş yazının 410 ekranında mətn göstərmədən dil formasına CSRF dəyəri verir. Düzgün sorğu 303, etibarsız təsdiq 403 qaytarır.
+
+## LAV-178 · Gündəlik statistikanın saxlanma müddəti
+
+**Issue:** [#364](https://github.com/fuadoglu/LavbeEtiraf/issues/364). **Asılılıq:** LAV-169. **Qəbul:** CF-08, CF-09.
+
+Hər iki sayım söndürüldükdə də 90 günlük saxlanma həddi qüvvədədir. Yazı rejimində cari UTC günü və əvvəlki 89 gün qalır. Yalnız oxu rejimi məlumatı dəyişmir.
+
+## LAV-179 · Birgə buraxılış yoxlaması
+
+**Issue:** [#368](https://github.com/fuadoglu/LavbeEtiraf/issues/368). **Asılılıq:** LAV-170, LAV-171, LAV-172, LAV-173, LAV-174, LAV-175, LAV-176, LAV-177, LAV-178. **Qəbul:** BAS-02, CF-04, CF-07, CF-08, CF-09, ADV-02, PWA-03, SEO-14, LOC-06.
+
+Yuxarıdakı doqquz PR-ın son versiyasını birlikdə yoxla. Əvvəlcə tətbiq matrisi, kilidlər, sənədlər və sintetik Worker sınaqları keçməlidir. Təsdiqli yayımda aktiv versiyanı, statik faylları, D1 bağlantısını, planlayıcını, 17 dili və icazələrin geri götürülməsini tutuşdur. Yeni regional ölçmə və reklam səlahiyyəti verilmir. Geri dönüşdə əvvəlki Worker və statik fayllar birlikdə bərpa edilir. Silinmə müddəti bitmiş məlumatlar geri qaytarılmır.

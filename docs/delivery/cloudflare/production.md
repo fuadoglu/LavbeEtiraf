@@ -176,3 +176,18 @@ Unikal oxu, könüllü daxili sayım, GA4, reklam və tövsiyə tarixçəsi ayr�
 2. Dövrün proqnozu üçün indiki sərfin üzərinə son tam günlərin orta sərfini qalan günlərin sayına vurub əlavə et. Ən sıx günlə ikinci proqnoz qur. Buraxılışdan əvvəl və sonra bərabər müddət, mümkün qədər oxşar trafik və hər min sorğuya düşən sətir sayı üzrə müqayisə apar.
 3. Proqnoz hər hansı daxil edilmiş həcmin 70 faizinə çatırsa ən çox sərf edən sorğu qruplarını ayır. 90 faizdə qeyri-təcili diaqnostika və idxalı təxirə sal, avtomatlaşdırılmış trafik və bahalı filtr sorğularını yoxla. Geri çəkilmə, moderasiya, bərpa və giriş nəzarətini saxlamaq vacibdir. Bu rəqəmlər əməliyyat tövsiyəsidir. Avtomatik dayandırma aktivləşdirilmir.
 4. [Workers xərc məhdudiyyəti](https://developers.cloudflare.com/workers/platform/spend-management/) xidmətin əlçatanlığına təsir edə bilər və D1 üçün ayrıca sərt hədd vermir. Tarif dəyişməsi, ödənişli əlavə və avtomatik dayandırma ayrıca sahib qərarı tələb edir.
+
+## LAV-179 · Birgə buraxılış və geri dönüş
+
+[İş #368](https://github.com/fuadoglu/LavbeEtiraf/issues/368) üzrə LAV-170–178 dəyişiklikləri LAV-169 sxeminə əsaslanır. Yeni miqrasiya, aktivləşdirmə və ya səlahiyyət lazım deyil. D1 bərpa nöqtəsini, aktiv versiyanı, bağlı xidmətləri, planlayıcını və statik faylları əvvəlki buraxılış qaydası ilə yoxla. Təsdiqlənmiş ölçmə və reklam əhatəsini dəyişmə.
+
+Geri dönüşdən dərhal əvvəl D1-də yalnız aşağıdakı cəmi oxu. Avtomatik təmizləmə ilə eyni vaxtda kodu dəyişmə.
+
+```sql
+SELECT count(*) AS markers FROM reader_report_submissions
+WHERE typeof(encrypted_details)='text' AND encrypted_details LIKE 'expired:v1:%';
+```
+
+- Say sıfırdırsa və təmizləmə başlamayıbsa, əvvəlki Worker koduna və onun statik fayllarına qayıtmaq olar.
+- İşarə varsa, sayı yoxlamaq mümkün deyilsə və ya təmizləmə gedirsə, LAV-172-dən əvvəlki oxunuş və silmə koduna qayıtma. Köhnə oxucu tarixçəni aça bilmir, köhnə təmizləmə işarəni silə bilər. [#358](https://github.com/fuadoglu/LavbeEtiraf/pull/358) ilə uyğun oxucu, saxlanma və işarə yoxlamasını, eyni tətbiq açarını və uyğun statik faylları qoruyan düzəliş yığ. İzahı olmayan köhnə qeydi özbaşına təsdiqlənmiş silinmə sayma.
+- Geri dönüş zamanı D1-i əvvəlki nüsxə ilə əvəz etmə. Saxlanma müddəti bitdiyi üçün silinmiş məlumat kod dəyişikliyi ilə bərpa olunmur. Google və IndexNow üçün mövcud gözləmələri sıfırlama.
