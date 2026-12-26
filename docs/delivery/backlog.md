@@ -1025,12 +1025,6 @@ Etiraf açıq qaldıqda rəy, birbaşa cavab, müəllif cavabı və davamın mə
 
 Worker-də [izahın silinməsini](../moderation-privacy.md) qeyd et. Müddətdən əvvəl, təmizləmədən sonra və yeni faktla açılan işdə tarixçəni, dil səlahiyyətini, təkrarı və qərarı yoxla. Saxlanan izahların bütövlük yoxlamasını qoru.
 
-## LAV-180 · Hədəfi silinmiş şikayət və etirazların baxışı
-
-**Issue:** [#371](https://github.com/fuadoglu/LavbeEtiraf/issues/371). **Asılılıq:** LAV-172. **Qəbul:** MOD-02, MOD-14, OPS-06, CF-07.
-
-Worker və Laravel-də hədəfi əlçatan olmayan [açıq işləri](../moderation-privacy.md) yalnız oxu sorğusu ilə say. Mətnsiz kartı, müstəqil baxışı, səbəbli bağlamanı, təkrar əməliyyatı, saxlanma istisnasını və müddət başa çatdıqdan sonra təmizləməni sintetik məlumatla yoxla.
-
 ## LAV-173 · Worker asılılıqları və gündəlik audit
 
 **Issue:** [#356](https://github.com/fuadoglu/LavbeEtiraf/issues/356). **Asılılıq:** LAV-112. **Qəbul:** BAS-02.
@@ -1055,12 +1049,6 @@ Worker-də eyni gün və dil üzrə ölkə bölgüsünü [son uğurlu idxaldan](
 
 Hər iki tətbiqdə [cihazdakı qaralamanı](../architecture/system.md) 7 gün keçdikdən sonra növbəti istifadədə təmizlə. Laravel-də uğurlu planlaşdırmanın təsdiqini cari göndərişlə əlaqələndir. Fərqli vərəqləri və digər nüsxələrin qorunmasını sintetik mətnlə yoxla.
 
-## LAV-181 · Qonaq göndərişinə cavab çatmadıqda təkrar yoxlama
-
-**Issue:** [#373](https://github.com/fuadoglu/LavbeEtiraf/issues/373). **Asılılıq:** LAV-176. **Qəbul:** OWN-01, CF-06, PWA-03, LOC-06, LOC-02.
-
-Laravel və Worker-də [təkrar göndərişin qaydasını](../architecture/ownership-and-publication.md) tətbiq et. Sintetik 201 cavabını brauzerə çatdırmadan saxla. Yeniləmə, dil dəyişikliyi, paralel cəhd, sahiblik dəyişikliyi və dəyişmiş mətni sına. Bərpa sirrinin təkrarlanmadığını yoxla.
-
 ## LAV-177 · Hüquqi sənədlərdə və 410 səhifəsində dil seçimi
 
 **Issue:** [#362](https://github.com/fuadoglu/LavbeEtiraf/issues/362). **Asılılıq:** LAV-139. **Qəbul:** LOC-06, CF-04, UI-05.
@@ -1078,6 +1066,24 @@ Hər iki sayım söndürüldükdə də 90 günlük saxlanma həddi qüvvədədir
 **Issue:** [#368](https://github.com/fuadoglu/LavbeEtiraf/issues/368). **Asılılıq:** LAV-170, LAV-171, LAV-172, LAV-173, LAV-174, LAV-175, LAV-176, LAV-177, LAV-178. **Qəbul:** BAS-02, CF-04, CF-07, CF-08, CF-09, ADV-02, PWA-03, SEO-14, LOC-06.
 
 Yuxarıdakı doqquz PR-ın son versiyasını birlikdə yoxla. Əvvəlcə tətbiq matrisi, kilidlər, sənədlər və sintetik Worker sınaqları keçməlidir. Təsdiqli yayımda aktiv versiyanı, statik faylları, D1 bağlantısını, planlayıcını, 17 dili və icazələrin geri götürülməsini tutuşdur. Yeni regional ölçmə və reklam səlahiyyəti verilmir. Geri dönüşdə əvvəlki Worker və statik fayllar birlikdə bərpa edilir. Silinmə müddəti bitmiş məlumatlar geri qaytarılmır.
+
+## LAV-180 · Hədəfi silinmiş şikayət və etirazların baxışı
+
+**Issue:** [#371](https://github.com/fuadoglu/LavbeEtiraf/issues/371). **Asılılıq:** LAV-172. **Qəbul:** MOD-02, MOD-14, OPS-06, CF-07.
+
+Worker və Laravel-də hədəfi əlçatan olmayan [açıq işləri](../moderation-privacy.md) yalnız oxu sorğusu ilə say. Mətnsiz kartı, müstəqil baxışı, səbəbli bağlamanı, təkrar əməliyyatı, saxlanma istisnasını və müddət başa çatdıqdan sonra təmizləməni sintetik məlumatla yoxla.
+
+## LAV-181 · Qonaq göndərişinə cavab çatmadıqda təkrar yoxlama
+
+**Issue:** [#373](https://github.com/fuadoglu/LavbeEtiraf/issues/373). **Asılılıq:** LAV-176. **Qəbul:** OWN-01, CF-06, PWA-03, LOC-06, LOC-02.
+
+Laravel və Worker-də [təkrar göndərişin qaydasını](../architecture/ownership-and-publication.md) tətbiq et. Sintetik 201 cavabını brauzerə çatdırmadan saxla. Yeniləmə, dil dəyişikliyi, paralel cəhd, sahiblik dəyişikliyi və dəyişmiş mətni sına. Bərpa sirrinin təkrarlanmadığını yoxla.
+
+## LAV-182 · Əsas rəylə birlikdə gizlənən cavablar
+
+**Issue:** [#372](https://github.com/fuadoglu/LavbeEtiraf/issues/372). **Asılılıq:** LAV-146, LAV-171. **Qəbul:** MOD-02, MOD-03, MOD-05, LOC-01.
+
+Gizlətmə zamanı gözləyən müəllif cavablarını ləğv et. Bərpadan sonra köhnə təsdiq sorğusu həmin versiyanı yayımlamamalıdır. Cavab sahibinin status səhifəsi, etiraz forması və göndərişi yalnız öz cavabına aid cari qərarı əsas götürür.
 
 ## LAV-183 · Cihazı unutma cavabının ölçüsü
 
@@ -1097,14 +1103,14 @@ Laravel hesabatında aylıq yaradılma xərcini həmin işlərdən açıq qalan 
 
 Cihaz siyahısında müsbət tam səhifə nömrəsini yalnız bir dəfə qəbul et. Cavab səhifəsini yalnız cari yazının uyğun açıq müzakirəsinə bağla. Düzgün keçidləri saxla.
 
-## LAV-182 · Əsas rəylə birlikdə gizlənən cavablar
-
-**Issue:** [#372](https://github.com/fuadoglu/LavbeEtiraf/issues/372). **Asılılıq:** LAV-146, LAV-171. **Qəbul:** MOD-02, MOD-03, MOD-05, LOC-01.
-
-Gizlətmə zamanı gözləyən müəllif cavablarını ləğv et. Bərpadan sonra köhnə təsdiq sorğusu həmin versiyanı yayımlamamalıdır. Cavab sahibinin status səhifəsi, etiraz forması və göndərişi yalnız öz cavabına aid cari qərarı əsas götürür.
-
 ## LAV-186 · Dildəki hərflər və axtarışın D1 yükü
 
 **Issue:** [#377](https://github.com/fuadoglu/LavbeEtiraf/issues/377). **Asılılıq:** LAV-179. **Qəbul:** SEARCH-01, SEARCH-02, CF-10.
 
 Vurğulama zamanı uyğunluğu indekslə eyni dil qaydasına görə tap. Təhlükəsiz mətni və orijinal simvolları saxla. Mövcud FTS indeksində kiçik nəticəni birbaşa yoxla, böyük siyahıda uyğun dil üzrə tam sayı və sıralamanı qoru. Hədləri ayrıca yoxla.
+
+## LAV-187 · Audit düzəlişlərinin birgə yoxlanması
+
+**Issue:** [#382](https://github.com/fuadoglu/LavbeEtiraf/issues/382). **Asılılıq:** LAV-180, LAV-181, LAV-182, LAV-183, LAV-184, LAV-185, LAV-186. **Qəbul:** OWN-01, OWN-07, MOD-02, MOD-05, MOD-14, CF-04, CF-06, CF-10, PWA-03, AI-12, SEARCH-01, SEARCH-02.
+
+Şikayət və etiraz üçün mətnsiz iş kartı, göndərişin təkrarı, rəy cavabları, cihaz girişləri, maya dəyəri, səhifələmə və axtarışı birgə yoxla. Yeddi işin sınaqlarını və məxfilik sərhədlərini qoru. [0036 qaydası](cloudflare/production.md) üzrə əvvəlcə yerli D1-də gizli rəyə bağlı gözləyən müəllif cavablarının ləğvini, yeni triggeri və hazır olma yoxlamasını sına. Canlı keçid üçün sahibin qərarı ayrıca olmalıdır. Reklam və ölçmə icazələrini dəyişmə.
