@@ -19,6 +19,7 @@ type Entry = {
     id: string;
     public_id: string;
     attempts: number;
+    streak: number;
     locale: string;
     event_locale: string;
     version: string;
@@ -80,10 +81,12 @@ async function post(token: string, urls: string[], now: number) {
         void response.body?.cancel().catch(() => {});
         let pause = 0;
         if ((code === 429 || code === 503) && value) {
-            const seconds = /^\d+$/.test(value)
-                ? Number(value)
-                : Math.ceil((Date.parse(value) - now) / 1000);
-            if (seconds > 0) pause = Math.min(seconds, policy.retryMax);
+            const deadline = /^\d+$/.test(value)
+                ? Date.now() + Number(value) * 1000
+                : Date.parse(value);
+            // The local exponential cap does not shorten a provider deadline.
+            if (deadline > now && deadline < Date.UTC(9999, 11, 31))
+                pause = Math.ceil((deadline - now) / 1000);
         }
         return { code, pause };
     } catch {
@@ -150,11 +153,12 @@ export async function sendIndexNow(env: Bindings, token?: string) {
             ),
         db
             .prepare(
-                "SELECT CAST(d.id AS TEXT) id,s.public_id,d.attempts,s.locale,d.locale event_locale,CAST(s.version AS TEXT) version" +
+                // The indexnow task owns its cursor. Existing quota receipts
+                // predate this counter and count as one previous rejection.
+                "SELECT CAST(d.id AS TEXT) id,s.public_id,d.attempts,s.locale,d.locale event_locale,CAST(s.version AS TEXT) version," +
+                    "CASE WHEN t.last_issue='quota' THEN max(1,t.cursor) ELSE 0 END streak" +
                     source +
-                    " WHERE " +
-                    owner +
-                    " AND " +
+                    " JOIN discovery_tasks t ON t.site_key=? AND t.task='indexnow' AND t.batch_key=? WHERE " +
                     ready +
                     " ORDER BY CASE WHEN d.event_type IN " +
                     removals +
@@ -164,7 +168,8 @@ export async function sendIndexNow(env: Bindings, token?: string) {
     );
     const selected = (await db.batch<Entry>(jobs)).at(-1);
     if (!selected?.results.length) return;
-    const entries = selected.results.map((row) => {
+    const streak = selected.results[0]!.streak;
+    let entries = selected.results.map((row) => {
         const segment = segments.get(row.locale);
         const url =
             segment &&
@@ -179,27 +184,38 @@ export async function sendIndexNow(env: Bindings, token?: string) {
         return { row, url };
     });
     const urls = [...new Set(entries.map((item) => item.url).filter(Boolean))];
+    // Use the next regular slot for one eligible URL, including its duplicate
+    // events. Unsent URLs must not spend attempts or acquire receipts.
+    if (streak >= 2 && urls.length > 1) {
+        urls.length = 1;
+        entries = entries.filter(({ url }) => !url || url === urls[0]);
+    }
     const { code, pause } = urls.length
         ? await post(token, urls, stamp)
         : { code: null, pause: 0 };
     const ok = code === 200 || code === 202;
     const temporary =
         code === null || code === 408 || code === 429 || code >= 500;
-    let delay = pause;
+    const nextStreak = code === 429 ? Math.min(streak + 1, 6) : 0;
+    const hostWait = code === 429 ? 3600 * Math.min(24, 2 ** streak) : 0;
+    let delay = Math.max(pause, hostWait);
     const changes = entries.map(({ row, url }) => {
         const retry =
             !!url && temporary && row.attempts + 1 < policy.maxAttempts;
-        // No guidance on a 429: cool down the entire origin rather than probe every minute.
-        const wait =
-            code === 429 && !pause
+        // An older row can require a longer pause than the host streak.
+        const rowWait =
+            code === 429
                 ? Math.min(
                       policy.retryMax,
-                      Math.max(
-                          waitSeconds(row.attempts),
-                          3600 * 2 ** Math.min(row.attempts, 3),
-                      ),
+                      3600 * 2 ** Math.min(row.attempts, 3),
                   )
-                : Math.max(pause, waitSeconds(row.attempts));
+                : 0;
+        const wait = Math.max(
+            waitSeconds(row.attempts),
+            rowWait,
+            pause,
+            hostWait,
+        );
         if (url && code === 429) delay = Math.max(delay, wait);
         return {
             id: row.id,
@@ -249,12 +265,13 @@ export async function sendIndexNow(env: Bindings, token?: string) {
             ),
         db
             .prepare(
-                "UPDATE discovery_tasks SET batch_key=NULL,completed_at=coalesce(?,completed_at),last_issue=?,next_attempt_at=? WHERE site_key=? AND task='indexnow' AND batch_key=?",
+                "UPDATE discovery_tasks SET batch_key=NULL,completed_at=coalesce(?,completed_at),last_issue=?,next_attempt_at=?,cursor=? WHERE site_key=? AND task='indexnow' AND batch_key=?",
             )
             .bind(
                 ok ? now : null,
                 issue,
                 delay ? at(delay) : null,
+                nextStreak,
                 site,
                 claim,
             ),

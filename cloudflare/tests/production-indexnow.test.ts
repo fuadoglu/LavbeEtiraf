@@ -5,6 +5,7 @@ import catalog from "../.generated/catalog.json";
 import production from "../src/production";
 import { productionOrigin } from "../src/workspace-runtime";
 import { hash, insert, lab, values } from "./lab";
+import { sqlTime } from "../src/staff-calendar";
 
 type Env = Parameters<typeof production.scheduled>[1];
 const host = new URL(productionOrigin).hostname;
@@ -49,6 +50,7 @@ beforeEach(async () => {
     });
 });
 afterEach(async () => {
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
     await site?.mf.dispose();
 });
@@ -153,22 +155,23 @@ test("one concurrent claim sends URL-only payloads, preserving previous receipts
         ),
     ).toBe(2);
 });
-test("429 pauses the host, 503 backs off, 200 settles, redirects and bad requests never replay", async () => {
+test("a short Retry-After still pauses the host, 503 backs off, 200 settles, redirects and bad requests never replay", async () => {
     await publish();
+    vi.spyOn(Date, "now").mockReturnValue(start);
     answer = async () =>
         new Response(null, { status: 429, headers: { "Retry-After": "180" } });
     await run(0);
     await publish();
-    await run(2);
+    await run(59);
     expect(calls).toHaveLength(1);
     answer = async () => new Response(null, { status: 503 });
-    await run(3);
+    await run(60);
     expect(calls).toHaveLength(2);
     expect(await count("discovery_outbox WHERE state='retry'")).toBe(2);
     answer = async () => new Response(null, { status: 200 });
-    await run(4);
+    await run(61);
     expect(await count("receipt")).toBe(1);
-    await run(5);
+    await run(62);
     expect(await count("receipt")).toBe(2);
     await publish();
     answer = async () =>
@@ -176,11 +179,11 @@ test("429 pauses the host, 503 backs off, 200 settles, redirects and bad request
             status: 302,
             headers: { Location: "https://example.invalid" },
         });
-    await run(6);
+    await run(63);
     await publish();
     answer = async () => new Response(null, { status: 403 });
-    await run(7);
-    await run(8);
+    await run(64);
+    await run(65);
     expect(calls).toHaveLength(6);
     expect(
         await count("discovery_outbox WHERE state='failed' AND attempts=1"),
@@ -278,6 +281,99 @@ test("a 429 without retry-after cools down all pending URLs for at least one hou
     await run(60);
     expect(calls).toHaveLength(2);
     expect(await count("receipt")).toBe(2);
+});
+
+test("SEO-12: a host streak survives fresh batches, probes one URL and recovers without replaying a failed row", async () => {
+    const task = () =>
+        site.db
+            .prepare(
+                "SELECT next_attempt_at FROM discovery_tasks WHERE task='indexnow'",
+            )
+            .first("next_attempt_at");
+    const urls = async (index: number) =>
+        (await calls[index]!.json<{ urlList: string[] }>()).urlList;
+    const path = (id: string) => productionOrigin + "/az/confession/" + id;
+    answer = async () => new Response(null, { status: 429 });
+    await publish();
+    await run(0);
+    await sql("UPDATE stories SET approved=0 WHERE id=1");
+    const first = await publish(),
+        second = await publish();
+    await run(60);
+    expect(await urls(1)).toEqual([path(first), path(second)]);
+    let minute = 180;
+    expect(await task()).toBe(sqlTime(start + minute * 60000));
+
+    const removal = await publish(),
+        waiting = await publish();
+    for (let tries = 1; tries < catalog.discoveryJobs.maxAttempts; tries++) {
+        await run(minute);
+        expect(await urls(tries + 1)).toEqual([path(first)]);
+        minute += 60 * Math.min(24, 2 ** (tries + 1));
+        expect(await task()).toBe(sqlTime(start + minute * 60000));
+    }
+    expect(
+        await count("discovery_outbox WHERE story=2 AND state='failed'"),
+    ).toBe(1);
+    expect(await count("discovery_outbox WHERE story=3 AND attempts=1")).toBe(
+        1,
+    );
+    expect(
+        await count("discovery_outbox WHERE state='pending' AND attempts=0"),
+    ).toBe(2);
+
+    await sql(
+        "UPDATE stories SET status='withdrawn',version=version+1 WHERE id=4",
+    );
+    answer = async () => new Response(null, { status: 202 });
+    const before = calls.length;
+    await run(minute - 1);
+    expect(calls).toHaveLength(before);
+    await Promise.all([run(minute), run(minute)]);
+    expect(calls).toHaveLength(before + 1);
+    expect(await urls(before)).toEqual([path(removal)]);
+    expect(await task()).toBeNull();
+    await run(minute + 1);
+    expect(await urls(before + 1)).toEqual([path(second), path(waiting)]);
+    expect(
+        await count("discovery_outbox WHERE story=2 AND state='failed'"),
+    ).toBe(1);
+    expect(await count("discovery_outbox WHERE state='superseded'")).toBe(1);
+});
+
+test("SEO-12: Retry-After is measured from receipt and a later HTTP date also blocks new work", async () => {
+    await publish();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(start + 1000);
+    answer = async () =>
+        new Response(null, {
+            status: 429,
+            headers: { "Retry-After": String(25 * 3600) },
+        });
+    await run(0);
+    await publish();
+    const next = 25 * 60 + 1;
+    await run(next - 1);
+    expect(calls).toHaveLength(1);
+    const until = next + 27 * 60;
+    clock.mockReturnValue(start + next * 60000);
+    answer = async () =>
+        new Response(null, {
+            status: 429,
+            headers: {
+                "Retry-After": new Date(start + until * 60000).toUTCString(),
+            },
+        });
+    await run(next);
+    expect(calls).toHaveLength(2);
+    await publish();
+    await run(until - 1);
+    expect(calls).toHaveLength(2);
+    answer = async () => new Response(null, { status: 200 });
+    await run(until);
+    expect(calls).toHaveLength(3);
+    expect(await count("receipt")).toBe(1);
+    await run(until + 1);
+    expect(await count("receipt")).toBe(3);
 });
 
 test("a missing receipt is repaired on the offset slot while normal publications go out immediately", async () => {

@@ -44,6 +44,15 @@
 - GA4 üçün `www` üzərində yalnız dilə uyğun, ayrıca `credentialless` çərçivə ünvanı açılır. Birbaşa keçid, HTTP, kuki və əlavə parametr rədd edilir. `www` üzərində ayrıca tətbiq yerləşdirmə. Bu seçim Google sayt sahibliyi vermir. DNS dəyişmir. [Ölçmə qaydasını](measurement-search.md) yoxla.
 - Canlı Google Analytics qəbulu, reklam təsdiqi və axtarış indeksinin faktiki vəziyyəti ayrı-ayrı provayder yoxlamalarıdır.
 
+### IndexNow göndərişinin bərpası · LAV-174
+
+[İş #357](https://github.com/fuadoglu/LavbeEtiraf/issues/357) · SEO-12. [IndexNow](https://www.indexnow.org/faq) HTTP 429 zamanı göndərişi saxlamağı, `Retry-After` müddətini gözləməyi və yükü azaltmağı tövsiyə edir. Dəqiq gündəlik hədd açıqlanmır.
+
+- Worker eyni hostdan ardıcıl 429 cavabları aldıqda ən azı 1, 2, 4, 8, 16 və sonra 24 saat gözləyir. Sətir üzrə daha uzun fasilə saxlanır. 429 və 503 üçün daha uzun `Retry-After` cavabın alındığı andan saniyə ilə və ya HTTP tarixi ilə hesablanır.
+- İkinci ardıcıl 429-dan sonra ilk uyğun vaxtda yalnız bir URL göndərilir. Çıxarılmalar üstünlük alır. Digər ünvanların cəhdləri xərclənmir. Əlavə sorğu yoxdur. 200 və 202 normal paketi bərpa edir. Qəbul cavabı indekslənməyə zəmanət vermir.
+- Yalnız `discovery_tasks` cədvəlinin `indexnow` sətrində `cursor` ardıcıl 429 sayını altıya qədər saxlayır. Əvvəlki versiyanın `quota` qeydi bir cavab sayılır. `next_attempt_at` vaxtını qabağa çəkmə. `failed` və `delivered` qeydlərini yenidən göndərmə.
+- `tests/production-indexnow.test.ts` sintetik cavablarla fasiləni, paralel icranı, çıxarılmanı və bərpanı yoxlayır. Dayandırmaq üçün `INDEXNOW_ENABLED` keçidini söndür. Əvvəlki Worker paketinə qayıdış D1 miqrasiyası tələb etmir.
+
 ## Heyət paneli · LAV-159
 
 [İş #328](https://github.com/fuadoglu/LavbeEtiraf/issues/328) gündəlik naviqasiyanı və mövcud məlumatların təqdimatını əhatə edir. Server administratora 14, moderatora 8 bölmə verir. Menyu axtarışı yalnız həmin keçidlərin və qrupların adlarını brauzerdə süzür. Sorğu şəbəkəyə göndərilmir və saxlanmır. Enter ilk uyğun keçidi açır. Escape əvvəl süzgəci təmizləyir, sonra mobil menyunu bağlayır. Tab ilə menyudan çıxanda fokus yeni elementdə qalır və mobil menyu bağlanır. JavaScript söndürüləndə bütün icazəli keçidlər açıq menyuda qalır.
