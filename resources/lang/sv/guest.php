@@ -31,7 +31,7 @@ return [
     'write_advice' => 'Få råd',
     'write_age' => 'Jag bekräftar att jag är minst 18 år och har läst :rules.',
     'draft_save_label' => 'Spara utkastet på den här enheten i 7 dagar',
-    'draft_storage_note' => 'Välj inte detta på en delad enhet. Du kan radera utkastet när som helst.',
+    'draft_storage_note' => 'Välj inte detta på en delad enhet. Du kan radera utkastet när som helst. Efter 7 dagar raderas utkastet nästa gång du öppnar Lavbe eller återvänder till sidan.',
     'draft_clear' => 'Radera texten och det sparade utkastet',
     'draft_clear_short' => 'Radera utkastet',
     'draft_restore_legacy' => 'Återställ ett tidigare utkast',

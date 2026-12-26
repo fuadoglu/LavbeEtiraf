@@ -15,7 +15,12 @@
         @endif
         @if($schedule)
             @if(session('calendar_status'))
-                <p role="status" class="moderation-panel" @if(session('calendar_status') === 'scheduled') data-clear-confession-draft="{{ \App\Support\Security\DraftScope::key(request()) }}" @endif>{{ __('calendar.'.session('calendar_status')) }}</p>
+                <p role="status" class="moderation-panel"
+                    @if(session('calendar_status') === 'scheduled' && session('calendar_submission'))
+                        data-clear-confession-draft="{{ \App\Support\Security\DraftScope::key(request()) }}"
+                        data-submission="{{ session('calendar_submission') }}"
+                    @endif
+                >{{ __('calendar.'.session('calendar_status')) }}</p>
             @endif
             @if($calendar->count())
                 <section class="moderation-panel">

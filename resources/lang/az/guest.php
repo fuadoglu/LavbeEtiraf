@@ -31,7 +31,7 @@ return [
     'write_advice' => 'Fikir almaq istəyirəm',
     'write_age' => 'Ən azı 18 yaşım var və :rules oxumuşam.',
     'draft_save_label' => 'Qaralamanı bu cihazda 7 gün saxla',
-    'draft_storage_note' => 'Ortaq cihazda bunu seçmə. Qaralamanı istənilən vaxt silə bilərsən.',
+    'draft_storage_note' => 'Ortaq cihazda bunu seçmə. Qaralamanı istənilən vaxt silə bilərsən. 7 gün keçdikdən sonra Lavbe-ni növbəti dəfə açanda və ya səhifəyə qayıdanda qaralama silinir.',
     'draft_clear' => 'Yazını və saxlanmış qaralamanı sil',
     'draft_clear_short' => 'Qaralamanı sil',
     'draft_restore_legacy' => 'Əvvəlki qaralamanı bərpa et',

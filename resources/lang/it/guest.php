@@ -31,7 +31,7 @@ return [
     'write_advice' => 'Ricevere consigli',
     'write_age' => 'Confermo di avere almeno 18 anni e di aver letto le :rules.',
     'draft_save_label' => 'Salva questa bozza su questo dispositivo per 7 giorni',
-    'draft_storage_note' => 'Non selezionare questa opzione su un dispositivo condiviso. Puoi cancellare la bozza in qualsiasi momento.',
+    'draft_storage_note' => 'Non selezionare questa opzione su un dispositivo condiviso. Puoi cancellare la bozza in qualsiasi momento. Dopo 7 giorni, la bozza viene eliminata la prima volta che riapri Lavbe o torni alla pagina.',
     'draft_clear' => 'Cancella il testo e la bozza salvata',
     'draft_clear_short' => 'Elimina la bozza',
     'draft_restore_legacy' => 'Ripristina una bozza precedente',

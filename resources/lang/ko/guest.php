@@ -31,7 +31,7 @@ return [
     'write_advice' => '조언을 받고 싶어요',
     'write_age' => '만 18세 이상이며 :rules을 읽었음을 확인합니다.',
     'draft_save_label' => '이 기기에 초안을 7일 동안 저장',
-    'draft_storage_note' => '공용 기기에서는 선택하지 마세요. 초안은 언제든 삭제할 수 있습니다.',
+    'draft_storage_note' => '공용 기기에서는 선택하지 마세요. 초안은 언제든 삭제할 수 있습니다. 7일이 지나면 다음에 Lavbe를 열거나 이 페이지로 돌아올 때 초안이 삭제됩니다.',
     'draft_clear' => '글과 저장된 초안 삭제',
     'draft_clear_short' => '초안 삭제',
     'draft_restore_legacy' => '이전 초안 복원',
