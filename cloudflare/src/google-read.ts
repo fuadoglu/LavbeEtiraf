@@ -1,6 +1,8 @@
 import { realtimeQuota, type quotaDiagnostic } from "./realtime-quota";
 import { epoch, sqlTime } from "./staff-calendar";
 
+export const inspectURL =
+    "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect";
 const authURL = "https://oauth2.googleapis.com/token";
 const base64 = (bytes: Uint8Array) =>
     btoa(String.fromCharCode(...bytes))
@@ -73,7 +75,11 @@ export async function request<T>(
     init: RequestInit,
     report?: "realtime",
 ) {
-    const signal = AbortSignal.timeout(7000);
+    // Only the scheduled single-URL inspection gets a longer wait.
+    // No additional attempt or deadline extension for OAuth or reports.
+    const signal = AbortSignal.timeout(
+        url === inspectURL && init.method === "POST" ? 15_000 : 7_000,
+    );
     try {
         // This Workers compatibility date rejects redirect: "error" before
         // sending. Never forward an assertion or bearer token across a hop.
