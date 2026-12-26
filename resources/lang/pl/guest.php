@@ -36,6 +36,7 @@ return [
     'draft_clear_short' => 'Usuń szkic',
     'draft_restore_legacy' => 'Przywróć wcześniejszy szkic',
     'draft_conflict' => 'Inna karta zmieniła ten szkic. Odśwież stronę, zanim przejdziesz dalej.',
+    'draft_retry_new' => 'Poprzednie zgłoszenie mogło już dotrzeć. Sprawdź swoje wpisy. Przygotować ten tekst jako osobny wpis? Nie zostanie teraz wysłany.',
     'write_rules' => 'zasady przesyłania treści',
     'write_submit' => 'Wyślij do sprawdzenia',
     'write_pending_title' => 'Twoja historia do nas dotarła',

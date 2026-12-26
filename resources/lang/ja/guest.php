@@ -36,6 +36,7 @@ return [
     'draft_clear_short' => '下書きを削除',
     'draft_restore_legacy' => '以前の下書きを復元',
     'draft_conflict' => '別のタブでこの下書きが変更されました。続ける前にページを再読み込みしてください。',
+    'draft_retry_new' => '前の投稿はすでに受け付けられた可能性があります。自分の投稿を確認してください。この文章を別の投稿として準備しますか？今は送信されません。',
     'write_rules' => '投稿ルール',
     'write_submit' => '確認に送信',
     'write_pending_title' => '投稿を受け付けました',

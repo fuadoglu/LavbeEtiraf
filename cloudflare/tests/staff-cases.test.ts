@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { randomBytes, randomUUID } from "node:crypto";
 import { parseHTML } from "linkedom";
 import { afterEach, beforeEach, expect, test } from "vitest";
@@ -657,4 +658,175 @@ test("private report history is paged separately and all localized controls rend
         ).toBe(l.moderation.open_report_action);
         expect(list.html.includes(explanation)).toBe(false);
     }
+});
+
+const unavailableCounts = () =>
+    env.db
+        .prepare(readFileSync("scripts/count_unavailable_cases.sql", "utf8"))
+        .first();
+
+test("erasure leaves metadata-only cases until independent closure and release of all holds", async () => {
+    await submit("comment");
+    await submit("confession", true, "Synthetic notice", "copyright");
+    await submit("comment", true, "Secondary notice", "privacy");
+    const first = await reviewer(),
+        second = await reviewer(),
+        admin = await staffFixture(env);
+    const item = await detail(first, report);
+    expect(
+        (await first.request(item.action, decide(item.fields, "hide"))).status,
+    ).toBe(303);
+    await challenge("comment");
+    const open = reportPath + "/2",
+        nested = reportPath + "/3";
+    const stale = await detail(second, open);
+    expect(await unavailableCounts()).toEqual({ reports: 0, appeals: 0 });
+    const removed = await admin.request(staffPath + "/confessions/1/decision", {
+        decision: "terminal_delete",
+        reason_code: "legal",
+        revision_id: "1",
+        expected_lock_version: stale.fields.expected_parent_lock_version!,
+        confirm_terminal_delete: "1",
+        idempotency_key: command(),
+    });
+    expect(removed.status).toBe(303);
+    expect(await count("stories WHERE status='deleted'")).toBe(1);
+    expect(await unavailableCounts()).toEqual({ reports: 2, appeals: 1 });
+    expect(
+        (await second.request(stale.action, decide(stale.fields, "hide")))
+            .status,
+    ).toBe(409);
+    const other = await staffFixture(env, { admin: false, locales: ["az"] });
+    expect((await other.request(open)).status).toBe(404);
+    const prune = (days = 31) =>
+        redact(
+            {
+                DB: env.db,
+                LAB: "synthetic",
+                TEST_KEY: key,
+                TEST_RETENTION: { deleted: 30 },
+            },
+            sqlTime(epoch(now) + days * 86400000),
+        );
+    expect(await prune()).toBe(0);
+    expect((await detail(second, reportPath)).html).toContain(open);
+    expect((await detail(second, appealPath)).html).toContain(appeal);
+    for (const path of [open, nested, appeal]) {
+        const card = await detail(second, path);
+        for (const value of [
+            explanation,
+            appealText,
+            body,
+            text,
+            byline,
+            "Synthetic notice",
+            "Secondary notice",
+        ])
+            expect(card.html).not.toContain(value);
+        expect(card.fields.expected_target_lock_version).toBe("0");
+        expect(
+            card.form?.querySelectorAll('button[name="decision"]'),
+        ).toHaveLength(1);
+        expect(card.form?.querySelector('button[value="close"]')).toBeTruthy();
+        const close = decide(card.fields, "close");
+        if (path === appeal) {
+            expect(await unavailableCounts()).toEqual({
+                reports: 0,
+                appeals: 1,
+            });
+            expect(await prune()).toBe(0);
+            expect((await first.request(card.action, close)).status).toBe(409);
+            expect(
+                (
+                    await second.request(
+                        card.action,
+                        decide(card.fields, "restore"),
+                    )
+                ).status,
+            ).toBe(409);
+        } else {
+            expect(
+                (
+                    await second.request(
+                        card.action,
+                        decide(card.fields, "dismiss", "no_violation"),
+                    )
+                ).status,
+            ).toBe(409);
+        }
+        expect((await other.request(card.action, close)).status).toBe(404);
+        expect((await second.request(card.action, close)).status).toBe(303);
+        expect((await second.request(card.action, close)).status).toBe(303);
+    }
+    expect(await unavailableCounts()).toEqual({ reports: 0, appeals: 0 });
+    expect(await count("staff_case_commands WHERE decision='close'")).toBe(3);
+    expect(
+        await count(
+            "staff_audit WHERE action IN ('close_report','close_appeal')",
+        ),
+    ).toBe(3);
+    expect(await count("stories WHERE status='deleted'")).toBe(1);
+    expect(await prune(29)).toBe(0);
+    await env.db
+        .prepare("INSERT INTO retention_hold(story,held) VALUES(1,1)")
+        .run();
+    expect(await prune()).toBe(0);
+    await env.db
+        .prepare("UPDATE retention_hold SET held=0 WHERE story=1")
+        .run();
+    expect(await prune()).toBe(1);
+    expect(
+        await count("reader_comments WHERE body='' AND approved_body IS NULL"),
+    ).toBe(1);
+    expect(await prune()).toBe(0);
+}, 90000);
+
+test("MOD-05: restoring a reported comment never requeues its pending author response", async () => {
+    await submit("comment");
+    const actor = await reviewer();
+    await env.db
+        .prepare(
+            "INSERT INTO reader_response_revisions(comment,command,revision,body,submitted_at) VALUES(1,?,1,?,?)",
+        )
+        .bind(command(), "Synthetic pending reply", now)
+        .run();
+    const item = await detail(actor, report);
+    expect(
+        (await actor.request(item.action, decide(item.fields, "hide"))).status,
+    ).toBe(303);
+    expect(
+        await count("reader_response_revisions WHERE status='cancelled'"),
+    ).toBe(1);
+    await challenge("comment");
+    const review = await detail(actor, appeal);
+    expect(
+        (await actor.request(review.action, decide(review.fields, "restore")))
+            .status,
+    ).toBe(303);
+    expect(
+        (
+            await actor.request(
+                staffPath + "/participation/response/1/decision",
+                {
+                    decision: "approve",
+                    reason_code: "acceptable",
+                    revision_id: "1",
+                    expected_lock_version: "1",
+                    expected_parent_lock_version:
+                        item.fields.expected_parent_lock_version!,
+                    idempotency_key: command(),
+                },
+            )
+        ).status,
+    ).toBe(409);
+    expect(
+        await count(
+            "reader_response_revisions WHERE status IN ('pending','approved')",
+        ),
+    ).toBe(0);
+    expect(
+        await count(
+            "reader_comments WHERE id=1 AND status='public' AND response IS NULL AND response_approved=0",
+        ),
+    ).toBe(1);
 });

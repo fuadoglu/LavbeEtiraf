@@ -10,8 +10,10 @@ import {
     type Language,
 } from "./data";
 import {
+    commentAppeal,
     discussionQuery,
     liveComment,
+    liveThread,
     pages,
     uuid,
     type Comment,
@@ -824,11 +826,13 @@ comments.get("/:locale/comment/:id", async (c) => {
         id = c.req.param("id");
     if (!l || !uuid.test(id)) return c.notFound();
     const row = await c.env.DB.prepare(
-        "SELECT m.status,m.body,m.author_alias,(m.parent IS NULL OR EXISTS(SELECT 1 FROM reader_comments p WHERE p.id=m.parent AND p.story=m.story AND p.parent IS NULL AND " +
-            liveComment("p") +
-            ")) AS thread_live,(SELECT public_id FROM stories WHERE id=m.story AND " +
+        "SELECT m.status,m.body,m.author_alias,m.parent,d.id AS hide_audit,a.id AS appeal," +
+            liveThread +
+            " AS thread_live,(SELECT public_id FROM stories WHERE id=m.story AND " +
             visible +
-            ") story FROM reader_comments m WHERE m.public_id=? AND " +
+            ") story FROM reader_comments m " +
+            commentAppeal +
+            " WHERE m.public_id=? AND " +
             commentsGranted +
             " AND m.status!='deleted' AND m.story IN (SELECT id FROM stories WHERE locale=? AND status!='deleted' AND deleted_at IS NULL)",
     )
@@ -843,6 +847,9 @@ comments.get("/:locale/comment/:id", async (c) => {
             status: string;
             body: string;
             author_alias: string;
+            parent: number | null;
+            hide_audit: number | null;
+            appeal: number | null;
             thread_live: number;
             story: string | null;
         }>();
@@ -868,11 +875,17 @@ comments.get("/:locale/comment/:id", async (c) => {
                 <p lang={l.code}>{row.body}</p>
             </article>
             <a href={url + "/recover"}>{d.recover_comment}</a>
-            {row.story && !!row.thread_live && row.status === "hidden" && (
-                <a href={base + "/appeal/comment/" + id}>
-                    {l.report.appeal_title}
-                </a>
-            )}
+            {row.story &&
+                row.status === "hidden" &&
+                (row.appeal ? (
+                    <p>{l.report.appeal_received}</p>
+                ) : row.hide_audit && row.thread_live ? (
+                    <a href={base + "/appeal/comment/" + id}>
+                        {l.report.appeal_title}
+                    </a>
+                ) : row.parent && !row.hide_audit ? (
+                    <p>{l.report.reply_hidden_with_parent}</p>
+                ) : null)}
             {["unpublished", "public", "hidden"].includes(row.status) && (
                 <form method="post" action={url + "/withdraw"}>
                     <Proof csrf={csrfToken(c)} />

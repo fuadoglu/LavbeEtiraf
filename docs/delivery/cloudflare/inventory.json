@@ -3033,57 +3033,57 @@
     ],
     [
       "app/Http/Controllers/GuestConfessionController.php",
-      116,
+      129,
       "DB::transaction"
     ],
     [
       "app/Http/Controllers/GuestConfessionController.php",
-      127,
+      140,
       "lockForUpdate"
     ],
     [
       "app/Http/Controllers/GuestConfessionController.php",
-      151,
+      160,
       "lockForUpdate"
     ],
     [
       "app/Http/Controllers/GuestConfessionController.php",
-      294,
+      315,
       "DB::transaction"
     ],
     [
       "app/Http/Controllers/GuestConfessionController.php",
-      370,
+      398,
       "DB::transaction"
     ],
     [
       "app/Http/Controllers/GuestConfessionController.php",
-      371,
+      399,
       "lockForUpdate"
     ],
     [
       "app/Http/Controllers/GuestConfessionController.php",
-      427,
+      455,
       "DB::transaction"
     ],
     [
       "app/Http/Controllers/GuestConfessionController.php",
-      428,
+      456,
       "lockForUpdate"
     ],
     [
       "app/Http/Controllers/GuestConfessionController.php",
-      574,
+      602,
       "DB::transaction"
     ],
     [
       "app/Http/Controllers/GuestConfessionController.php",
-      575,
+      603,
       "lockForUpdate"
     ],
     [
       "app/Http/Controllers/GuestConfessionController.php",
-      579,
+      607,
       "lockForUpdate"
     ],
     [
@@ -3413,57 +3413,62 @@
     ],
     [
       "app/Support/Moderation/AppealService.php",
-      33,
+      44,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/AppealService.php",
+      71,
       "DB::transaction"
     ],
     [
       "app/Support/Moderation/AppealService.php",
-      34,
+      72,
       "lockForUpdate"
     ],
     [
       "app/Support/Moderation/AppealService.php",
-      36,
+      74,
       "lockForUpdate"
     ],
     [
       "app/Support/Moderation/AppealService.php",
-      41,
+      79,
       "lockForUpdate"
     ],
     [
       "app/Support/Moderation/AppealService.php",
-      56,
+      98,
       "lockForUpdate"
     ],
     [
       "app/Support/Moderation/AppealService.php",
-      123,
+      166,
       "DB::transaction"
     ],
     [
       "app/Support/Moderation/AppealService.php",
-      124,
+      167,
       "lockForUpdate"
     ],
     [
       "app/Support/Moderation/AppealService.php",
-      125,
+      168,
       "lockForUpdate"
     ],
     [
       "app/Support/Moderation/AppealService.php",
-      132,
-      "lockForUpdate"
-    ],
-    [
-      "app/Support/Moderation/AppealService.php",
-      139,
+      175,
       "lockForUpdate"
     ],
     [
       "app/Support/Moderation/BulkImportHistory.php",
       30,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/CaseTarget.php",
+      25,
       "lockForUpdate"
     ],
     [
@@ -3588,42 +3593,42 @@
     ],
     [
       "app/Support/Moderation/ModerationService.php",
-      408,
+      415,
       "lockForUpdate"
     ],
     [
       "app/Support/Moderation/ModerationService.php",
-      414,
-      "lockForUpdate"
-    ],
-    [
-      "app/Support/Moderation/ModerationService.php",
-      488,
-      "lockForUpdate"
-    ],
-    [
-      "app/Support/Moderation/ModerationService.php",
-      489,
-      "lockForUpdate"
-    ],
-    [
-      "app/Support/Moderation/ModerationService.php",
-      491,
-      "lockForUpdate"
-    ],
-    [
-      "app/Support/Moderation/ModerationService.php",
-      492,
-      "lockForUpdate"
-    ],
-    [
-      "app/Support/Moderation/ModerationService.php",
-      494,
+      421,
       "lockForUpdate"
     ],
     [
       "app/Support/Moderation/ModerationService.php",
       495,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/ModerationService.php",
+      496,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/ModerationService.php",
+      498,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/ModerationService.php",
+      499,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/ModerationService.php",
+      501,
+      "lockForUpdate"
+    ],
+    [
+      "app/Support/Moderation/ModerationService.php",
+      502,
       "lockForUpdate"
     ],
     [
@@ -3689,11 +3694,6 @@
     [
       "app/Support/Moderation/ReportService.php",
       174,
-      "lockForUpdate"
-    ],
-    [
-      "app/Support/Moderation/ReportService.php",
-      181,
       "lockForUpdate"
     ],
     [

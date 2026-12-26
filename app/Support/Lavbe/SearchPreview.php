@@ -13,18 +13,12 @@ final class SearchPreview
             return null;
         }
 
-        $pattern = '~'.preg_quote($query, '~').'~iu';
-        if (preg_match($pattern, $body, $found, PREG_OFFSET_CAPTURE) === 1) {
-            [$matched, $start] = $found[0];
-            $end = $start + strlen($matched);
-        } else {
-            $range = self::accentInsensitiveRange($body, $query, app()->getLocale());
-            if ($range === null) {
-                return null;
-            }
-            [$start, $end] = $range;
-            $matched = substr($body, $start, $end - $start);
+        $range = self::accentInsensitiveRange($body, $query, app()->getLocale());
+        if ($range === null) {
+            return null;
         }
+        [$start, $end] = $range;
+        $matched = substr($body, $start, $end - $start);
 
         $before = substr($body, 0, $start);
         $after = substr($body, $end);

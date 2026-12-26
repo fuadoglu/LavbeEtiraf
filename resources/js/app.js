@@ -511,6 +511,9 @@
         let clean = hasText() ? null : snapshot();
         let failed = false;
         let expires = 0;
+        // Only an opted-in draft may carry an unresolved, session-bound
+        // reference across reloads. Never persist the form key or a byline.
+        let attempt = null;
         let saved;
         const read = () => JSON.parse(localStorage.getItem(draftKey));
         try {
@@ -521,13 +524,14 @@
         if (saved?.version === 2 && saved.expiresAt > Date.now()) {
             optIn.checked = true;
             if (!hasText()) {
+                if (draftScope === 'guest') attempt = saved.attempt || (saved.submission ? 'unknown' : null);
                 characterInput.value = saved.body;
                 title.value = saved.title;
                 restoreOption(topic, saved.topic);
                 syncTopics?.(saved.subtopic ?? '');
                 restoreOption(expectation, saved.expectation);
                 if (reviews && typeof saved.reviews === 'boolean') reviews.checked = saved.reviews;
-                if (!saved.followsPageLanguage) restoreOption(contentLanguage, saved.contentLanguage);
+                if (attempt || !saved.followsPageLanguage) restoreOption(contentLanguage, saved.contentLanguage);
                 clean = snapshot();
                 expires = saved.expiresAt;
             }
@@ -582,6 +586,7 @@
                 const expiresAt = Date.now() + Number(controls.dataset.draftRetentionMs);
                 localStorage.setItem(draftKey, JSON.stringify({
                     ...fields(), version: 2, followsPageLanguage, submission, expiresAt, revision,
+                    ...(attempt ? { attempt } : {}),
                 }));
                 knownRevision = revision;
                 expires = expiresAt;
@@ -607,6 +612,9 @@
         optIn.addEventListener('change', () => {
             if (optIn.checked) saveDraft();
             else if (!forget()) optIn.checked = true;
+            else {
+                try { sessionStorage.removeItem(pendingDraftKey); } catch { /* Storage is optional. */ }
+            }
         });
         clear.addEventListener('click', () => {
             if ((hasText() || privateInput() || knownRevision) && clear.title && !window.confirm(clear.title + '?')) return;
@@ -621,6 +629,7 @@
             }
             if (contentLanguage) contentLanguage.value = defaultLanguage;
             followsPageLanguage = true;
+            attempt = null;
             try { sessionStorage.removeItem(pendingDraftKey); } catch { /* Storage is optional. */ }
             clean = snapshot();
             expires = 0;
@@ -646,6 +655,30 @@
             });
             input.addEventListener('compositionend', () => saveDraft());
         }
+        // A mismatch never creates a second record by itself. Only after a
+        // separate decision, request a fresh form without sending user text.
+        const separateSubmission = async signal => {
+            if (!window.confirm(controls.dataset.newSubmission)) return;
+            const fresh = await window.fetch(draftForm.action, {
+                mode: 'same-origin', credentials: 'same-origin', cache: 'no-store', redirect: 'error', signal,
+            });
+            if (!fresh.ok) throw new Error();
+            const page = new DOMParser().parseFromString(await fresh.text(), 'text/html');
+            const next = page.querySelector('form[data-confession-draft="guest"]');
+            const key = next?.elements.namedItem('idempotency_key')?.value;
+            const csrf = next?.elements.namedItem('_token')?.value;
+            if (!key || !csrf || !next.dataset.draftMarker || !next.dataset.draftAttempt) throw new Error();
+            if (optIn.checked && !canChangeDraft()) return;
+            field('idempotency_key').value = key;
+            field('_token').value = csrf;
+            draftForm.dataset.draftMarker = next.dataset.draftMarker;
+            draftForm.dataset.draftAttempt = next.dataset.draftAttempt;
+            attempt = null;
+            field('age_confirmed').checked = false;
+            try { sessionStorage.removeItem(pendingDraftKey); } catch { /* Storage is optional. */ }
+            if (optIn.checked) saveDraft();
+            else announce('');
+        };
         let sending = false;
         draftForm.addEventListener('submit', async event => {
             if (event?.defaultPrevented) return;
@@ -655,13 +688,26 @@
                 return;
             }
             const submission = draftForm.dataset.draftMarker;
+            const retry = attempt;
+            if (draftScope === 'guest' && optIn.checked && !attempt) attempt = draftForm.dataset.draftAttempt;
             if (saveDraft(submission) && submission) {
                 try { sessionStorage.setItem(pendingDraftKey, submission); } catch { /* Preserve unmatched drafts. */ }
+            }
+            if (draftScope === 'guest' && optIn.checked && blocked) {
+                event?.preventDefault();
+                return;
             }
             sending = true;
             draftForm.setAttribute?.('aria-busy', 'true');
             announce(controls.dataset.sending);
             if (draftScope !== 'guest' || !event || !window.fetch || !submission) {
+                if (event && retry && draftScope === 'guest') {
+                    const hidden = field('draft_attempt') || document.createElement('input');
+                    hidden.type = 'hidden';
+                    hidden.name = 'draft_attempt';
+                    hidden.value = retry;
+                    draftForm.append(hidden);
+                }
                 editor.release();
                 return;
             }
@@ -671,6 +717,7 @@
             const request = new AbortController();
             const timeout = setTimeout(() => request.abort(), 30000);
             const inputs = new URLSearchParams(new FormData(draftForm));
+            if (retry) inputs.set('draft_attempt', retry);
             draftForm.inert = true;
             try {
                 const response = await window.fetch(draftForm.action, {
@@ -679,6 +726,11 @@
                 });
                 if (!response.headers.get('content-type')?.includes('text/html')) throw new Error();
                 const result = new DOMParser().parseFromString(await response.text(), 'text/html');
+                if (response.status === 409 && retry) {
+                    announce(controls.dataset.newSubmission);
+                    await separateSubmission(request.signal);
+                    return;
+                }
                 const receipt = result.querySelector('.submission-result[data-clear-confession-draft="guest"]');
                 if (!response.ok || receipt?.dataset.submission !== submission) {
                     const invalid = result.querySelector('[aria-invalid="true"][name]');
@@ -715,6 +767,7 @@
             }
         });
         window.addEventListener?.('pageshow', () => {
+            field('draft_attempt')?.remove();
             if (sending) announce('');
             sending = false;
         });

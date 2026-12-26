@@ -36,6 +36,7 @@ return [
     'draft_clear_short' => 'Poista luonnos',
     'draft_restore_legacy' => 'Palauta aiempi luonnos',
     'draft_conflict' => 'Toinen välilehti on muuttanut tätä luonnosta. Päivitä sivu ennen jatkamista.',
+    'draft_retry_new' => 'Aiempi lähetyksesi on voinut jo saapua. Tarkista omat kirjoituksesi. Valmistellaanko teksti uudeksi lähetykseksi? Sitä ei lähetetä vielä.',
     'write_rules' => 'lähetysohjeet',
     'write_submit' => 'Lähetä tarkistettavaksi',
     'write_pending_title' => 'Tarinasi tuli perille',

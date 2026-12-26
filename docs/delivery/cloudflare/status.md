@@ -1,5 +1,9 @@
 # Lokal Cloudflare sınağının vəziyyəti
 
+## CF-04 · LAV-185
+
+Hər iki cihaz ünvanında tək, müsbət tam ədəd tələb olunur. Açıq müzakirəsi olmayan cavab səhifəsi 404 qaytarır. Səhifə seçilməyibsə ilkin görünüş qalır.
+
 ## CF-11 · LAV-156
 
 [Qapalı iş mühitinin nəticələri və hədləri](workspace.md). Oxucu və heyət eyni Worker-də işləyir. Yoxlama məlumatı ayrıdır. İstehsala keçid qərarı dəyişməyib.

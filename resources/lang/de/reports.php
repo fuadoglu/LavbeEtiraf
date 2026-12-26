@@ -32,6 +32,7 @@ return [
     'received_legal' => 'Dein rechtlicher Hinweis liegt zur gesonderten vertraulichen Prüfung vor.',
     'back_to_story' => 'Zurück zum Beitrag',
     'appeal_title' => 'Entscheidung anfechten',
+    'reply_hidden_with_parent' => 'Deine Antwort wurde zusammen mit dem ursprünglichen Kommentar ausgeblendet. Es gibt keine eigene Entscheidung zu deiner Antwort, gegen die du Einspruch einlegen kannst.',
     'appeal_intro' => 'Wenn dein eigener Beitrag verborgen wurde, kannst du einmal Einspruch einlegen. Erkläre, was wir erneut prüfen sollen.',
     'appeal_details' => 'Warum sollte der Inhalt wieder sichtbar sein?',
     'appeal_submit' => 'Einspruch senden',

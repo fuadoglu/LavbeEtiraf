@@ -13,7 +13,7 @@
     "bench": "python3 -B scripts/bench.py && tsx bench/scale.ts",
     "load": "python3 -B scripts/load.py",
     "test:evidence": "npm test -- --reporter=default --reporter=json --outputFile.json=.generated/results.json && python3 -B scripts/inventory.py --check --results .generated/results.json --report .generated/scenarios.json",
-    "bench:d1": "tsx bench/d1-budget.ts",
+    "bench:d1": "tsx bench/d1-budget.ts && tsx bench/search-budget.ts",
     "check": "npm run inventory && npm run test:evidence && npm run typecheck && npm run bench && npm run load && npm run bench:d1",
     "migration": "python3 -B scripts/migrate.py",
     "rehearse": "python3 -B scripts/migrate.py --exercise",

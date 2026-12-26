@@ -36,6 +36,7 @@ return [
     'draft_clear_short' => 'Slet kladden',
     'draft_restore_legacy' => 'Gendan en tidligere kladde',
     'draft_conflict' => 'En anden fane har ændret kladden. Genindlæs siden, før du fortsætter.',
+    'draft_retry_new' => 'Det tidligere indlæg kan være modtaget. Tjek dine indlæg. Vil du gøre teksten klar som et nyt indlæg? Den sendes ikke nu.',
     'write_rules' => 'reglerne for indsendelse',
     'write_submit' => 'Send til gennemgang',
     'write_pending_title' => 'Vi har modtaget din historie',

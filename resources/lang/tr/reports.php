@@ -32,6 +32,7 @@ return [
     'received_legal' => 'Hukuki bildirimin ayrı ve gizli olarak incelenecek.',
     'back_to_story' => 'İtirafa dön',
     'appeal_title' => 'Karara itiraz et',
+    'reply_hidden_with_parent' => 'Yanıtınız, asıl yorumla birlikte gizlendi. Yanıtınız hakkında ayrı bir karar verilmediği için itiraz edemezsiniz.',
     'appeal_intro' => 'Gizleme kararına yalnızca içeriği yazan kişi bir kez itiraz edebilir. Neyi yeniden incelememizi istediğini anlat.',
     'appeal_details' => 'Bu içerik neden yeniden görünür olmalı?',
     'appeal_submit' => 'İtirazı gönder',

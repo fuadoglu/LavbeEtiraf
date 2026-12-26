@@ -36,6 +36,7 @@ return [
     'draft_clear_short' => '초안 삭제',
     'draft_restore_legacy' => '이전 초안 복원',
     'draft_conflict' => '다른 탭에서 이 초안을 변경했습니다. 계속하기 전에 페이지를 새로고침하세요.',
+    'draft_retry_new' => '이전 글이 이미 접수되었을 수 있습니다. 내 글을 확인하세요. 이 내용을 새 글로 준비할까요? 지금 전송되지는 않습니다.',
     'write_rules' => '제출 규칙',
     'write_submit' => '검토 요청',
     'write_pending_title' => '이야기가 잘 도착했어요',

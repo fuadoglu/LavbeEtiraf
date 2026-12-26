@@ -32,6 +32,7 @@ return [
     'received_legal' => 'Hüquqi bildiriş ayrıca məxfi baxış növbəsinə əlavə edildi.',
     'back_to_story' => 'Hekayəyə qayıt',
     'appeal_title' => 'Moderasiya qərarına etiraz et',
+    'reply_hidden_with_parent' => 'Cavabınız əsas rəylə birlikdə gizlədilib. Cavabınız barədə ayrıca qərar verilmədiyi üçün etiraz göndərə bilməzsiniz.',
     'appeal_intro' => 'Gizlətmə qərarına yalnız müəllif bir dəfə etiraz edə bilər. Yenidən baxılmalı səbəbi izah et.',
     'appeal_details' => 'Bu məzmun niyə bərpa edilməlidir?',
     'appeal_submit' => 'Etirazı göndər',

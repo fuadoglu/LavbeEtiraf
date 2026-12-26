@@ -3,6 +3,7 @@ import { chromium } from "@playwright/test";
 import { parseHTML } from "linkedom";
 import { describe, expect, test, beforeAll, afterAll } from "vitest";
 import { lab, origin } from "./lab";
+import { preview, searchQuery } from "../src/search";
 import catalog from "../.generated/catalog.json";
 
 const term = "cafe%_!";
@@ -319,6 +320,60 @@ test("mobile topic narrowing, focus and POST pagination with and without JavaScr
         expect(native.requests).toEqual([url, url]);
     } finally {
         await browser.close();
+        await mf.dispose();
+    }
+});
+
+test("preview uses locale folding and preserves whole graphemes", () => {
+    for (const code of ["az", "tr"]) {
+        for (const [body, term, match] of [
+            ["I və İ", "i", "İ"],
+            ["i I", "ı", "I"],
+            ["ı i", "İ", "i"],
+            ["İ ı", "I", "ı"],
+            ["I\u0307 i", "i", "I\u0307"],
+            ["x👩‍💻 çay", "cay", "çay"],
+        ] as const)
+            expect(preview(body, term, code, 160)?.match).toBe(match);
+        expect(preview("I", "i", code, 160)).toBeNull();
+    }
+});
+
+test("bounded FTS and unindexed plans agree at the cap and on literal searches", async () => {
+    const { mf, db } = await lab(
+        Array.from({ length: size + 2 }, (_, i) => ({
+            ...row(i),
+            title: i < size ? 'İşıq "ev"' : "Yol",
+            body: i <= size ? "açıq, küçə %_!" : "açıq, küçə",
+            status: i === 1 ? "hidden" : "public",
+        })),
+    );
+    try {
+        for (const q of ["işıq", '"ev"', "küçə", "%_!", "yol", "İ", "yoxdur"]) {
+            const fields = {
+                q,
+                category: "family",
+                subtopic: "mother",
+                page: 1,
+            };
+            const get = (indexed: boolean) =>
+                searchQuery(
+                    db,
+                    "az",
+                    "2026-12-25 00:00:00",
+                    fields,
+                    indexed,
+                ).all<{ public_id: string; search_total: number }>();
+            const [fast, plain] = await Promise.all([get(true), get(false)]);
+            expect(fast.results, q).toEqual(plain.results);
+            expect(
+                fast.results.some((r) => r.public_id === "synthetic-1"),
+            ).toBe(false);
+            if (q === "işıq" || q === '"ev"')
+                expect(fast.results[0]?.search_total).toBe(size - 1);
+            if (q === "%_!") expect(fast.results[0]?.search_total).toBe(size);
+        }
+    } finally {
         await mf.dispose();
     }
 });

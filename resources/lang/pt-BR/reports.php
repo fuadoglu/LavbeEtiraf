@@ -32,6 +32,7 @@ return [
     'received_legal' => 'Sua notificação jurídica será analisada separadamente e em sigilo.',
     'back_to_story' => 'Voltar ao desabafo',
     'appeal_title' => 'Contestar uma decisão',
+    'reply_hidden_with_parent' => 'Sua resposta foi ocultada junto com o comentário original. Não há uma decisão separada sobre a sua resposta da qual você possa recorrer.',
     'appeal_intro' => 'Só quem publicou o conteúdo ocultado pode contestar a decisão, uma única vez. Conte o que devemos reavaliar.',
     'appeal_details' => 'Por que o conteúdo deveria voltar a aparecer?',
     'appeal_submit' => 'Enviar recurso',

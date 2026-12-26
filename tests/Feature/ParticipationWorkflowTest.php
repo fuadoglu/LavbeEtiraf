@@ -17,6 +17,7 @@ use Illuminate\Session\ArraySessionHandler;
 use Illuminate\Session\Store;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class ParticipationWorkflowTest extends TestCase
@@ -69,7 +70,10 @@ class ParticipationWorkflowTest extends TestCase
         $this->assertDatabaseCount('confession_comment_revisions', 1);
     }
 
-    public function test_remembered_device_owns_comments_without_per_comment_cookies_and_forget_preserves_recovery(): void
+    #[TestWith([1])]
+    #[TestWith([200])]
+    #[TestWith([250])]
+    public function test_forget_device_does_not_issue_per_record_deletion_headers(int $count): void
     {
         $confession = $this->publishedConfession();
         $deviceToken = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
@@ -80,7 +84,7 @@ class ParticipationWorkflowTest extends TestCase
         $session->start();
         $request->setLaravelSession($session);
 
-        for ($index = 0; $index < 200; $index++) {
+        for ($index = 0; $index < $count; $index++) {
             app(ParticipationService::class)->submitComment(
                 $request,
                 $confession->public_id,
@@ -90,13 +94,20 @@ class ParticipationWorkflowTest extends TestCase
                 $deviceToken,
             );
         }
-        $this->assertDatabaseCount('confession_comments', 200);
-        $this->assertSame(200, DB::table('comment_ownerships')->where('device_token_hash', hash_hmac('sha256', $deviceToken, (string) config('app.key')))->count());
+        $this->assertDatabaseCount('confession_comments', $count);
+        $this->assertSame($count, DB::table('comment_ownerships')->where('device_token_hash', hash_hmac('sha256', $deviceToken, (string) config('app.key')))->count());
 
-        $this->withCookie('lavbe_device', $deviceToken)->post('/en/my/device/forget')->assertRedirect('/en/my/device');
+        $this->defaultCookies = [];
+        $response = $this->withCookie('lavbe_device', $deviceToken)->post('/en/my/device/forget')
+            ->assertRedirect('/en/my/device')->assertCookieExpired('lavbe_device');
+        $cookies = $response->headers->getCookies();
+        $this->assertLessThan(4096, array_sum(array_map(fn ($cookie) => strlen((string) $cookie), $cookies)));
+        foreach ($cookies as $cookie) {
+            $this->assertDoesNotMatchRegularExpression('/^lavbe_(owner|comment)_/i', $cookie->getName());
+        }
         $this->assertSame(0, DB::table('comment_ownerships')->where('device_token_hash', hash_hmac('sha256', $deviceToken, (string) config('app.key')))->count());
         $this->assertNull($confession->ownership()->value('device_token_hash'));
-        $this->assertSame(200, DB::table('comment_ownerships')->whereNotNull('owner_token_hash')->count());
+        $this->assertSame($count, DB::table('comment_ownerships')->whereNotNull('owner_token_hash')->count());
     }
 
     public function test_remembered_comment_endpoint_sets_one_shared_device_cookie(): void

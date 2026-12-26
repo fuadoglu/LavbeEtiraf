@@ -36,6 +36,7 @@ return [
     'draft_clear_short' => 'Elimina la bozza',
     'draft_restore_legacy' => 'Ripristina una bozza precedente',
     'draft_conflict' => 'Un’altra scheda ha modificato questa bozza. Ricarica la pagina prima di continuare.',
+    'draft_retry_new' => 'Il tuo invio precedente potrebbe essere già arrivato. Controlla i tuoi post. Vuoi preparare questo testo per un nuovo invio? Non sarà inviato ora.',
     'write_rules' => 'regole di invio',
     'write_submit' => 'Invia per la revisione',
     'write_pending_title' => 'Abbiamo ricevuto la tua storia',
