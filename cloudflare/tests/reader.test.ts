@@ -141,7 +141,8 @@ test("language switch retains only valid navigation parameters and rejects tampe
 });
 test("language selection keeps the seven legal documents across all locales, not unrelated copy keys", async () => {
     const { post } = browser();
-    for (const { segment } of languages) {
+    // Each locale models a different visitor. A single visitor is limited to 60 changes per minute.
+    for (const [i, { segment }] of languages.entries()) {
         const locale = segment === "en" ? "az" : "en";
         for (const page of [
             "terms",
@@ -152,10 +153,14 @@ test("language selection keeps the seven legal documents across all locales, not
             "data_request",
             "operator",
         ]) {
-            const r = await post("/" + segment + "/language", {
-                locale,
-                return_to: "/" + segment + "/legal/" + page + "?ignore=1",
-            });
+            const r = await post(
+                "/" + segment + "/language",
+                {
+                    locale,
+                    return_to: "/" + segment + "/legal/" + page + "?ignore=1",
+                },
+                { "CF-Connecting-IP": "192.0.2." + (i + 1) },
+            );
             expect(r.status).toBe(303);
             expect(r.headers.get("location")).toBe(
                 "/" + locale + "/legal/" + page,
