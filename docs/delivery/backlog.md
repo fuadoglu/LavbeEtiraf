@@ -1084,3 +1084,9 @@ Yuxarıdakı doqquz PR-ın son versiyasını birlikdə yoxla. Əvvəlcə tətbiq
 **Issue:** [#374](https://github.com/fuadoglu/LavbeEtiraf/issues/374). **Asılılıq:** LAV-179. **Qəbul:** OWN-07.
 
 Laravel-də bir cihazın bütün girişlərini ləğv et. Sorğuda olmayan hər etiraf və rəy üçün kuki silmə başlığı yaratma. 1, 200 və 250 rəy, köhnə giriş, yad sessiya və bərpa ssenarilərini yoxla.
+
+## LAV-184 · Açıq AI etiraflarının maya dəyəri
+
+**Issue:** [#375](https://github.com/fuadoglu/LavbeEtiraf/issues/375). **Asılılıq:** LAV-179. **Qəbul:** AI-12.
+
+Laravel hesabatında aylıq yaradılma xərcini həmin işlərdən açıq qalan unikal AI etiraflarının sayına böl. Gizlətmə, bərpa və silinmə zamanı tarixçəni və xərc cəmlərini qoru.
