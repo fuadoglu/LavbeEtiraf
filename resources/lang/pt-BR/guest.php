@@ -31,7 +31,7 @@ return [
     'write_advice' => 'Receber conselhos',
     'write_age' => 'Confirmo que tenho pelo menos 18 anos e li as :rules.',
     'draft_save_label' => 'Salvar este rascunho neste dispositivo por 7 dias',
-    'draft_storage_note' => 'Não selecione esta opção em um dispositivo compartilhado. Você pode apagar o rascunho a qualquer momento.',
+    'draft_storage_note' => 'Não selecione esta opção em um dispositivo compartilhado. Você pode apagar o rascunho a qualquer momento. Após 7 dias, o rascunho será excluído na próxima vez que você abrir o Lavbe ou voltar à página.',
     'draft_clear' => 'Apagar o texto e o rascunho salvo',
     'draft_clear_short' => 'Apagar rascunho',
     'draft_restore_legacy' => 'Restaurar um rascunho anterior',

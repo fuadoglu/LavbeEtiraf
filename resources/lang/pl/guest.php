@@ -31,7 +31,7 @@ return [
     'write_advice' => 'Otrzymać poradę',
     'write_age' => 'Potwierdzam, że mam co najmniej 18 lat i znam :rules.',
     'draft_save_label' => 'Zapisz szkic na tym urządzeniu na 7 dni',
-    'draft_storage_note' => 'Nie wybieraj tej opcji na współdzielonym urządzeniu. Szkic możesz usunąć w każdej chwili.',
+    'draft_storage_note' => 'Nie wybieraj tej opcji na współdzielonym urządzeniu. Szkic możesz usunąć w każdej chwili. Po 7 dniach szkic zostanie usunięty przy następnym otwarciu Lavbe lub powrocie na stronę.',
     'draft_clear' => 'Usuń tekst i zapisany szkic',
     'draft_clear_short' => 'Usuń szkic',
     'draft_restore_legacy' => 'Przywróć wcześniejszy szkic',

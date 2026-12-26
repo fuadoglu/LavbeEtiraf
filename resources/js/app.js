@@ -417,18 +417,48 @@
         refresh();
         return { release, refresh, resume };
     };
+    // A device may hold separate guest, account, staff and calendar drafts.
+    // Do not restore other scopes or infer ownership from arbitrary keys.
+    const draftName = /^lavbe-confession-draft:(?:guest|[0-9a-f]{64})$/;
+    const readCurrentDraft = key => {
+        const raw = localStorage.getItem(key);
+        const saved = JSON.parse(raw);
+        if (saved?.version !== 2 || !Number.isSafeInteger(saved.expiresAt) || saved.expiresAt > Date.now()) return saved;
+        // Another tab can replace this value before its storage event arrives.
+        const latest = localStorage.getItem(key);
+        if (latest !== raw) return JSON.parse(latest);
+        localStorage.removeItem(key);
+        return null;
+    };
+    const refreshShortcut = () => {
+        if (!draftShortcut) return;
+        try {
+            const saved = readCurrentDraft('lavbe-confession-draft:' + draftShortcut.dataset.deviceDraft);
+            draftShortcut.hidden = !(saved?.version === 2 && saved.expiresAt > Date.now() && (saved.body || saved.title));
+        } catch { draftShortcut.hidden = true; }
+    };
+    const cleanExpiredDrafts = () => {
+        try {
+            // Snapshot names first. Removing an entry changes storage indices.
+            const keys = [];
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (draftName.test(key)) keys.push(key);
+            }
+            for (const key of keys) {
+                try { readCurrentDraft(key); } catch { /* Leave unknown formats alone. */ }
+            }
+        } catch { /* Storage may be unavailable on this device. */ }
+        refreshShortcut();
+    };
+    cleanExpiredDrafts();
+    window.addEventListener?.('pageshow', cleanExpiredDrafts);
+    window.addEventListener?.('focus', cleanExpiredDrafts);
+    document.addEventListener?.('visibilitychange', () => {
+        if (!document.hidden) cleanExpiredDrafts();
+    });
+    if (draftShortcut) window.addEventListener?.('storage', refreshShortcut);
     try {
-        if (draftShortcut) {
-            const key = 'lavbe-confession-draft:' + draftShortcut.dataset.deviceDraft;
-            const refresh = () => {
-                const saved = JSON.parse(localStorage.getItem(key));
-                draftShortcut.hidden = !(saved?.version === 2 && saved.expiresAt > Date.now() && (saved.body || saved.title));
-                if (saved?.expiresAt <= Date.now()) localStorage.removeItem(key);
-            };
-            refresh();
-            window.addEventListener?.('storage', refresh);
-            window.addEventListener?.('pageshow', refresh);
-        }
         // Older keys mixed guest, account and staff drafts, so their owner cannot be verified.
         localStorage.removeItem('lavbe-confession-draft');
         sessionStorage.removeItem('lavbe-tab-draft');
@@ -440,7 +470,8 @@
         try {
             const pending = sessionStorage.getItem(pendingDraftKey);
             if (!pending || pending !== receipt.dataset.submission || receipt.dataset.clearConfessionDraft !== draftScope) return;
-            if (JSON.parse(localStorage.getItem(draftKey))?.submission === pending) localStorage.removeItem(draftKey);
+            const raw = localStorage.getItem(draftKey);
+            if (JSON.parse(raw)?.submission === pending && localStorage.getItem(draftKey) === raw) localStorage.removeItem(draftKey);
             sessionStorage.removeItem(pendingDraftKey);
         } catch { /* Preserve a draft if the receipt cannot be matched. */ }
     };
@@ -483,11 +514,7 @@
         let saved;
         const read = () => JSON.parse(localStorage.getItem(draftKey));
         try {
-            saved = read();
-            if (saved?.expiresAt <= Date.now()) {
-                localStorage.removeItem(draftKey);
-                saved = null;
-            }
+            saved = readCurrentDraft(draftKey);
         } catch { /* Report storage failure on opt-in. */ }
         let knownRevision = saved?.revision ?? null;
         let blocked = false;
@@ -522,7 +549,10 @@
         const canChangeDraft = () => {
             if (blocked) return false;
             try {
-                if ((read()?.revision ?? null) === knownRevision) return true;
+                const current = read();
+                // Expiry removes the saved copy, not the text still open in this editor.
+                if (!current && expired()) knownRevision = null;
+                if ((current?.revision ?? null) === knownRevision) return true;
                 blocked = true;
                 conflict.hidden = false;
             } catch { /* Unreadable revisions cannot be replaced safely. */ }
@@ -599,12 +629,15 @@
             updateRemaining();
             editor.refresh();
         });
-        window.addEventListener?.('storage', event => {
-            if (optIn.checked && (event.key === draftKey || event.key === null)) canChangeDraft();
-        });
         const verify = () => {
             if (optIn.checked && canChangeDraft() && expired()) fail();
         };
+        window.addEventListener?.('storage', event => {
+            if (event.key === draftKey || event.key === null) verify();
+        });
+        document.addEventListener?.('visibilitychange', () => {
+            if (!document.hidden) verify();
+        });
         window.addEventListener?.('pageshow', verify);
         window.addEventListener?.('focus', verify);
         for (const input of [characterInput, title]) {

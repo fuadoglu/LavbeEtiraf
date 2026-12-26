@@ -31,7 +31,7 @@ return [
     'write_advice' => 'Recibir consejos',
     'write_age' => 'Confirmo que tengo al menos 18 años y que he leído las :rules.',
     'draft_save_label' => 'Guardar este borrador en este dispositivo durante 7 días',
-    'draft_storage_note' => 'No lo selecciones en un dispositivo compartido. Puedes borrar el borrador cuando quieras.',
+    'draft_storage_note' => 'No lo selecciones en un dispositivo compartido. Puedes borrar el borrador cuando quieras. Pasados 7 días, el borrador se elimina la próxima vez que abras Lavbe o vuelvas a la página.',
     'draft_clear' => 'Borrar el texto y el borrador guardado',
     'draft_clear_short' => 'Borrar borrador',
     'draft_restore_legacy' => 'Restaurar un borrador anterior',

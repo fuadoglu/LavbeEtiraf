@@ -31,7 +31,7 @@ return [
     'write_advice' => 'Få råd',
     'write_age' => 'Jeg bekrefter at jeg er minst 18 år og har lest :rules.',
     'draft_save_label' => 'Lagre utkastet på denne enheten i 7 dager',
-    'draft_storage_note' => 'Ikke velg dette på en delt enhet. Du kan slette utkastet når som helst.',
+    'draft_storage_note' => 'Ikke velg dette på en delt enhet. Du kan slette utkastet når som helst. Etter 7 dager slettes utkastet neste gang du åpner Lavbe eller går tilbake til siden.',
     'draft_clear' => 'Slett teksten og det lagrede utkastet',
     'draft_clear_short' => 'Slett utkastet',
     'draft_restore_legacy' => 'Gjenopprett et tidligere utkast',

@@ -31,7 +31,7 @@ return [
     'write_advice' => 'Get advice',
     'write_age' => 'I confirm that I am at least 18 and have read the :rules.',
     'draft_save_label' => 'Save this draft on this device for 7 days',
-    'draft_storage_note' => 'Do not select this on a shared device. You can erase the draft at any time.',
+    'draft_storage_note' => 'Do not select this on a shared device. You can erase the draft at any time. After 7 days, the draft is deleted the next time you open Lavbe or return to the page.',
     'draft_clear' => 'Erase the text and saved draft',
     'draft_clear_short' => 'Delete draft',
     'draft_restore_legacy' => 'Restore an earlier draft',

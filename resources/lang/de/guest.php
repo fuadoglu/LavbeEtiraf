@@ -31,7 +31,7 @@ return [
     'write_advice' => 'Rat erhalten',
     'write_age' => 'Ich bestätige, dass ich mindestens 18 Jahre alt bin und die :rules gelesen habe.',
     'draft_save_label' => 'Diesen Entwurf 7 Tage auf diesem Gerät speichern',
-    'draft_storage_note' => 'Auf einem gemeinsam genutzten Gerät nicht auswählen. Du kannst den Entwurf jederzeit löschen.',
+    'draft_storage_note' => 'Auf einem gemeinsam genutzten Gerät nicht auswählen. Du kannst den Entwurf jederzeit löschen. Nach 7 Tagen wird der Entwurf gelöscht, sobald du Lavbe wieder öffnest oder zur Seite zurückkehrst.',
     'draft_clear' => 'Text und gespeicherten Entwurf löschen',
     'draft_clear_short' => 'Entwurf löschen',
     'draft_restore_legacy' => 'Früheren Entwurf wiederherstellen',

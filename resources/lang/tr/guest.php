@@ -31,7 +31,7 @@ return [
     'write_advice' => 'Tavsiye almak',
     'write_age' => '18 yaşında veya daha büyük olduğumu ve :rules okuduğumu onaylıyorum.',
     'draft_save_label' => 'Bu taslağı bu cihazda 7 gün sakla',
-    'draft_storage_note' => 'Paylaşılan bir cihazda bunu seçme. Taslağı istediğin zaman silebilirsin.',
+    'draft_storage_note' => 'Paylaşılan bir cihazda bunu seçme. Taslağı istediğin zaman silebilirsin. 7 gün geçtikten sonra Lavbe’yi tekrar açtığında veya sayfaya döndüğünde taslak silinir.',
     'draft_clear' => 'Metni ve kayıtlı taslağı sil',
     'draft_clear_short' => 'Taslağı sil',
     'draft_restore_legacy' => 'Önceki taslağı geri yükle',

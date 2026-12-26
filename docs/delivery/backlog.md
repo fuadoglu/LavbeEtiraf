@@ -1019,6 +1019,12 @@ Ayrıca təsdiqlənən HTTPS resursu üçün Google faylı yalnız öz ünvanın
 
 Yazı səhifəsinə təkrar keçidi, Unicode limitlərini və könüllü qaralamanı sına. Mobil menyu, ilk razılıq, redaktor və müzakirə keçidinin [ölçmələrini](ui-writing-166.md) sintetik lokal mühitdə təkrarla.
 
+## LAV-176 · Qaralamanın müddəti və planlaşdırılmış yazının təsdiqi
+
+**Issue:** [#361](https://github.com/fuadoglu/LavbeEtiraf/issues/361). **Asılılıq:** LAV-166. **Qəbul:** PWA-03, LOC-06, MOD-16, LOC-02.
+
+Hər iki tətbiqdə [cihazdakı qaralamanı](../architecture/system.md) 7 gün keçdikdən sonra növbəti istifadədə təmizlə. Laravel-də uğurlu planlaşdırmanın təsdiqini cari göndərişlə əlaqələndir. Fərqli vərəqləri və digər nüsxələrin qorunmasını sintetik mətnlə yoxla.
+
 ## LAV-167 · D1 oxunuşları və aylıq xərc
 
 **Issue:** [#344](https://github.com/fuadoglu/LavbeEtiraf/issues/344). **Asılılıq:** LAV-166. **Qəbul:** CF-02, CF-10, SEO-19.
