@@ -335,6 +335,7 @@ class GuestConfessionController extends Controller
                 if ($aliasAttempt < 4 && ConfessionSubmission::aliasCollision($exception)) {
                     continue;
                 }
+
                 return $this->previousSubmission($request, $idempotencyHash, $fingerprint, $deviceToken)
                     ?? $this->submissionFailure($exception);
             }
