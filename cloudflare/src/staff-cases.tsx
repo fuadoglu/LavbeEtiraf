@@ -5,6 +5,7 @@ import { lang, languages, type Language } from "./data";
 import type { ReaderApp, ReaderContext } from "./grants";
 import { Pagination } from "./search-page";
 import { csrfToken, recoveryHash } from "./session";
+import { reportIdentity, reportRemoval } from "./report-retention";
 import { activeAdminSql, currentStaff, type Staff } from "./staff-auth";
 import { audit } from "./staff-effects";
 import { Assignment, format, guard, preserved } from "./staff-queue";
@@ -58,7 +59,8 @@ type Details = Summary & {
 type Submission = {
     reason_code: string | null;
     created_at: string;
-    encrypted_details: number[] | null;
+    encrypted_details: number[] | string | null;
+    identity?: string;
     payload_fingerprint: string;
     total: number;
 };
@@ -486,8 +488,22 @@ async function messages(ctx: Context, item: Details, rows: Submission[]) {
     // fingerprint back to the parent, target and channel before rendering.
     return Promise.all(
         rows.map(async (row) => {
+            if (typeof row.encrypted_details === "string") {
+                if (
+                    appeal ||
+                    !row.identity ||
+                    row.encrypted_details !==
+                        (await reportRemoval(c.env, row.identity))
+                )
+                    throw Error("Case evidence unavailable");
+                return {
+                    text: null,
+                    reason: row.reason_code,
+                    created: row.created_at,
+                };
+            }
             let text = "";
-            if (row.encrypted_details?.length) {
+            if (row.encrypted_details !== null) {
                 const bytes = new Uint8Array(row.encrypted_details);
                 const data = await crypto.subtle.decrypt(
                     {
@@ -539,7 +555,9 @@ async function detail(ctx: Context) {
     const submissions = reports
         ? db
               .prepare(
-                  "SELECT h.reason_code,h.encrypted_details,h.payload_fingerprint,h.created_at,count(*) OVER() total FROM reader_report_submissions h " +
+                  "SELECT h.reason_code,h.encrypted_details,h.payload_fingerprint,h.created_at," +
+                      reportIdentity +
+                      " AS identity,count(*) OVER() total FROM reader_report_submissions h " +
                       "WHERE EXISTS(SELECT 1" +
                       scope.sql +
                       " AND h.story=g.story AND h.target_id=g.target_id AND h.target_type=g.target_type AND h.channel=g.channel) ORDER BY h.created_at,h.id LIMIT ? OFFSET ?",
@@ -700,6 +718,11 @@ async function detail(ctx: Context) {
                                     </strong>
                                 )}
                                 {format(l, entry.created)}
+                                {entry.text === null && (
+                                    <p class="muted">
+                                        {t.report_details_expired}
+                                    </p>
+                                )}
                                 {entry.text && (
                                     <p>
                                         <bdi>{entry.text}</bdi>

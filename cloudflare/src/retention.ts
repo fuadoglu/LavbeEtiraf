@@ -1,4 +1,5 @@
 import type { Bindings } from "./data";
+import { reportIdentity, reportRemoval } from "./report-retention";
 import { publicRequest, productionOrigin } from "./workspace-runtime";
 import { epoch, sqlTime } from "./staff-calendar";
 import catalog from "../.generated/catalog.json";
@@ -12,9 +13,9 @@ export const productionRetention = Object.freeze({
     deleted: 30,
 });
 const guard = (story: string) =>
-    " NOT EXISTS(SELECT 1 FROM retention_hold h WHERE h.story=" +
+    " NOT EXISTS(SELECT 1 FROM retention_hold hold WHERE hold.story=" +
     story +
-    " AND h.held=1) AND NOT EXISTS(SELECT 1 FROM reader_report_groups g WHERE g.story=" +
+    " AND hold.held=1) AND NOT EXISTS(SELECT 1 FROM reader_report_groups g WHERE g.story=" +
     story +
     " AND g.status='pending') AND NOT EXISTS(SELECT 1 FROM reader_appeals a WHERE a.story=" +
     story +
@@ -31,7 +32,7 @@ export async function redact(env: Bindings, now: string) {
     const db = env.DB,
         batch = catalog.operations.retentionBatch,
         statements: D1PreparedStatement[] = [];
-    function add(days: number | undefined, sql: string) {
+    function cutoff(days?: number) {
         if (
             days === undefined ||
             !Number.isSafeInteger(days) ||
@@ -39,11 +40,12 @@ export async function redact(env: Bindings, now: string) {
             days > 36500
         )
             return;
-        statements.push(
-            db
-                .prepare(sql + " LIMIT ?)")
-                .bind(sqlTime(epoch(now) - days * 86400000), batch),
-        );
+        return sqlTime(epoch(now) - days * 86400000);
+    }
+    function add(days: number | undefined, sql: string) {
+        const until = cutoff(days);
+        if (until)
+            statements.push(db.prepare(sql + " LIMIT ?)").bind(until, batch));
     }
     // Keep the parent and revision identities so downstream decisions still refer to the same records.
     add(
@@ -56,11 +58,46 @@ export async function redact(env: Bindings, now: string) {
         "UPDATE stories SET title='',body='',folded_title='',folded_body='',author_display_name=NULL WHERE id IN (SELECT s.id FROM staff_story_commands c JOIN stories s ON s.id=c.story WHERE c.decision='reject' AND c.created_at<=? AND s.status IN ('rejected','unpublished') AND s.public_revision IS NULL AND s.approved=0 AND (s.title!='' OR s.body!='' OR s.author_display_name IS NOT NULL) AND NOT EXISTS(SELECT 1 FROM write_revisions r WHERE r.story=s.id AND (r.status!='rejected' OR r.body!='…')) AND " +
             guard("s.id"),
     );
-    add(
-        resolved,
-        "UPDATE reader_report_submissions SET encrypted_details=NULL WHERE id IN (SELECT s.id FROM reader_report_groups r JOIN reader_report_submissions s USING(target_type,target_id,channel) WHERE r.status='resolved' AND r.resolved_at<=? AND s.encrypted_details IS NOT NULL AND " +
-            guard("s.story"),
-    );
+    const until = cutoff(resolved);
+    if (until) {
+        // Sign metadata only. Recheck the exact row, age and holds at write
+        // time in case a new submission reopened the case while signing.
+        const eligible =
+            "typeof(h.encrypted_details)='blob' AND EXISTS(SELECT 1 FROM reader_report_groups r " +
+            "WHERE r.target_type=h.target_type AND r.target_id=h.target_id AND r.channel=h.channel AND r.story=h.story " +
+            "AND r.status='resolved' AND r.resolved_at<=?) AND " +
+            guard("h.story");
+        const { results } = await db
+            .prepare(
+                "SELECT h.id," +
+                    reportIdentity +
+                    " AS identity FROM reader_report_submissions h WHERE " +
+                    eligible +
+                    " LIMIT ?",
+            )
+            .bind(until, batch)
+            .all<{ id: number; identity: string }>();
+        if (results.length) {
+            const markers = await Promise.all(
+                results.map(async ({ id, identity }) => [
+                    id,
+                    identity,
+                    await reportRemoval(env, identity),
+                ]),
+            );
+            statements.push(
+                db
+                    .prepare(
+                        "UPDATE reader_report_submissions AS h SET encrypted_details=j.value->>2 FROM json_each(?) j " +
+                            "WHERE h.id=j.value->>0 AND " +
+                            reportIdentity +
+                            "=j.value->>1 AND " +
+                            eligible,
+                    )
+                    .bind(JSON.stringify(markers), until),
+            );
+        }
+    }
     // The legacy column is NOT NULL. An empty byte string is a tombstone, never decrypt it.
     add(
         resolved,

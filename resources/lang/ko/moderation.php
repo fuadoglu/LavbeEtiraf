@@ -188,6 +188,7 @@ return [
     'priority_urgent' => '긴급',
     'priority_legal' => '법적 통지',
     'report_submissions' => '이 그룹의 신고',
+    'report_details_expired' => '보관 기간이 만료되어 설명이 삭제되었습니다.',
     'reason_no_violation' => '위반 사항 없음',
     'dismiss_report' => '신고 기각',
     'hide_reported_content' => '내용 숨기고 신고 처리 완료',

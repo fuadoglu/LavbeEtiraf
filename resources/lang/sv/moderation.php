@@ -188,6 +188,7 @@ return [
     'priority_urgent' => 'Brådskande',
     'priority_legal' => 'Juridisk anmälan',
     'report_submissions' => 'Anmälningar i gruppen',
+    'report_details_expired' => 'Förklaringen raderades när lagringstiden löpte ut.',
     'reason_no_violation' => 'Inget regelbrott hittades',
     'dismiss_report' => 'Avvisa anmälan',
     'hide_reported_content' => 'Dölj innehållet och avsluta ärendet',

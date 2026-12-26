@@ -947,6 +947,12 @@ Sahibin ayrıca tapşırığı ilə [boş D1 bazası və dinamik Worker](cloudfl
 
 [İctimai keçid](cloudflare/production.md) üçün ayrıca Worker qur. Əsas məzmunu, sonrakı dəyişiklikləri, tarixçəni və sayğacları qoru. Şəxsi giriş və administrator səlahiyyəti ayrılır. Pulsuz tarifdən kənara çıxma. Köhnə arxivə toxunma.
 
+## LAV-172 · Şikayət izahının saxlanma müddəti
+
+**Issue:** [#353](https://github.com/fuadoglu/LavbeEtiraf/issues/353). **Asılılıq:** LAV-146, LAV-158. **Qəbul:** MOD-02, MOD-14, CF-07, OPS-06, LOC-02.
+
+Worker-də [izahın silinməsini](../moderation-privacy.md) qeyd et. Müddətdən əvvəl, təmizləmədən sonra və yeni faktla açılan işdə tarixçəni, dil səlahiyyətini, təkrarı və qərarı yoxla. Saxlanan izahların bütövlük yoxlamasını qoru.
+
 ## LAV-159 · Heyət panelində axtarış və gündəlik işlər
 
 **Issue:** [#328](https://github.com/fuadoglu/LavbeEtiraf/issues/328). **Asılılıq:** LAV-158. **Qəbul:** UI-29, UI-35, UI-36, UI-37, UI-38, CF-04, CF-05.

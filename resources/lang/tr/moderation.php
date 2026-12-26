@@ -188,6 +188,7 @@ return [
     'priority_urgent' => 'Acil',
     'priority_legal' => 'Hukuki bildirim',
     'report_submissions' => 'Bu gruptaki bildirimler',
+    'report_details_expired' => 'Saklama süresi dolduğu için açıklama silindi.',
     'reason_no_violation' => 'İhlal bulunmadı',
     'dismiss_report' => 'Bildirimi reddet',
     'hide_reported_content' => 'İçeriği gizle ve bildirimi kapat',

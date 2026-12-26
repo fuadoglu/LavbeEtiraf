@@ -188,6 +188,7 @@ return [
     'priority_urgent' => 'Urgent',
     'priority_legal' => 'Legal notice',
     'report_submissions' => 'Submissions in this group',
+    'report_details_expired' => 'The explanation was deleted when its retention period ended.',
     'reason_no_violation' => 'No violation found',
     'dismiss_report' => 'Dismiss report',
     'hide_reported_content' => 'Hide content and resolve',
