@@ -273,11 +273,8 @@ test("validation data stays encrypted, scoped, escaped, one-use and outside the 
     ).toBe("");
     const d = await restore(combined);
     expect(d.querySelector("#attack")).toBeNull();
-    // Linkedom keeps entities encoded in textarea text, unlike Chromium.
-    const restored = parseHTML(
-        "<p>" + d.querySelector("#body")?.textContent + "</p>",
-    ).document;
-    expect(restored.querySelector("p")?.textContent === body).toBe(true);
+    // The parser now returns the decoded textarea value, as a browser does.
+    expect(d.querySelector("#body")?.textContent === body).toBe(true);
     for (const id of [
         "title",
         "body",
