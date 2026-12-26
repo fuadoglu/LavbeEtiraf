@@ -401,3 +401,12 @@ test("a service outage records failure without a second reservation or a false s
         ),
     ).toBe(0);
 });
+
+test("MOD-05: readiness fails closed without the pending response cancellation trigger", async () => {
+    await site.db
+        .prepare("DROP TRIGGER IF EXISTS staff_cancel_hidden_responses")
+        .run();
+    const down = await site.mf.dispatchFetch(origin + "/ready");
+    expect(down.status).toBe(503);
+    expect(await down.text()).toBe('{"status":"unavailable"}');
+});

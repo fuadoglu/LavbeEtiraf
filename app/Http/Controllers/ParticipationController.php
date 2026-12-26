@@ -7,6 +7,7 @@ use App\Models\ConfessionComment;
 use App\Support\Http\ResponseHeaders;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Lavbe\RoutePatterns;
+use App\Support\Moderation\AppealService;
 use App\Support\Participation\ParticipationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -184,7 +185,7 @@ class ParticipationController extends Controller
         return redirect()->route('confessions.status', ['locale' => $locale, 'publicId' => $publicId])->with('status', __('participation.reviews_saved'));
     }
 
-    public function commentStatus(Request $request, string $locale, string $commentPublicId, ParticipationService $participation): Response
+    public function commentStatus(Request $request, string $locale, string $commentPublicId, ParticipationService $participation, AppealService $appeals): Response
     {
         $comment = ConfessionComment::query()
             ->with(['confession', 'revisions' => fn ($query) => $query->orderByDesc('revision')->limit(1)])
@@ -192,7 +193,9 @@ class ParticipationController extends Controller
             ->where('public_id', $commentPublicId)->firstOrFail();
         abort_unless($participation->ownsComment($request, $comment), 404);
 
-        return response()->view('participation.comment-status', compact('comment'))
+        $appealState = $appeals->commentAppealState($comment);
+
+        return response()->view('participation.comment-status', compact('comment', 'appealState'))
             ->header('Cache-Control', ResponseHeaders::CACHE_PRIVATE_NO_STORE)
             ->header('X-Robots-Tag', ResponseHeaders::ROBOTS_NO_ARCHIVE)
             ->header('Referrer-Policy', ResponseHeaders::REFERRER_NO_REFERRER);

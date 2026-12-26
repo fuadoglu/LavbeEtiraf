@@ -418,3 +418,34 @@ test('calendar form and redirect share storage across two tabs but only consume 
     assert.equal(browser.has(key), false);
     assert.equal(second.has(pending), false);
 });
+
+test('only an opted-in guest carries an unresolved submission across language changes', () => {
+    const key = 'lavbe-confession-draft:guest';
+    for (const allowed of [false, true]) {
+        const tab = new Map();
+        const {nodes, stored} = setup({}, 'guest', 'az', {tab});
+        nodes.form.dataset.draftMarker = 'synthetic-receipt';
+        nodes.form.dataset.draftAttempt = 'synthetic-reference';
+        nodes.body.value = 'Synthetic pending draft';
+        nodes.optIn.checked = allowed;
+        nodes.form.listeners.submit();
+        if (!allowed) {
+            assert.equal(stored.size, 0);
+            continue;
+        }
+        const saved = JSON.parse(stored.get(key));
+        assert.equal(saved.attempt, 'synthetic-reference');
+        assert.equal(stored.get(key).includes('test-key'), false);
+        const restored = setup(stored, 'guest', 'de', {tab}).nodes;
+        assert.equal(restored.contentLocale.value, 'az');
+        restored.body.value = 'Changed text';
+        restored.body.listeners.input({isComposing: false});
+        assert.equal(JSON.parse(stored.get(key)).attempt, 'synthetic-reference');
+        restored.optIn.checked = false;
+        restored.optIn.listeners.change();
+        assert.equal(tab.size, 0);
+        assert.equal(stored.size, 0);
+        restored.clear.listeners.click();
+        assert.equal(stored.size, 0);
+    }
+});

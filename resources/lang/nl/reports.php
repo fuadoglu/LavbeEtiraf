@@ -32,6 +32,7 @@ return [
     'received_legal' => 'Je juridische melding wordt apart en vertrouwelijk beoordeeld.',
     'back_to_story' => 'Terug naar het verhaal',
     'appeal_title' => 'Bezwaar maken',
+    'reply_hidden_with_parent' => 'Je antwoord is samen met de oorspronkelijke reactie verborgen. Er is geen afzonderlijk besluit over je antwoord waartegen je bezwaar kunt maken.',
     'appeal_intro' => 'Alleen de schrijver kan eenmalig bezwaar maken tegen het verbergen van een bijdrage. Leg uit wat opnieuw bekeken moet worden.',
     'appeal_details' => 'Waarom moet deze bijdrage weer zichtbaar worden?',
     'appeal_submit' => 'Bezwaar versturen',

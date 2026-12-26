@@ -36,6 +36,7 @@ return [
     'draft_clear_short' => 'Supprimer le brouillon',
     'draft_restore_legacy' => 'Restaurer un ancien brouillon',
     'draft_conflict' => 'Un autre onglet a modifié ce brouillon. Recharge cette page avant de continuer.',
+    'draft_retry_new' => 'Ton envoi précédent a peut-être déjà été reçu. Vérifie tes publications. Préparer ce texte pour un nouvel envoi ? Rien ne sera envoyé maintenant.',
     'write_rules' => 'règles de publication',
     'write_submit' => 'Envoyer pour examen',
     'write_pending_title' => 'Votre témoignage est bien arrivé',

@@ -391,6 +391,7 @@ detail.get("/:locale/confession/:id", async (c) => {
         seriesLast = Math.max(1, Math.ceil(counts.series / d.continuations));
     const thread = batch[4]?.results[0] as { n: number } | undefined;
     if (
+        (searchParams.has("reply_page") && !thread) ||
         page.comments_page > commentsLast ||
         page.continuations_page > seriesLast ||
         (thread &&

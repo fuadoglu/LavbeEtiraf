@@ -36,6 +36,7 @@ return [
     'draft_clear_short' => 'Qaralamanı sil',
     'draft_restore_legacy' => 'Əvvəlki qaralamanı bərpa et',
     'draft_conflict' => 'Başqa tab bu qaralamanı dəyişib. Davam etməzdən əvvəl səhifəni yenilə.',
+    'draft_retry_new' => 'Əvvəlki yazı artıq qəbul edilmiş ola bilər. “Mənim” bölməsini yoxla. Bu mətni ayrıca göndəriş üçün hazırla? İndi göndərilməyəcək.',
     'write_rules' => 'paylaşım qaydalarını',
     'write_submit' => 'Baxışa göndər',
     'write_pending_title' => 'Etirafını aldıq',

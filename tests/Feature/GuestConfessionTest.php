@@ -42,6 +42,7 @@ class GuestConfessionTest extends TestCase
             ->assertSessionHasErrors('content_locale');
         $this->assertDatabaseCount('confessions', 0);
         $this->post('/az/write', $payload)->assertCreated()->assertSee('Português');
+        $this->withCookie(config('session.cookie'), session()->getId());
         $this->post('/en/write', $payload)->assertOk()->assertViewIs('confessions.duplicate');
         $this->post('/az/write', [...$payload, 'content_locale' => 'az'])->assertConflict();
         $this->assertDatabaseCount('confessions', 1);
@@ -272,6 +273,10 @@ class GuestConfessionTest extends TestCase
         $this->assertSame(hash_hmac('sha256', session()->getId(), (string) config('app.key')), $confession->ownership->session_token_hash);
         $this->assertSame($confession->ownership->session_token_hash, $confession->ownership->owner_token_hash);
 
+        $owner = session()->getId();
+        $this->withCookie(config('session.cookie'), str_repeat('f', 40))
+            ->post('/az/write', $payload)->assertConflict()->assertDontSee($secret);
+        $this->withCookie(config('session.cookie'), $owner);
         $this->post('/az/write', $payload)
             ->assertOk()
             ->assertSee('Bu göndəriş artıq qeydə alınıb')
@@ -283,6 +288,63 @@ class GuestConfessionTest extends TestCase
         $this->post('/az/write', $payload)
             ->assertStatus(409)
             ->assertSee(__('guest.write_conflict_body'));
+        $this->assertDatabaseCount('confessions', 1);
+    }
+
+    private function attemptForm(string $locale = 'az'): array
+    {
+        $form = $this->get('/'.$locale.'/write')->assertOk()->getContent();
+        $this->assertSame(1, preg_match('/name="idempotency_key" value="([^"]+)"/', $form, $keys));
+        $this->assertSame(1, preg_match('/data-draft-attempt="([^"]+)"/', $form, $attempts));
+        $this->assertSame(1, preg_match('/data-draft-marker="([a-f0-9]{64})"/', $form, $markers));
+        $this->assertFalse(str_contains($attempts[1], $keys[1]) || str_contains($attempts[1], session()->getId()));
+
+        $this->withCookie(config('session.cookie'), session()->getId());
+
+        return [$keys[1], $attempts[1], $markers[1]];
+    }
+
+    public function test_opted_in_retry_uses_the_original_result_after_reload_and_language_change(): void
+    {
+        [$key, $attempt] = $this->attemptForm();
+        $original = $this->payload($key) + ['content_locale' => 'az'];
+        $lost = $this->post('/az/write', $original)->assertCreated();
+        $this->assertSame(1, preg_match('/<code dir="ltr">([A-Za-z0-9_-]{43})<\/code>/', $lost->getContent(), $secret));
+        [$fresh, , $marker] = $this->attemptForm('fr');
+        $this->assertTrue($fresh !== $key);
+        $retry = ['draft_attempt' => $attempt, 'idempotency_key' => $fresh] + $original;
+        $this->post('/fr/write', $retry)->assertOk()->assertViewIs('confessions.duplicate')
+            ->assertSee('data-submission="'.$marker.'"', false)->assertDontSee($secret[1]);
+        foreach (['title' => 'Different title', 'body' => 'Edited content', 'content_locale' => 'fr', 'author_display_name' => 'Synthetic name'] as $name => $value) {
+            $this->post('/fr/write', [$name => $value] + $retry)->assertConflict()->assertDontSee('data-clear-confession-draft');
+        }
+        $this->assertDatabaseCount('confessions', 1);
+        $this->assertDatabaseCount('confession_revisions', 1);
+        $this->assertDatabaseCount('confession_ownerships', 1);
+        $this->assertDatabaseHas('confessions', ['status' => 'unpublished', 'locale' => 'az']);
+        // A valid attempt is never an ownership grant after revocation.
+        Confession::query()->sole()->ownership()->update(['session_token_hash' => str_repeat('0', 64)]);
+        $this->post('/fr/write', $retry)->assertConflict()->assertDontSee($secret[1]);
+    }
+
+    public function test_retry_arriving_first_is_unique_and_foreign_expired_or_invalid_attempts_cannot_submit(): void
+    {
+        [$key, $attempt] = $this->attemptForm();
+        [$fresh] = $this->attemptForm();
+        $retry = ['draft_attempt' => $attempt] + $this->payload($fresh);
+        foreach (['bad', $attempt.'x', [$attempt]] as $invalid) {
+            $this->post('/az/write', ['draft_attempt' => $invalid] + $retry)->assertConflict();
+        }
+        $this->assertDatabaseCount('confessions', 0);
+        $this->post('/az/write', $retry)->assertCreated();
+        $this->post('/az/write', $this->payload($key))->assertOk()->assertViewIs('confessions.duplicate');
+        [$next, $unused] = $this->attemptForm();
+        $this->travel(7)->days();
+        $this->post('/az/write', ['draft_attempt' => $unused] + $this->payload($next))->assertConflict();
+        $this->travelBack();
+        $this->withCookie(config('session.cookie'), str_repeat('f', 40));
+        $this->post('/az/write', $retry)->assertConflict();
+        $this->post('/az/write', ['draft_attempt' => $unused] + $this->payload($next))->assertConflict();
         $this->assertDatabaseCount('confessions', 1);
     }
 

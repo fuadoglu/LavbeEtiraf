@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 class RestoredParticipationTest extends TestCase
@@ -89,6 +90,40 @@ class RestoredParticipationTest extends TestCase
         $activity = Confession::query()->withPublicActivity()->sole();
         $this->assertSame(1, $activity->public_comment_count);
         $this->assertSame(0, $activity->public_continuation_count);
+    }
+
+    public function test_hiding_a_thread_cancels_pending_author_responses_before_restore(): void
+    {
+        $thread = $this->comment('Synthetic thread');
+        $reply = $this->comment('Synthetic nested reply', $thread);
+        $unrelated = $this->comment('Synthetic other comment');
+        $pending = function (ConfessionComment $item) {
+            $response = $item->response()->create(['body' => '', 'status' => 'unpublished']);
+
+            return $response->revisions()->create(['revision' => 1, 'body' => 'Synthetic pending author response', 'status' => 'pending']);
+        };
+        $first = $pending($thread);
+        $second = $pending($reply);
+        $other = $pending($unrelated);
+
+        $this->decide($thread, 'hide');
+        $this->assertSame('cancelled', $first->refresh()->status);
+        $this->assertSame('cancelled', $second->refresh()->status);
+        $this->assertSame('pending', $other->refresh()->status);
+        $this->decide($thread, 'restore');
+        $this->decide($reply, 'restore');
+        $this->assertSame('cancelled', $first->refresh()->status);
+        $this->assertSame('cancelled', $second->refresh()->status);
+        try {
+            app(ModerationService::class)->decideParticipation(
+                $this->moderator, 'response', $first->response_id, $first->id, $first->response->lock_version,
+                $this->story->refresh()->lock_version, 'approve', 'acceptable', Str::random(32), (string) Str::uuid(),
+            );
+            $this->fail('A cancelled author response was approved.');
+        } catch (HttpException $error) {
+            $this->assertSame(409, $error->getStatusCode());
+        }
+        $this->get('/az/confession/'.$this->story->public_id)->assertOk()->assertDontSee($first->body);
     }
 
     public function test_parent_replay_preserves_newer_decisions_and_does_not_republish_replies_on_restore(): void

@@ -20,6 +20,7 @@ classes = {
     "GuestConfessionController LegacyTransfer LegacyTransferController": "Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",
     "Publication ModerationService ModerateSubtopicController SubtopicIndex ConfessionSearch": "Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",
     "ParticipationService UniqueReadCounter": "Təsdiqli cari versiya və iştirakçı açarı. UNIQUE və dəyişiklik sayına bağlı sayğac bir batch",
+    "CaseTarget": "İşin, etirafın və hədəfin vəziyyətini və versiyasını qərar anında yoxla. Hədəf əlçatan deyilsə yalnız auditlə birlikdə bağla",
     "ReportService AppealService": "Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",
     "ModerationRetention": "Müddət və hüquqi saxlamanı yazma anında yoxla. Kiçik batch və davam göstəricisi",
     "ModeratorMfaService": "Aktiv hesab üzrə counter yalnız artır. Birdəfəlik uğur və audit bir batch",

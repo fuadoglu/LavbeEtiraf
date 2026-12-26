@@ -43,6 +43,9 @@ class GuestConfessionController extends Controller
         }
         $initialCategory = is_string($category) && $locales->category($category) ? $category : null;
 
+        $key = $this->randomToken();
+        $expires = now()->addDays((int) config('pwa.draft_retention_days'))->timestamp;
+
         return $this->privateView('confessions.create', [
             'initialCategory' => $initialCategory,
             'initialSubtopic' => is_string($subtopic) && in_array($subtopic, $topics->keys($initialCategory ?? ''), true) ? $subtopic : null,
@@ -52,9 +55,19 @@ class GuestConfessionController extends Controller
                 'description' => $item['descriptions'][app()->getLocale()] ?? $item['descriptions']['en'],
                 'icon' => $item['icon'],
             ]),
-            'idempotencyKey' => $this->randomToken(),
+            'idempotencyKey' => $key,
+            'draftAttempt' => request()->user() ? null : $this->draftAttempt(request(), $this->keyedHash($key), $expires),
             'contentLanguages' => $locales->all(),
         ]);
+    }
+
+    // This reference only selects the original unique submission. It grants
+    // no access to a story and never contains the form key or session ID.
+    private function draftAttempt(Request $request, string $digest, int $expires): string
+    {
+        $reference = $digest.'.'.$expires;
+
+        return $reference.'.'.$this->keyedHash('guest-draft:v1:'.$request->session()->getId().':'.$reference);
     }
 
     public function deviceIndex(Request $request, string $locale, LocaleRegistry $locales): Response|View
@@ -113,8 +126,8 @@ class GuestConfessionController extends Controller
         $legacyCookies = $this->legacyOwnerCookieHashes($request);
         $legacyCommentCookies = $this->legacyCommentCookieHashes($request);
         $sessionHash = $this->keyedHash($request->session()->getId());
-        $revokedCookieNames = DB::transaction(function () use ($deviceHash, $legacyCookies, $legacyCommentCookies, $sessionHash): array {
-            $ownerships = ConfessionOwnership::query()->with('confession:id,public_id')->whereNull('user_id')
+        DB::transaction(function () use ($deviceHash, $legacyCookies, $legacyCommentCookies, $sessionHash): void {
+            $ownerships = ConfessionOwnership::query()->whereNull('user_id')
                 ->where(function ($query) use ($deviceHash, $sessionHash, $legacyCookies): void {
                     $query->where('session_token_hash', $sessionHash);
                     if ($deviceHash !== null) {
@@ -125,7 +138,6 @@ class GuestConfessionController extends Controller
                             ->where('owner_token_hash', $ownerHash));
                     }
                 })->orderBy('confession_id')->lockForUpdate()->get();
-            $cookieNames = [];
             foreach ($ownerships as $ownership) {
                 $ownership->forceFill([
                     'session_token_hash' => $this->keyedHash('revoked-device-session|'.random_bytes(32)),
@@ -133,12 +145,9 @@ class GuestConfessionController extends Controller
                     'device_token_hash' => null,
                     'credential_version' => $ownership->credential_version + 1,
                 ])->save();
-                if ($ownership->confession) {
-                    $cookieNames[] = $this->ownerCookieName($ownership->confession);
-                }
             }
 
-            $commentOwnerships = CommentOwnership::query()->with('comment:id,public_id')->whereNull('user_id')
+            $commentOwnerships = CommentOwnership::query()->whereNull('user_id')
                 ->where(function ($query) use ($deviceHash, $sessionHash, $legacyCommentCookies): void {
                     $query->where('session_token_hash', $sessionHash);
                     if ($deviceHash !== null) {
@@ -156,18 +165,8 @@ class GuestConfessionController extends Controller
                     'device_token_hash' => null,
                     'credential_version' => $ownership->credential_version + 1,
                 ])->save();
-                if ($ownership->comment) {
-                    $cookieNames[] = 'lavbe_comment_'.$ownership->comment->public_id;
-                }
             }
-
-            return $cookieNames;
         }, (int) config('database.transaction_retries'));
-        $revokedCookieNames = array_values(array_unique(array_merge(
-            $revokedCookieNames,
-            array_map(fn (string $publicId): string => 'lavbe_owner_'.$publicId, array_keys($legacyCookies)),
-            array_map(fn (string $publicId): string => 'lavbe_comment_'.$publicId, array_keys($legacyCommentCookies)),
-        )));
 
         $request->session()->forget(['legacy_transfer', 'lavbe_supported', 'lavbe_support_session', 'lavbe_participation_session', 'confession_recommendations']);
         $request->session()->regenerate(true);
@@ -177,8 +176,11 @@ class GuestConfessionController extends Controller
             ->header('X-Robots-Tag', ResponseHeaders::ROBOTS_PRIVATE)
             ->header('Referrer-Policy', ResponseHeaders::REFERRER_NO_REFERRER);
         $response->headers->clearCookie('lavbe_device');
-        foreach ($revokedCookieNames as $cookieName) {
-            $response->headers->clearCookie($cookieName);
+        // A single device can own many records without any per-record cookies.
+        foreach ($request->cookies->keys() as $cookieName) {
+            if (preg_match('/^lavbe_(?:owner|comment)_'.RoutePatterns::UUID_V4.'$/iD', (string) $cookieName) === 1) {
+                $response->headers->clearCookie($cookieName);
+            }
         }
 
         return $response;
@@ -261,6 +263,18 @@ class GuestConfessionController extends Controller
         $data['author_display_name'] = isset($data['author_display_name']) ? trim($data['author_display_name']) : null;
         $data['body'] = trim($data['body']);
         $idempotencyHash = $this->keyedHash($data['idempotency_key']);
+        if ($request->has('draft_attempt')) {
+            $attempt = $request->input('draft_attempt');
+            if ($staffSubmission || $request->user() || ! is_string($attempt)
+                || ! preg_match('/^([0-9a-f]{64})\.([0-9]{10})\.[0-9a-f]{64}$/D', $attempt, $parts)
+                || (int) $parts[2] <= now()->timestamp
+                || ! hash_equals($this->draftAttempt($request, $parts[1], (int) $parts[2]), $attempt)) {
+                return $this->privateView('confessions.conflict', [], 409);
+            }
+            // The original request may still be in flight. Use the same
+            // unique index and transaction as an ordinary form submission.
+            $idempotencyHash = $parts[1];
+        }
         $accountOwnerId = $staffSubmission ? $request->user()->id : null;
         $rememberDevice = $accountOwnerId === null && $request->boolean('remember_device');
         $deviceToken = $rememberDevice ? ($request->cookie('lavbe_device') ?: $this->deviceTokenForSubmission($data['idempotency_key'])) : null;
@@ -289,6 +303,13 @@ class GuestConfessionController extends Controller
                 ->with('calendar_submission', $idempotencyHash);
         }
 
+        if ($request->has('draft_attempt')) {
+            $previous = $this->previousSubmission($request, $idempotencyHash, $fingerprint, $deviceToken);
+            if ($previous) {
+                return $previous;
+            }
+        }
+
         for ($aliasAttempt = 0; $aliasAttempt < 5; $aliasAttempt++) {
             try {
                 [$confession, $recoveryCode] = DB::transaction(function () use ($data, $idempotencyHash, $fingerprint, $deviceToken, $sessionTokenHash, $accountOwnerId, $staffSubmission, $request, $contentLocale): array {
@@ -303,27 +324,9 @@ class GuestConfessionController extends Controller
                 if ($aliasAttempt < 4 && ConfessionSubmission::aliasCollision($exception)) {
                     continue;
                 }
-                try {
-                    $confession = Confession::query()->where('submission_key_hash', $idempotencyHash)->first();
-                } catch (QueryException $lookupException) {
-                    return $this->submissionFailure($lookupException);
-                }
-                if (! $confession) {
-                    return $this->submissionFailure($exception);
-                }
-                if (! hash_equals((string) $confession->payload_fingerprint, $fingerprint)) {
-                    return $this->privateView('confessions.conflict', [], 409);
-                }
 
-                $response = $this->privateView('confessions.duplicate', ['confession' => $confession]);
-                $savedDeviceHash = $confession->ownership?->device_token_hash;
-                if ($deviceToken !== null && is_string($savedDeviceHash) && hash_equals($savedDeviceHash, $this->keyedHash($deviceToken))
-                    && $request->cookie('lavbe_device') !== $deviceToken) {
-                    $secure = $request->isSecure() || app()->environment('production');
-                    $response->headers->setCookie(cookie('lavbe_device', $deviceToken, (int) config('lavbe.cookies.owner_minutes'), '/', null, $secure, true, false, 'strict'));
-                }
-
-                return $response;
+                return $this->previousSubmission($request, $idempotencyHash, $fingerprint, $deviceToken)
+                    ?? $this->submissionFailure($exception);
             }
         }
 
@@ -332,6 +335,31 @@ class GuestConfessionController extends Controller
             'recoveryCode' => $recoveryCode,
         ], 201);
         if ($deviceToken !== null && $request->cookie('lavbe_device') !== $deviceToken) {
+            $secure = $request->isSecure() || app()->environment('production');
+            $response->headers->setCookie(cookie('lavbe_device', $deviceToken, (int) config('lavbe.cookies.owner_minutes'), '/', null, $secure, true, false, 'strict'));
+        }
+
+        return $response;
+    }
+
+    private function previousSubmission(Request $request, string $idempotencyHash, string $fingerprint, ?string $deviceToken): ?Response
+    {
+        try {
+            $confession = Confession::query()->with('ownership')->where('submission_key_hash', $idempotencyHash)->first();
+        } catch (QueryException $lookupException) {
+            return $this->submissionFailure($lookupException);
+        }
+        if (! $confession) {
+            return null;
+        }
+        if (! $this->owns($request, $confession) || ! hash_equals((string) $confession->payload_fingerprint, $fingerprint)) {
+            return $this->privateView('confessions.conflict', [], 409);
+        }
+
+        $response = $this->privateView('confessions.duplicate', ['confession' => $confession]);
+        $savedDeviceHash = $confession->ownership?->device_token_hash;
+        if ($deviceToken !== null && is_string($savedDeviceHash) && hash_equals($savedDeviceHash, $this->keyedHash($deviceToken))
+            && $request->cookie('lavbe_device') !== $deviceToken) {
             $secure = $request->isSecure() || app()->environment('production');
             $response->headers->setCookie(cookie('lavbe_device', $deviceToken, (int) config('lavbe.cookies.owner_minutes'), '/', null, $secure, true, false, 'strict'));
         }

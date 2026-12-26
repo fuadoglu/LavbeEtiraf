@@ -32,6 +32,7 @@ return [
     'received_legal' => 'Oikeudellinen ilmoituksesi on lähetetty erilliseen luottamukselliseen käsittelyyn.',
     'back_to_story' => 'Takaisin kirjoitukseen',
     'appeal_title' => 'Pyydä päätöksen oikaisua',
+    'reply_hidden_with_parent' => 'Vastauksesi piilotettiin alkuperäisen kommentin mukana. Vastauksestasi ei tehty erillistä päätöstä, josta voisit valittaa.',
     'appeal_intro' => 'Vain kirjoittaja voi pyytää piilotuspäätöksen oikaisua. Pyynnön voi tehdä kerran. Kerro, mitä tulisi arvioida uudelleen.',
     'appeal_details' => 'Miksi sisältö tulisi palauttaa näkyviin?',
     'appeal_submit' => 'Lähetä oikaisupyyntö',

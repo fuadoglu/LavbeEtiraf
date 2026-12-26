@@ -36,6 +36,7 @@ return [
     'draft_clear_short' => 'Entwurf löschen',
     'draft_restore_legacy' => 'Früheren Entwurf wiederherstellen',
     'draft_conflict' => 'Ein anderer Tab hat diesen Entwurf geändert. Lade die Seite neu, bevor du fortfährst.',
+    'draft_retry_new' => 'Dein vorheriger Beitrag ist möglicherweise schon eingegangen. Prüfe deine Beiträge. Diesen Text als neuen Beitrag vorbereiten? Er wird jetzt noch nicht gesendet.',
     'write_rules' => 'Einreichungsregeln',
     'write_submit' => 'Zur Prüfung senden',
     'write_pending_title' => 'Deine Geschichte ist angekommen',

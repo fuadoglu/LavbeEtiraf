@@ -328,6 +328,13 @@ describe("Public confession detail", () => {
                 "comments_page=3",
                 "continuations_page=3",
                 "thread=" + root + "&reply_page=3",
+                "reply_page=1",
+                "reply_page=12",
+                "thread=invalid&reply_page=2",
+                "thread=" + randomUUID() + "&reply_page=1",
+                "thread=" + root + "&thread=" + root + "&reply_page=2",
+                "thread[]=" + root + "&reply_page=2",
+                "thread=" + root + "&thread[]=1&reply_page=2",
             ]) {
                 expect(
                     (await mf.dispatchFetch(canonical + "?" + bad)).status,

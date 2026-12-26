@@ -25,7 +25,7 @@ Cihaz yaddaşı seçilməyibsə idarəetmə cari sessiya və bərpa vasitəsilə
 
 Qonaq göndərişinin mətni ilk mərhələdə yalnız dəyişməz `pending` versiyasında saxlanır. Açıq oxu sahələri boş, `status=unpublished`, `published_at=NULL` qalır. Sahiblik cədvəlində sessiya ID-si, cihaz açarı və bərpa sirri HMAC-SHA-256 heşləri ilə yoxlanılır. Bərpa tranzaksiyası valideyn etirafı, lazım gəldikdə rəyi və sahiblik sətrini kilidləyir. Sessiya yenilənəndə həmin sessiyanın başqa qonaq yazılarına çıxışı qorunur. Uğurlu bərpa hədəfin `credential_version` dəyərini artırır.
 
-“Mənim” bölməsi `/{locale}/my` və əvvəlki `/{locale}/my/device` ünvanlarında şəxsi, `no-store/noindex` səhifədir. Etiraflar və rəylər ayrıca səhifələnir. Cari sessiyanın və ya könüllü seçilən `lavbe_device` cihaz kukisinin sübutu hər yazı üzrə yoxlanır. “Cihazı unut” müvafiq qonaq sahiblik açarlarını və keçid sessiyasını ləğv edir. Bərpa heşləri saxlanır. Kod `POST /{locale}/my/recover` ilə daxil edilə bilər.
+“Mənim” bölməsi `/{locale}/my` və əvvəlki `/{locale}/my/device` ünvanlarında şəxsi, `no-store/noindex` səhifədir. Etiraflar və rəylər ayrıca səhifələnir. Cari sessiyanın və ya könüllü seçilən `lavbe_device` cihaz kukisinin sübutu hər yazı üzrə yoxlanır. “Cihazı unut” müvafiq qonaq sahiblik açarlarını və keçid sessiyasını ləğv edir. Laravel cihaz kukisini və sorğuda olan köhnə sahiblik kukilərini silir. Serverdəki girişlərin sayı cavab başlıqlarının sayını artırmır. Bərpa heşləri saxlanır. Kod `POST /{locale}/my/recover` ilə daxil edilə bilər.
 
 ## Model və keçidlər
 
@@ -43,6 +43,14 @@ Etirafın məcmusu üç ayrı dəyər saxlayır: görünürlük, cari açıq ver
 | Daimi silmə təsdiqlənir | `unpublished`, `public`, `withdrawn`, `hidden` | `deleted` terminaldır. Əvvəllər açıq olmuş URL 410, açıq olmamış ünvan 404. Açıq cavabları sil, zəruri məhdud audit metadatasını siyasət üzrə saxla. |
 
 Rəy və davam öz canlı versiya göstəricisinə malikdir. Valideyn etiraf açıq olmayanda uşaq məzmunu ictimai oxunmur. Rəyi gizlətmək ona bağlı müəllif cavabını da gizlədir. Aydın yoxlama olmadan vaxtilə gizlədilmiş material yenidən açılmır. Rəy və davam ayrı canonical səhifə almır.
+
+## Qonaq göndərişinin cavabı çatmadıqda
+
+Laravel və Worker yazı forması üçün göndəriş açarının heşini, yeddi günlük bitmə vaxtını və həmin sessiyaya bağlı imzanı birləşdirən istinad verir. İstinad sahibliyi sübut etmir. Yalnız cihazda saxlamanı seçmiş qonağın qaralamasında göndəriş anından nəticə təsdiqlənənədək qalır. Xam forma açarı, sessiya dəyəri, bərpa sirri, açıq ad və yaş təsdiqi qaralamaya daxil edilmir. Qaralama yenidən saxlananda köhnə istinadın müddəti uzanmır.
+
+Səhifəni açmaq, dili dəyişmək və ya şəbəkənin bərpası yazını göndərmir. Qonaq yenidən göndərəndə server əvvəlcə istinadın vaxtını və sessiyasını yoxlayır. Əvvəlki yazı tapıldıqda cari sahiblik və məzmunun yoxlama dəyəri uyğun olarsa 200 qaytarır. Bərpa sirri təkrar verilmir. Yazı tapılmadıqda ilk cəhdlə eyni unikal açar və tranzaksiya işləyir. Paralel cəhddə yalnız bir ilkin versiya və sahiblik qeydi yaranır.
+
+Sahiblik, istinad və ya məzmun uyğun gəlmirsə, server 409 qaytarır. Qaralama silinmir. Açıq ad saxlanmadığı üçün qonaq eyni yazını təkrar yoxlamaq istəyirsə, həmin adı da özü yenidən yazmalıdır. Ayrıca yazı hazırlamaq seçildikdə brauzer mətni göndərmədən yeni forma alır. Yeni göndəriş üçün istifadəçi yaşını təsdiqləyib düyməni yenidən basmalıdır.
 
 ## Tranzaksiya və yarış qaydası
 

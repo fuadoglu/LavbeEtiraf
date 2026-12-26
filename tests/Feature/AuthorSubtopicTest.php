@@ -26,6 +26,7 @@ final class AuthorSubtopicTest extends TestCase
         Http::preventStrayRequests();
         $payload = ['category_key' => '', 'status' => 'public', 'method' => 'manual', 'origin' => 'staff'] + $this->payload();
         $this->post('/az/write', $payload)->assertCreated();
+        $this->withCookie(config('session.cookie'), session()->getId());
         $this->post('/az/write', ['category_key' => 'family'] + $payload)->assertOk()->assertViewIs('confessions.duplicate');
         $this->post('/az/write', ['subtopic_key' => 'mother'] + $payload)->assertConflict();
         $this->post('/az/write', ['category_key' => 'family', 'subtopic_key' => ''] + $payload)->assertConflict();
@@ -76,6 +77,7 @@ final class AuthorSubtopicTest extends TestCase
         $payload = $this->payload();
         unset($payload['subtopic_key']);
         $this->post('/az/write', $payload)->assertCreated();
+        $this->withCookie(config('session.cookie'), session()->getId());
         $this->post('/az/write', ['subtopic_key' => ''] + $payload)->assertOk()->assertViewIs('confessions.duplicate');
         $story = Confession::query()->sole();
         $this->decide($this->staff(), $story);

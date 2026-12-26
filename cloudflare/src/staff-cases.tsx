@@ -43,6 +43,7 @@ type Summary = {
 type Details = Summary & {
     target_type: "confession" | "comment";
     target_state: string;
+    unavailable: number;
     content: string | null;
     byline: string | null;
     public_id: string;
@@ -115,7 +116,7 @@ const source = (kind: Kind) =>
 const display = (kind: Kind) =>
     "CAST(" +
     head(kind) +
-    " AS TEXT) id,s.locale,s.title,g.status,g.staff_assignee_id,u.name assignee_name," +
+    " AS TEXT) id,s.locale,CASE WHEN s.deleted_at IS NULL AND s.status!='deleted' THEN s.title ELSE '' END title,g.status,g.staff_assignee_id,u.name assignee_name," +
     (kind === "report_group"
         ? "g.review_started_at started,g.priority,g.channel,g.urgent_reason,g.report_count"
         : "g.created_at started,NULL priority,NULL channel,NULL urgent_reason,NULL report_count");
@@ -123,7 +124,7 @@ function access(staff: Staff, language?: string) {
     const { sql, args } = guard(staff);
     return {
         sql:
-            "s.deleted_at IS NULL AND s.status!='deleted' AND s.locale IN (SELECT value FROM json_each(?)) AND EXISTS(" +
+            "s.locale IN (SELECT value FROM json_each(?)) AND EXISTS(" +
             sql +
             ")",
         args: [JSON.stringify(language ? [language] : staff.locales), ...args],
@@ -384,9 +385,20 @@ async function list({ c, l, staff, kind, base }: Context) {
 // parent. Current private revisions, reporter identities and ownership proofs
 // are never part of the projection.
 const comment = "g.target_type='comment'";
-const version = "CASE WHEN " + comment + " THEN m.version ELSE s.version END";
+// A pending case, including one created before deletion, keeps its own
+// identity. An unavailable target permits only an audited close.
+const unavailable =
+    "(s.deleted_at IS NOT NULL OR s.status='deleted' OR (g.target_type='comment' AND (m.id IS NULL OR m.status IN ('deleted','withdrawn'))))";
+const version =
+    "CASE WHEN " +
+    unavailable +
+    " THEN 0 WHEN " +
+    comment +
+    " THEN m.version ELSE s.version END";
 const revision =
     "CASE WHEN " +
+    unavailable +
+    " THEN 0 WHEN " +
     comment +
     " THEN m.id WHEN s.ever_public=1 AND s.approved=1 THEN coalesce(s.public_revision," +
     "(SELECT max(r.revision) FROM write_revisions r WHERE r.story=s.id AND r.status='approved')," +
@@ -430,7 +442,7 @@ function caseSql({ kind, id, staff, c }: Context) {
         " JOIN (SELECT ? stamp) clock " +
         "LEFT JOIN reader_comments m ON " +
         comment +
-        " AND m.id=g.target_id AND m.story=g.story " +
+        " AND m.id=g.target_id " +
         "LEFT JOIN staff_users u ON u.id=g.staff_assignee_id " +
         "LEFT JOIN moderation_decisions d ON d.id=(SELECT z.id FROM moderation_decisions z WHERE z.target_type=g.target_type AND z.target_id=g.target_id AND z.story=s.id ORDER BY z.id DESC LIMIT 1) " +
         "LEFT JOIN staff_story_commands sc ON g.target_type='confession' AND sc.story=s.id AND sc.expected=d.resulting_lock_version-1 AND sc.decision=d.decision " +
@@ -439,7 +451,7 @@ function caseSql({ kind, id, staff, c }: Context) {
         " AND pc.story=s.id AND pc.kind='comment' AND pc.target_id=m.id AND pc.expected=d.resulting_lock_version-1 AND pc.decision||'_comment'=d.decision " +
         "WHERE " +
         head(kind) +
-        "=? AND ((g.target_type='confession' AND g.target_id=s.id) OR m.id IS NOT NULL) AND " +
+        "=? AND ((g.target_type='confession' AND g.target_id=s.id) OR (g.target_type='comment' AND (m.id IS NULL OR m.story=g.story))) AND " +
         scope.sql;
     return { sql, args: [c.get("now"), id, ...scope.args] };
 }
@@ -452,16 +464,24 @@ function projection(kind: Kind) {
         " target_version,CAST(" +
         revision +
         " AS TEXT) revision," +
+        unavailable +
+        " unavailable," +
         "CASE WHEN " +
+        unavailable +
+        " THEN 'deleted' WHEN " +
         comment +
         " THEN m.status ELSE s.status END target_state," +
         "CASE WHEN " +
         comment +
         " THEN m.public_id ELSE s.public_id END public_id," +
         "CASE WHEN " +
+        unavailable +
+        " THEN NULL WHEN " +
         comment +
         " THEN CASE WHEN m.status='public' AND m.approved=1 THEN m.body WHEN m.status='hidden' THEN coalesce(m.approved_body,CASE WHEN m.approved=1 AND m.published_at IS NOT NULL THEN m.body END) END WHEN s.ever_public=1 AND s.approved=1 THEN s.body END content," +
-        "CASE WHEN g.target_type='confession' AND s.ever_public=1 AND s.approved=1 THEN coalesce(s.author_display_name,s.author_alias) END byline," +
+        "CASE WHEN NOT " +
+        unavailable +
+        " AND g.target_type='confession' AND s.ever_public=1 AND s.approved=1 THEN coalesce(s.author_display_name,s.author_alias) END byline," +
         targetVisible +
         " visible," +
         (kind === "appeal" ? "NOT coalesce(" + currentHide + ",0)" : "0") +
@@ -560,13 +580,17 @@ async function detail(ctx: Context) {
                       " AS identity,count(*) OVER() total FROM reader_report_submissions h " +
                       "WHERE EXISTS(SELECT 1" +
                       scope.sql +
+                      " AND NOT " +
+                      unavailable +
                       " AND h.story=g.story AND h.target_id=g.target_id AND h.target_type=g.target_type AND h.channel=g.channel) ORDER BY h.created_at,h.id LIMIT ? OFFSET ?",
               )
               .bind(...scope.args, limit, (Number(page) - 1) * limit)
         : db
               .prepare(
                   "SELECT g.encrypted_details,g.payload_fingerprint,g.created_at,NULL reason_code,1 total" +
-                      scope.sql,
+                      scope.sql +
+                      " AND NOT " +
+                      unavailable,
               )
               .bind(...scope.args);
     const [target, evidence] = await db.batch([
@@ -576,7 +600,9 @@ async function detail(ctx: Context) {
     const item = target?.results[0] as Details | undefined,
         rows = (evidence?.results ?? []) as Submission[];
     if (!item || (Number(page) > 1 && !rows.length)) return c.notFound();
-    const entries = await messages(ctx, item, rows).catch(() => null);
+    const entries = item.unavailable
+        ? []
+        : await messages(ctx, item, rows).catch(() => null);
     if (!entries) return c.text(l.write.validation_refresh, 409);
     const title = reports ? t.open_report : t.open_appeal;
     const labels: Record<string, string> = t;
@@ -599,22 +625,24 @@ async function detail(ctx: Context) {
         return link + query(p) + "#report-submissions";
     };
     const reasons = [
-        ...(reports ? ["no_violation"] : []),
+        ...(reports && !item.unavailable ? ["no_violation"] : []),
         ...settings.reasons.hide,
     ];
-    const choices = reports
-        ? [
-              ["dismiss", t.dismiss_report],
-              item.visible
-                  ? ["hide", t.hide_reported_content]
-                  : ["close", l.staffflow.close],
-          ]
-        : item.superseded
-          ? [["close", l.staffflow.close]]
-          : [
-                ["uphold", t.uphold_appeal],
-                ["restore", t.restore_appealed_content],
-            ];
+    const choices = item.unavailable
+        ? [["close", l.staffflow.close]]
+        : reports
+          ? [
+                ["dismiss", t.dismiss_report],
+                item.visible
+                    ? ["hide", t.hide_reported_content]
+                    : ["close", l.staffflow.close],
+            ]
+          : item.superseded
+            ? [["close", l.staffflow.close]]
+            : [
+                  ["uphold", t.uphold_appeal],
+                  ["restore", t.restore_appealed_content],
+              ];
     const state =
         (
             {
@@ -628,7 +656,7 @@ async function detail(ctx: Context) {
             <a href={base + query(back)}>
                 {reports ? t.reports_queue : t.appeals_queue}
             </a>
-            {item.status === "pending" && (
+            {item.status === "pending" && !item.unavailable && (
                 <Assignment
                     l={l}
                     staff={staff}
@@ -829,7 +857,8 @@ async function decision(ctx: Context) {
         edition = values.revision_id ?? "";
     if (
         !validKey(token) ||
-        ![expected, parent, target].every(numberId) ||
+        ![expected, parent].every(numberId) ||
+        !(target === "0" || numberId(target)) ||
         !(edition === "0" || numberId(edition)) ||
         !(
             reports
@@ -858,15 +887,22 @@ async function decision(ctx: Context) {
         "CAST(" + revision + " AS TEXT)=?",
     ];
     const args = [...scope.args, expected, parent, target, edition];
+    if (action !== "close") conditions.push("NOT " + unavailable);
     if (reports) {
         if (action === "close")
-            conditions.push("NOT coalesce(" + targetVisible + ",0)");
+            conditions.push(
+                "(" +
+                    unavailable +
+                    " OR NOT coalesce(" +
+                    targetVisible +
+                    ",0))",
+            );
         if (action === "hide") conditions.push(targetVisible, canRestore);
     } else {
         conditions.push(
             independent,
             action === "close"
-                ? "NOT coalesce(" + currentHide + ",0)"
+                ? "(" + unavailable + " OR NOT coalesce(" + currentHide + ",0))"
                 : currentHide,
         );
         args.push(staff.id, staff.id);

@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { parseHTML } from "linkedom";
 import catalog from "../.generated/catalog.json";
-import { lab, origin, now } from "./lab";
+import { lab, migrateLab, origin, now } from "./lab";
 import { staffFixture } from "./staff-fixture";
 
 type Actor = Awaited<ReturnType<typeof staffFixture>>;
@@ -432,4 +432,64 @@ test("competing decisions cannot reopen a withdrawn thread or unpublished parent
             .first("n"),
     ).toBe(0);
     expect((await read()).includes("Comment fixture")).toBe(false);
+});
+
+test("MOD-05: hiding a thread cancels its pending author responses across independent restores", async () => {
+    await comment(1, "public");
+    await comment(2, "public", 1);
+    await comment(3, "public");
+    await reply(4, 1);
+    await reply(5, 2);
+    await reply(6, 3);
+    const staff = await staffFixture(env);
+    const old = await form(staff, "response", 1, "approve");
+    await save(staff, "comment", 1, "hide");
+    expect(
+        await env.db
+            .prepare(
+                "SELECT id,status FROM reader_response_revisions ORDER BY id",
+            )
+            .raw(),
+    ).toEqual([
+        [4, "cancelled"],
+        [5, "cancelled"],
+        [6, "pending"],
+    ]);
+    await save(staff, "comment", 1, "restore");
+    await save(staff, "comment", 2, "restore");
+    const pending = await page(staff, "?type=response&state=pending");
+    expect(pending.querySelector("#case-1, #case-2")).toBeNull();
+    expect(pending.querySelector("#case-3")).not.toBeNull();
+    expect((await staff.request(old.path, old.fields)).status).toBe(409);
+    expect(
+        (
+            await staff.request(old.path, {
+                ...old.fields,
+                expected_parent_lock_version: String((await story()).version),
+            })
+        ).status,
+    ).toBe(409);
+    expect((await row(1)).response).toBeNull();
+    expect((await row(2)).response).toBeNull();
+    expect(await read()).not.toContain("Reply fixture");
+});
+
+test("MOD-05: migration cancels pending responses on existing hidden comments only", async () => {
+    await env.db.prepare("DROP TRIGGER staff_cancel_hidden_responses").run();
+    await comment(1, "public");
+    await comment(2, "public");
+    await reply(1, 1);
+    await reply(2, 2);
+    await save(await staffFixture(env), "comment", 1, "hide");
+    await migrateLab(env.db, ["0036_cancel_hidden_responses.sql"]);
+    expect(
+        await env.db
+            .prepare(
+                "SELECT id,status FROM reader_response_revisions ORDER BY id",
+            )
+            .raw(),
+    ).toEqual([
+        [1, "cancelled"],
+        [2, "pending"],
+    ]);
 });

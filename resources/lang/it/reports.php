@@ -32,6 +32,7 @@ return [
     'received_legal' => 'La segnalazione legale sarà esaminata separatamente e in via riservata.',
     'back_to_story' => 'Torna alla storia',
     'appeal_title' => 'Contesta una decisione',
+    'reply_hidden_with_parent' => 'La tua risposta è stata nascosta insieme al commento originale. Non esiste una decisione separata sulla tua risposta contro cui presentare ricorso.',
     'appeal_intro' => 'Solo chi ha pubblicato il contenuto nascosto può presentare ricorso, una volta sola. Spiega che cosa dovremmo riesaminare.',
     'appeal_details' => 'Perché il contenuto dovrebbe tornare visibile?',
     'appeal_submit' => 'Invia ricorso',

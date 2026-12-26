@@ -270,6 +270,7 @@ test("racing different comment keys allow a single appeal per hide, never restor
     await get(commentPath, deviceCookie);
     const results = await Promise.all([post(commentPath), post(commentPath)]);
     expect(results.map((r) => r.status).sort()).toEqual([202, 409]);
+    await get(commentPath, deviceCookie, 404);
     expect(await count()).toBe(1);
     expect(
         await env.db
@@ -479,5 +480,46 @@ test("legacy account records cannot use stale session or device grants before tr
             (await post(path, nextKey(), { owner: deviceCookie })).status,
         ).toBe(404);
     }
+    expect(await count()).toBe(0);
+});
+
+test("MOD-05: an inherited hide has no individual appeal, even after a thread restore", async () => {
+    const child = randomUUID();
+    await env.db
+        .prepare(
+            "INSERT INTO reader_comments(story,parent,public_id,author_alias,body,status,approved,owner_hash,version) VALUES(2,1,?,'Synthetic reply','','hidden',0,?,3)",
+        )
+        .bind(child, hash("session:" + session))
+        .run();
+    const path = origin + "/az/appeal/comment/" + child;
+    const status = async () =>
+        (
+            await env.mf.dispatchFetch(origin + "/az/comment/" + child, {
+                headers: { Cookie: sessionCookie },
+            })
+        ).text();
+    const denied = async () => {
+        const html = await status();
+        expect(html).toContain(l.report.reply_hidden_with_parent);
+        expect(html).not.toContain("/appeal/comment/");
+        expect(html).not.toContain(comment);
+        expect(html).not.toContain(privateText);
+        await get(path, sessionCookie, 404);
+        expect((await post(path)).status).toBe(404);
+    };
+    await denied();
+    await env.db
+        .prepare(
+            "UPDATE reader_comments SET status='public',approved=1,published_at=?,version=version+1 WHERE id=1",
+        )
+        .bind(now)
+        .run();
+    await env.db
+        .prepare(
+            "INSERT INTO moderation_decisions(target_type,target_id,story,decision,resulting_lock_version,created_at) VALUES('comment',2,2,'hide_comment',1,?),('comment',2,2,'restore_comment',2,?)",
+        )
+        .bind(now, now)
+        .run();
+    await denied();
     expect(await count()).toBe(0);
 });

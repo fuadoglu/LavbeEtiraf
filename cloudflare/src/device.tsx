@@ -110,8 +110,16 @@ deviceRoutes.on("GET", ["/:locale/my", "/:locale/my/device"], async (c) => {
         creds = await grants(c);
     const comments = c.req.query("section") === "comments",
         size = catalog.reader.pageSize,
-        page = Number(c.req.query("page") ?? 1);
-    if (page < 1 || !Number.isSafeInteger(page * size)) return c.notFound();
+        params = new URL(c.req.url).searchParams,
+        raw = params.get("page") ?? "1",
+        page = Number(raw);
+    if (
+        params.getAll("page").length > 1 ||
+        [...params.keys()].some((key) => key.startsWith("page[")) ||
+        !/^[1-9]\d*$/.test(raw) ||
+        !Number.isSafeInteger(page * size)
+    )
+        return c.notFound();
     const sql = comments
         ? "SELECT m.public_id,s.locale,m.status,NULL AS review,m.author_alias AS title,m.created_at FROM reader_comments m JOIN stories s ON s.id=m.story WHERE " +
           commentsGranted +
