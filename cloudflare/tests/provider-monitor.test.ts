@@ -2,6 +2,7 @@ import {
     analyticsDiagnostic,
     scheduledAnalytics,
 } from "../src/analytics-report";
+import { request } from "../src/google-read";
 import { readSettings } from "../src/ads-check";
 import { serviceStatus } from "../src/service-status";
 import type { ReaderApp } from "../src/grants";
@@ -796,6 +797,11 @@ describe("GA4 Realtime aggregate delivery", () => {
             attempts: number;
             evidence: string;
         }>();
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+    const at = (n: number, delayMs = 0) =>
+        vi.spyOn(Date, "now").mockReturnValue(base + n * 60_000 + delayMs);
     const ga = (n: number, analytics = true) => {
         const env = runtime(n, analytics);
         env.SERVICES!.ga4Report = true;
@@ -828,6 +834,7 @@ describe("GA4 Realtime aggregate delivery", () => {
         let n = 2;
         for (const hours of [1, 2, 4, 8, 16, 24, 24]) {
             const next = n + hours * 60;
+            at(n);
             await Promise.all([attempt(n, quota()), attempt(n, quota())]);
             await attempt(next - 5, Response.json(headers));
             expect(await read()).toMatchObject({
@@ -846,6 +853,7 @@ describe("GA4 Realtime aggregate delivery", () => {
         });
         expect(restored.evidence).not.toMatch(/failures|diagnostic/i);
         n += 5;
+        at(n);
         await attempt(n, quota());
         expect((await read())?.next_at).toBe(ga(n + 60).CLOCK);
 
@@ -853,6 +861,7 @@ describe("GA4 Realtime aggregate delivery", () => {
         await attempt(n, quota(), true);
         expect((await read())?.next_at).toBe(ga(n + 1440).CLOCK);
         n += 1440;
+        at(n);
         await attempt(n, quota());
         expect((await read())?.next_at).toBe(ga(n + 60).CLOCK);
     });
@@ -879,8 +888,7 @@ describe("GA4 Realtime aggregate delivery", () => {
             clock.mockRestore();
         }
     });
-    test("GA4 separates OAuth from report failures and exposes only approved diagnostics for the same settings", async () => {
-        await start();
+    const panel = async (n: number) => {
         const app = new Hono<ReaderApp>();
         app.get("/", async (c) => {
             c.set("now", c.env.CLOCK!);
@@ -897,11 +905,206 @@ describe("GA4 Realtime aggregate delivery", () => {
                 ),
             );
         });
-        const panel = async (n: number) => {
-            const res = await app.fetch(new Request(host), ga(n));
-            expect(res.status).toBe(200);
-            return res.text();
+        const res = await app.fetch(new Request(host), ga(n));
+        expect(res.status).toBe(200);
+        return res.text();
+    };
+    const info = {
+        "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+        reason: "RATE_LIMIT_EXCEEDED",
+        metadata: {
+            consumer: "PRIVATE",
+            quota_limit: "tokensPerProjectPerHour",
+        },
+    };
+    const failure429 = (details: unknown[]) =>
+        Response.json(
+            {
+                error: {
+                    code: 429,
+                    status: "RESOURCE_EXHAUSTED",
+                    message: "PRIVATE: tokensPerDay",
+                    details,
+                },
+            },
+            { status: 429 },
+        );
+
+    test("ADV-02: structured Realtime limits stay separate from the last successful balance", async () => {
+        await start();
+        const previous = { tokensPerHour: { consumed: 2, remaining: 17 } };
+        await attempt(
+            2,
+            Response.json({ ...headers, propertyQuota: previous }),
+        );
+        at(7);
+        await attempt(7, failure429([info]));
+        const failed = (await read())!;
+        expect(failed).toMatchObject({
+            state: "quota",
+            last_success: ga(2).CLOCK,
+            next_at: ga(67).CLOCK,
+        });
+        expect(JSON.parse(failed.evidence)).toMatchObject({
+            quota: previous,
+            quotaFailures: 1,
+            diagnostic: {
+                stage: "realtime",
+                http: 429,
+                code: "RATE_LIMIT_EXCEEDED",
+                quotaLimit: "tokensPerProjectPerHour",
+            },
+        });
+        const html = await panel(7);
+        expect(html).toContain(
+            "HTTP 429 · RATE_LIMIT_EXCEEDED · tokensPerProjectPerHour",
+        );
+        expect(html).not.toContain("page_view ·");
+        expect(failed.evidence + html).not.toMatch(
+            /PRIVATE|private-token|tokensPerDay|consumer/,
+        );
+
+        await site.db
+            .prepare(
+                "UPDATE search_sync SET evidence=json_set(evidence,'$.diagnostic.code','PRIVATE','$.diagnostic.quotaLimit','PRIVATE') WHERE service='ga4'",
+            )
+            .run();
+        expect(await panel(7)).not.toContain("PRIVATE");
+        await attempt(67, Response.json(headers));
+        const restored = (await read())!;
+        expect(restored).toMatchObject({
+            state: "empty",
+            next_at: ga(72).CLOCK,
+        });
+        expect(restored.evidence).not.toMatch(/quota|diagnostic|PRIVATE/i);
+
+        const oauth = failure429([info]);
+        await attempt(72, oauth, true);
+        const token = (await read())!;
+        expect(oauth.bodyUsed).toBe(false);
+        expect(token.next_at).toBe(ga(72 + 1440).CLOCK);
+        expect(JSON.parse(token.evidence).diagnostic).toEqual({
+            stage: "oauth",
+            http: 429,
+            code: null,
+        });
+        expect(await panel(72)).not.toMatch(
+            /RATE_LIMIT_EXCEEDED|tokensPerProjectPerHour/,
+        );
+    });
+
+    test("ADV-02: only unambiguous typed quota fields can describe a 429", async () => {
+        const quotaFailure = {
+            "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+            violations: [
+                {
+                    quotaId: "concurrentRequests",
+                    subject: "PRIVATE",
+                    description: "tokensPerDay",
+                },
+            ],
         };
+        const problem = (r: Response) =>
+            request(async () => r, "https://fixture.invalid", {}, "realtime");
+        await expect(problem(failure429([quotaFailure]))).rejects.toMatchObject(
+            {
+                state: "quota",
+                http: 429,
+                code: "RESOURCE_EXHAUSTED",
+                quotaLimit: "concurrentRequests",
+            },
+        );
+        await expect(
+            problem(failure429([info, quotaFailure])),
+        ).rejects.toMatchObject({
+            code: "RATE_LIMIT_EXCEEDED",
+            quotaLimit: undefined,
+        });
+        await expect(
+            problem(
+                failure429([
+                    {
+                        ...info,
+                        reason: "QUOTA_EXCEEDED",
+                        metadata: { quota_limit: "PRIVATE/tokensPerDay" },
+                    },
+                ]),
+            ),
+        ).rejects.toMatchObject({
+            code: "QUOTA_EXCEEDED",
+            quotaLimit: undefined,
+        });
+        for (const response of [
+            new Response("RATE_LIMIT_EXCEEDED PRIVATE", { status: 429 }),
+            Response.json(
+                { error: { details: [{ ...info, "@type": "PRIVATE" }] } },
+                { status: 429 },
+            ),
+            Response.json(
+                { error: { status: "PERMISSION_DENIED", details: [info] } },
+                { status: 429 },
+            ),
+            Response.json(
+                { error: { details: [info], message: "x".repeat(17000) } },
+                { status: 429 },
+            ),
+            new Response(
+                new ReadableStream({
+                    start(c) {
+                        c.error(Error("PRIVATE"));
+                    },
+                }),
+                { status: 429 },
+            ),
+        ])
+            await expect(problem(response)).rejects.toMatchObject({
+                state: "quota",
+                http: 429,
+                code: null,
+                quotaLimit: undefined,
+            });
+        const other = failure429([info]);
+        await expect(
+            request(async () => other, "https://fixture.invalid", {}),
+        ).rejects.toMatchObject({
+            http: 429,
+            code: null,
+            quotaLimit: undefined,
+        });
+        expect(other.bodyUsed).toBe(false);
+    });
+
+    test("ADV-02: a stalled 429 body cannot erase Retry-After or stall cancellation", async () => {
+        vi.useFakeTimers();
+        try {
+            const cancel = vi.fn(() => new Promise<void>(() => {}));
+            const response = new Response(new ReadableStream({ cancel }), {
+                status: 429,
+                headers: { "Retry-After": "90000" },
+            });
+            const expected = Date.now() + 90_000_000;
+            const check = expect(
+                request(
+                    async () => response,
+                    "https://fixture.invalid",
+                    {},
+                    "realtime",
+                ),
+            ).rejects.toMatchObject({
+                http: 429,
+                state: "quota",
+                code: null,
+                retryAt: expected,
+            });
+            await vi.advanceTimersByTimeAsync(250);
+            await check;
+            expect(cancel).toHaveBeenCalledOnce();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+    test("GA4 separates OAuth from report failures and exposes only approved diagnostics for the same settings", async () => {
+        await start();
         const denied = (reason: string) =>
             Response.json(
                 {
@@ -974,6 +1177,7 @@ describe("GA4 Realtime aggregate delivery", () => {
         expect((await read())?.state).toBe("empty");
         expect(await diagnostic()).toBeUndefined();
         expect(await panel(362)).not.toContain("runRealtimeReport");
+        at(367);
         await attempt(367, quota());
         const limited = await panel(367);
         expect(limited).toContain(
@@ -1147,6 +1351,192 @@ describe("GA4 Realtime aggregate delivery", () => {
         await run(372);
         expect(calls).toHaveLength(6);
         expect(JSON.stringify(await read())).not.toContain("private");
+    });
+    test("ADV-02: the real receipt clock bounds a late dispatch even without Retry-After", async () => {
+        await start();
+        const grid = 5 * 60_000;
+        const scheduled = base + 2 * 60_000;
+        const offset = Math.floor((Date.now() - scheduled) / grid) - 2;
+        const before = Date.now();
+        await attempt(2 + offset * 5, quota());
+        const after = Date.now();
+        const due = Date.parse((await read())!.next_at.replace(" ", "T") + "Z");
+        expect(due).toBeGreaterThanOrEqual(before + 3600000);
+        expect(due).toBeLessThan(after + 3600000 + grid);
+        expect((due - scheduled) % grid).toBe(0);
+    });
+
+    test("ADV-02: an in-flight settings change cannot publish stale success or transfer a 429 to a replacement ID", async () => {
+        await start();
+        at(2);
+        await attempt(2, quota());
+        const change = (n: number, measurement: string, result: Response) =>
+            scheduledAnalytics(ga(n), secret, config, async (input) => {
+                if (String(input).endsWith("/token"))
+                    return Response.json({ access_token: "mock" });
+                await site.db
+                    .prepare(
+                        "UPDATE staff_settings SET lock_version=lock_version+1,ga4_measurement_id=? WHERE id=1",
+                    )
+                    .bind(measurement)
+                    .run();
+                return result;
+            });
+        at(62);
+        await change(
+            62,
+            "G-EXAMPLE1",
+            Response.json({ ...headers, rowCount: 1, rows: [row()] }),
+        );
+        const stale = (await read())!;
+        expect(stale).toMatchObject({
+            state: "partial",
+            last_success: null,
+            next_at: ga(67).CLOCK,
+        });
+        expect(stale.evidence).not.toMatch(/quota|positive|diagnostic|counts/);
+        at(67);
+        await attempt(67, quota());
+        expect((await read())?.next_at).toBe(ga(127).CLOCK);
+        at(127);
+        await change(127, "G-EXAMPLE2", failure429([info]));
+        const replacement = (await read())!;
+        expect(replacement).toMatchObject({
+            state: "partial",
+            next_at: ga(132).CLOCK,
+        });
+        expect(replacement.evidence).not.toMatch(
+            /diagnostic|RATE_LIMIT_EXCEEDED/,
+        );
+    });
+
+    test("ADV-02: a delayed cron slot always waits the full interval from receipt", async () => {
+        await start();
+        let n = 2;
+        for (const hours of [1, 2, 4, 8, 16, 24, 24]) {
+            // First 429 arrives four minutes after the cron timestamp.
+            // Later ones are one millisecond late, including across midnight.
+            const delay = n === 2 ? 4 * 60_000 : 1;
+            at(n, delay);
+            await attempt(n, quota());
+            const due = n + hours * 60 + 5;
+            const record = await read();
+            expect(record?.next_at).toBe(ga(due).CLOCK);
+            await attempt(due - 5, Response.json(headers));
+            expect(await read()).toEqual(record);
+            n = due;
+        }
+        await attempt(n, Response.json(headers));
+        at(n + 5);
+        await attempt(n + 5, quota());
+        expect((await read())?.next_at).toBe(ga(n + 65).CLOCK);
+    });
+
+    test("ADV-02: a settings save while rate limited preserves only the same measurement's cooldown", async () => {
+        await start();
+        await attempt(
+            2,
+            Response.json({ ...headers, rowCount: 1, rows: [row()] }),
+        );
+        const save = async (changes: string) =>
+            site.db
+                .prepare(
+                    "UPDATE staff_settings SET lock_version=lock_version+1," +
+                        changes +
+                        " WHERE id=1",
+                )
+                .run();
+        const during = async (
+            n: number,
+            changes: string,
+            response: Response,
+        ) => {
+            at(n);
+            await scheduledAnalytics(ga(n), secret, config, async (input) => {
+                if (String(input).endsWith("/token"))
+                    return Response.json({ access_token: "mock" });
+                await save(changes);
+                return response;
+            });
+        };
+        await during(7, "ads_txt_enabled=0", failure429([info]));
+        const first = (await read())!;
+        expect(first).toMatchObject({ next_at: ga(67).CLOCK, attempts: 2 });
+        expect(JSON.parse(first.evidence).quotaFailures).toBe(1);
+        expect(first.evidence).not.toMatch(
+            /PRIVATE|G-EXAMPLE1|diagnostic|consumer/,
+        );
+        expect(await panel(7)).not.toMatch(/RATE_LIMIT_EXCEEDED|page_view ·/);
+        await attempt(12, Response.json(headers));
+        expect(await read()).toEqual(first);
+        at(67);
+        await attempt(67, quota());
+        const second = (await read())!;
+        expect(second).toMatchObject({
+            last_success: null,
+            next_at: ga(187).CLOCK,
+        });
+        expect(JSON.parse(second.evidence)).toMatchObject({
+            version: 8,
+            quotaFailures: 2,
+        });
+        expect(second.evidence).not.toMatch(/counts|positive|G-EXAMPLE1/);
+
+        await save("ads_txt_enabled=1");
+        await attempt(182, Response.json(headers));
+        expect(await read()).toEqual(second);
+        at(187);
+        await attempt(187, quota());
+        expect((await read())?.next_at).toBe(ga(427).CLOCK);
+        expect(JSON.parse((await read())!.evidence)).toMatchObject({
+            version: 9,
+            quotaFailures: 3,
+        });
+        await during(427, "ga4_enabled=0", quota());
+        const disabled = (await read())!;
+        expect(disabled.next_at).toBe(ga(907).CLOCK);
+        const send = vi.fn(async () => quota());
+        await scheduledAnalytics(ga(907), secret, config, send);
+        await save("ga4_enabled=1,ga4_measurement_id='G-EXAMPLE2'");
+        await scheduledAnalytics(ga(907), secret, config, send);
+        expect(send).not.toHaveBeenCalled();
+        expect(await read()).toEqual(disabled);
+
+        at(907);
+        await scheduledAnalytics(
+            ga(907),
+            secret,
+            config.replace("EXAMPLE1", "EXAMPLE2"),
+            async (input) =>
+                String(input).endsWith("/token")
+                    ? Response.json({ access_token: "mock" })
+                    : quota(),
+        );
+        expect((await read())?.next_at).toBe(ga(967).CLOCK);
+        expect(JSON.parse((await read())!.evidence)).toMatchObject({
+            quotaFailures: 1,
+        });
+    });
+
+    test("ADV-02: an older 429 cannot replace a newer successful lease", async () => {
+        await start();
+        at(2);
+        await scheduledAnalytics(ga(2), secret, config, async (input) => {
+            if (String(input).endsWith("/token"))
+                return Response.json({ access_token: "mock" });
+            await attempt(7, Response.json(headers));
+            return failure429([info]);
+        });
+        const latest = (await read())!;
+        expect(latest).toMatchObject({
+            state: "empty",
+            last_success: ga(7).CLOCK,
+            next_at: ga(12).CLOCK,
+            attempts: 2,
+        });
+        expect(latest.evidence).not.toMatch(
+            /diagnostic|quotaFailures|quotaScope/,
+        );
     });
     test("malformed data, version changes and disabled collection cannot confirm delivery", async () => {
         await start();
