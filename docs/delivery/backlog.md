@@ -1132,3 +1132,9 @@ Vurğulama zamanı uyğunluğu indekslə eyni dil qaydasına görə tap. Təhlü
 **Issue:** [#391](https://github.com/fuadoglu/LavbeEtiraf/issues/391). **Asılılıq:** LAV-170. **Qəbul:** ADV-02.
 
 [Realtime hesabatında](cloudflare/production.md#ga4-realtime-üçün-məhdud-oxu) HTTP 429 üçün yalnız tanınmış səbəb və kvota növünü göstər. Əvvəlki uğurlu hesabatın qalığını ayrıca saxla. Cavabın məzmununu oxumaq mümkün olmadıqda da HTTP statusunu və növbəti cəhd vaxtını qoru.
+
+## LAV-191 · GA4 Realtime sorğularında tam gözləmə müddəti
+
+**Issue:** [#392](https://github.com/fuadoglu/LavbeEtiraf/issues/392). **Asılılıq:** LAV-170, LAV-190. **Qəbul:** ADV-02.
+
+[Realtime sorğusunun](cloudflare/production.md#ga4-realtime-üçün-məhdud-oxu) HTTP 429 cavabından sonra gözləmə müddətini cavabın alındığı andan hesabla. Eyni ölçmə kodu üçün ayar dəyişikliyi müddəti qısaltmır və ardıcıllığı pozmur. Yeni versiyaya köhnə nəticə və xəta məlumatları daşınmır.

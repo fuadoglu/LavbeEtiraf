@@ -61,6 +61,7 @@ export class ProviderError extends Error {
             | ReturnType<typeof quotaDiagnostic>["code"] = null,
         readonly retryAt = 0,
         readonly quotaLimit?: ReturnType<typeof quotaDiagnostic>["quotaLimit"],
+        readonly receivedAt = 0,
     ) {
         super("Google report");
     }
@@ -119,6 +120,7 @@ export async function request<T>(
                 // Other callers keep their existing one-day wait cap.
                 retryAt < Date.UTC(9999, 11, 31) ? retryAt : 0,
                 diagnostic?.quotaLimit,
+                received,
             );
         }
         return await r.json<T>();

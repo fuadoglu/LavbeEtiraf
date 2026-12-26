@@ -797,6 +797,11 @@ describe("GA4 Realtime aggregate delivery", () => {
             attempts: number;
             evidence: string;
         }>();
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+    const at = (n: number, delayMs = 0) =>
+        vi.spyOn(Date, "now").mockReturnValue(base + n * 60_000 + delayMs);
     const ga = (n: number, analytics = true) => {
         const env = runtime(n, analytics);
         env.SERVICES!.ga4Report = true;
@@ -829,6 +834,7 @@ describe("GA4 Realtime aggregate delivery", () => {
         let n = 2;
         for (const hours of [1, 2, 4, 8, 16, 24, 24]) {
             const next = n + hours * 60;
+            at(n);
             await Promise.all([attempt(n, quota()), attempt(n, quota())]);
             await attempt(next - 5, Response.json(headers));
             expect(await read()).toMatchObject({
@@ -847,6 +853,7 @@ describe("GA4 Realtime aggregate delivery", () => {
         });
         expect(restored.evidence).not.toMatch(/failures|diagnostic/i);
         n += 5;
+        at(n);
         await attempt(n, quota());
         expect((await read())?.next_at).toBe(ga(n + 60).CLOCK);
 
@@ -854,6 +861,7 @@ describe("GA4 Realtime aggregate delivery", () => {
         await attempt(n, quota(), true);
         expect((await read())?.next_at).toBe(ga(n + 1440).CLOCK);
         n += 1440;
+        at(n);
         await attempt(n, quota());
         expect((await read())?.next_at).toBe(ga(n + 60).CLOCK);
     });
@@ -929,6 +937,7 @@ describe("GA4 Realtime aggregate delivery", () => {
             2,
             Response.json({ ...headers, propertyQuota: previous }),
         );
+        at(7);
         await attempt(7, failure429([info]));
         const failed = (await read())!;
         expect(failed).toMatchObject({
@@ -1168,6 +1177,7 @@ describe("GA4 Realtime aggregate delivery", () => {
         expect((await read())?.state).toBe("empty");
         expect(await diagnostic()).toBeUndefined();
         expect(await panel(362)).not.toContain("runRealtimeReport");
+        at(367);
         await attempt(367, quota());
         const limited = await panel(367);
         expect(limited).toContain(
@@ -1341,6 +1351,192 @@ describe("GA4 Realtime aggregate delivery", () => {
         await run(372);
         expect(calls).toHaveLength(6);
         expect(JSON.stringify(await read())).not.toContain("private");
+    });
+    test("ADV-02: the real receipt clock bounds a late dispatch even without Retry-After", async () => {
+        await start();
+        const grid = 5 * 60_000;
+        const scheduled = base + 2 * 60_000;
+        const offset = Math.floor((Date.now() - scheduled) / grid) - 2;
+        const before = Date.now();
+        await attempt(2 + offset * 5, quota());
+        const after = Date.now();
+        const due = Date.parse((await read())!.next_at.replace(" ", "T") + "Z");
+        expect(due).toBeGreaterThanOrEqual(before + 3600000);
+        expect(due).toBeLessThan(after + 3600000 + grid);
+        expect((due - scheduled) % grid).toBe(0);
+    });
+
+    test("ADV-02: an in-flight settings change cannot publish stale success or transfer a 429 to a replacement ID", async () => {
+        await start();
+        at(2);
+        await attempt(2, quota());
+        const change = (n: number, measurement: string, result: Response) =>
+            scheduledAnalytics(ga(n), secret, config, async (input) => {
+                if (String(input).endsWith("/token"))
+                    return Response.json({ access_token: "mock" });
+                await site.db
+                    .prepare(
+                        "UPDATE staff_settings SET lock_version=lock_version+1,ga4_measurement_id=? WHERE id=1",
+                    )
+                    .bind(measurement)
+                    .run();
+                return result;
+            });
+        at(62);
+        await change(
+            62,
+            "G-EXAMPLE1",
+            Response.json({ ...headers, rowCount: 1, rows: [row()] }),
+        );
+        const stale = (await read())!;
+        expect(stale).toMatchObject({
+            state: "partial",
+            last_success: null,
+            next_at: ga(67).CLOCK,
+        });
+        expect(stale.evidence).not.toMatch(/quota|positive|diagnostic|counts/);
+        at(67);
+        await attempt(67, quota());
+        expect((await read())?.next_at).toBe(ga(127).CLOCK);
+        at(127);
+        await change(127, "G-EXAMPLE2", failure429([info]));
+        const replacement = (await read())!;
+        expect(replacement).toMatchObject({
+            state: "partial",
+            next_at: ga(132).CLOCK,
+        });
+        expect(replacement.evidence).not.toMatch(
+            /diagnostic|RATE_LIMIT_EXCEEDED/,
+        );
+    });
+
+    test("ADV-02: a delayed cron slot always waits the full interval from receipt", async () => {
+        await start();
+        let n = 2;
+        for (const hours of [1, 2, 4, 8, 16, 24, 24]) {
+            // First 429 arrives four minutes after the cron timestamp.
+            // Later ones are one millisecond late, including across midnight.
+            const delay = n === 2 ? 4 * 60_000 : 1;
+            at(n, delay);
+            await attempt(n, quota());
+            const due = n + hours * 60 + 5;
+            const record = await read();
+            expect(record?.next_at).toBe(ga(due).CLOCK);
+            await attempt(due - 5, Response.json(headers));
+            expect(await read()).toEqual(record);
+            n = due;
+        }
+        await attempt(n, Response.json(headers));
+        at(n + 5);
+        await attempt(n + 5, quota());
+        expect((await read())?.next_at).toBe(ga(n + 65).CLOCK);
+    });
+
+    test("ADV-02: a settings save while rate limited preserves only the same measurement's cooldown", async () => {
+        await start();
+        await attempt(
+            2,
+            Response.json({ ...headers, rowCount: 1, rows: [row()] }),
+        );
+        const save = async (changes: string) =>
+            site.db
+                .prepare(
+                    "UPDATE staff_settings SET lock_version=lock_version+1," +
+                        changes +
+                        " WHERE id=1",
+                )
+                .run();
+        const during = async (
+            n: number,
+            changes: string,
+            response: Response,
+        ) => {
+            at(n);
+            await scheduledAnalytics(ga(n), secret, config, async (input) => {
+                if (String(input).endsWith("/token"))
+                    return Response.json({ access_token: "mock" });
+                await save(changes);
+                return response;
+            });
+        };
+        await during(7, "ads_txt_enabled=0", failure429([info]));
+        const first = (await read())!;
+        expect(first).toMatchObject({ next_at: ga(67).CLOCK, attempts: 2 });
+        expect(JSON.parse(first.evidence).quotaFailures).toBe(1);
+        expect(first.evidence).not.toMatch(
+            /PRIVATE|G-EXAMPLE1|diagnostic|consumer/,
+        );
+        expect(await panel(7)).not.toMatch(/RATE_LIMIT_EXCEEDED|page_view ·/);
+        await attempt(12, Response.json(headers));
+        expect(await read()).toEqual(first);
+        at(67);
+        await attempt(67, quota());
+        const second = (await read())!;
+        expect(second).toMatchObject({
+            last_success: null,
+            next_at: ga(187).CLOCK,
+        });
+        expect(JSON.parse(second.evidence)).toMatchObject({
+            version: 8,
+            quotaFailures: 2,
+        });
+        expect(second.evidence).not.toMatch(/counts|positive|G-EXAMPLE1/);
+
+        await save("ads_txt_enabled=1");
+        await attempt(182, Response.json(headers));
+        expect(await read()).toEqual(second);
+        at(187);
+        await attempt(187, quota());
+        expect((await read())?.next_at).toBe(ga(427).CLOCK);
+        expect(JSON.parse((await read())!.evidence)).toMatchObject({
+            version: 9,
+            quotaFailures: 3,
+        });
+        await during(427, "ga4_enabled=0", quota());
+        const disabled = (await read())!;
+        expect(disabled.next_at).toBe(ga(907).CLOCK);
+        const send = vi.fn(async () => quota());
+        await scheduledAnalytics(ga(907), secret, config, send);
+        await save("ga4_enabled=1,ga4_measurement_id='G-EXAMPLE2'");
+        await scheduledAnalytics(ga(907), secret, config, send);
+        expect(send).not.toHaveBeenCalled();
+        expect(await read()).toEqual(disabled);
+
+        at(907);
+        await scheduledAnalytics(
+            ga(907),
+            secret,
+            config.replace("EXAMPLE1", "EXAMPLE2"),
+            async (input) =>
+                String(input).endsWith("/token")
+                    ? Response.json({ access_token: "mock" })
+                    : quota(),
+        );
+        expect((await read())?.next_at).toBe(ga(967).CLOCK);
+        expect(JSON.parse((await read())!.evidence)).toMatchObject({
+            quotaFailures: 1,
+        });
+    });
+
+    test("ADV-02: an older 429 cannot replace a newer successful lease", async () => {
+        await start();
+        at(2);
+        await scheduledAnalytics(ga(2), secret, config, async (input) => {
+            if (String(input).endsWith("/token"))
+                return Response.json({ access_token: "mock" });
+            await attempt(7, Response.json(headers));
+            return failure429([info]);
+        });
+        const latest = (await read())!;
+        expect(latest).toMatchObject({
+            state: "empty",
+            last_success: ga(7).CLOCK,
+            next_at: ga(12).CLOCK,
+            attempts: 2,
+        });
+        expect(latest.evidence).not.toMatch(
+            /diagnostic|quotaFailures|quotaScope/,
+        );
     });
     test("malformed data, version changes and disabled collection cannot confirm delivery", async () => {
         await start();
