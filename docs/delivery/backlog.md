@@ -1025,6 +1025,12 @@ Etiraf açıq qaldıqda rəy, birbaşa cavab, müəllif cavabı və davamın mə
 
 Worker-də [izahın silinməsini](../moderation-privacy.md) qeyd et. Müddətdən əvvəl, təmizləmədən sonra və yeni faktla açılan işdə tarixçəni, dil səlahiyyətini, təkrarı və qərarı yoxla. Saxlanan izahların bütövlük yoxlamasını qoru.
 
+## LAV-180 · Hədəfi silinmiş şikayət və etirazların baxışı
+
+**Issue:** [#371](https://github.com/fuadoglu/LavbeEtiraf/issues/371). **Asılılıq:** LAV-172. **Qəbul:** MOD-02, MOD-14, OPS-06, CF-07.
+
+Worker və Laravel-də hədəfi əlçatan olmayan [açıq işləri](../moderation-privacy.md) yalnız oxu sorğusu ilə say. Mətnsiz kartı, müstəqil baxışı, səbəbli bağlamanı, təkrar əməliyyatı, saxlanma istisnasını və müddət başa çatdıqdan sonra təmizləməni sintetik məlumatla yoxla.
+
 ## LAV-173 · Worker asılılıqları və gündəlik audit
 
 **Issue:** [#356](https://github.com/fuadoglu/LavbeEtiraf/issues/356). **Asılılıq:** LAV-112. **Qəbul:** BAS-02.
