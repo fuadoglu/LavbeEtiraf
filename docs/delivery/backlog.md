@@ -1126,3 +1126,9 @@ Vurğulama zamanı uyğunluğu indekslə eyni dil qaydasına görə tap. Təhlü
 **Issue:** [#382](https://github.com/fuadoglu/LavbeEtiraf/issues/382). **Asılılıq:** LAV-180, LAV-181, LAV-182, LAV-183, LAV-184, LAV-185, LAV-186. **Qəbul:** OWN-01, OWN-07, MOD-02, MOD-05, MOD-14, CF-04, CF-06, CF-10, PWA-03, AI-12, SEARCH-01, SEARCH-02.
 
 Şikayət və etiraz üçün mətnsiz iş kartı, göndərişin təkrarı, rəy cavabları, cihaz girişləri, maya dəyəri, səhifələmə və axtarışı birgə yoxla. Yeddi işin sınaqlarını və məxfilik sərhədlərini qoru. [0036 qaydası](cloudflare/production.md) üzrə əvvəlcə yerli D1-də gizli rəyə bağlı gözləyən müəllif cavablarının ləğvini, yeni triggeri və hazır olma yoxlamasını sına. Canlı keçid üçün sahibin qərarı ayrıca olmalıdır. Reklam və ölçmə icazələrini dəyişmə.
+
+## LAV-190 · GA4 Realtime kvota xətasının səbəbi
+
+**Issue:** [#391](https://github.com/fuadoglu/LavbeEtiraf/issues/391). **Asılılıq:** LAV-170. **Qəbul:** ADV-02.
+
+[Realtime hesabatında](cloudflare/production.md#ga4-realtime-üçün-məhdud-oxu) HTTP 429 üçün yalnız tanınmış səbəb və kvota növünü göstər. Əvvəlki uğurlu hesabatın qalığını ayrıca saxla. Cavabın məzmununu oxumaq mümkün olmadıqda da HTTP statusunu və növbəti cəhd vaxtını qoru.

@@ -92,6 +92,7 @@ export async function serviceStatus(
             .prepare(
                 "SELECT state,attempted_at,next_at,last_success,json_extract(evidence,'$.positive') positive," +
                     "json_extract(evidence,'$.diagnostic.stage') stage,json_extract(evidence,'$.diagnostic.http') http,json_extract(evidence,'$.diagnostic.code') code," +
+                    "json_extract(evidence,'$.diagnostic.quotaLimit') quotaLimit," +
                     events
                         .map(
                             (k) =>
@@ -134,7 +135,7 @@ export async function serviceStatus(
     const ga = !block && live?.ga4Report ? analytics!.results[0] : undefined;
     const issue =
         ga && ga.state !== "data" && ga.state !== "empty"
-            ? analyticsDiagnostic(ga.stage, ga.http, ga.code)
+            ? analyticsDiagnostic(ga.stage, ga.http, ga.code, ga.quotaLimit)
             : null;
     const fresh =
         ga &&
@@ -243,6 +244,7 @@ export async function serviceStatus(
                                 : "Analytics Data API · runRealtimeReport",
                             issue.http && "HTTP " + issue.http,
                             issue.code,
+                            issue.quotaLimit,
                             ga?.attempted_at,
                         ]
                             .filter(Boolean)

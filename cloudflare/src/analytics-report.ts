@@ -1,3 +1,4 @@
+import { quotaDiagnostic, quotaKeys } from "./realtime-quota";
 import { gaId } from "./ads-check";
 import type { Bindings } from "./data";
 import {
@@ -25,12 +26,22 @@ export function analyticsDiagnostic(
     stage: unknown,
     status: unknown,
     reason: unknown,
+    quotaLimit?: unknown,
 ) {
     if (stage !== "oauth" && stage !== "realtime") return null;
     const http =
         [400, 401, 403, 429, 500, 502, 503, 504].find((n) => n === status) ??
         null;
-    return { stage, http, code: http === 403 ? denialCode(reason) : null };
+    const quota =
+        stage === "realtime" && http === 429
+            ? quotaDiagnostic(reason, quotaLimit)
+            : undefined;
+    return {
+        stage,
+        http,
+        code: http === 403 ? denialCode(reason) : (quota?.code ?? null),
+        quotaLimit: quota?.quotaLimit,
+    };
 }
 const id = (v: unknown) => typeof v === "string" && /^[1-9]\d{0,18}$/.test(v);
 function config(raw: string) {
@@ -60,13 +71,7 @@ type Report = {
 // Keep only quota counters from the same successful sample as last_success.
 function quotaSnapshot(report: Report) {
     const quota: NonNullable<Report["propertyQuota"]> = {};
-    for (const key of [
-        "tokensPerHour",
-        "tokensPerDay",
-        "tokensPerProjectPerHour",
-        "concurrentRequests",
-        "serverErrorsPerProjectPerHour",
-    ]) {
+    for (const key of quotaKeys) {
         const item = report.propertyQuota?.[key];
         if (!item) continue;
         const { consumed, remaining } = item;
@@ -214,6 +219,7 @@ export async function scheduledAnalytics(
                     },
                 }),
             },
+            "realtime",
         );
         const counts = totals(report);
         stage = null;
@@ -252,7 +258,14 @@ export async function scheduledAnalytics(
                     : retry(now, err, lease.failures),
                 lease.failures + 1,
                 limited ? lease.quotaFailures + 1 : 0,
-                JSON.stringify(analyticsDiagnostic(stage, err.http, err.code)),
+                JSON.stringify(
+                    analyticsDiagnostic(
+                        stage,
+                        err.http,
+                        err.code,
+                        err.quotaLimit,
+                    ),
+                ),
                 now,
                 lease.version,
                 cfg.measurement,

@@ -1,3 +1,4 @@
+import { realtimeQuota, type quotaDiagnostic } from "./realtime-quota";
 import { epoch, sqlTime } from "./staff-calendar";
 
 const authURL = "https://oauth2.googleapis.com/token";
@@ -55,14 +56,22 @@ export class ProviderError extends Error {
         readonly state: Failure,
         readonly wait = 0,
         readonly http: number | null = null,
-        readonly code: ReturnType<typeof denialCode> = null,
+        readonly code:
+            | ReturnType<typeof denialCode>
+            | ReturnType<typeof quotaDiagnostic>["code"] = null,
         readonly retryAt = 0,
+        readonly quotaLimit?: ReturnType<typeof quotaDiagnostic>["quotaLimit"],
     ) {
         super("Google report");
     }
 }
 type Send = typeof fetch;
-export async function request<T>(send: Send, url: string, init: RequestInit) {
+export async function request<T>(
+    send: Send,
+    url: string,
+    init: RequestInit,
+    report?: "realtime",
+) {
     const signal = AbortSignal.timeout(7000);
     try {
         // This Workers compatibility date rejects redirect: "error" before
@@ -79,6 +88,10 @@ export async function request<T>(send: Send, url: string, init: RequestInit) {
             const seconds = Math.ceil((retryAt - received) / 1000);
             const wait = Math.max(0, Math.min(86400, seconds || 0));
             const body = r.status === 403 ? await r.text() : "";
+            const diagnostic =
+                r.status === 429 && report === "realtime"
+                    ? await realtimeQuota(r)
+                    : undefined;
             const quota =
                 r.status === 429 ||
                 (r.status === 403 &&
@@ -99,10 +112,13 @@ export async function request<T>(send: Send, url: string, init: RequestInit) {
                             : "delayed",
                 wait,
                 r.status,
-                r.status === 403 && !quota ? forbidden(body) : null,
+                r.status === 403 && !quota
+                    ? forbidden(body)
+                    : (diagnostic?.code ?? null),
                 // Preserve a representable absolute deadline for Realtime.
                 // Other callers keep their existing one-day wait cap.
                 retryAt < Date.UTC(9999, 11, 31) ? retryAt : 0,
+                diagnostic?.quotaLimit,
             );
         }
         return await r.json<T>();

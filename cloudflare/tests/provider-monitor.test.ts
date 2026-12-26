@@ -2,6 +2,7 @@ import {
     analyticsDiagnostic,
     scheduledAnalytics,
 } from "../src/analytics-report";
+import { request } from "../src/google-read";
 import { readSettings } from "../src/ads-check";
 import { serviceStatus } from "../src/service-status";
 import type { ReaderApp } from "../src/grants";
@@ -879,8 +880,7 @@ describe("GA4 Realtime aggregate delivery", () => {
             clock.mockRestore();
         }
     });
-    test("GA4 separates OAuth from report failures and exposes only approved diagnostics for the same settings", async () => {
-        await start();
+    const panel = async (n: number) => {
         const app = new Hono<ReaderApp>();
         app.get("/", async (c) => {
             c.set("now", c.env.CLOCK!);
@@ -897,11 +897,205 @@ describe("GA4 Realtime aggregate delivery", () => {
                 ),
             );
         });
-        const panel = async (n: number) => {
-            const res = await app.fetch(new Request(host), ga(n));
-            expect(res.status).toBe(200);
-            return res.text();
+        const res = await app.fetch(new Request(host), ga(n));
+        expect(res.status).toBe(200);
+        return res.text();
+    };
+    const info = {
+        "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+        reason: "RATE_LIMIT_EXCEEDED",
+        metadata: {
+            consumer: "PRIVATE",
+            quota_limit: "tokensPerProjectPerHour",
+        },
+    };
+    const failure429 = (details: unknown[]) =>
+        Response.json(
+            {
+                error: {
+                    code: 429,
+                    status: "RESOURCE_EXHAUSTED",
+                    message: "PRIVATE: tokensPerDay",
+                    details,
+                },
+            },
+            { status: 429 },
+        );
+
+    test("ADV-02: structured Realtime limits stay separate from the last successful balance", async () => {
+        await start();
+        const previous = { tokensPerHour: { consumed: 2, remaining: 17 } };
+        await attempt(
+            2,
+            Response.json({ ...headers, propertyQuota: previous }),
+        );
+        await attempt(7, failure429([info]));
+        const failed = (await read())!;
+        expect(failed).toMatchObject({
+            state: "quota",
+            last_success: ga(2).CLOCK,
+            next_at: ga(67).CLOCK,
+        });
+        expect(JSON.parse(failed.evidence)).toMatchObject({
+            quota: previous,
+            quotaFailures: 1,
+            diagnostic: {
+                stage: "realtime",
+                http: 429,
+                code: "RATE_LIMIT_EXCEEDED",
+                quotaLimit: "tokensPerProjectPerHour",
+            },
+        });
+        const html = await panel(7);
+        expect(html).toContain(
+            "HTTP 429 · RATE_LIMIT_EXCEEDED · tokensPerProjectPerHour",
+        );
+        expect(html).not.toContain("page_view ·");
+        expect(failed.evidence + html).not.toMatch(
+            /PRIVATE|private-token|tokensPerDay|consumer/,
+        );
+
+        await site.db
+            .prepare(
+                "UPDATE search_sync SET evidence=json_set(evidence,'$.diagnostic.code','PRIVATE','$.diagnostic.quotaLimit','PRIVATE') WHERE service='ga4'",
+            )
+            .run();
+        expect(await panel(7)).not.toContain("PRIVATE");
+        await attempt(67, Response.json(headers));
+        const restored = (await read())!;
+        expect(restored).toMatchObject({
+            state: "empty",
+            next_at: ga(72).CLOCK,
+        });
+        expect(restored.evidence).not.toMatch(/quota|diagnostic|PRIVATE/i);
+
+        const oauth = failure429([info]);
+        await attempt(72, oauth, true);
+        const token = (await read())!;
+        expect(oauth.bodyUsed).toBe(false);
+        expect(token.next_at).toBe(ga(72 + 1440).CLOCK);
+        expect(JSON.parse(token.evidence).diagnostic).toEqual({
+            stage: "oauth",
+            http: 429,
+            code: null,
+        });
+        expect(await panel(72)).not.toMatch(
+            /RATE_LIMIT_EXCEEDED|tokensPerProjectPerHour/,
+        );
+    });
+
+    test("ADV-02: only unambiguous typed quota fields can describe a 429", async () => {
+        const quotaFailure = {
+            "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+            violations: [
+                {
+                    quotaId: "concurrentRequests",
+                    subject: "PRIVATE",
+                    description: "tokensPerDay",
+                },
+            ],
         };
+        const problem = (r: Response) =>
+            request(async () => r, "https://fixture.invalid", {}, "realtime");
+        await expect(problem(failure429([quotaFailure]))).rejects.toMatchObject(
+            {
+                state: "quota",
+                http: 429,
+                code: "RESOURCE_EXHAUSTED",
+                quotaLimit: "concurrentRequests",
+            },
+        );
+        await expect(
+            problem(failure429([info, quotaFailure])),
+        ).rejects.toMatchObject({
+            code: "RATE_LIMIT_EXCEEDED",
+            quotaLimit: undefined,
+        });
+        await expect(
+            problem(
+                failure429([
+                    {
+                        ...info,
+                        reason: "QUOTA_EXCEEDED",
+                        metadata: { quota_limit: "PRIVATE/tokensPerDay" },
+                    },
+                ]),
+            ),
+        ).rejects.toMatchObject({
+            code: "QUOTA_EXCEEDED",
+            quotaLimit: undefined,
+        });
+        for (const response of [
+            new Response("RATE_LIMIT_EXCEEDED PRIVATE", { status: 429 }),
+            Response.json(
+                { error: { details: [{ ...info, "@type": "PRIVATE" }] } },
+                { status: 429 },
+            ),
+            Response.json(
+                { error: { status: "PERMISSION_DENIED", details: [info] } },
+                { status: 429 },
+            ),
+            Response.json(
+                { error: { details: [info], message: "x".repeat(17000) } },
+                { status: 429 },
+            ),
+            new Response(
+                new ReadableStream({
+                    start(c) {
+                        c.error(Error("PRIVATE"));
+                    },
+                }),
+                { status: 429 },
+            ),
+        ])
+            await expect(problem(response)).rejects.toMatchObject({
+                state: "quota",
+                http: 429,
+                code: null,
+                quotaLimit: undefined,
+            });
+        const other = failure429([info]);
+        await expect(
+            request(async () => other, "https://fixture.invalid", {}),
+        ).rejects.toMatchObject({
+            http: 429,
+            code: null,
+            quotaLimit: undefined,
+        });
+        expect(other.bodyUsed).toBe(false);
+    });
+
+    test("ADV-02: a stalled 429 body cannot erase Retry-After or stall cancellation", async () => {
+        vi.useFakeTimers();
+        try {
+            const cancel = vi.fn(() => new Promise<void>(() => {}));
+            const response = new Response(new ReadableStream({ cancel }), {
+                status: 429,
+                headers: { "Retry-After": "90000" },
+            });
+            const expected = Date.now() + 90_000_000;
+            const check = expect(
+                request(
+                    async () => response,
+                    "https://fixture.invalid",
+                    {},
+                    "realtime",
+                ),
+            ).rejects.toMatchObject({
+                http: 429,
+                state: "quota",
+                code: null,
+                retryAt: expected,
+            });
+            await vi.advanceTimersByTimeAsync(250);
+            await check;
+            expect(cancel).toHaveBeenCalledOnce();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+    test("GA4 separates OAuth from report failures and exposes only approved diagnostics for the same settings", async () => {
+        await start();
         const denied = (reason: string) =>
             Response.json(
                 {
