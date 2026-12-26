@@ -1,5 +1,24 @@
 # Alternativ icra mühiti üzrə qərar
 
+## LAV-186 · Axtarış sorğusunun hədləri
+
+Cloudflare-də ən az üç simvoldan ibarət sorğu əvvəlcə mövcud FTS indeksindən bir səhifə və bir əlavə namizəd yoxlayır. Siyahı bütövdürsə yalnız həmin namizədlər yoxlanılır. Daha çox namizəd, qısa sorğu və ya indeks olmayan köçürmə görünüşü üçün dil və mövzu üzrə tam seçim qalır. İstifadəçinin mətni yalnız bağlı SQL parametridir. Dəqiq say və sıralama bir SQL sorğusunda hesablanır. Qısa və ümumi sözlərdə oxuma sayı seçilmiş hissə ilə xətti artır. Əlavə indeks, miqrasiya və məlumat yazılması yoxdur.
+
+`npm run bench:d1` mövcud 11 yoxlamaya əlavə olaraq iki dildə hərəsinə 100, 1 000 və 10 000 sintetik yazıda 6 halı ölçür. Bu nümunədə nadir və nəticəsiz sözlər üçün 40, digər hallarda 3 × uyğun yazı sayı + 180 sətir və hər sorğu üçün 3 saniyə yuxarı həddi CI-də yoxlanılır. Sıralama və say dəqiq olmalıdır. Hədlər bu test üçündür. Bunlar canlı sürət və xərc proqnozu deyil.
+
+Hər dildə 10 000 yazı olduqda əvvəlki və yeni SQL oxunuşları aşağıdakı kimidir.
+
+| Hal | Əvvəl | İndi |
+|---|---:|---:|
+| Nəticəsiz | 10 004 | 4 |
+| Nadir | 10 009 | 23 |
+| Ümumi | 40 050 | 30 140 |
+| Qısa | 40 050 | 30 050 |
+| Alt mövzu | 20 050 | 15 140 |
+| Son səhifə | 40 018 | 30 108 |
+
+## Əvvəlki mərhələlər
+
 **LAV-167.** Sahib Workers Paid planına keçib. Cari [ölçmə və xərc qaydası](production.md) aylıq hesab limitlərinə əsaslanır. İlkin Free ssenariləri tarixi müqayisə üçün qalır. Plan və ödəniş ayarlarına müdaxilə bu işə daxil deyil.
 
 **LAV-158.** Sahib ayrıca D1 miqrasiyası və pulsuz ictimai keçid tapşırıb. [Keçid qaydası](production.md) bu işə aiddir. Aşağıdakı əvvəlki qərarlar lokal sınaqların tarixçəsidir. Kodun hazırlanması domenin dəyişdiyini təsdiqləmir.

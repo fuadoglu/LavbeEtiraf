@@ -1066,3 +1066,9 @@ Hər iki sayım söndürüldükdə də 90 günlük saxlanma həddi qüvvədədir
 **Issue:** [#368](https://github.com/fuadoglu/LavbeEtiraf/issues/368). **Asılılıq:** LAV-170, LAV-171, LAV-172, LAV-173, LAV-174, LAV-175, LAV-176, LAV-177, LAV-178. **Qəbul:** BAS-02, CF-04, CF-07, CF-08, CF-09, ADV-02, PWA-03, SEO-14, LOC-06.
 
 Yuxarıdakı doqquz PR-ın son versiyasını birlikdə yoxla. Əvvəlcə tətbiq matrisi, kilidlər, sənədlər və sintetik Worker sınaqları keçməlidir. Təsdiqli yayımda aktiv versiyanı, statik faylları, D1 bağlantısını, planlayıcını, 17 dili və icazələrin geri götürülməsini tutuşdur. Yeni regional ölçmə və reklam səlahiyyəti verilmir. Geri dönüşdə əvvəlki Worker və statik fayllar birlikdə bərpa edilir. Silinmə müddəti bitmiş məlumatlar geri qaytarılmır.
+
+## LAV-186 · Dildəki hərflər və axtarışın D1 yükü
+
+**Issue:** [#377](https://github.com/fuadoglu/LavbeEtiraf/issues/377). **Asılılıq:** LAV-179. **Qəbul:** SEARCH-01, SEARCH-02, CF-10.
+
+Vurğulama zamanı uyğunluğu indekslə eyni dil qaydasına görə tap. Təhlükəsiz mətni və orijinal simvolları saxla. Mövcud FTS indeksində kiçik nəticəni birbaşa yoxla, böyük siyahıda uyğun dil üzrə tam sayı və sıralamanı qoru. Hədləri ayrıca yoxla.

@@ -19,28 +19,21 @@ export function preview(
     limit: number,
 ) {
     if (!query) return null;
-    const direct = new RegExp(
-        query.replace(/[.*+?^$()|[\]\\]/g, "\\$&"),
-        "iu",
-    ).exec(body);
-    let start = direct?.index ?? -1,
-        end = start + (direct?.[0].length ?? 0);
-    if (!direct) {
-        const needle = fold(query, code),
-            offset = fold(body, code).indexOf(needle);
-        if (offset < 0 || !needle) return null;
-        let pos = 0;
-        for (const { segment, index } of new Intl.Segmenter(code).segment(
-            body,
-        )) {
-            pos += fold(segment, code).length;
-            if (pos > offset && start < 0) start = index;
-            if (pos >= offset + needle.length) {
-                end = index + segment.length;
-                break;
-            }
+    const needle = fold(query, code),
+        offset = fold(body, code).indexOf(needle);
+    if (offset < 0 || !needle) return null;
+    let start = -1,
+        end = -1,
+        pos = 0;
+    for (const { segment, index } of new Intl.Segmenter(code).segment(body)) {
+        pos += fold(segment, code).length;
+        if (pos > offset && start < 0) start = index;
+        if (pos >= offset + needle.length) {
+            end = index + segment.length;
+            break;
         }
     }
+    if (start < 0 || end < 0) return null;
     const before = Array.from(body.slice(0, start)),
         after = Array.from(body.slice(end)),
         match = body.slice(start, end);
@@ -89,34 +82,60 @@ export function searchQuery(
     locale: string,
     now: string,
     { q, category, subtopic, page }: SearchFields,
+    indexed = true,
 ) {
     const match = q ? filter(q, locale, true) : null;
     const titleRank = match ? "instr(folded_title, ?) > 0" : "0";
     const scope =
         (category ? " AND category_key=?" : "") +
         (subtopic ? " AND subtopic=?" : "");
+    // Probe a bounded global posting list. Large lists (often in another
+    // language) must never truncate the exact locale-scoped result set.
+    const text = match?.text ?? "";
+    const probe =
+        indexed && Array.from(text).length >= 3 && !text.includes("\0");
+    const cap = catalog.size;
+    const select = `SELECT public_id, published_at, stories.id, ${titleRank} AS title_hit FROM`;
+    const where = `locale=? AND ${visible}${scope}${match?.sql ?? ""}`;
+    const args = [
+        ...(match ? [text] : []),
+        locale,
+        now,
+        ...(category ? [category] : []),
+        ...(subtopic ? [subtopic] : []),
+        ...(match?.args ?? []),
+    ];
+    const lookup = probe
+        ? `hits AS MATERIALIZED (SELECT rowid AS rid FROM terms WHERE terms MATCH ? LIMIT ${cap + 1}),`
+        : "";
+    // Start with the smaller relation. The one-row guard prevents an
+    // otherwise unnecessary locale scan when the probe is exhaustive.
+    const candidates = probe
+        ? `${select} hits CROSS JOIN stories NOT INDEXED ON stories.id=hits.rid
+           WHERE (SELECT count(*) FROM hits) <= ${cap} AND ${where}
+           UNION ALL
+           ${select} (SELECT 1 WHERE (SELECT count(*) FROM hits) > ${cap}) CROSS JOIN stories WHERE ${where}`
+        : `${select} stories WHERE ${where}`;
+    // The count and sorted page share one snapshot. Inlining avoids a
+    // window spool of every match, including rows past the page boundary.
     return db
         .prepare(
-            cardQuery(`WITH ranked AS (
-            SELECT public_id, count(*) OVER () AS search_total, ${titleRank} AS title_hit
-            FROM stories
-            WHERE locale=? AND ${visible}${scope}${match?.sql ?? ""}
+            cardQuery(`WITH ${lookup}
+        candidates AS NOT MATERIALIZED (${candidates}),
+        ranked AS (
+            SELECT public_id,title_hit FROM candidates
             ORDER BY title_hit DESC, published_at DESC, id DESC
             LIMIT ? OFFSET ?
         )
-        SELECT s.*, r.search_total
+        SELECT s.*, (SELECT count(*) FROM candidates) AS search_total
         FROM ranked r CROSS JOIN stories s ON s.public_id=r.public_id
         ORDER BY r.title_hit DESC, s.published_at DESC, s.id DESC`),
         )
         .bind(
             now,
             now,
-            ...(match ? [match.text] : []),
-            locale,
-            now,
-            ...(category ? [category] : []),
-            ...(subtopic ? [subtopic] : []),
-            ...(match?.args ?? []),
+            ...(probe ? ['"' + text.replaceAll('"', '""') + '"', ...args] : []),
+            ...args,
             catalog.size,
             (page - 1) * catalog.size,
         );
