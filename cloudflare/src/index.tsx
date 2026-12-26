@@ -194,7 +194,8 @@ app.on(
             sort === "popular"
                 ? " ORDER BY active_supports*?+commenters*? DESC,published_at DESC,id DESC LIMIT ? OFFSET ?"
                 : byNewest;
-        const scope = " FROM stories WHERE locale=? AND " + visible + where;
+        const predicates = " WHERE locale=? AND " + visible + where;
+        const scope = " FROM stories" + predicates;
         const filters = [
             language.code,
             now,
@@ -269,15 +270,42 @@ app.on(
             : [];
         const more = rows.length > catalog.size;
         if (more) rows.pop();
-        // The final page already determines the total. For earlier pages the
-        // last link must use the exact same locale, topic, visibility and week.
-        const lastPage = more
-            ? Math.ceil(
-                  ((await c.env.DB.prepare("SELECT count(*) AS total" + scope)
-                      .bind(...filters)
-                      .first<number>("total")) ?? 0) / catalog.size,
-              )
-            : page;
+        // A complete first page already contains every category. For longer
+        // home feeds group the pagination count, including on the last page.
+        // Count stories, not the distinct texts used for search eligibility.
+        let total = (page - 1) * catalog.size + rows.length;
+        let topicCounts: Map<string, number> | undefined;
+        if (!cat) {
+            topicCounts = new Map();
+            if (page === 1 && !more) {
+                for (const { category_key: key } of rows)
+                    topicCounts.set(key, (topicCounts.get(key) ?? 0) + 1);
+            } else {
+                // Stream all-time groups in category order, avoiding a second
+                // scan of a temporary sort. Keep the date range for weekly.
+                const countScope = sort === "weekly"
+                    ? scope
+                    : " FROM stories INDEXED BY category_feed" + predicates;
+                const groups = await c.env.DB.prepare(
+                    "SELECT category_key, count(*) AS total" +
+                        countScope +
+                        " GROUP BY category_key",
+                )
+                    .bind(...filters)
+                    .all<{ category_key: string; total: number }>();
+                total = 0;
+                for (const group of groups.results) {
+                    topicCounts.set(group.category_key, group.total);
+                    total += group.total;
+                }
+            }
+        } else if (more) {
+            total =
+                (await c.env.DB.prepare("SELECT count(*) AS total" + scope)
+                    .bind(...filters)
+                    .first<number>("total")) ?? 0;
+        }
+        const lastPage = more ? Math.ceil(total / catalog.size) : page;
         const analytics = await recordFeed(
             c,
             language,
@@ -320,6 +348,8 @@ app.on(
                     available,
                     page,
                     lastPage,
+                    topicCounts,
+                    topicTotal: cat && !sub ? total : undefined,
                 }}
             />,
         );

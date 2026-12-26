@@ -25,6 +25,24 @@
                 <section class="search-empty" aria-labelledby="search-empty-title">
                     <h2 id="search-empty-title" tabindex="-1">{{ __('lavbe.search_empty') }}</h2>
                     <p>{{ __('lavbe.search_retry_hint') }}</p>
+                    @if($suggestion)
+                        <div class="search-suggestions">
+                            <a class="search-suggestion-topic" href="{{ route('topic.show', ['locale' => $lavbeLocale['segment'], 'category' => $suggestion['key']]) }}">
+                                <span>{{ __('lavbe.suggested_topic') }}</span> <strong>{{ $suggestion['label'] }}</strong>
+                            </a>
+                            @if($suggestion['retry'] !== null)
+                                <form method="post" action="{{ route('search', ['locale' => $lavbeLocale['segment']]) }}">
+                                    @csrf
+                                    <input type="hidden" name="q" value="{{ $suggestion['retry'] }}">
+                                    <input type="hidden" name="category" value="{{ $category }}">
+                                    <input type="hidden" name="subtopic" value="{{ $subtopic ?? '' }}">
+                                    <button class="search-suggestion-retry" type="submit">
+                                        <span>{{ __('lavbe.try_search') }}</span> <strong>{{ $suggestion['retry'] }}</strong>
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
+                    @endif
                 </section>
             @else
                 <p class="search-results-summary" id="search-results-summary" tabindex="-1">

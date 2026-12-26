@@ -149,6 +149,8 @@ function project(body: string) {
             a.getAttribute("aria-current"),
             a.textContent.replace(/\s+/g, ""),
         ]),
+        volume: d.querySelector(".topic-volume")?.textContent.replace(/\s+/g, ""),
+        broaderFeed: d.querySelector(".topic-volume a")?.getAttribute("href"),
         pageLinks: [
             ...new Set(
                 [

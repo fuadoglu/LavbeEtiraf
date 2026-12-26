@@ -1174,3 +1174,9 @@ Vurğulama zamanı uyğunluğu indekslə eyni dil qaydasına görə tap. Təhlü
 **Issue:** [#407](https://github.com/fuadoglu/LavbeEtiraf/issues/407). **Asılılıq:** LAV-099. **Qəbul:** UI-33, UI-44.
 
 Qonaq alt menyuda Haqqımızda, Əlaqə və Redaksiya siyasətini 17 dildə tapa bilir. Mövcud altı hüquqi keçid və operatorun ayrıca ünvanı qorunur. Əlaqə səhifəsi şikayəti müvafiq yazıya, məlumat sorğusunu açıq məxfilik kanalına yönəldir. Redaksiya siyasəti materialın mənbəyini, moderator qərarının həddini, düzəlişi və geri götürməni izah edir. Bu iş reklamı və avtomatlaşdırmanı aktivləşdirmir. Yekun dil baxışını məhsul sahibi keçirir.
+
+## LAV-199 · Mövzu sayları və nəticəsiz axtarış
+
+**Issue:** [#409](https://github.com/fuadoglu/LavbeEtiraf/issues/409). **Asılılıq:** LAV-198. **Qəbul:** UI-45, UI-46, SEARCH-01, SEARCH-02, DISC-04, CF-04, CF-10.
+
+17 dildə əsas lentdə hər mövzunun neçə açıq yazısı olduğunu göstər. Az yazılı kateqoriyadan geniş lentə keçid ver. Nəticəsiz axtarışda uyğun mövzu və məlum alternativ yazılış təklif et. Mövcud sıralama, axtarışın məxfiliyi, səhifələmə, indeksləmə meyarı və reklam ayarları qorunur. Laravel və Worker üçün ilkin HTML, mobil görünüş və D1 oxu həddi yoxlanır.

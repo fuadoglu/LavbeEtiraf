@@ -4,12 +4,15 @@ use App\Support\Analytics\ConsentChoice;
 
 // Resolve only labels that the reader uses. No fallback language is allowed in a build.
 return (static function (string $locale): array {
-    $copy = ['choices' => array_column(ConsentChoice::cases(), 'value')];
+    $copy = [
+        'choices' => array_column(ConsentChoice::cases(), 'value'),
+        'retryTerms' => config('lavbe.search_retries'),
+    ];
     foreach ([
         'lavbe' => [
             'search_topic_filter', 'search_label', 'search_submit', 'search_hint',
             'search_results', 'search_empty', 'search_retry_hint', 'browse_topics',
-            'previous', 'next',
+            'suggested_topic', 'try_search', 'previous', 'next',
         ],
         'topics' => ['label', 'choose_parent', 'automatic'],
         'guest' => ['write_topic'],
