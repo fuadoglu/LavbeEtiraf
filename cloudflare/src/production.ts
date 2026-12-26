@@ -440,20 +440,17 @@ async function tick(env: Production, time: number) {
     const bindings = runtime(env, seconds * 1000);
     const calendar = await publishCalendar(bindings, bindings.CLOCK!);
     if (seconds % 3600 === 0) await maintenance(bindings, seconds);
-    if (Math.floor(seconds / 60) % 1440 === 1 && bindings.SERVICES?.local)
-        await bindings.DB.prepare(
-            "DELETE FROM reader_daily WHERE day<date(?,'-90 days')",
-        )
-            .bind(bindings.CLOCK!)
-            .run();
-    // Continue to expire old totals even after collection is switched off.
-    if (Math.floor(seconds / 60) % 1440 === 1)
-        await bindings.DB.prepare(
-            "DELETE FROM delivery_daily WHERE day<=date(?,'-90 days')",
-        )
-            .bind(bindings.CLOCK!)
-            .run();
     const minute = bindings.CLOCK!.slice(11, 16);
+    // Collection switches never extend retention beyond today and 89 prior UTC dates.
+    if (minute === "00:01")
+        await bindings.DB.batch([
+            bindings.DB.prepare(
+                "DELETE FROM reader_daily WHERE day<=date(?,'-90 days')",
+            ).bind(bindings.CLOCK!),
+            bindings.DB.prepare(
+                "DELETE FROM delivery_daily WHERE day<=date(?,'-90 days')",
+            ).bind(bindings.CLOCK!),
+        ]);
     if (minute === productionRetention.utc)
         await redact(bindings, bindings.CLOCK!);
     if (minute === catalog.readCleanup)
