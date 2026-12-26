@@ -7,6 +7,7 @@ return [
     'comments_empty' => 'Kukaan ei ole vielä vastannut. Voit halutessasi aloittaa keskustelun.',
     'comments_closed' => 'Kirjoittaja on sulkenut vastaukset.',
     'comment_label' => 'Kirjoita vastaus',
+    'comment_age_notice' => 'Sinun on oltava vähintään 18-vuotias, jotta voit lähettää kommentin tai vastauksen.',
     'comment_reply' => 'Vastaa suoraan',
     'comment_reaction' => 'Tykkää',
     'comment_reaction_remove' => 'Peru tykkäys',

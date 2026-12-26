@@ -7,6 +7,7 @@ return [
     'comments_empty' => 'Er heeft nog niemand gereageerd. Wil je iets kwijt, dan kun je als eerste reageren.',
     'comments_closed' => 'De schrijver heeft de reacties gesloten.',
     'comment_label' => 'Schrijf een reactie',
+    'comment_age_notice' => 'Je moet minstens 18 jaar zijn om een reactie of antwoord te plaatsen.',
     'comment_reply' => 'Direct reageren',
     'comment_reaction' => 'Vind ik leuk',
     'comment_reaction_remove' => 'Vind ik niet meer leuk',

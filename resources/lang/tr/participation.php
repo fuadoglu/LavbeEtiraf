@@ -7,6 +7,7 @@ return [
     'comments_empty' => 'Henüz yorum yok. İçinden gelirse ilk sözü sen söyleyebilirsin.',
     'comments_closed' => 'Yazar yeni yorumlara kapattı.',
     'comment_label' => 'Yorum yaz',
+    'comment_age_notice' => 'Yorum veya yanıt göndermek için en az 18 yaşında olmalısın.',
     'comment_reply' => 'Doğrudan yanıtla',
     'comment_reaction' => 'Beğen',
     'comment_reaction_remove' => 'Beğenmekten vazgeç',

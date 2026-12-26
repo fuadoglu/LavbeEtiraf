@@ -7,6 +7,7 @@ return [
     'comments_empty' => 'Ingen har svart ennå. Du kan gjerne være den første.',
     'comments_closed' => 'Den som skrev historien, har stengt for nye svar.',
     'comment_label' => 'Skriv et svar',
+    'comment_age_notice' => 'Du må ha fylt 18 år for å skrive en kommentar eller et svar.',
     'comment_reply' => 'Svar direkte',
     'comment_reaction' => 'Lik',
     'comment_reaction_remove' => 'Fjern likerklikk',

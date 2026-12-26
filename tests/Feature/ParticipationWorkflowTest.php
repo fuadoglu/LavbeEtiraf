@@ -8,9 +8,11 @@ use App\Models\ConfessionComment;
 use App\Models\ModeratorGrant;
 use App\Models\ModeratorMfa;
 use App\Models\User;
+use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Moderation\ModerationService;
 use App\Support\Moderation\ModeratorMfaService;
 use App\Support\Participation\ParticipationService;
+use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Session\ArraySessionHandler;
@@ -169,6 +171,41 @@ class ParticipationWorkflowTest extends TestCase
             ->get('/en/comment/'.$comment->public_id)->assertNotFound();
     }
 
+    public function test_each_open_comment_form_describes_the_age_rule_in_its_own_locale(): void
+    {
+        foreach (app(LocaleRegistry::class)->all() as ['code' => $code, 'segment' => $segment]) {
+            $story = Confession::factory()->create(['locale' => $code]);
+            $comment = $this->approvedComment($story);
+            $path = '/'.$segment.'/confession/'.$story->public_id;
+            $this->assertTrue(app('translator')->hasForLocale('participation.comment_age_notice', $code));
+            $notice = trans('participation.comment_age_notice', [], $code);
+            $this->assertStringContainsString('18', $notice);
+            foreach ([$path => ['comment-body-new', 'reply-body-'.$comment->id], $path.'/comment' => ['comment-body']] as $url => $fields) {
+                $html = $this->get($url)->assertOk()->getContent();
+                $document = HTMLDocument::createFromString($html, LIBXML_NOERROR, 'UTF-8');
+                $this->assertCount(count($fields), $document->querySelectorAll('.comment-age-notice'));
+                foreach ($fields as $id) {
+                    $textarea = $document->querySelector('textarea#'.$id);
+                    $this->assertSame($id.'-age', $textarea?->getAttribute('aria-describedby'));
+                    $form = $textarea->parentNode->parentNode;
+                    $this->assertNull($form->querySelector('[name=age_confirmed]'));
+                    $this->assertCount(1, $document->querySelectorAll('#'.$id.'-age'));
+                    $note = $form->querySelector('.form-field + .comment-age-notice[data-nosnippet]');
+                    $this->assertSame($notice, $note?->querySelector('p#'.$id.'-age')?->textContent);
+                    $links = $note->querySelectorAll('.comment-age-links a');
+                    $this->assertCount(2, $links);
+                    foreach (['terms', 'community'] as $index => $page) {
+                        $link = $links->item($index);
+                        $this->assertSame(url('/'.$segment.'/legal/'.$page), $link->getAttribute('href'));
+                        $this->assertSame(trans('legal.'.$page.'.title', [], $code), $link->textContent);
+                        $this->assertSame('_blank', $link->getAttribute('target'));
+                        $this->assertSame('noopener noreferrer', $link->getAttribute('rel'));
+                    }
+                }
+            }
+        }
+    }
+
     public function test_reply_validation_opens_only_the_target_reply_form_and_preserves_its_text(): void
     {
         $confession = $this->publishedConfession();
@@ -189,6 +226,9 @@ class ParticipationWorkflowTest extends TestCase
         $page
             ->assertSee('id="reply-body-'.$target->id.'-description"', false)
             ->assertSee('id="reply-body-'.$target->id.'"', false)
+            ->assertSee('aria-describedby="reply-body-'.$target->id.'-description reply-body-'.$target->id.'-age"', false)
+            ->assertSee('aria-describedby="reply-body-'.$first->id.'-age"', false)
+            ->assertSee('aria-describedby="comment-body-new-age"', false)
             ->assertDontSee('id="reply-body-'.$first->id.'-description"', false);
         preg_match_all('/<details class="comment-reply-composer"\s+open(?:\s|>)/', $page->getContent(), $openDetails);
         $this->assertCount(1, $openDetails[0]);
@@ -267,6 +307,31 @@ class ParticipationWorkflowTest extends TestCase
         $this->assertSame('hidden', $response->fresh()->status);
         $this->get('/en/confession/'.$confession->public_id)->assertDontSee('Synthetic comment')->assertDontSee('A synthetic author response');
         $this->assertDatabaseCount('participation_outbox', 0);
+    }
+
+    public function test_author_response_keeps_the_age_notice_on_validation_and_pending_edits(): void
+    {
+        $story = $this->publishedConfession();
+        $comment = $this->approvedComment($story);
+        $url = '/en/confession/'.$story->public_id;
+        $submit = $url.'/comments/'.$comment->public_id.'/response';
+        $id = 'response-body-'.$comment->id;
+        $this->get($url)->assertOk()->assertSee('aria-describedby="'.$id.'-age"', false)
+            ->assertDontSee('continuation-body-age', false);
+        $this->from($url)->post($submit, ['body' => '', 'idempotency_key' => str_repeat('e', 32)])
+            ->assertRedirect($url)->assertSessionHasErrors('body');
+        $this->get($url)->assertOk()->assertSee('aria-describedby="'.$id.'-description '.$id.'-age"', false)
+            ->assertSee('id="'.$id.'-age"', false);
+        $this->post($submit, ['body' => 'Synthetic <reply> & text', 'idempotency_key' => str_repeat('f', 32)])
+            ->assertRedirect($url);
+        $html = $this->get($url)->assertOk()->getContent();
+        $document = HTMLDocument::createFromString($html, LIBXML_NOERROR, 'UTF-8');
+        $form = $document->querySelector('form.comment-inline-form');
+        $this->assertNotNull($form?->querySelector('input[name=replace_revision]'));
+        $this->assertSame('Synthetic <reply> & text', $form->querySelector('textarea#'.$id)->textContent);
+        $this->assertSame($id.'-age', $form->querySelector('textarea')->getAttribute('aria-describedby'));
+        $this->assertSame(trans('participation.comment_age_notice', [], 'en'), $form->querySelector('p#'.$id.'-age')->textContent);
+        $this->assertCount(2, $form->querySelectorAll('.comment-age-links a'));
     }
 
     public function test_author_replaces_only_the_current_pending_response_and_guests_never_receive_the_draft(): void

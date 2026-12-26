@@ -7,6 +7,7 @@ return [
     'comments_empty' => 'No one has replied yet. You’re welcome to start the conversation.',
     'comments_closed' => 'The author has closed new responses.',
     'comment_label' => 'Write a response',
+    'comment_age_notice' => 'You must be at least 18 to post a response or reply.',
     'comment_reply' => 'Reply directly',
     'comment_reaction' => 'Like',
     'comment_reaction_remove' => 'Unlike',

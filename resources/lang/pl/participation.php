@@ -7,6 +7,7 @@ return [
     'comments_empty' => 'Nie ma jeszcze odpowiedzi. Jeśli masz ochotę, możesz zacząć rozmowę.',
     'comments_closed' => 'Osoba, która podzieliła się historią, zamknęła odpowiedzi.',
     'comment_label' => 'Napisz odpowiedź',
+    'comment_age_notice' => 'Aby wysłać komentarz lub odpowiedź, musisz mieć ukończone 18 lat.',
     'comment_reply' => 'Odpowiedz bezpośrednio',
     'comment_reaction' => 'Lubię to',
     'comment_reaction_remove' => 'Cofnij polubienie',

@@ -7,6 +7,7 @@ return [
     'comments_empty' => 'Ingen har svarat än. Om du vill kan du vara den första.',
     'comments_closed' => 'Den som skrev berättelsen har stängt för nya svar.',
     'comment_label' => 'Skriv ett svar',
+    'comment_age_notice' => 'Du måste ha fyllt 18 år för att skriva en kommentar eller ett svar.',
     'comment_reply' => 'Svara direkt',
     'comment_reaction' => 'Gilla',
     'comment_reaction_remove' => 'Ta bort gilla',

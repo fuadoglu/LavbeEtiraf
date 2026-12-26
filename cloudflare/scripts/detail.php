@@ -7,7 +7,7 @@ foreach ([
     'participation' => [
         'unique_reads', 'public_comments', 'support_count', 'continuation_heading', 'continuation_label', 'continuation_confirm', 'continuation_pending', 'response_pending', 'share_copied', 'share_confession',
         'share_copy_hint', 'recommended_heading', 'comments_heading', 'comments_empty', 'comments_closed', 'author_response',
-        'comment_replies_count', 'comment_reply', 'comment_label', 'comment_submit', 'comment_pending', 'comment_recovery',
+        'comment_replies_count', 'comment_reply', 'comment_label', 'comment_age_notice', 'comment_submit', 'comment_pending', 'comment_recovery',
         'comment_recovery_note', 'comment_reaction', 'comment_reaction_remove', 'manage_comment', 'comment_state', 'withdraw_comment_confirm', 'withdraw_comment', 'remember_device', 'recover_comment',
     ],
     'lavbe' => ['previous', 'next', 'untitled_confession'],

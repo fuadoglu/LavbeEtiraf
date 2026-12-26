@@ -2,7 +2,7 @@ import { randomUUID, randomBytes } from "node:crypto";
 import { parseHTML } from "linkedom";
 import { describe, expect, test } from "vitest";
 import { hash, lab, now, origin } from "./lab";
-import { lang } from "../src/data";
+import { lang, languages } from "../src/data";
 import { description } from "../src/detail-data";
 
 const l = lang("az")!,
@@ -39,6 +39,99 @@ function request(cookie: string, fields: Record<string, string>) {
 }
 const publicComment =
     "INSERT INTO reader_comments(story,public_id,parent,author_alias,status,approved,body,published_at) VALUES (?,?,?,'Participant','public',1,?,?)";
+
+function expectCommentNotice(doc: Document, id: string, language = l) {
+    const field = doc.querySelector("textarea#" + id)!;
+    const form = field.closest("form")!;
+    const notice = form.querySelector(".comment-age-notice[data-nosnippet]")!;
+    const age = id + "-age";
+    const correction = id === "correct-body";
+    expect(doc.querySelectorAll("#" + age)).toHaveLength(1);
+    expect(notice.querySelector("p#" + age)?.textContent).toBe(
+        language.detail.comment_age_notice,
+    );
+    expect(field.getAttribute("aria-describedby")).toBe(
+        correction ? "discussion-error " + age : age,
+    );
+    if (correction)
+        expect(
+            doc.querySelectorAll('#discussion-error[role="alert"]'),
+        ).toHaveLength(1);
+    expect(form.querySelector("input[type=checkbox][required]")).toBeNull();
+    const links = notice.querySelectorAll(".comment-age-links a");
+    expect(links).toHaveLength(2);
+    for (const [i, key] of (["terms", "community"] as const).entries()) {
+        const a = links[i]!;
+        expect(new URL(a.getAttribute("href")!, origin).href).toBe(
+            origin + "/" + language.segment + "/legal/" + key,
+        );
+        expect(a.textContent?.trim()).toBe(language.legal[key].title);
+        expect(a.getAttribute("target")).toBe("_blank");
+        expect(a.getAttribute("rel")?.split(/\s+/)).toEqual(
+            expect.arrayContaining(["noopener", "noreferrer"]),
+        );
+    }
+}
+
+test("localized 18+ notices stay with each comment, reply and author response in all 17 languages", async () => {
+    const stories = languages.map(({ code }) => ({ ...row(), locale: code }));
+    const { db, mf } = await lab(stories);
+    const owner = identity();
+    const session = owner.split("__Host-lavbe-session=")[1]!;
+    const roots = stories.map(() => randomUUID());
+    try {
+        expect(languages).toHaveLength(17);
+        await db.batch(
+            roots.flatMap((root, i) => [
+                db.prepare(publicComment).bind(i + 1, root, null, "Root", now),
+                db
+                    .prepare(
+                        "INSERT INTO ownership(story,session_hash,recovery_hash) VALUES(?,?,?)",
+                    )
+                    .bind(i + 1, hash("session:" + session), hash(token())),
+            ]),
+        );
+        for (const [i, language] of languages.entries()) {
+            const target =
+                origin +
+                "/" +
+                language.segment +
+                "/confession/" +
+                stories[i]!.public_id;
+            const read = async (path: string, Cookie?: string) => {
+                const response = await mf.dispatchFetch(path, {
+                    headers: Cookie ? { Cookie } : {},
+                });
+                expect(response.status).toBe(200);
+                return parseHTML(await response.text()).document;
+            };
+            expect(language.detail.comment_age_notice).toContain("18");
+            const guest = await read(target);
+            expectCommentNotice(guest, "comment-body-new", language);
+            expectCommentNotice(guest, "comment-body-" + roots[i], language);
+            expectCommentNotice(
+                await read(target + "/comment"),
+                "comment-body",
+                language,
+            );
+            const author = await read(target, owner);
+            expectCommentNotice(author, "response-body-" + roots[i], language);
+            const continuation = author
+                .querySelector("#continuation-body")!
+                .closest("form")!;
+            expect(
+                continuation.querySelector(".comment-age-notice"),
+            ).toBeNull();
+            expect(
+                continuation.querySelector(
+                    "[name=confirm_continuation][required]",
+                ),
+            ).not.toBeNull();
+        }
+    } finally {
+        await mf.dispose();
+    }
+});
 
 describe("Public confession detail", () => {
     test("approved prose, localized dates, canonical and share metadata, safe links and diverse recommendations survive a withdrawal", async () => {
@@ -398,6 +491,7 @@ describe("Public confession detail", () => {
             );
             expect(oversized.headers.get("X-Robots-Tag")).toContain("noindex");
             const error = parseHTML(await oversized.text()).document;
+            expectCommentNotice(error, "correct-body");
             expect(
                 error.querySelector('main [role="alert"]')?.textContent,
             ).toBe(
@@ -518,7 +612,7 @@ describe("Public confession detail", () => {
             ).document;
             expect(
                 closed.querySelector(
-                    "#comment-composer,.comment-reply-composer",
+                    "#comment-composer,.comment-reply-composer,.comment-age-notice",
                 ),
             ).toBeNull();
             const command = key(),
@@ -615,6 +709,7 @@ describe("Confession author participation", () => {
             });
             expect(invalid.status).toBe(422);
             const error = parseHTML(await invalid.text()).document;
+            expect(error.querySelector(".comment-age-notice")).toBeNull();
             expect(
                 error.querySelector('main [role="alert"]')?.textContent,
             ).toBe(l.validation.accepted);
@@ -624,6 +719,9 @@ describe("Confession author participation", () => {
                 ),
             ).not.toBeNull();
             const editor = error.querySelector("main textarea#correct-body")!;
+            expect(editor.getAttribute("aria-describedby")).toBe(
+                "discussion-error",
+            );
             expect(editor.textContent).toBe(fields.body);
             expect(
                 error.querySelector("[name=confirm_continuation][autofocus]"),
@@ -638,6 +736,35 @@ describe("Confession author participation", () => {
             expect((await post("/continuations", owner, fields)).status).toBe(
                 201,
             );
+        } finally {
+            await mf.dispose();
+        }
+    });
+    test("invalid replies and author responses retain their target and both descriptions", async () => {
+        const { mf, owner, post, root } = await setup();
+        try {
+            for (const [path, cookie, field] of [
+                ["/comments", identity(), "parent_public_id"],
+                [
+                    "/comments/" + root + "/response",
+                    owner,
+                    "response_comment_public_id",
+                ],
+            ] as const) {
+                const response = await post(path, cookie, {
+                    [field]: root,
+                    body: "",
+                    idempotency_key: key(),
+                });
+                expect(response.status).toBe(422);
+                const doc = parseHTML(await response.text()).document;
+                expectCommentNotice(doc, "correct-body");
+                expect(
+                    doc
+                        .querySelector('main input[name="' + field + '"]')
+                        ?.getAttribute("value"),
+                ).toBe(root);
+            }
         } finally {
             await mf.dispose();
         }
@@ -815,6 +942,7 @@ test("standalone comment and recovery forms enforce visibility, existence and pr
         await db.prepare("UPDATE stories SET reviews_open=0 WHERE id=1").run();
         const closed = await check(canonical + "/comment", 200);
         expect(closed.querySelector("form.participation-form")).toBeNull();
+        expect(closed.querySelector(".comment-age-notice")).toBeNull();
         expect(
             closed
                 .querySelector("main")

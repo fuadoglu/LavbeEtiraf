@@ -7,6 +7,7 @@ return [
     'comments_empty' => 'Hələ heç kim rəy yazmayıb. İstəsən, söhbəti sən başlada bilərsən.',
     'comments_closed' => 'Müəllif yeni rəyləri bağlayıb.',
     'comment_label' => 'Rəy yaz',
+    'comment_age_notice' => 'Rəy və ya cavab göndərmək üçün ən azı 18 yaşın olmalıdır.',
     'comment_reply' => 'Birbaşa cavab yaz',
     'comment_reaction' => 'Bəyən',
     'comment_reaction_remove' => 'Bəyənməni geri götür',

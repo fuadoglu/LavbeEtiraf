@@ -7,6 +7,7 @@ return [
     'comments_empty' => 'まだコメントはありません。よかったら、最初のひと言をどうぞ。',
     'comments_closed' => '投稿者がコメントの受付を終了しました。',
     'comment_label' => 'コメントを書く',
+    'comment_age_notice' => 'コメントや返信を投稿できるのは18歳以上の方です。',
     'comment_reply' => '返信する',
     'comment_reaction' => 'いいね',
     'comment_reaction_remove' => 'いいねを取り消す',

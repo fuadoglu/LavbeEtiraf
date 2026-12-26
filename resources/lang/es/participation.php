@@ -7,6 +7,7 @@ return [
     'comments_empty' => 'Todavía no hay respuestas. Si te apetece, puedes abrir la conversación.',
     'comments_closed' => 'La persona que escribió la historia ha cerrado las respuestas.',
     'comment_label' => 'Escribir una respuesta',
+    'comment_age_notice' => 'Debes tener al menos 18 años para enviar un comentario o una respuesta.',
     'comment_reply' => 'Responder directamente',
     'comment_reaction' => 'Me gusta',
     'comment_reaction_remove' => 'Ya no me gusta',

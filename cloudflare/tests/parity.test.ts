@@ -257,6 +257,9 @@ function readerSurface(html: string, route: string) {
         ].map((f) => ({
             method: f.getAttribute("method")?.toLowerCase(),
             action: absolute(f.getAttribute("action")!),
+            ageNotices: [...f.querySelectorAll(".comment-age-notice")].map(
+                (n) => [label(n.querySelector("p")!), links(n)],
+            ),
             buttons: [...f.querySelectorAll("button")].map((n) => [
                 n.getAttribute("type"),
                 n.getAttribute("name"),

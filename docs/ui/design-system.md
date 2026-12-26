@@ -119,6 +119,8 @@ Alt menyu Lavbe loqosunu və cari dildə doqquz altxətli keçidi göstərir. Ə
 
 Saytın vahid görünüşü başlıq, mətn, forma, kart və düymələr üçün ortaq ölçü pilləsindən istifadə edir. Etiraf, tövsiyə, rəy və forma səthlərində fokus eyni gül qurusu və şaftalı vurğularını alır. Kiçik ekran, klaviatura, gündüz/gecə və `prefers-reduced-motion` bütün oxucu axınlarında nəzərə alınır.
 
+Rəy və cavab sahəsinin altında ən azı 18 yaş tələbi verilir. İstifadə şərtləri və icma qaydaları həmin dildə yeni vərəqdə açılır. Keçidlər dar ekranda növbəti sətrə keçir. Klaviatura ilə hər ikisini açmaq mümkündür. Sahənin `aria-describedby` atributu yalnız öz yaş bildirişinə və varsa ondan əvvəl öz xətasına istinad edir. Cihazı yadda saxlamaq seçimi ayrıca qalır.
+
 “Etiraf yaz”, hesabın “Mənim” səhifəsi, cihazdakı etiraflar və ayrıca şikayət forması eyni `page-heading` quruluşundan istifadə edir. Başlıq və izah mətni eyni tipoqrafiya və sətir aralığına malikdir. Yazı səhifəsinin anonimlik ikonu izahın ilk sətrinə düzülür. “Mənim”də yazı və çıxış əməliyyatları izahın altındadır. Dörd keçid cari siyahını açır. Dar ekranda keçidlər iki sütuna düzülür. Oxunmamış bildiriş sayı naviqasiyada görünür. Bildiriş ayarları bildiriş siyahısından açılır.
 
 Mobil lentdə kateqoriyalar ayrıca “Mövzular” seçicisindədir. Masaüstündə kateqoriyalar sol sütundadır. Etirafın başlığı və ox işarəsi bir keçiddir. Klaviatura fokusu kartın ətrafında görünür. Tam oxu səhifəsində rəy statistikası birbaşa müzakirə bölməsini açır.
