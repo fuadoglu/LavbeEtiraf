@@ -12,6 +12,12 @@
 - Admin paneli istifadəçi girişi və MFA tələb edir. Daxili hesab ləqəbi ilə giriş, xarici poçtla dəvət, köhnə hesab köçürməsi və laboratoriya idarəetməsi bağlıdır. AI və ödənişli xidmətləri aktivləşdirmə. Reklamın göstərilməsi ilə nəşriyyatçının texniki təsdiq faylını ayır.
 - Təsdiqlənmiş saxlanma müddətləri rədd edilmiş mətn və silinmiş yazının iştirakı üçün 30 gün, bağlanmış işlərin izahları üçün 90 gündür. Açıq şikayət, etiraz və saxlama qərarı olduqda aid məlumat qorunur. Oxucu məlumatı ayrıca təmizlənir.
 
+## Rəy gizlətmə qaydasının yenilənməsi (LAV-182)
+
+1. D1 bərpa nöqtəsini və əvvəlki Worker versiyasını qeydə al. Yeni Worker-dən əvvəl `0036_cancel_hidden_responses.sql` miqrasiyasını əvvəlcə sınaq surətində, sonra təsdiqli buraxılışda tətbiq et. Miqrasiya hazırda gizli rəylərə aid gözləyən müəllif cavablarını ləğv edir. Açıq rəylər üzrə keçmiş qərarları təxmin etmir. Əvvəllər bərpa edilmiş rəylərin gözləyən cavablarını moderator ayrıca yoxlamalıdır.
+2. Miqrasiyadan sonra gizli rəylərin gözləyən müəllif cavablarının sayı sıfır olmalıdır. Yalnız ümumi sayı yoxla. Yeni Worker-də `staff_cancel_hidden_responses` triggeri çatışmadıqda `/ready` 503, sxem tam olduqda 200 qaytarır. Sintetik sınaqda həm birbaşa, həm də şikayətlə gizlətmə və bərpadan sonra köhnə təsdiq sorğusu 409 verməlidir.
+3. Geriyə dönüşdə əvvəlki Worker və statik faylları birlikdə qaytar. Uyğun triggeri saxla. Ləğv edilmiş cavabları yenidən növbəyə salma.
+
 ## Ardıcıllıq və yoxlama
 
 1. Hazırkı DNS qeydlərini, MX, TXT, SRV və DNSSEC vəziyyətini, sertifikatı, əvvəlki origin və iş qrafikini təsdiqlə. Provayderin proksi IP-lərini origin kimi idxal etmə. İki yeni ad serverindən ayrı-ayrılıqda cavab al. Poçt ayrıca hosta getməlidir. Aktiv zona və TLS təsdiqlənənədək köhnə origin işlək qalır.

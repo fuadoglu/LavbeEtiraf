@@ -1066,3 +1066,9 @@ Hər iki sayım söndürüldükdə də 90 günlük saxlanma həddi qüvvədədir
 **Issue:** [#368](https://github.com/fuadoglu/LavbeEtiraf/issues/368). **Asılılıq:** LAV-170, LAV-171, LAV-172, LAV-173, LAV-174, LAV-175, LAV-176, LAV-177, LAV-178. **Qəbul:** BAS-02, CF-04, CF-07, CF-08, CF-09, ADV-02, PWA-03, SEO-14, LOC-06.
 
 Yuxarıdakı doqquz PR-ın son versiyasını birlikdə yoxla. Əvvəlcə tətbiq matrisi, kilidlər, sənədlər və sintetik Worker sınaqları keçməlidir. Təsdiqli yayımda aktiv versiyanı, statik faylları, D1 bağlantısını, planlayıcını, 17 dili və icazələrin geri götürülməsini tutuşdur. Yeni regional ölçmə və reklam səlahiyyəti verilmir. Geri dönüşdə əvvəlki Worker və statik fayllar birlikdə bərpa edilir. Silinmə müddəti bitmiş məlumatlar geri qaytarılmır.
+
+## LAV-182 · Əsas rəylə birlikdə gizlənən cavablar
+
+**Issue:** [#372](https://github.com/fuadoglu/LavbeEtiraf/issues/372). **Asılılıq:** LAV-146, LAV-171. **Qəbul:** MOD-02, MOD-03, MOD-05, LOC-01.
+
+Gizlətmə zamanı gözləyən müəllif cavablarını ləğv et. Bərpadan sonra köhnə təsdiq sorğusu həmin versiyanı yayımlamamalıdır. Cavab sahibinin status səhifəsi, etiraz forması və göndərişi yalnız öz cavabına aid cari qərarı əsas götürür.

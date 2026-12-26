@@ -56,6 +56,10 @@ Etiraf siyahısında saylar və filtrlər yığıla bilir. Təcili şikayətə b
 
 İştirak növbəsində rəy, müəllif cavabı və davamdan biri seçilir. Ana etirafı və varsa aid rəyi yoxla. Gizli ana rəyin cavabını ayrıca açmaq olmur. İcazə dəyişəndə rol və dil cütü serverdə yoxlanır.
 
+Ana rəyi birbaşa və ya şikayət əsasında gizlətdikdə açıq cavablar da gizlənir. Həmin rəyə və onun altındakı rəylərə verilmiş, təsdiq gözləyən müəllif cavabları ləğv edilir. Ana rəyin bərpası əvvəlki təsdiqləri avtomatik yayımlamır. Hər cavab üçün ayrıca bərpa qərarı lazımdır. Ləğv edilmiş versiya növbəyə qayıtmır.
+
+Cavab yalnız ana rəyə görə gizlənibsə, sahibi öz status səhifəsində səbəbi görür. Ana rəyin qərarı və cavabın əvvəlki versiyasına aid qərar ayrıca etiraz hüququ yaratmır. Etiraz keçidi, forması və göndərişi üçün etiraf və ana rəy açıq olmalı, gizlətmə qərarı həmin cavabın cari versiyasına aid olmalıdır. Hər qərara yalnız sahib bir dəfə etiraz edə bilər.
+
 “Yayımlanmış etiraflar” keçidi `/{locale}/moderation?state=public` ünvanını açır. Aktiv admin bütün dilləri, moderator yalnız səlahiyyətli olduğu dilləri görür. Siyahı hazırda oxuna bilən təsdiqli versiyaya əsaslanır. Redaktə baxışda qaldıqca əvvəlki açıq versiya görünür. Sıra `published_at DESC, id DESC` qaydası ilə sabitdir. Başlıq, daxili ID və açıq ID üzrə axtarış mətni POST gövdəsində qalır. Səhifələmə və baxış ekranından qayıdış seçilmiş filtrləri saxlayır. Bu siyahıya düşmək reklam uyğunluğu vermir.
 
 ## İş təyinatı

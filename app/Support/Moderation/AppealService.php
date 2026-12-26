@@ -17,6 +17,44 @@ use Illuminate\Support\Facades\DB;
 
 class AppealService
 {
+    public function commentAppealState(ConfessionComment $comment): string
+    {
+        $hide = $this->currentCommentHide($comment);
+        if (! $hide) {
+            return $comment->status === 'hidden' && $comment->parent_comment_id !== null ? 'inherited' : 'unavailable';
+        }
+        if ($this->hasAppeal($hide)) {
+            return 'submitted';
+        }
+
+        return $this->liveThread($comment) ? 'available' : 'unavailable';
+    }
+
+    private function currentCommentHide(ConfessionComment $comment, bool $lock = false): ?ModerationAudit
+    {
+        if ($comment->status !== 'hidden' || ! $comment->confession()->public()->exists()) {
+            return null;
+        }
+
+        // A parent hide increments the reply version without a separate decision on the reply.
+        return ModerationAudit::query()->where('target_type', 'comment')
+            ->where('target_key', (string) $comment->id)->where('decision', 'hide_comment')
+            ->where('revision_id', $comment->public_revision_id)
+            ->where('new_state', 'hidden')->where('resulting_lock_version', $comment->lock_version)
+            ->when($lock, fn ($query) => $query->lockForUpdate())->latest('id')->first();
+    }
+
+    private function liveThread(ConfessionComment $comment): bool
+    {
+        return $comment->parent_comment_id === null
+            || $comment->parent()->publicApproved()->where('confession_id', $comment->confession_id)->exists();
+    }
+
+    private function hasAppeal(ModerationAudit $hide): bool
+    {
+        return ModerationAppeal::query()->where('hide_audit_id', $hide->id)->exists();
+    }
+
     public function submit(Request $request, string $locale, string $type, string $publicId, string $details, string $idempotencyKey): ModerationAppeal
     {
         abort_unless(in_array($type, ['confession', 'comment'], true), 404);
@@ -39,23 +77,28 @@ class AppealService
                     $targetType = 'confession';
                 } else {
                     $target = ConfessionComment::query()->whereKey($meta['target']->id)->where('confession_id', $confession->id)->lockForUpdate()->firstOrFail();
-                    abort_unless($confession->status === 'public' && $target->status === 'hidden', 404);
                     abort_unless(app(ParticipationService::class)->ownsComment($request, $target), 404);
                     $targetType = 'comment';
+                    $hideAudit = $this->currentCommentHide($target, true);
+                    abort_unless($hideAudit && $this->liveThread($target), 404);
                 }
 
                 $existing = ModerationAppeal::query()->where('idempotency_hash', $idempotencyHash)->first();
                 if ($existing) {
                     abort_unless(hash_equals((string) $existing->payload_fingerprint, $fingerprint), 409);
+                    if ($targetType === 'comment') {
+                        abort_unless((int) $existing->hide_audit_id === (int) $hideAudit->id, 409);
+                    }
 
                     return $existing;
                 }
-                $hideDecision = $targetType === 'confession' ? 'hide' : 'hide_comment';
-                $hideAudit = ModerationAudit::query()->where('target_type', $targetType)
-                    ->where('target_key', (string) $target->id)->where('decision', $hideDecision)
-                    ->where('new_state', 'hidden')->orderByDesc('id')->lockForUpdate()->first();
-                abort_unless($hideAudit && (int) $hideAudit->resulting_lock_version <= (int) $target->lock_version, 404);
-                abort_unless(! ModerationAppeal::query()->where('hide_audit_id', $hideAudit->id)->exists(), 409);
+                if ($targetType === 'confession') {
+                    $hideAudit = ModerationAudit::query()->where('target_type', 'confession')
+                        ->where('target_key', (string) $target->id)->where('decision', 'hide')
+                        ->where('new_state', 'hidden')->orderByDesc('id')->lockForUpdate()->first();
+                    abort_unless($hideAudit && (int) $hideAudit->resulting_lock_version <= (int) $target->lock_version, 404);
+                }
+                abort_if($this->hasAppeal($hideAudit), 409);
 
                 return ModerationAppeal::query()->create([
                     'target_type' => $targetType,

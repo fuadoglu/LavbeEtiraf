@@ -71,6 +71,15 @@ export const liveComment = (alias: string) =>
     ".approved=1 AND " +
     alias +
     ".published_at<=?";
+export const liveThread =
+    "(m.parent IS NULL OR EXISTS(SELECT 1 FROM reader_comments p WHERE p.id=m.parent AND p.story=m.story AND p.parent IS NULL AND " +
+    liveComment("p") +
+    "))";
+// A thread hide increments child versions without issuing individual decisions.
+export const commentAppeal =
+    " LEFT JOIN moderation_decisions d ON d.id=(SELECT id FROM moderation_decisions WHERE target_type='comment' AND target_id=m.id ORDER BY id DESC LIMIT 1)" +
+    " AND d.story=m.story AND d.decision='hide_comment' AND d.resulting_lock_version=m.version" +
+    " LEFT JOIN reader_appeals a ON a.hide_audit_id=d.id ";
 const commentFields =
     "m.public_id, m.author_alias, m.origin, m.published_at, m.body, m.reaction_count, CASE WHEN m.response_approved=1 THEN m.response END AS response, COALESCE(" +
     commentsGranted +
