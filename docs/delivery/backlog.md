@@ -633,6 +633,12 @@ Yazı formasında ilk seçim toxunuşunda sürüşmə mövqeyini qoru. Qaralama 
 
 PHP lock faylındakı məlum təhlükəsizlik bildirişləri bağlanır. Main üçün PR və CI nəticələri tələb olunur, asılılıqlar gündəlik yoxlanır. Tətbiq hazırlıq endpoint-ində verilənlər bazasını və sxemi yoxlayır. İctimai axtarış təsdiqli mətn üçün dil üzrə simvol indeksi və konfiqurasiya olunan limit tətbiq edir. **Sübut** Composer və npm auditləri, PHP/JS/sənəd testləri, MySQL və MariaDB, hazırlıq sərhədləri, indeks miqrasiyası və sintetik kataloqda sorğu planı.
 
+## LAV-173 · Worker asılılıqları və gündəlik audit
+
+**Issue:** [#356](https://github.com/fuadoglu/LavbeEtiraf/issues/356). **Asılılıq:** LAV-112. **Qəbul:** BAS-02.
+
+Composer və hər iki npm ağacı üçün nəticələri ayrıca göstər. Worker sınaqlarında `linkedom` üçün `htmlparser2` versiyası ayrıca seçilir. Birbaşa asılılıq uyğun versiyaya keçəndə bu məhdudiyyəti götürüb təmiz quraşdırma, audit və DOM sınaqlarını təkrarla. Ortaq dil, mövzu, JavaScript və üslub dəyişikliyi də Worker sınaqlarını başlatmalıdır.
+
 ## LAV-108 · Çoxdilli toplu etiraf paketləri
 
 **Issue:** [#226](https://github.com/fuadoglu/LavbeEtiraf/issues/226). **Asılılıq:** LAV-100, LAV-107. **Qəbul:** MOD-09.

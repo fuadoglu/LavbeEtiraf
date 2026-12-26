@@ -107,6 +107,14 @@ DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3306 DB_DATABASE=lavbe DB_USERNAME
 
 `composer test:mysql` yalnız MySQL smoke testini işlədir. GitHub Actions `Application` workflow-u PHP 8.4 və 8.5-i MySQL 8.4 və MariaDB 10.6 ilə yoxlayır, Composer və npm lock fayllarından asılılıqları quraşdırır, statik frontend aktivlərini yığır, migrations və tətbiq testlərini icra edir. Mövcud `Documentation` workflow-u ayrıca saxlanılıb.
 
+`Dependency audit` hər gün və asılılıqlar dəyişən PR-larda üç kilid faylını yoxlayır. Lokal yoxlama üçün kök qovluqda bu əmrləri işlət.
+
+```sh
+composer audit --locked --no-interaction
+npm audit --include=dev --audit-level=moderate
+(cd cloudflare && npm audit --include=dev --audit-level=moderate)
+```
+
 İstəyə bağlı real brauzer yoxlaması üçün Playwright və Chromium olan development mühitində:
 
 ```bash

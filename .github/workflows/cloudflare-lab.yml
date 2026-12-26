@@ -4,6 +4,21 @@ on:
   pull_request:
     paths:
       - 'cloudflare/**'
+      # PHP reference, shared locale catalog and assets bundled into the Worker
+      - 'app/**'
+      - 'bootstrap/**'
+      - 'config/**'
+      - 'database/**'
+      - 'public/**'
+      - 'resources/**'
+      - 'routes/**'
+      - 'spec/**'
+      - 'composer.json'
+      - 'composer.lock'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.npmrc'
+      - 'vite.config.js'
       - 'docs/delivery/cloudflare/**'
       - '.github/workflows/cloudflare-lab.yml'
   workflow_dispatch:
