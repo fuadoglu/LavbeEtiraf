@@ -86,9 +86,9 @@ class AppealService
         }
     }
 
-    public static function superseded(ModerationAppeal $appeal, Confession|ConfessionComment $target, Confession $confession): bool
+    public static function superseded(ModerationAppeal $appeal, Confession|ConfessionComment|null $target, Confession $confession): bool
     {
-        if ($target->status !== 'hidden' || ($appeal->target_type === 'comment' && $confession->status !== 'public')) {
+        if ($target?->status !== 'hidden' || ($appeal->target_type === 'comment' && $confession->status !== 'public')) {
             return true;
         }
 
@@ -134,12 +134,7 @@ class AppealService
             abort_unless($appeal->status === 'pending' && $appeal->lock_version === $expectedAppealLockVersion, 409);
             abort_unless($confession->lock_version === $expectedParentLockVersion, 409);
             $this->assertDifferentReviewerWhenAvailable($actor, $appeal);
-            $target = $appeal->target_type === 'confession'
-                ? $confession
-                : ConfessionComment::query()->whereKey($appeal->target_id)->where('confession_id', $confession->id)->lockForUpdate()->firstOrFail();
-            abort_unless((int) $target->id === (int) $appeal->target_id
-                && $target->lock_version === $expectedTargetLockVersion
-                && (int) $target->public_revision_id === $revisionId, 409);
+            $target = CaseTarget::forDecision($appeal, $confession, $expectedTargetLockVersion, $revisionId, $decision);
             abort_unless(($decision === 'close') === self::superseded($appeal, $target, $confession), 409);
             if ($decision === 'restore') {
                 if ($appeal->target_type === 'confession') {
@@ -167,7 +162,7 @@ class AppealService
                 'reason_code' => $reasonCode,
                 'reason' => $reasonCode,
                 'previous_state' => 'pending',
-                'new_state' => $target->status,
+                'new_state' => $target?->status ?? 'unavailable',
                 'expected_lock_version' => $expectedAppealLockVersion,
                 'resulting_lock_version' => $expectedAppealLockVersion + 1,
                 'idempotency_hash' => $idempotencyHash,

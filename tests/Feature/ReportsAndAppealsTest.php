@@ -14,6 +14,7 @@ use App\Models\ReportSubmission;
 use App\Models\User;
 use App\Support\Moderation\ModeratorMfaService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -276,6 +277,114 @@ class ReportsAndAppealsTest extends TestCase
         }
     }
 
+    public function test_withdrawn_comment_has_a_private_close_only_report_and_rejects_a_stale_form(): void
+    {
+        $story = Confession::factory()->create(['locale' => 'az']);
+        $comment = $this->publicComment($story);
+        $this->ownComment($comment);
+        $this->post($this->reportUrl('comment', $comment->public_id), $this->reportPayload('privacy', 'Synthetic report note'))->assertStatus(202);
+        $group = ReportGroup::query()->sole();
+        $path = '/az/moderation/reports/'.$group->id;
+        $reviewer = $this->moderator('az');
+        $this->actingAs($reviewer)->withSession($this->freshMfa($reviewer))->get($path)->assertOk()->assertSee($comment->body);
+        $this->assertUnavailableCounts(0, 0);
+        $base = [
+            'expected_group_lock_version' => $group->lock_version, 'expected_parent_lock_version' => $story->fresh()->lock_version,
+            'expected_target_lock_version' => $comment->lock_version, 'revision_id' => $comment->public_revision_id,
+            'reason_code' => 'privacy', 'decision' => 'close', 'idempotency_key' => bin2hex(random_bytes(16)),
+        ];
+        $this->post($path.'/decision', ['expected_target_lock_version' => 0, 'revision_id' => 0] + $base)->assertConflict();
+        $this->withdrawComment($comment);
+        $this->assertUnavailableCounts(1, 0);
+        $this->post($path.'/decision', $base)->assertConflict();
+        $close = ['expected_parent_lock_version' => $story->refresh()->lock_version, 'expected_target_lock_version' => 0, 'revision_id' => 0] + $base;
+        $other = $this->moderator('en');
+        $this->actingAs($other)->withSession($this->freshMfa($other))->get($path)->assertNotFound();
+        $this->post($path.'/decision', $close)->assertNotFound();
+        $this->actingAs($reviewer)->withSession($this->freshMfa($reviewer))->get('/az/moderation/reports')->assertOk()->assertSee($path);
+        $card = $this->get($path)->assertOk()->assertDontSee($comment->body)->assertDontSee('Synthetic report note')
+            ->assertSee('name="expected_target_lock_version" value="0"', false)->assertSee('value="close"', false)
+            ->assertDontSee('value="dismiss"', false)->assertDontSee('value="hide"', false);
+        $this->assertStringContainsString('no-store', $card->headers->get('Cache-Control'));
+        $this->post($path.'/decision', ['decision' => 'dismiss', 'reason_code' => 'no_violation'] + $close)->assertConflict();
+        $this->post($path.'/decision', ['decision' => 'hide'] + $close)->assertConflict();
+        foreach ([1, 2] as $attempt) {
+            $this->post($path.'/decision', $close)->assertRedirect()->assertSessionHasNoErrors();
+        }
+        $this->assertSame('already_private', $group->refresh()->resolution);
+        $this->assertSame(1, ModerationAudit::query()->where('decision', 'close_report')->count());
+        $this->assertSame($story->visibility_version, $story->fresh()->visibility_version);
+        $this->assertUnavailableCounts(0, 0);
+        $this->get('/az/confession/'.$story->public_id)->assertOk()->assertDontSee($comment->body);
+    }
+
+    public function test_withdrawal_leaves_an_open_appeal_for_an_independent_reviewer_and_preserves_retention(): void
+    {
+        config(['retention.resolved_days' => 30]);
+        $story = Confession::factory()->create(['locale' => 'az']);
+        $comment = $this->publicComment($story);
+        $this->ownComment($comment);
+        $this->post($this->reportUrl('comment', $comment->public_id), $this->reportPayload('privacy', 'Synthetic retained note'))->assertStatus(202);
+        $group = ReportGroup::query()->sole();
+        $first = $this->moderator('az');
+        $second = $this->moderator('az');
+        $this->actingAs($first)->withSession($this->freshMfa($first))->post('/az/moderation/reports/'.$group->id.'/decision', [
+            'expected_group_lock_version' => $group->lock_version, 'expected_parent_lock_version' => $story->fresh()->lock_version,
+            'expected_target_lock_version' => $comment->lock_version, 'revision_id' => $comment->public_revision_id,
+            'decision' => 'hide', 'reason_code' => 'privacy', 'idempotency_key' => bin2hex(random_bytes(16)),
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $this->post('/az/appeal/comment/'.$comment->public_id, [
+            'details' => 'Synthetic appeal text', 'idempotency_key' => bin2hex(random_bytes(16)),
+        ])->assertStatus(202);
+        $appeal = ModerationAppeal::query()->sole();
+        $this->withdrawComment($comment);
+        $this->assertUnavailableCounts(0, 1);
+        $this->travel(31)->days();
+        $this->artisan('lavbe:prune-moderation-data --apply')->assertSuccessful();
+        $this->assertNotNull(ReportSubmission::query()->sole()->details);
+        $url = '/az/moderation/appeals/'.$appeal->id;
+        $close = [
+            'expected_appeal_lock_version' => $appeal->lock_version, 'expected_parent_lock_version' => $story->fresh()->lock_version,
+            'expected_target_lock_version' => 0, 'revision_id' => 0, 'decision' => 'close',
+            'reason_code' => 'privacy', 'idempotency_key' => bin2hex(random_bytes(16)),
+        ];
+        $this->withSession($this->freshMfa($first))->post($url.'/decision', $close)->assertConflict();
+        $this->actingAs($second)->withSession($this->freshMfa($second))->get($url)->assertOk()
+            ->assertSee('value="close"', false)->assertDontSee('value="restore"', false)
+            ->assertDontSee('Synthetic appeal text')->assertDontSee($comment->body);
+        $this->post($url.'/decision', ['decision' => 'restore'] + $close)->assertConflict();
+        $this->post($url.'/decision', $close)->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('moderation_audits', ['target_key' => $appeal->id, 'decision' => 'close_appeal', 'new_state' => 'unavailable']);
+        $this->assertUnavailableCounts(0, 0);
+        $this->artisan('lavbe:prune-moderation-data --apply')->assertSuccessful();
+        $this->assertNull(ReportSubmission::query()->sole()->details);
+        $this->assertSame('Synthetic appeal text', $appeal->refresh()->details);
+    }
+
+    private function ownComment(ConfessionComment $comment): void
+    {
+        $secret = Str::random(43);
+        $comment->ownership()->create([
+            'owner_token_hash' => hash_hmac('sha256', $secret, (string) config('app.key')),
+            'recovery_token_hash' => hash('sha256', Str::random(43)),
+        ]);
+        $this->withCookie('lavbe_comment_'.$comment->public_id, $secret);
+    }
+
+    private function withdrawComment(ConfessionComment $comment): void
+    {
+        $this->post('/az/comment/'.$comment->public_id.'/withdraw', [
+            'confirm_withdraw' => '1', 'idempotency_key' => bin2hex(random_bytes(16)),
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseMissing('confession_comments', ['id' => $comment->id]);
+    }
+
+    private function assertUnavailableCounts(int $reports, int $appeals): void
+    {
+        $counts = DB::selectOne(file_get_contents(base_path('scripts/count_unavailable_cases.sql')));
+        $this->assertSame([$reports, $appeals], [(int) $counts->reports, (int) $counts->appeals]);
+    }
+
     private function publicConfession(): array
     {
         $confession = Confession::query()->create(['locale' => 'az', 'status' => 'unpublished', 'title' => '', 'body' => '', 'excerpt' => null, 'public_id' => (string) Str::uuid(), 'author_alias' => 'Guest', 'lock_version' => 1, 'visibility_version' => 1]);
@@ -315,6 +424,6 @@ class ReportsAndAppealsTest extends TestCase
 
     private function freshMfa(User $user): array
     {
-        return ['moderator.mfa_verified_at' => time(), 'moderator.mfa_user_id' => $user->id];
+        return ['moderator.mfa_verified_at' => now()->timestamp, 'moderator.mfa_user_id' => $user->id];
     }
 }

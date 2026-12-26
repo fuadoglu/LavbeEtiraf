@@ -223,8 +223,8 @@ const selected = (column: string) =>
     "((SELECT assignee FROM filters) IS NULL OR coalesce(" +
     column +
     ".staff_assignee_id,'')=(SELECT assignee FROM filters))";
-const visible =
-    "s.deleted_at IS NULL AND s.locale IN (SELECT locale FROM allowed)";
+const allowedLocale = "s.locale IN (SELECT locale FROM allowed)";
+const visible = "s.deleted_at IS NULL AND " + allowedLocale;
 const contextSql = (sql: string) =>
     "WITH filters(assignee,stamp,excluded) AS (VALUES(?,?,?)), allowed(locale) AS (SELECT value FROM json_each(?) WHERE EXISTS(" +
     sql +
@@ -353,7 +353,9 @@ function overviewSql(admin: boolean) {
             "<=(SELECT stamp FROM filters) THEN 1 END) overdue FROM stories s " +
             source +
             " WHERE " +
-            visible +
+            (["reports", "urgent", "appeals"].includes(key)
+                ? allowedLocale
+                : visible) +
             " AND " +
             where
         );

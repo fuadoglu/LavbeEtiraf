@@ -176,15 +176,10 @@ class ReportService
             abort_unless($group->status === 'pending' && $group->lock_version === $expectedGroupLockVersion, 409);
             abort_unless($confession->lock_version === $expectedParentLockVersion, 409);
 
-            $target = $group->target_type === 'confession'
-                ? $confession
-                : ConfessionComment::query()->whereKey($group->target_id)->where('confession_id', $confession->id)->lockForUpdate()->firstOrFail();
-            abort_unless((int) $target->id === (int) $group->target_id
-                && $target->lock_version === $expectedTargetLockVersion
-                && (int) $target->public_revision_id === $revisionId, 409);
+            $target = CaseTarget::forDecision($group, $confession, $expectedTargetLockVersion, $revisionId, $decision);
 
             // Closing a related case must not repeat a visibility transition.
-            $visible = $confession->status === 'public' && $target->status === 'public';
+            $visible = $confession->status === 'public' && $target?->status === 'public';
             abort_if(($decision === 'close' && $visible) || ($decision === 'hide' && ! $visible), 409);
             if ($decision === 'hide') {
                 if ($group->target_type === 'confession') {
