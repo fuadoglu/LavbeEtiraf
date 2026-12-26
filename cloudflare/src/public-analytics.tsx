@@ -146,45 +146,48 @@ const measure = String.raw`
     }, 2000);
   }
   // Only foreground intervals with recent trusted interaction count toward active time.
-  let lastAction = 0,
-    tick = 0,
+  let tick,
+    activeUntil,
     reading = 0,
     reported = false;
-  function countTime() {
-    const now = Date.now();
-    if (
-      tick &&
-      lastAction &&
-      active &&
-      started &&
-      visible() &&
-      !stopped &&
-      document.hasFocus()
-    )
-      reading += Math.max(0, Math.min(1000, Math.min(now, lastAction + 15000) - tick));
-    tick = now;
-    if (reading >= 15000 && !reported && active && visible() && !stopped) {
+  function stopReading() {
+    tick = undefined;
+  }
+  function countTime(interaction = false) {
+    if (reported || !active || !started || stopped || !visible() || !document.hasFocus())
+      return stopReading();
+    const now = Math.floor(performance.now());
+    if (tick !== undefined) {
+      // Timer drift is normal. Count elapsed time within the gesture window,
+      // but never credit a suspended tab or a discontinuous clock.
+      if (now >= tick && now - tick <= 2000) {
+        reading += Math.min(now, activeUntil) - tick;
+        tick = now < activeUntil ? now : undefined;
+      } else stopReading();
+    }
+    if (interaction) {
+      tick = now;
+      activeUntil = now + 15000;
+    }
+    if (reading >= 15000) {
       reported = true;
       send('active_read_15s');
     }
   }
   if (!limited && surface === 'confession' && typeof window.setInterval === 'function') {
+    window.addEventListener('blur', stopReading);
     for (const type of ['scroll', 'pointerdown', 'keydown'])
       document.addEventListener(
         type,
         (e) => {
-          if (e.isTrusted && active && started && visible()) {
-            countTime();
-            lastAction = Date.now();
-          }
+          if (e.isTrusted) countTime(true);
         },
         { passive: true },
       );
     clock = window.setInterval(countTime, 1000);
   }
   function pause() {
-    tick = 0;
-    lastAction = 0;
+    stopReading();
     generation++;
     active = false;
     clearTimeout(recheck);
