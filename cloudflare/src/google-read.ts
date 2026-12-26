@@ -56,6 +56,7 @@ export class ProviderError extends Error {
         readonly wait = 0,
         readonly http: number | null = null,
         readonly code: ReturnType<typeof denialCode> = null,
+        readonly retryAt = 0,
     ) {
         super("Google report");
     }
@@ -71,9 +72,11 @@ export async function request<T>(send: Send, url: string, init: RequestInit) {
             throw new ProviderError("request");
         if (!r.ok) {
             const raw = r.headers.get("Retry-After") || "";
-            const seconds = /^\d+$/.test(raw)
-                ? Number(raw)
-                : Math.ceil((Date.parse(raw) - Date.now()) / 1000);
+            const received = Date.now();
+            const retryAt = /^\d+$/.test(raw)
+                ? received + Number(raw) * 1000
+                : Date.parse(raw);
+            const seconds = Math.ceil((retryAt - received) / 1000);
             const wait = Math.max(0, Math.min(86400, seconds || 0));
             const body = r.status === 403 ? await r.text() : "";
             const quota =
@@ -97,6 +100,9 @@ export async function request<T>(send: Send, url: string, init: RequestInit) {
                 wait,
                 r.status,
                 r.status === 403 && !quota ? forbidden(body) : null,
+                // Preserve a representable absolute deadline for Realtime.
+                // Other callers keep their existing one-day wait cap.
+                retryAt < Date.UTC(9999, 11, 31) ? retryAt : 0,
             );
         }
         return await r.json<T>();
