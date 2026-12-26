@@ -977,6 +977,12 @@ Mövzu həddi, təkrarlar, mənşə, etibarlı tövsiyələr və strukturlaşdı
 
 Təcrid edilmiş oxu ölçməsini, Google-un saat qurşağı ilə gündəlik axtarış nəticələrini və sübutlu köhnə URL inventarını [buraxılış protokolu](cloudflare/measurement-search.md) ilə yoxla. Google-da qəbul və sonrakı tarama ayrıca təsdiq tələb edir.
 
+## LAV-175 · Search Console ölkə hesabatının yenilənməsi
+
+**Issue:** [#359](https://github.com/fuadoglu/LavbeEtiraf/issues/359). **Asılılıq:** LAV-164. **Qəbul:** SEO-14, SEO-21.
+
+Worker-də eyni gün və dil üzrə ölkə bölgüsünü [son uğurlu idxaldan](cloudflare/measurement-search.md) göstər. Ölkənin çıxarılması, boş və natamam cavab, əvvəlki CSV məlumatının qorunması və təkrar uğurlu idxal sintetik provayderlə yoxlanır.
+
 ## LAV-165 · Google resursunun sərhədi və real ölçmənin yoxlanması
 
 **Issue:** [#340](https://github.com/fuadoglu/LavbeEtiraf/issues/340). **Asılılıq:** LAV-164. **Qəbul:** ADV-02, ADV-03, CF-05, CF-09, SEO-13, SEO-19

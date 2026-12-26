@@ -1,3 +1,4 @@
+import { currentDevices } from "./search-snapshot";
 import { languages, visibleAs, type Language } from "./data";
 import { productionOrigin } from "./workspace-runtime";
 import type { ReaderContext } from "./grants";
@@ -135,12 +136,16 @@ export async function searchReport(
             .bind(property, productionOrigin + "/", "host", language, ...range),
         db
             .prepare(
-                "SELECT DISTINCT country FROM search_devices WHERE day BETWEEN ? AND ? AND updated_at<=? AND (?='' OR locale=?) ORDER BY country LIMIT 300",
+                "SELECT DISTINCT country FROM " +
+                    currentDevices +
+                    " WHERE day BETWEEN ? AND ? AND updated_at<=? AND (?='' OR locale=?) ORDER BY country LIMIT 300",
             )
             .bind(...range, language, language),
         db
             .prepare(
-                "SELECT day,sum(clicks) clicks,sum(impressions) impressions,sum(impressions*position)/nullif(sum(impressions),0) position,max(updated_at) updated_at FROM search_devices WHERE day BETWEEN ? AND ? AND updated_at<=? AND (?='' OR locale=?) AND (?='' OR country=?) AND (?='' OR device=?) GROUP BY day ORDER BY day DESC",
+                "SELECT day,sum(clicks) clicks,sum(impressions) impressions,sum(impressions*position)/nullif(sum(impressions),0) position,max(updated_at) updated_at FROM " +
+                    currentDevices +
+                    " WHERE day BETWEEN ? AND ? AND updated_at<=? AND (?='' OR locale=?) AND (?='' OR country=?) AND (?='' OR device=?) GROUP BY day ORDER BY day DESC",
             )
             .bind(
                 ...range,

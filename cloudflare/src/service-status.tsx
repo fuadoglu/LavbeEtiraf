@@ -1,3 +1,4 @@
+import { currentDevices } from "./search-snapshot";
 import { analyticsDiagnostic, events, minutes } from "./analytics-report";
 import { Pagination } from "./search-page";
 import catalog from "../.generated/catalog.json";
@@ -59,7 +60,9 @@ export async function serviceStatus(
             .bind(now.slice(0, 10), site, site, now),
         db
             .prepare(
-                "SELECT device,sum(impressions) impressions,sum(clicks) clicks,sum(impressions*position)/nullif(sum(impressions),0) pos FROM search_devices WHERE day BETWEEN ? AND ? AND (?='' OR locale=?) AND (?='' OR device=?) AND (?='' OR country=?) GROUP BY device",
+                "SELECT device,sum(impressions) impressions,sum(clicks) clicks,sum(impressions*position)/nullif(sum(impressions),0) pos FROM " +
+                    currentDevices +
+                    " WHERE day BETWEEN ? AND ? AND (?='' OR locale=?) AND (?='' OR device=?) AND (?='' OR country=?) GROUP BY device",
             )
             .bind(
                 period + "-01",
