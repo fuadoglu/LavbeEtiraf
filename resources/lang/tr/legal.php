@@ -47,6 +47,13 @@ return [
             ],
         ],
     ],
+    'advertising' => [
+        'heading' => 'Reklam çerezleri',
+        'cookies' => 'Uygun bir sayfada reklamlar etkinse ve izin verirseniz Google ve diğer reklam ortakları, bu siteye ve başka sitelere yaptığınız önceki ziyaretlere göre size kişiselleştirilmiş reklamlar göstermek için çerez kullanabilir.',
+        'choice' => 'Aşağıdaki bağlantıdan Google reklamlarının kişiselleştirilmesini kapatabilirsiniz. Lavbe’deki reklam izninizi ayrıca yönetirsiniz.',
+        'settings' => 'Google reklam ayarları',
+        'data' => 'Google iş ortağı sitelerindeki verileri nasıl kullanır?',
+    ],
     'cookies' => [
         'title' => 'Çerez bildirimi',
         'body' => 'Tarayıcı çerezleri oturumu ve dili saklar. Okuyucu çerezi yalnızca izin verdiğinde, herkese açık itiraf açılışlarını saymak için en fazla :retention_days gün kullanılır. Reddetsen de tüm itirafları okuyabilirsin. Özet :retention_days gün hareketsizlikten sonra silinir; sayaç tam okumayı değil sayfa açılışını ölçer.',

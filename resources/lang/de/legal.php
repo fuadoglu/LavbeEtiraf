@@ -47,6 +47,13 @@ return [
             ],
         ],
     ],
+    'advertising' => [
+        'heading' => 'Werbe-Cookies',
+        'cookies' => 'Wenn Anzeigen auf einer dafür geeigneten Seite aktiviert sind und du einwilligst, können Google und andere Werbepartner Cookies verwenden, um dir anhand deiner früheren Besuche auf dieser und anderen Websites personalisierte Werbung zu zeigen.',
+        'choice' => 'Über den folgenden Link kannst du die Personalisierung von Google-Anzeigen deaktivieren. Deine Einwilligung in Werbung auf Lavbe verwaltest du separat.',
+        'settings' => 'Google-Anzeigeneinstellungen',
+        'data' => 'So verwendet Google Daten von Partnerwebsites',
+    ],
     'cookies' => [
         'title' => 'Cookie-Hinweis',
         'body' => 'Browser-Cookies speichern Sitzung und Sprache. Das Lesecookie wird nur nach deiner Zustimmung bis zu :retention_days Tage lang verwendet, um Aufrufe öffentlicher Geständnisse zu zählen. Auch ohne Zustimmung kannst du alles lesen. Der Leseschlüssel wird nach :retention_days Tagen Inaktivität gelöscht; gezählt werden Seitenaufrufe, keine vollständig gelesenen Beiträge.',

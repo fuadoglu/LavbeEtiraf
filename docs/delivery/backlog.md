@@ -1007,6 +1007,12 @@ Sitemap, lent, tövsiyələr, moderasiya, Search Console və IndexNow üçün t�
 
 URL fraqmenti olduqda Worker lentində reklam xidmətini yükləmə. Sorğudan sonra cavab və məzmun gəlməyən yeri yığışdır. Yüklənmiş və optimallaşdırılmış reklam yerini qoru. Reklam icazəsinin geri götürülməsini sintetik sınaqda yoxla.
 
+## LAV-192 · Reklam kukiləri və fərdiləşdirmə seçimi
+
+**Issue:** [#394](https://github.com/fuadoglu/LavbeEtiraf/issues/394). **Asılılıq:** LAV-013. **Qəbul:** ADV-01, LOC-02.
+
+Məxfilik və kuki səhifələrinin ilkin HTML-ində 17 dildə reklam kukiləri, əvvəlki ziyarətlər və Google-da fərdiləşdirməni söndürmək yolu göstərilir. Keçidlər özləri xarici sorğu başlatmır. Yayım üçün dil və hüquqi baxış ayrıca qalır.
+
 ## LAV-169 · Müstəqil server statistikası və Google Consent Mode v2
 
 **Issue:** [#348](https://github.com/fuadoglu/LavbeEtiraf/issues/348). **Asılılıq:** LAV-168. **Qəbul:** ADV-11, ADV-09, ADV-10, LOC-01.

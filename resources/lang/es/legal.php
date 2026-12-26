@@ -47,6 +47,13 @@ return [
             ],
         ],
     ],
+    'advertising' => [
+        'heading' => 'Cookies publicitarias',
+        'cookies' => 'Si los anuncios están activados en una página apta y das tu consentimiento, Google y otros socios publicitarios pueden usar cookies para mostrarte anuncios personalizados según tus visitas anteriores a este y otros sitios.',
+        'choice' => 'Puedes desactivar la personalización de los anuncios de Google en el siguiente enlace. El consentimiento para la publicidad en Lavbe se gestiona por separado.',
+        'settings' => 'Configuración de anuncios de Google',
+        'data' => 'Cómo utiliza Google los datos de los sitios asociados',
+    ],
     'cookies' => [
         'title' => 'Aviso de cookies',
         'body' => 'Las cookies guardan tu sesión y el idioma. La cookie de lectura solo se usa si la permites, durante un máximo de :retention_days días, para contar aperturas de confesiones públicas. Puedes leerlo todo si rechazas. El hash se elimina tras :retention_days días de inactividad; el contador mide aperturas, no lecturas completas.',

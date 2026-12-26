@@ -47,6 +47,13 @@ return [
             ],
         ],
     ],
+    'advertising' => [
+        'heading' => 'Mainosevästeet',
+        'cookies' => 'Jos mainokset ovat käytössä niille soveltuvalla sivulla ja annat suostumuksesi, Google ja muut mainoskumppanit voivat evästeiden avulla näyttää sinulle personoituja mainoksia sen perusteella, millä tämän ja muiden sivustojen sivuilla olet aiemmin käynyt.',
+        'choice' => 'Voit poistaa Google-mainosten personoinnin käytöstä alla olevasta linkistä. Hallitset erikseen suostumustasi mainontaan Lavbessa.',
+        'settings' => 'Googlen mainosasetukset',
+        'data' => 'Miten Google käyttää kumppanisivustojen tietoja',
+    ],
     'cookies' => [
         'title' => 'Evästeilmoitus',
         'body' => 'Selaimen evästeet tallentavat istunnon ja kielen. Lukuevästettä käytetään vain luvallasi enintään :retention_days päivän ajan julkisten tunnustusten sivunavausten laskemiseen. Voit lukea kaiken kieltäytyessäsi. Tiiviste poistetaan :retention_days päivän käyttämättömyyden jälkeen; laskuri mittaa sivunavauksia, ei loppuun lukemista.',

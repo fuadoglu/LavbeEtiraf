@@ -47,6 +47,13 @@ return [
             ],
         ],
     ],
+    'advertising' => [
+        'heading' => 'Reklam kukiləri',
+        'cookies' => 'Uyğun səhifədə reklam aktivdirsə və siz razılıq vermisinizsə, Google və digər reklam tərəfdaşları bu və başqa saytlara əvvəlki ziyarətləriniz əsasında sizə fərdiləşdirilmiş reklam göstərmək üçün kukilərdən istifadə edə bilər.',
+        'choice' => 'Aşağıdakı keçiddən Google reklamlarının fərdiləşdirilməsini söndürə bilərsiniz. Lavbe-də reklam razılığınızı ayrıca idarə edirsiniz.',
+        'settings' => 'Google reklam seçimləri',
+        'data' => 'Google tərəfdaş saytlarındakı məlumatlardan necə istifadə edir',
+    ],
     'cookies' => [
         'title' => 'Kuki bildirişi',
         'body' => 'Brauzer kukiləri sessiyanı və dil seçimini saxlayır. Oxucu kukisi yalnız razılıq verdikdən sonra, ictimai etirafların açılışını saymaq üçün :retention_days günədək işləyir. İmtina etsən də bütün etirafları oxuya bilərsən. Oxucu heşi :retention_days gün fəaliyyətsizlikdən sonra silinir; səhifə açılışları sayılır, tam oxunuş yox.',

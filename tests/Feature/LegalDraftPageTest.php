@@ -37,6 +37,19 @@ class LegalDraftPageTest extends TestCase
                             ->assertSee($section['text']);
                     }
                 }
+                if (in_array($page, ['privacy', 'cookies'], true)) {
+                    $notice = (require lang_path($locale['code'].'/legal.php'))['advertising'];
+                    foreach (['heading', 'cookies', 'choice', 'settings', 'data'] as $key) {
+                        $this->assertNotEmpty($notice[$key]);
+                        $response->assertSee($notice[$key]);
+                    }
+                    foreach (['https://myadcenter.google.com/', 'https://policies.google.com/technologies/partner-sites'] as $url) {
+                        $response->assertSee('<a href="'.$url.'" rel="external nofollow noreferrer" referrerpolicy="no-referrer">', false);
+                        $this->assertSame(1, substr_count($response->getContent(), $url));
+                    }
+                } else {
+                    $response->assertDontSee('myadcenter.google.com')->assertDontSee('policies.google.com/technologies/partner-sites');
+                }
                 if ($page === 'cookies') {
                     $response->assertSee(__('consent.preference_cookie_notice', ['consent_days' => config('analytics.reader_consent_days')], $locale['code']));
                 }

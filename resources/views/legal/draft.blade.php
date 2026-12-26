@@ -13,6 +13,15 @@
             <p class="field-description">{{ __('automation.notice') }}</p>
         @endif
         @include('legal._copy', ['copy' => $copy])
+        @if(in_array(request()->route('page'), ['privacy', 'cookies'], true))
+            <section class="legal-section">
+                <h2>{{ __('legal.advertising.heading') }}</h2>
+                <p>{{ __('legal.advertising.cookies') }}</p>
+                <p>{{ __('legal.advertising.choice') }}</p>
+                <p><a href="https://myadcenter.google.com/" rel="external nofollow noreferrer" referrerpolicy="no-referrer">{{ __('legal.advertising.settings') }}</a></p>
+                <p><a href="https://policies.google.com/technologies/partner-sites" rel="external nofollow noreferrer" referrerpolicy="no-referrer">{{ __('legal.advertising.data') }}</a></p>
+            </section>
+        @endif
         @if(request()->route('page') === 'cookies')
             <p>{{ __('consent.preference_cookie_notice', ['consent_days' => config('analytics.reader_consent_days')]) }}</p>
             @include('components.reader-consent-settings')
