@@ -16,9 +16,9 @@ EXPECTED_CATEGORIES = tuple(
 )
 EXPECTED_WORK_IDS = {
     f"LAV-{number:03d}"
-    for group in (range(17), range(30, 73), range(77, 86), range(88, 188))
+    for group in (range(17), range(30, 73), range(77, 86), range(88, 192))
     for number in group
-} | {"LAV-189"}
+}
 LINK = re.compile(r"!?\[[^\]\n]+\]\(([^)\s]+)\)")
 HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*#*\s*$", re.MULTILINE)
 ACCEPTANCE_ID = re.compile(r"\b(?:CF|DOC|BAS|UI|LOC|OWN|ACC|MOD|AI|SEO|ADV|PWA|OPS|CFG|DISC|PAG|FEED|SEARCH|DEMO|BRAND|TAX|CAT|READ|FAV|SHARE)-\d{2}\b")
@@ -131,9 +131,6 @@ def check_catalog(root, catalog, contract, report):
     report.check(set(contract["cardinal_forms"]) == set(EXPECTED_LOCALES), "Cardinal forms do not cover the exact locale set.")
     for code, forms in contract["cardinal_forms"].items():
         report.check("other" in forms and len(forms) == len(set(forms)), f"{code}: invalid cardinal forms.")
-
-
-EXPECTED_WORK_IDS.add("LAV-188")
 
 
 def check_backlog(root, report):
