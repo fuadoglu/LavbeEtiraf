@@ -47,6 +47,13 @@ return [
             ],
         ],
     ],
+    'advertising' => [
+        'heading' => 'Reklamowe pliki cookie',
+        'cookies' => 'Jeśli na stronie spełniającej wymagania włączono reklamy i wyrazisz zgodę, Google i inni partnerzy reklamowi mogą używać plików cookie do wyświetlania spersonalizowanych reklam na podstawie Twoich wcześniejszych wizyt w tej i innych witrynach.',
+        'choice' => 'Pod poniższym linkiem możesz wyłączyć personalizację reklam Google. Zgodą na reklamy w Lavbe zarządzasz osobno.',
+        'settings' => 'Ustawienia reklam Google',
+        'data' => 'Jak Google wykorzystuje dane z witryn partnerów',
+    ],
     'cookies' => [
         'title' => 'Uwaga dotycząca plików cookie',
         'body' => 'Pliki cookie przechowują sesję i język. Własny plik cookie czytelnika jest używany tylko za zgodą, maksymalnie przez :retention_days dni, do zliczania otwarć publicznych wyznań. Możesz czytać wszystko po odmowie. Skrót jest usuwany po :retention_days dniach bezczynności; licznik mierzy otwarcia, nie pełne przeczytanie.',

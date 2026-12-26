@@ -47,6 +47,13 @@ return [
             ],
         ],
     ],
+    'advertising' => [
+        'heading' => 'Advertentiecookies',
+        'cookies' => 'Als advertenties op een geschikte pagina zijn ingeschakeld en je toestemming geeft, kunnen Google en andere advertentiepartners cookies gebruiken om je gepersonaliseerde advertenties te tonen op basis van je eerdere bezoeken aan deze en andere sites.',
+        'choice' => 'Via de onderstaande link kun je de personalisatie van Google-advertenties uitschakelen. Je beheert je toestemming voor advertenties op Lavbe apart.',
+        'settings' => 'Advertentie-instellingen van Google',
+        'data' => 'Hoe Google gegevens van partnersites gebruikt',
+    ],
     'cookies' => [
         'title' => 'Cookieverklaring',
         'body' => 'Browsercookies bewaren je sessie en taal. De leescookie wordt alleen met jouw toestemming maximaal :retention_days dagen gebruikt om openbare bekentenissen te tellen. Je kunt alles lezen als je weigert. De bijbehorende hash wordt na :retention_days dagen inactiviteit verwijderd; de teller meet paginaopeningen, geen volledig gelezen verhalen.',

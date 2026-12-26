@@ -56,6 +56,31 @@ legal.get("/:locale/legal/:page", (c) => {
                                 <p>{s.text}</p>
                             </section>
                         ))}
+                    {(name === "cookies" || name === "privacy") && (
+                        <section class="legal-section">
+                            <h2>{t.advertising.heading}</h2>
+                            <p>{t.advertising.cookies}</p>
+                            <p>{t.advertising.choice}</p>
+                            <p>
+                                <a
+                                    href="https://myadcenter.google.com/"
+                                    rel="external nofollow noreferrer"
+                                    referrerpolicy="no-referrer"
+                                >
+                                    {t.advertising.settings}
+                                </a>
+                            </p>
+                            <p>
+                                <a
+                                    href="https://policies.google.com/technologies/partner-sites"
+                                    rel="external nofollow noreferrer"
+                                    referrerpolicy="no-referrer"
+                                >
+                                    {t.advertising.data}
+                                </a>
+                            </p>
+                        </section>
+                    )}
                     {isProduction(c.env) &&
                         (name === "cookies" || name === "privacy") && (
                             <>
