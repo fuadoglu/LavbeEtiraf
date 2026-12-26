@@ -116,12 +116,12 @@ export function searchQuery(
            UNION ALL
            ${select} (SELECT 1 WHERE (SELECT count(*) FROM hits) > ${cap}) CROSS JOIN stories WHERE ${where}`
         : `${select} stories WHERE ${where}`;
-    // The count and sorted page share one snapshot. Inlining avoids a
-    // window spool of every match, including rows past the page boundary.
+    // Share one visibility check per candidate between count and page.
+    // Keep only ranking fields here. Long bodies are fetched after LIMIT.
     return db
         .prepare(
             cardQuery(`WITH ${lookup}
-        candidates AS NOT MATERIALIZED (${candidates}),
+        candidates AS MATERIALIZED (${candidates}),
         ranked AS (
             SELECT public_id,title_hit FROM candidates
             ORDER BY title_hit DESC, published_at DESC, id DESC
