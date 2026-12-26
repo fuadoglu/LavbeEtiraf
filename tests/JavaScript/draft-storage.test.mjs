@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 const source = await readFile(new URL('../../resources/js/app.js', import.meta.url), 'utf8');
 
-function setup(initial = {}, scope = 'guest', pageLanguage = 'az', { tab = new Map(), receipt } = {}) {
+function setup(initial = {}, scope = 'guest', pageLanguage = 'az', { tab = new Map(), receipt, fetch } = {}) {
     const stored = initial instanceof Map ? initial : new Map(Object.entries(initial));
     const storage = {
         getItem: (key) => stored.get(key) ?? null,
@@ -13,7 +13,7 @@ function setup(initial = {}, scope = 'guest', pageLanguage = 'az', { tab = new M
         removeItem: (key) => stored.delete(key),
     };
     const nodes = {};
-    for (const key of ['optIn', 'clear', 'restore', 'conflict', 'body', 'title', 'contentLocale', 'topic', 'subtopic', 'expectation', 'reviews', 'remember', 'form', 'languagePicker']) {
+    for (const key of ['optIn', 'reviewChoice', 'clear', 'restore', 'conflict', 'body', 'title', 'contentLocale', 'topic', 'subtopic', 'expectation', 'reviews', 'remember', 'form', 'languagePicker']) {
         nodes[key] = {
             value: '', checked: false, hidden: key === 'restore' || key === 'conflict',
             listeners: {}, addEventListener(name, callback) {
@@ -53,18 +53,24 @@ function setup(initial = {}, scope = 'guest', pageLanguage = 'az', { tab = new M
         querySelector: selector => ({
             '[data-clear-confession-draft]': receipt && { dataset: { clearConfessionDraft: scope, submission: receipt } },
             '[data-topic-picker]': picker,
+            'input[name="ai_opt_in_since"]': nodes.reviewChoice,
             '[data-character-count-input]': nodes.body,
             '[data-character-count]': { dataset: { max: '6000' } },
             '.language-picker': nodes.languagePicker,
         })[selector] ?? null,
         querySelectorAll: () => [], addEventListener() {},
     };
-    vm.runInNewContext(source, { document, navigator: {}, window: {confirm: () => false}, localStorage: storage,
+    vm.runInNewContext(source, { document, navigator: {}, window: {fetch, confirm: () => false, addEventListener: nodes.form.addEventListener.bind(nodes.form)}, localStorage: storage,
         sessionStorage: {
             getItem: key => tab.get(key) ?? null,
             setItem: (key, value) => tab.set(key, value),
             removeItem: key => tab.delete(key),
-        }, Date,
+        }, Date, AbortController, setTimeout, clearTimeout, URLSearchParams,
+        FormData: class {
+            *[Symbol.iterator]() {
+                if (nodes.reviewChoice.checked) yield ['ai_opt_in_since', nodes.reviewChoice.value];
+            }
+        },
         Event: class { constructor(type) { this.type = type; } } });
     return { nodes, stored };
 }
@@ -173,6 +179,28 @@ for (const scope of ['staff-first', 'guest']) test(scope + ' success requires a 
     stored.set(key, submitted);
     assert.equal(confirm(marker, marker), undefined);
     assert.equal(stored.has(key), false);
+});
+
+test('one-time AI review is never persisted and resets on clear, language changes and return', () => {
+    const { nodes, stored } = setup();
+    nodes.reviewChoice.checked = true;
+    nodes.reviewChoice.value = '2026-12-16 11:59:00';
+    nodes.body.value = 'Synthetic draft';
+    nodes.optIn.checked = true;
+    nodes.optIn.listeners.change();
+    const raw = stored.get('lavbe-confession-draft:guest');
+    assert.ok(raw);
+    assert.doesNotMatch(raw, /ai_opt_in_since|reviewChoice|2026-12-16 11:59:00/);
+    assert.equal(setup(Object.fromEntries(stored)).nodes.reviewChoice.checked, false);
+    nodes.contentLocale.value = 'de';
+    nodes.contentLocale.listeners.change();
+    assert.equal(nodes.reviewChoice.checked, false);
+    nodes.reviewChoice.checked = true;
+    nodes.form.listeners.pageshow({persisted: true});
+    assert.equal(nodes.reviewChoice.checked, false);
+    nodes.reviewChoice.checked = true;
+    nodes.clear.listeners.click();
+    assert.equal(nodes.reviewChoice.checked, false);
 });
 
 test('an opted-in draft retains its content language across reload and resets it on clear', () => {
@@ -448,4 +476,25 @@ test('only an opted-in guest carries an unresolved submission across language ch
         restored.clear.listeners.click();
         assert.equal(stored.size, 0);
     }
+});
+
+
+test('a network failure consumes AI opt-in only for the captured request', async () => {
+    const requests = [];
+    const { nodes } = setup({}, 'guest', 'az', {
+        fetch: async (_, init) => {
+            requests.push(new URLSearchParams(init.body).get('ai_opt_in_since'));
+            throw new Error('simulated network failure');
+        },
+    });
+    nodes.form.isConnected = true;
+    nodes.form.dataset.draftMarker = 'test';
+    nodes.reviewChoice.checked = true;
+    nodes.reviewChoice.value = '2026-12-16 11:59:00';
+    nodes.form.listeners.submit({ preventDefault() {} });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(nodes.reviewChoice.checked, false);
+    nodes.form.listeners.submit({ preventDefault() {} });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(requests, ['2026-12-16 11:59:00', null]);
 });

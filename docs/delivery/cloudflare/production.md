@@ -9,7 +9,7 @@
 - İctimai xidmət yalnız `src/production.ts` girişindən işləyir. `src/index.tsx` ayrıca yerləşdirilmir. Qapalı mühitin kodu, sınaq rejimi və saxta provayderlər ictimai sorğuya hüquq vermir. Yalnız əsas HTTPS ünvanı qəbul olunur. WWW və HTTP üçün oxu sorğuları eyni yol ilə əsas ünvana qaytarılır.
 - `wrangler.production.jsonc` yerli şablondur. Həqiqi hesab, DB və yayım konfiqurasiyasını repodan kənarda saxla. Workers.dev, önbaxış, jurnal toplama və avtomatik marşrutlar şablonda bağlıdır. Aktivlərdən əvvəl Worker işləməlidir. Sahibin seçdiyi planı dəyişmə. CPU və D1 göstəricilərini trafik artdıqca yenidən ölç.
 - `APP_KEY`, `MFA_KEY`, `OPERATOR_EMAIL`, `DATABASE_SEAL` Worker sirləri ilə ötürülür. D1-dəki mövcud admin açarlarını qoru. Hər mühit ayrıca baza möhürü alır. Özəl giriş ünvanını ictimai əlaqə kimi göstərmə. `OPERATOR_NAME`, `PRIVACY_EMAIL` və 17 dildə `OPERATOR_NOTICES` ver. Böyük bildiriş faylını yerləşdirmə zamanı ayrıca, aktivlərə daxil olmayan modul kimi bağla.
-- Admin paneli istifadəçi girişi və MFA tələb edir. Daxili hesab ləqəbi ilə giriş, xarici poçtla dəvət, köhnə hesab köçürməsi və laboratoriya idarəetməsi bağlıdır. AI və ödənişli xidmətləri aktivləşdirmə. Reklamın göstərilməsi ilə nəşriyyatçının texniki təsdiq faylını ayır.
+- Admin paneli istifadəçi girişi və MFA tələb edir. Daxili hesab ləqəbi ilə giriş, xarici poçtla dəvət, köhnə hesab köçürməsi və laboratoriya idarəetməsi bağlıdır. OpenAI yalnız [LAV-197 şərtləri](#lav-197) ilə işləyə bilər. Qalan ödənişli xidmətlər ayrıca təsdiq tələb edir. Reklamın göstərilməsi ilə nəşriyyatçının texniki təsdiq faylını ayır.
 - Təsdiqlənmiş saxlanma müddətləri rədd edilmiş mətn və silinmiş yazının iştirakı üçün 30 gün, bağlanmış işlərin izahları üçün 90 gündür. Açıq şikayət, etiraz və saxlama qərarı olduqda aid məlumat qorunur. Oxucu məlumatı ayrıca təmizlənir.
 
 ## Rəy gizlətmə qaydasının yenilənməsi (LAV-182)
@@ -202,3 +202,28 @@ WHERE typeof(encrypted_details)='text' AND encrypted_details LIKE 'expired:v1:%'
 - Say sıfırdırsa və təmizləmə başlamayıbsa, əvvəlki Worker koduna və onun statik fayllarına qayıtmaq olar.
 - İşarə varsa, sayı yoxlamaq mümkün deyilsə və ya təmizləmə gedirsə, LAV-172-dən əvvəlki oxunuş və silmə koduna qayıtma. Köhnə oxucu tarixçəni aça bilmir, köhnə təmizləmə işarəni silə bilər. [#358](https://github.com/fuadoglu/LavbeEtiraf/pull/358) ilə uyğun oxucu, saxlanma və işarə yoxlamasını, eyni tətbiq açarını və uyğun statik faylları qoruyan düzəliş yığ. İzahı olmayan köhnə qeydi özbaşına təsdiqlənmiş silinmə sayma.
 - Geri dönüş zamanı D1-i əvvəlki nüsxə ilə əvəz etmə. Saxlanma müddəti bitdiyi üçün silinmiş məlumat kod dəyişikliyi ilə bərpa olunmur. Google və IndexNow üçün mövcud gözləmələri sıfırlama.
+
+
+## LAV-197
+
+[İş #405](https://github.com/fuadoglu/LavbeEtiraf/issues/405) üzrə iki müstəqil xidmət var. Biri redaktor üçün uydurma etiraf qaralaması hazırlayır. Digəri razılıq verən qonağın yeni etirafını və ya əsas rəyini risk baxımından qiymətləndirir. Nəticə qərarı dəyişmir. Təcili işlər heyətə görünür. Cavab yazmaq, avtomatik dərc, təsdiq, rədd və silmə açılmır. Laravel üçün ayrıca konfiqurasiya ictimai Worker-ə tətbiq olunmur.
+
+### Operatorun ardıcıllığı
+
+1. Əvvəl aktiv D1 bazasını, bərpa nöqtəsini və əvvəlki Worker versiyasını yoxla. `0037_optional_ai_review.sql` miqrasiyasını yeni Worker-dən əvvəl tətbiq et. Yeni `ai_opt_in_since` sütunları əvvəlki məlumatlarda boş qalır. Köhnə panel seçimlərinin canlı xidmətə icazəsi yoxdur. Operator sirləri olmadan yeni versiyanı yoxla. Heç bir laboratoriya bayrağını canlıya vermə.
+2. [OpenAI hesabında](https://platform.openai.com/) məhdud layihə açarını, Responses API girişini, ödənişi, seçilmiş modelin [mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini) və ya [nano](https://developers.openai.com/api/docs/models/gpt-5.4-nano) tarifini, emal yerini və [saxlanma qaydalarını](https://developers.openai.com/api/docs/guides/your-data/) yoxla. Açarı yalnız uyğun Worker-in `OPENAI_API_KEY` sirri kimi saxla. Onu brauzerdəki Lavbe panelinə, repoya, komanda arqumentlərinə, söhbətə və ya jurnala yazma. Serverin ayrıca `APPROVED_OPENAI` sirrində yalnız təsdiqlənmiş konfiqurasiyanın JSON mətnini saxla. Məlum olmayan sahə, sıfır büdcə, etibarsız tarix və ya model icazə vermir.
+3. Məsələn, aşağıdakı **yalnız qaralama** konfiqurasiyası ingilis dilində bir gündə ən çox 1 cəhd, ortaq gündəlik 25 və aylıq 100 ABŞ senti üçündür. Bu rəqəmlər canlı büdcə qərarı deyil.
+
+```json
+{"mode":"draft-shadow-v1","model":"gpt-5.4-mini-2026-03-17","dailyCents":25,"monthlyCents":100,"dailyDrafts":1,"languages":["en"]}
+```
+
+4. Dil kodlarını kataloqdan seç. `dailyDrafts` üçün 0 yalnız qonaq baxışına imkan verir. Qonaq mətninin ötürülməsi üçün [operator təsdiqi](../staff-automation.md) sənədləşdikdən sonra `privacy` sahəsinə `approved-v1`, `noticeSince` sahəsinə isə yeni bildirişin qüvvəyə mindiyi real UTC vaxtını `YYYY-MM-DD HH:MM:SS` şəklində yaz. Tarixi geriyə çəkmə. Yeni bildirişin fərqli vaxtı olmalıdır. Forma həmin vaxtdan sonra ayrıca, ilkin seçilməmiş seçim göstərir. Bildirişin versiyası yazının ilk versiyası ilə saxlanır. Mövcud yazılar üçün icazə sonradan doldurulmur.
+5. MFA ilə daxil olan admin `/{locale}/moderation/automation` bölməsində icazəli dilləri, iki gündəlik məbləği və ortaq aylıq həddi seçib xidmətləri ayrıca saxlayır. Gündəlik büdcələrin cəmi server həddini aşmır. Qaralama üçün etiraf üzrə müsbət hədəf və hədd təyin et, önbaxışı təsdiqlə. İnsanlar ehtiyacı qarşılayanda planın boş qalması mümkündür. Plan və server icazəsi öz-özünə yayım yaratmır.
+6. Əvvəlcə bir qaralamanın şifrəli saxlanmasını, faktiki tokenləri, xərc və dayandırmanı yoxla. Sonra icazə varsa təşkilatın yalnız sintetik sınaq yazısı ilə könüllü seçimi, imtinanı, insan qərarını və xərc qeydini tutuşdur. Heç bir şəxsə aid mətni, provayder cavabını və ya xidmət identifikatorunu hesabatda saxlama. Server icazəsi və panel seçimi işlək hesabın sübutu deyil.
+
+### İcra və dayandırma
+
+- Yalnız aktiv, yazı rejimindəki əsas domenin planlayıcısı HTTP sorğusu göndərə bilər. Bir dəqiqədə ən çox bir sorğu var. Qaralama saatın 15, 30 və 45-ci dəqiqələrində yoxlanır. Qonaq baxışı üçün saatın başlanğıcı, planlı Google sorğularının dəqiqələri və qaralama üçün ayrılan vaxt ötürülür. Heyət növbəsi işlək qalır.
+- Hesablamada Bakı günü və ayı işlənir. Qiymət və tokenlər üzrə yuxarı hədd göndərişdən əvvəl eyni D1 yazısında yoxlanır. Uğursuz cəhddə rezerv saxlanır. Eyni tapşırıq və qonaq yazısı ikinci dəfə avtomatik göndərilmir. Etibarlı cavabda sərfiyyat faktiki tokenlərlə hesablanır. `store=false` provayderdə bütün saxlanma növlərinin söndürülməsi demək deyil.
+- Paneldən dayandıranda yeni göndərişlər bağlanır, gedən sorğu geri çağırılmır. Təcili halda ayrıca Worker icazəsini götür və açarı provayderdə ləğv et. Uyğunsuzluqda əvvəlki Worker və statik faylları birlikdə bərpa et. Əlavə sütunları silmə. GA4, AdSense və oxucu ölçmə icazələri ayrıca qalır.

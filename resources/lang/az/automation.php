@@ -18,6 +18,8 @@ return [
     'approve' => 'Aşağı riskli yazıları avtomatik təsdiqlə',
     'shadow' => 'AI tövsiyələrini heyətin qərarları ilə müqayisə et',
     'notice' => 'Qaydalara uyğunluğu yoxlamaq üçün OpenAI mətnini emal edə bilər. Aşağı riskli yazılar avtomatik təsdiqlənə bilər. Digər yazılara moderator baxır. Təsdiqlənən yazılar hamıya açıq olur və axtarışda görünə bilər.',
+    'review_opt_in' => 'Bu yazının OpenAI ilə yoxlanmasına razıyam (istəyə bağlıdır).',
+    'review_transfer' => 'Yalnız razılıq versən, Lavbe yeni etirafın və ya əsas rəyin mətnini, varsa başlığını, yazının növünü və dilini risk qiymətləndirməsi üçün OpenAI-yə göndərə bilər. OpenAI məlumatları bir müddət saxlaya bilər. Seçim etməsən, yazına yalnız moderator baxacaq. Qərarı həmişə insan verir.',
     'offline' => 'Xarici xidmət bağlıdır. Plan qurmaq və nəticəyə əvvəlcədən baxmaq mümkündür.',
     'stop' => 'Avtomatlaşdırmanı dayandır',
     'kind' => 'Məzmun növü',

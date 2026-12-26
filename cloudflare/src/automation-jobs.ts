@@ -1,3 +1,5 @@
+import { publicRequest, productionOrigin } from "./workspace-runtime";
+import { prepareResponse, type OpenAIInput } from "./openai-responses";
 import { enabledRuntime } from "./data";
 import {
     draftSimilarity,
@@ -39,6 +41,7 @@ export const phases = [
 export type Kind = (typeof kinds)[number];
 type Purpose = "generate" | "review" | "quality";
 export type Controls = {
+    live_enabled?: number;
     version: number;
     supply_version: number;
     generate: number;
@@ -113,12 +116,18 @@ export async function controls(env: Bindings): Promise<Controls> {
         pilot: JSON.parse(c.pilot),
     };
 }
+const approved = (env: Bindings) =>
+    publicRequest(env, productionOrigin) ? env.SERVICES?.ai : undefined;
 const isLab = (env: Bindings) =>
+    !env.PRODUCTION &&
+    !env.WORKSPACE &&
     env.LAB === "synthetic" &&
     env.AUTOMATION_LAB === "synthetic" &&
     !!env.TEST_KEY;
 export const monthLimit = (env: Bindings) =>
-    isLab(env) ? Math.max(0, env.AUTOMATION_LAB_MONTHLY_CENTS ?? 0) : 0;
+    isLab(env)
+        ? Math.max(0, env.AUTOMATION_LAB_MONTHLY_CENTS ?? 0)
+        : (approved(env)?.monthlyCents ?? 0);
 type Profile = { input: number; output: number; model: string };
 function profile(c: Controls, story = false): Profile | null {
     const dedicated = story && !!c.story_model;
@@ -134,9 +143,33 @@ function profile(c: Controls, story = false): Profile | null {
         ? { ...rates, model: id }
         : null;
 }
+// The first production release permits only staff-reviewed drafts and advisory reviews.
+// Recheck DB controls in addition to the form: an old simulator row grants no rights.
+function liveControls(env: Bindings, c: Controls) {
+    const policy = approved(env);
+    return (
+        !!policy &&
+        c.live_enabled === 1 &&
+        !c.approve &&
+        !c.publish &&
+        !c.pilot.length &&
+        !c.story_model &&
+        c.model_profile === policy.model &&
+        c.languages.length > 0 &&
+        c.languages.every((code) => policy.languages.includes(code)) &&
+        [c.generation_budget, c.review_budget, c.monthly_budget].every(
+            (n) => Number.isSafeInteger(n) && n >= 0,
+        ) &&
+        c.monthly_budget > 0 &&
+        c.monthly_budget <= policy.monthlyCents &&
+        c.generation_budget + c.review_budget <= policy.dailyCents &&
+        (!c.generate || (policy.generate && c.generation_budget > 0)) &&
+        (!c.review || (!!policy.noticeSince && c.review_budget > 0))
+    );
+}
 export function ready(env: Bindings, c: Controls) {
     return (
-        isLab(env) &&
+        (isLab(env) || liveControls(env, c)) &&
         monthLimit(env) > 0 &&
         config.max_daily_cents > 0 &&
         /^[\w.:-]{1,128}$/.test(config.policy) &&
@@ -145,7 +178,9 @@ export function ready(env: Bindings, c: Controls) {
     );
 }
 const disclosed = (env: Bindings, now: string) => {
-    const date = env.AUTOMATION_LAB_NOTICE_SINCE;
+    const date = isLab(env)
+        ? env.AUTOMATION_LAB_NOTICE_SINCE
+        : approved(env)?.noticeSince;
     return date &&
         date <= now &&
         Number.isFinite(epoch(date)) &&
@@ -502,6 +537,7 @@ export async function plan(env: Bindings, now: string, c: Controls) {
                     ceiling,
                 ) - info.ai,
             );
+            if (approved(env) && kind !== "confession") capacity = 0;
             const rotate = c.story_rotation && kind === "confession";
             const subject = rotate
                 ? (calendar(locale, d.day).get(category) ?? null)
@@ -558,7 +594,10 @@ export async function plan(env: Bindings, now: string, c: Controls) {
             };
         }),
     );
-    const maximum = Math.max(0, production.daily_limit),
+    const maximum = Math.max(
+            0,
+            approved(env)?.dailyDrafts ?? production.daily_limit,
+        ),
         minimum = Math.ceil(
             (maximum *
                 Math.max(0, Math.min(100, production.daily_min_percent))) /
@@ -765,6 +804,7 @@ type FixtureInput = {
 export type AutomationFixture = (
     meta: FixtureInput,
 ) => Promise<FixtureReply | null>;
+type Transport = AutomationFixture | { apiKey: string };
 const placeholder: AutomationFixture = async ({
     purpose,
     locale,
@@ -803,7 +843,8 @@ async function request(
     c: Controls,
     meta: FixtureInput,
     size: number,
-    fixture: AutomationFixture,
+    transport: Transport,
+    input?: OpenAIInput,
 ) {
     const { purpose, kind, locale, id } = meta,
         prices = profile(c, purpose === "generate" && kind === "confession");
@@ -815,8 +856,21 @@ async function request(
     const month = day.slice(0, 7),
         key = purpose + ":" + id;
     const output = config.max_output_tokens[purpose];
+    const live = approved(env);
+    const prepared =
+        live &&
+        input &&
+        input.purpose === purpose &&
+        input.kind === kind &&
+        input.locale === locale
+            ? prepareResponse(input, prices.model, output)
+            : null;
+    if (typeof transport === "function" ? !isLab(env) : !prepared?.bytes)
+        return null;
     const cost = Math.ceil(
-        ((size + 1024) * prices.input + output * prices.output) / micro,
+        (((prepared?.bytes ?? size) + 1024) * prices.input +
+            output * prices.output) /
+            micro,
     );
     if (!Number.isSafeInteger(cost) || cost < 1) return null;
     const gate = checking
@@ -829,12 +883,26 @@ async function request(
         : "EXISTS(SELECT 1 FROM ai_production_tasks WHERE id=? AND status='" +
           (purpose === "generate" ? "reserved" : "draft") +
           "')";
+    // In one atomic write, recheck the grant, the exact still-pending version
+    // and its opt-in, plus both the shared daily and monthly limits.
+    const checks = live
+        ? " AND live_enabled=1 AND publish=0 AND approve=0" +
+          " AND (SELECT COALESCE(sum(committed),0) FROM automation_usage WHERE day=?)<=?" +
+          (checking
+              ? " AND EXISTS (SELECT 1 FROM ai_reviews a JOIN ai_candidates v ON a.kind=v.kind AND a.story=v.story AND a.target=v.target AND a.version=v.version AND a.parent_version=v.parent_version AND a.locale=v.locale WHERE a.id=? AND a.state='working' AND v.author IS NULL" +
+                unblocked +
+                optIn +
+                ")"
+              : // ai_task_added accounts for exactly one supply increment after reserve().
+                " AND supply_version=? AND (SELECT count(*) FROM automation_usage WHERE day=? AND purpose='generate')<?")
+        : "";
     const reserved = await env.DB.prepare(
         "INSERT INTO automation_usage(request_key,day,purpose,kind,locale,model,status,reserved_cents,task,created_at) " +
             "SELECT ?,?,?,?,?,?,'reserved',?,?,? FROM automation_controls WHERE id=1 AND version=? AND " +
             gate +
             " AND " +
             source +
+            checks +
             " AND (SELECT COALESCE(sum(committed),0) FROM automation_usage WHERE day=? AND (purpose='review')=?)<=?" +
             " AND (SELECT COALESCE(sum(committed),0) FROM automation_usage WHERE day>=? AND day<?)<=? ON CONFLICT DO NOTHING RETURNING id",
     )
@@ -850,6 +918,15 @@ async function request(
             now,
             c.version,
             id,
+            ...(live
+                ? [
+                      day,
+                      (live.dailyCents - cost) * micro,
+                      ...(checking
+                          ? [id, live.noticeSince!, live.noticeSince!]
+                          : [c.supply_version + 1, day, live.dailyDrafts]),
+                  ]
+                : []),
             day,
             Number(checking),
             (Math.min(config.max_daily_cents, c[field]) - cost) * micro,
@@ -860,7 +937,11 @@ async function request(
         .first<number>("id");
     if (!reserved) return null;
     const started = Date.now();
-    const reply = await fixture(meta).catch(() => null);
+    const reply = await (
+        typeof transport === "function"
+            ? transport(meta)
+            : prepared!.send(transport.apiKey)
+    ).catch(() => null);
     const overdue =
         Date.now() - started >
         1000 * (checking ? review.lease_seconds : editorial.lease_minutes * 60);
@@ -1075,6 +1156,9 @@ export async function summary(env: Bindings, now: string, scope: string) {
 }
 const unblocked =
     " AND NOT EXISTS(SELECT 1 FROM reader_report_groups g WHERE g.story=v.story AND g.status='pending') AND NOT EXISTS(SELECT 1 FROM reader_appeals a WHERE a.story=v.story AND a.status='pending')";
+const optIn =
+    " AND ((v.kind='confession' AND EXISTS(SELECT 1 FROM write_revisions wr WHERE wr.story=v.story AND wr.revision=1 AND wr.ai_opt_in_since=? AND wr.submitted_at>=wr.ai_opt_in_since))" +
+    " OR (v.kind='comment' AND EXISTS(SELECT 1 FROM reader_comments rc WHERE rc.id=v.target AND rc.ai_opt_in_since=? AND rc.created_at>=rc.ai_opt_in_since)))";
 const unreviewed =
     " AND NOT EXISTS(SELECT 1 FROM ai_reviews r WHERE r.kind=v.kind AND r.target=v.target)";
 const current =
@@ -1093,7 +1177,7 @@ async function reviewOne(
     now: string,
     c: Controls,
     v: Candidate,
-    fixture: AutomationFixture,
+    transport: Transport,
 ) {
     const db = env.DB,
         scope = await reviewScope(c, v.locale, v.kind);
@@ -1136,7 +1220,14 @@ async function reviewOne(
             category: v.category,
         },
         bytes(v.title + v.body).length,
-        fixture,
+        transport,
+        {
+            purpose: "review",
+            kind: v.kind,
+            locale: v.locale,
+            title: v.title,
+            body: v.body,
+        },
     );
     if (!r || !validVerdict(r)) {
         await db
@@ -1151,6 +1242,7 @@ async function reviewOne(
     const sign = await hmac(env);
     const approve =
         verdict === "safe" &&
+        isLab(env) &&
         c.approve &&
         pilot(c, v.locale, v.kind) &&
         (await draw(sign, "pilot|" + id, 1, 100)) <= review.pilot_percent &&
@@ -1245,7 +1337,7 @@ async function runReview(
     env: Bindings,
     now: string,
     c: Controls,
-    fixture: AutomationFixture,
+    transport: Transport,
 ) {
     const since = disclosed(env, now)!;
     const [_, candidates] = await env.DB.batch<Candidate>([
@@ -1256,6 +1348,7 @@ async function runReview(
             "SELECT v.* FROM ai_candidates v WHERE v.locale IN (SELECT value FROM json_each(?)) AND v.submitted_at BETWEEN max(?,?) AND ? AND (v.kind='confession' OR EXISTS(SELECT 1 FROM stories s WHERE s.id=v.story AND s.published_at<=?))" +
                 unblocked +
                 unreviewed +
+                (isLab(env) ? "" : optIn) +
                 " ORDER BY v.submitted_at,v.target LIMIT ?",
         ).bind(
             JSON.stringify(c.languages),
@@ -1263,7 +1356,8 @@ async function runReview(
             shift(now, -review.max_age_minutes * 60),
             now,
             now,
-            review.per_run,
+            ...(isLab(env) ? [] : [since, since]),
+            isLab(env) ? review.per_run : 1,
         ),
     ]);
     const total = { attempted: 0, failed: 0 },
@@ -1271,7 +1365,7 @@ async function runReview(
     for (const row of candidates!.results) {
         if (Date.now() >= deadline) break;
         if (!enabled(c, row.locale)) continue;
-        const result = await reviewOne(env, now, c, row, fixture);
+        const result = await reviewOne(env, now, c, row, transport);
         total.attempted += result.attempted;
         total.failed += result.failed;
     }
@@ -1337,7 +1431,11 @@ async function cipher(env: Bindings, t: Task) {
         {
             name: "HKDF",
             hash: "SHA-256",
-            salt: bytes("lavbe/automation/lab/v1"),
+            salt: bytes(
+                isLab(env)
+                    ? "lavbe/automation/lab/v1"
+                    : "lavbe/automation/production/v1",
+            ),
             info: bytes("draft"),
         },
         raw,
@@ -1383,7 +1481,12 @@ export async function readDraft(env: Bindings, t: Task, now: string) {
         t.status !== "draft" ||
         !t.ciphertext ||
         t.day !== dates(now).day ||
-        !isLab(env)
+        (!isLab(env) &&
+            !(
+                approved(env)?.generate &&
+                t.kind === "confession" &&
+                approved(env)?.languages.includes(t.locale)
+            ))
     )
         return null;
     try {
@@ -1534,6 +1637,7 @@ export async function publish(
     const c = await controls(env);
     if (
         !ready(env, c) ||
+        (!isLab(env) && (!staff || t.kind !== "confession")) ||
         !c.generate ||
         !enabled(c, t.locale) ||
         t.status !== "draft" ||
@@ -1763,7 +1867,7 @@ async function generate(
     now: string,
     c: Controls,
     t: Task,
-    fixture: AutomationFixture,
+    transport: Transport,
 ) {
     const meta = {
         id: t.id,
@@ -1771,14 +1875,24 @@ async function generate(
         category: t.category,
         kind: t.kind,
     };
-    const size = bytes(JSON.stringify(await brief(env, t))).length;
+    const instructions = await brief(env, t);
+    const size = bytes(JSON.stringify(instructions)).length;
     const output = await request(
         env,
         now,
         c,
         { ...meta, purpose: "generate" },
         size,
-        fixture,
+        transport,
+        t.kind === "confession"
+            ? {
+                  purpose: "generate",
+                  kind: t.kind,
+                  category: t.category,
+                  locale: t.locale,
+                  brief: instructions,
+              }
+            : undefined,
     );
     const draft = validate(t, output);
     const signed = draft && (await signatures(env, t, draft, output?.premise));
@@ -1818,6 +1932,7 @@ async function generate(
         .first<Task>();
     if (!created) return false;
     if (
+        isLab(env) &&
         c.publish &&
         pilot(c, t.locale, t.kind) &&
         ((await editorSamples(env, c, now)).get(t.locale + "|" + t.kind) ??
@@ -1829,7 +1944,7 @@ async function generate(
             c,
             { ...meta, purpose: "quality" },
             bytes(draft.title + draft.body).length + size,
-            fixture,
+            transport,
         );
         if (validVerdict(quality) && quality?.verdict === "safe")
             await publish(env, now, created, null, null, c.version);
@@ -1900,7 +2015,7 @@ async function produce(
     env: Bindings,
     now: string,
     initial: Controls,
-    fixture: AutomationFixture,
+    transport: Transport,
 ) {
     const batch = crypto.randomUUID(),
         seen = new Set<string>();
@@ -1908,7 +2023,8 @@ async function produce(
         deadline = Date.now() + editorial.max_runtime_seconds * 1000;
     for (
         let i = 0;
-        i < Math.min(10, production.batch) && Date.now() < deadline;
+        i < (isLab(env) ? Math.min(10, production.batch) : 1) &&
+        Date.now() < deadline;
         i++
     ) {
         const { c, p } = await synchronize(env, now);
@@ -1921,14 +2037,18 @@ async function produce(
             break;
         const queue = await schedule(env, c, p, seen);
         let task: Task | null = null;
-        for (const row of queue) {
+        // A lost supply/version race invalidates the whole live plan. Do not
+        // spend another D1 query per remaining locale and topic in that tick.
+        for (const row of isLab(env) ? queue : queue.slice(0, 1)) {
             seen.add(pairKey(row));
             task = await reserve(env, now, c, row, batch);
             if (task) break;
         }
         if (!task) break;
         totals.attempted++;
-        if (!(await generate(env, now, c, task, fixture).catch(() => false))) {
+        if (
+            !(await generate(env, now, c, task, transport).catch(() => false))
+        ) {
             totals.failed++;
             await env.DB.prepare(
                 "UPDATE ai_production_tasks SET status=CASE WHEN EXISTS(SELECT 1 FROM automation_controls WHERE version=?) THEN 'failed' ELSE 'skipped' END,lease_until=NULL,updated_at=? WHERE id=? AND status='reserved'",
@@ -1955,6 +2075,34 @@ export async function automationJobs(
         sqlTime(epoch(now)) !== now
     )
         throw Error("Local automation clock required");
+    return runJobs(env, now, fixture, only);
+}
+
+// Only production.ts can supply the credential from a writable, authenticated tick.
+// The raw secret is never a property of the request bindings.
+export async function scheduledOpenAI(env: Bindings, apiKey?: string) {
+    const now = env.CLOCK;
+    if (
+        !now ||
+        !publicRequest(env, productionOrigin) ||
+        !env.TEST_KEY ||
+        !Number.isFinite(epoch(now)) ||
+        sqlTime(epoch(now)) !== now
+    )
+        return;
+    if (!approved(env) || !apiKey) {
+        // Expiring encrypted drafts must not depend on paid API credentials.
+        if (dates(now).wall.slice(11, 16) === "00:05") await purge(env, now);
+        return;
+    }
+    return runJobs(env, now, { apiKey });
+}
+async function runJobs(
+    env: Bindings,
+    now: string,
+    transport: Transport,
+    only?: Job,
+) {
     const result: Record<Job, number> = {
         ai_review: 0,
         ai_generation: 0,
@@ -1998,12 +2146,18 @@ export async function automationJobs(
             attempted: await purge(env, now),
             failed: 0,
         }));
-    if (!isLab(env)) return result;
+    if (!isLab(env) && !approved(env)) return result;
     const c = await controls(env);
     if (!ready(env, c)) return result;
-    if (c.review && disclosed(env, now))
-        await run("ai_review", 300, () => runReview(env, now, c, fixture));
-    if (c.generate && Number(now.slice(14, 16)) % 15 === 0)
-        await run("ai_generation", 600, () => produce(env, now, c, fixture));
+    // At most one upstream request per live tick. Avoid overlap with Google
+    // reports and keep provider delays away from the primary job clock.
+    const minute = Number(now.slice(14, 16));
+    if (!isLab(env) && (minute === 0 || minute % 15 === 5 || minute % 5 === 2))
+        return result;
+    const generating = c.generate && minute % 15 === 0;
+    if (c.review && disclosed(env, now) && (isLab(env) || !generating))
+        await run("ai_review", 300, () => runReview(env, now, c, transport));
+    if (generating)
+        await run("ai_generation", 600, () => produce(env, now, c, transport));
     return result;
 }

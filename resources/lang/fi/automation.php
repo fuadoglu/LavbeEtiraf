@@ -18,6 +18,8 @@ return [
     'approve' => 'Hyväksy vähäriskiset kirjoitukset automaattisesti',
     'shadow' => 'Vertaa tekoälyn suosituksia tiimin päätöksiin',
     'notice' => 'OpenAI voi käsitellä tekstiäsi tarkistaakseen, noudattaako se sääntöjämme. Vähäriskiset kirjoitukset voidaan hyväksyä automaattisesti. Moderaattori tarkistaa muut kirjoitukset. Hyväksytyt kirjoitukset ovat julkisia ja voivat näkyä hakutuloksissa.',
+    'review_opt_in' => 'Annan luvan tämän kirjoituksen arviointiin OpenAI-palvelun avulla (vapaaehtoinen).',
+    'review_transfer' => 'Vain luvallasi Lavbe voi lähettää uuden tunnustuksesi tai päätason kommenttisi tekstin, mahdollisen otsikon, tyypin ja kielen OpenAI-palveluun riskien arviointia varten. OpenAI voi säilyttää tietoja jonkin aikaa. Ilman lupaasi vain moderaattori tarkistaa kirjoituksesi. Päätöksen tekee aina ihminen.',
     'offline' => 'Ulkoinen käsittely ei ole käytössä. Voit silti suunnitella ja esikatsella sisältöä.',
     'stop' => 'Pysäytä automaatio',
     'kind' => 'Sisältötyyppi',

@@ -2,6 +2,10 @@
 
 **İlkin vəziyyət** — Xarici sorğular bağlıdır. İcazə verilmiş dil və sınaq qrupu yoxdur. Büdcələr və ilkin hədəflər sıfırdır. Planı provaydersiz yoxlamaq mümkündür. Lokal avtomatik sınaqlar sintetik mətn və imitasiya edilmiş cavablardan istifadə edir. Canlı provayder, real məzmun ötürülməsi, dəqiqlik və xərc bu sınaqlarla təsdiqlənmir.
 
+## İctimai Cloudflare Worker
+
+[LAV-197](cloudflare/production.md#lav-197) üçün icazələr və planlayıcı Laravel-dən ayrıdır. Worker yalnız heyətin yoxlayacağı etiraf qaralamasını və qonağın könüllü seçdiyi müqayisəli baxışı dəstəkləyir. Aşağıda təsvir olunan avtomatik yayım və təsdiq rejimləri bu Worker üçün açılmır. Yeni yazıdakı seçim ayrıca göndərişə aiddir. Onu yadda saxlanan qaralamaya, yenidən göndərişə və ya başqa yazıya köçürmə.
+
 ## İş bölgüsü
 
 `/{locale}/moderation` ünvanında əvvəlcə təcili işi yoxla. Filtrlə seçdiyin siyahıdan etirafı aç, sonra eyni siyahıya qayıt və ya təsdiqdən sonra növbəti uyğun işə keç. Xülasəni açanda icazəli dillər üzrə təcili AI baxışına və təkrar yoxlamaya keçidlər görünür. Admin həmçinin cari gündə cavab müddəti keçmiş, hələ rezervdə olan sorğuları görür. Bunlar provayderdə uğursuz əməliyyatın sübutu deyil. Rəy, müəllif cavabı və davam üçün bir növ seç. Qərardan əvvəl ana yazını oxu. Hazır CSV idxalı, nümunə və səbəb qaydaları [moderasiya sənədində](../moderation-privacy.md) izah olunur.

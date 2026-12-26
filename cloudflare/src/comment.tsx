@@ -1,3 +1,4 @@
+import { ReviewChoice, reviewNotice, reviewOptIn } from "./ai-opt-in";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
 import type { Child } from "hono/jsx";
 import catalog from "../.generated/catalog.json";
@@ -37,7 +38,12 @@ import { Page } from "./view";
 
 type Env = { Bindings: Bindings; Variables: { now: string } };
 type C = Context<Env>;
-type Props = { l: Language; csrf: string; canonical: string };
+type Props = {
+    l: Language;
+    csrf: string;
+    canonical: string;
+    aiNotice?: string | null;
+};
 export const comments = new Hono<Env>();
 // The private response contract also applies to invalid or inaccessible targets.
 const privateForm: MiddlewareHandler<Env> = async (c, next) => {
@@ -105,6 +111,7 @@ function Remember({ l, checked = false }: { l: Language; checked?: boolean }) {
     );
 }
 function Composer({
+    aiNotice,
     l,
     csrf,
     canonical,
@@ -143,6 +150,7 @@ function Composer({
                     required
                 ></textarea>
             </div>
+            {!parent && <ReviewChoice l={l} since={aiNotice} />}
             <Remember l={l} />
             <button
                 class={
@@ -481,6 +489,16 @@ function correction(
                     {form.body ?? ""}
                 </textarea>
             </div>
+            {kind === "comment" && !parent && (
+                <ReviewChoice
+                    l={l}
+                    since={reviewNotice(
+                        c.env,
+                        new URL(c.req.url).origin,
+                        l.code,
+                    )}
+                />
+            )}
             {kind === "comment" && (
                 <Remember l={l} checked={form.remember_device === "1"} />
             )}
@@ -612,6 +630,11 @@ comments.get("/:locale/confession/:id/comment", async (c) => {
             </p>
             {story.reviews_open ? (
                 <Composer
+                    aiNotice={reviewNotice(
+                        c.env,
+                        new URL(c.req.url).origin,
+                        l.code,
+                    )}
                     l={l}
                     canonical={canonical}
                     csrf={csrfToken(c)}
@@ -671,8 +694,8 @@ comments.post("/:locale/confession/:id/comments", async (c) => {
     // withdrawal or closure cannot leave a new comment under a hidden thread.
     const result = await db
         .prepare(
-            "INSERT INTO reader_comments(story,public_id,parent,author_alias,origin,status,body,owner_hash,device_hash,recovery_hash,submission_key,created_at) " +
-                "SELECT s.id,?,p.id,?,'guest','unpublished',?,?,?,?,?,? FROM (SELECT id FROM stories WHERE public_id=? AND locale=? AND reviews_open=1 AND " +
+            "INSERT INTO reader_comments(story,public_id,parent,author_alias,origin,status,body,owner_hash,device_hash,recovery_hash,submission_key,created_at,ai_opt_in_since) " +
+                "SELECT s.id,?,p.id,?,'guest','unpublished',?,?,?,?,?,?,? FROM (SELECT id FROM stories WHERE public_id=? AND locale=? AND reviews_open=1 AND " +
                 visible +
                 ") s " +
                 "LEFT JOIN reader_comments p ON p.story=s.id AND p.parent IS NULL AND p.public_id=? AND " +
@@ -689,6 +712,14 @@ comments.post("/:locale/confession/:id/comments", async (c) => {
             hash,
             key,
             now,
+            parent
+                ? null
+                : reviewOptIn(
+                      c.env,
+                      new URL(c.req.url).origin,
+                      l.code,
+                      form.ai_opt_in_since,
+                  ),
             story,
             l.code,
             now,

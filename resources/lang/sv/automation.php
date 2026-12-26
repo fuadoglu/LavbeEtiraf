@@ -18,6 +18,8 @@ return [
     'approve' => 'Godkänn inlägg med låg risk automatiskt',
     'shadow' => 'Jämför AI-rekommendationerna med teamets beslut',
     'notice' => 'OpenAI kan behandla din text för att kontrollera att den följer våra regler. Inlägg med låg risk kan godkännas automatiskt. Övriga inlägg granskas av en moderator. Godkända inlägg är offentliga och kan visas i sökresultat.',
+    'review_opt_in' => 'Jag samtycker till att OpenAI granskar det här inlägget (frivilligt).',
+    'review_transfer' => 'Bara om du samtycker kan Lavbe skicka text, eventuell rubrik, typ och språk för din nya bekännelse eller huvudkommentar till OpenAI för en riskbedömning. OpenAI kan spara uppgifterna en tid. Utan ditt samtycke granskas inlägget bara av en moderator. Det är alltid en människa som fattar beslutet.',
     'offline' => 'Extern behandling är avstängd. Du kan fortfarande planera och förhandsgranska.',
     'stop' => 'Stoppa automatiseringen',
     'kind' => 'Innehållstyp',

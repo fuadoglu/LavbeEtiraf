@@ -476,6 +476,12 @@
         } catch { /* Preserve a draft if the receipt cannot be matched. */ }
     };
     if (draftScope && completedDraft) finishDraft(completedDraft);
+    // AI review is a choice for one submission. Never restore it with a draft or back navigation.
+    const reviewChoice = document.querySelector('input[name="ai_opt_in_since"]');
+    const resetReviewChoice = () => {
+        if (reviewChoice) reviewChoice.checked = false;
+    };
+    if (reviewChoice) window.addEventListener?.('pageshow', resetReviewChoice);
     if (draftScope && draftForm) {
         const field = name => draftForm.elements.namedItem(name);
         const title = field('title');
@@ -600,6 +606,7 @@
             }
         };
         contentLanguage?.addEventListener('change', () => {
+            resetReviewChoice();
             followsPageLanguage = contentLanguage.value === defaultLanguage;
             saveDraft();
         });
@@ -624,7 +631,7 @@
             }
             syncTopics?.('');
             if (reviews) reviews.checked = true;
-            for (const checkbox of [field('age_confirmed'), field('remember_device'), optIn]) {
+            for (const checkbox of [field('age_confirmed'), field('remember_device'), reviewChoice, optIn]) {
                 if (checkbox) checkbox.checked = false;
             }
             if (contentLanguage) contentLanguage.value = defaultLanguage;
@@ -675,6 +682,7 @@
             draftForm.dataset.draftAttempt = next.dataset.draftAttempt;
             attempt = null;
             field('age_confirmed').checked = false;
+            resetReviewChoice();
             try { sessionStorage.removeItem(pendingDraftKey); } catch { /* Storage is optional. */ }
             if (optIn.checked) saveDraft();
             else announce('');
@@ -717,6 +725,8 @@
             const request = new AbortController();
             const timeout = setTimeout(() => request.abort(), 30000);
             const inputs = new URLSearchParams(new FormData(draftForm));
+            // A corrected submission must not inherit consent after a failed request.
+            resetReviewChoice();
             if (retry) inputs.set('draft_attempt', retry);
             draftForm.inert = true;
             try {

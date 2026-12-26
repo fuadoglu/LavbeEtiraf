@@ -1,5 +1,7 @@
 import { frameDocument, measurementOrigin } from "./measurement-frame";
 import { measurementApproval } from "./measurement-regions";
+import { openAIApproval } from "./openai-approval";
+import { scheduledOpenAI } from "./automation-jobs";
 import { scheduledAnalytics } from "./analytics-report";
 import { scheduledSearch } from "./search-console";
 import { Context } from "hono";
@@ -36,6 +38,8 @@ type Production = {
     INDEXNOW_KEY?: string;
     SEARCH_CONSOLE_ACCOUNT?: string;
     GA4_REPORT?: string;
+    OPENAI_API_KEY?: string;
+    APPROVED_OPENAI?: string;
     GOOGLE_SITE_FILE?: string;
     APPROVED_LOCAL_COUNTS?: string;
     APPROVED_DELIVERY_COUNTS?: string;
@@ -163,6 +167,14 @@ function runtime(env: Production, time: number, country?: unknown): Bindings {
         ASSETS: env.ASSETS,
         PRODUCTION: true,
         SERVICES: {
+            ai:
+                env.PRODUCTION_MODE === "public-v1"
+                    ? openAIApproval(
+                          env.APPROVED_OPENAI,
+                          env.OPENAI_API_KEY,
+                          sqlTime(time),
+                      )
+                    : undefined,
             gsc: !!env.SEARCH_CONSOLE_ACCOUNT,
             ga4Report: !!env.GA4_REPORT && !!env.SEARCH_CONSOLE_ACCOUNT,
             indexnow:
@@ -480,6 +492,12 @@ async function tick(env: Production, time: number) {
     )
         .bind(seconds)
         .run();
+    // Keep the clock, existing jobs and the public request path independent of the provider.
+    if (bindings.SERVICES?.ai || minute.endsWith(":05"))
+        await scheduledOpenAI(
+            bindings,
+            calendar.failed ? undefined : env.OPENAI_API_KEY,
+        ).catch(() => {});
 }
 
 export default {
