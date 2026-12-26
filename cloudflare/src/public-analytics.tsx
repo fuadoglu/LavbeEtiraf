@@ -370,6 +370,9 @@ export function measurementScript(
 // publisher and certified CMP. No external requests occur before site consent.
 const adSource = String.raw`
 (() => {
+  // The server never sees the fragment. Recheck the address at each async gate.
+  const cleanAddress = () => !location.hash && !location.search;
+  if (!cleanAddress()) return;
   const own = document.currentScript;
   const { client, slot, mobile, check, version, after, label } = own.dataset;
   const bus = 'lavbe-consent-revoked';
@@ -383,6 +386,7 @@ const adSource = String.raw`
   };
   const active = () =>
     !closed &&
+    cleanAddress() &&
     !document.hidden &&
     navigator.onLine !== false &&
     !navigator.globalPrivacyControl &&
@@ -446,6 +450,9 @@ const adSource = String.raw`
     confirmation?.abort();
     clearTimeout(retry);
   }
+  window.addEventListener('hashchange', () => {
+    if (!shown && !cleanAddress()) stop();
+  });
   window.addEventListener('offline', shutdown, { once: true });
   window.addEventListener('pagehide', shutdown, { once: true });
   async function allowed() {
@@ -485,12 +492,19 @@ const adSource = String.raw`
     ins.dataset.adFormat = 'horizontal';
     ins.dataset.fullWidthResponsive = 'true';
     box.append(ins);
+    function checkFill(expired = false) {
+      const status = ins.getAttribute('data-ad-status');
+      // Missing status alone does not prove the provider left this unit empty.
+      if (status === 'unfilled') return stop();
+      if (expired && !status && !ins.hasChildNodes() &&
+          box.childElementCount === 1 && box.firstElementChild === ins) return stop();
+      if (status === 'filled' || status === 'unfill-optimized') {
+        if (shown) clearTimeout(deadline);
+        fill?.disconnect();
+      }
+    }
     if (typeof MutationObserver === 'function') {
-      fill = new MutationObserver(() => {
-        const status = ins.getAttribute('data-ad-status');
-        if (status === 'unfilled') stop();
-        if (status === 'filled') fill.disconnect();
-      });
+      fill = new MutationObserver(() => checkFill());
       fill.observe(ins, { attributes: true, attributeFilter: ['data-ad-status'] });
     }
     load(
@@ -501,6 +515,7 @@ const adSource = String.raw`
           (window.adsbygoogle = window.adsbygoogle || []).push({});
           shown = true;
           clearTimeout(deadline);
+          deadline = setTimeout(() => checkFill(true), 60000);
         } catch {
           stop();
         }
