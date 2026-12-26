@@ -210,9 +210,16 @@ describe("read-only provider bridge", () => {
         ).toBe("partial");
         expect(
             await site.db
-                .prepare("SELECT count(*) n FROM growth_performance")
+                .prepare(
+                    "SELECT count(*) n FROM growth_performance WHERE country=''",
+                )
                 .first("n"),
-        ).toBe(2);
+        ).toBe(1);
+        expect(
+            await site.db
+                .prepare("SELECT country,clicks FROM search_devices")
+                .first(),
+        ).toEqual({ country: "AZE", clicks: 5 });
         expect(
             await site.db
                 .prepare("SELECT window_hours FROM search_samples")

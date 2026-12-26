@@ -46,6 +46,14 @@ GA4 Realtime sabit axın üzrə son 30 dəqiqənin beş hadisə sayını qaytar�
 6. `search_daily` cəmləri, `search_devices` detalları saxlayır. Eyni gün, dil və ölkə üçün əvvəlki `growth_performance` açarı qorunur. API və CSV toplanmır. İş icazəsi dəyişibsə köhnə cavab yazılmır. [URL Inspection](https://developers.google.com/webmaster-tools/v1/urlInspection.index/inspect) yalnız mövcud ictimai versiyalara aiddir. KO, JA və EN prioritetləri 17 dil üzrə növbə ilə balanslaşır. 24, 72 və 168 saat müşahidə hədəfləridir. Yoxlanmış nümunədəki nəticəni bütün bazaya aid etmə.
 7. GSC → Sitemaps bölməsində əsas XML artıq təqdim olunubsa yenidən göndərmə. Uğur əlaməti seçilmiş resurs, təzə `search_sync`, həqiqi dövr üçün cəmlər, xəritənin son oxunuşu və cari versiyadan yoxlanmış nümunədir. Hesabat olmayan günə sıfır yazma.
 
+### LAV-175 · Ölkə bölgüsünün yenilənməsi
+
+Worker-də Search Console üzrə ölkə paneli, ölkə seçimi və cihaz bölgüsü eyni gün və dil üçün son uğurlu `search_devices` seçməsini oxuyur. `updated_at` idxal vaxtıdır. Ölkə növbəti bölgüdə yoxdursa, əvvəlki klikləri cari cəmə daxil edilmir. Dilin günlük yekunu ayrıca sorğudan alınır. Məhdud ölkə bölgüsünün cəmi yekundan fərqlənə bilər.
+
+Daha yeni dil yekunu gəlib bölgü boş qalıbsa, əvvəlki cihaz sətirləri bazada qalır və cari hesabatdan çıxır. Panel məlumat olmadığını göstərir. Təkrar ölkə və cihaz açarı və ya yarımçıq səhifə xətası olduqda bütün əməliyyat əvvəlki uğurlu seçməni qoruyur.
+
+API ölkə sətirlərini CSV ilə ortaq `growth_performance` açarına yazmır. Əvvəlki qeydin mənbəyini tarix və rəqəm uyğunluğundan çıxarmaq olmaz. Həmin gün və dil üçün API bölgüsü və daha yeni dil yekunu yoxdursa, saxlanmış ölkə sətirləri ayrıca göstərilir. Mənbə dəqiq bilinməyəndə paneldə tire görünür. Yenilənmə vaxtı UTC ilə verilir.
+
 ## C · Köhnə yollar
 
 [Tarixli HTTP inventarı](legacy-urls.csv) anonim ictimai yollardan ibarətdir. 48 GSC nümunəsi və 28 nəzarət yolu təkrarsızdır. `before_status`, `hops` və `final_status` canlı ilkin müşahidəni göstərir. `after_status` yalnız yayım sonrası doldurulur. CSV açıq marşrut siyahısıdır, yönləndirmə konfiqurasiyası kimi icra edilmir. Təkrar ixracda yeni query, istifadəçi mətni, gizli parametr və formula prefikslərini qəbul etmə.

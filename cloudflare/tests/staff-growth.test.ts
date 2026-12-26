@@ -630,6 +630,167 @@ test("replacing AdSense keeps search counts, resets stale denominators and does 
     expect(await count("growth_months")).toBe(1);
 });
 
+test("country re-imports replace API coverage without touching ambiguous or CSV rows", async () => {
+    const actor = await staffFixture(env);
+    const { daily } = await import("../src/search-console");
+    const { sqlTime } = await import("../src/staff-calendar");
+    const { productionOrigin } = await import("../src/workspace-runtime");
+    const { languages } = await import("../src/data");
+    const start = Date.UTC(2026, 11, 15, 7, 5),
+        day = "2026-12-12";
+    const slot = languages.findIndex((l) => l.code === "en");
+    const first =
+        start +
+        ((slot +
+            languages.length -
+            (Math.floor(start / 900000) % languages.length)) %
+            languages.length) *
+            900000;
+    const time = (n: number) => sqlTime(first + n * languages.length * 900000);
+    const read = async (
+        n: number,
+        countries: [string, number][],
+        total: number,
+    ) => {
+        const stamp = time(n);
+        await run(
+            "INSERT OR REPLACE INTO search_sync VALUES('google',?,NULL,'data',?,?,1,NULL)",
+            stamp,
+            stamp,
+            stamp.slice(0, 10),
+        );
+        return daily(
+            env.db,
+            stamp,
+            "https://search.example.invalid",
+            async <T>(_url: string, body?: unknown) => {
+                const details =
+                    (body as { dimensions: string[] }).dimensions.length === 3;
+                return {
+                    rows: details
+                        ? countries.map(([country, clicks]) => ({
+                              keys: [day, "MOBILE", country],
+                              clicks,
+                              impressions: 20,
+                              position: 2,
+                          }))
+                        : [
+                              {
+                                  keys: [day],
+                                  clicks: total,
+                                  impressions: 45,
+                                  position: 2,
+                              },
+                          ],
+                } as T;
+            },
+        );
+    };
+    // An old country row with exactly the same timestamp and metrics cannot
+    // be distinguished from an earlier import. Keep it and any overlapping CSV.
+    for (const k of [key, hash(productionOrigin)]) {
+        for (const [period, country, clicks] of [
+            [day, "TUR", 2],
+            [day, "AZE", 9],
+            ["2026-12-11", "CAN", 7],
+        ] as const)
+            await run(
+                "INSERT INTO growth_performance VALUES(?,?,'en',?,?,20,2,1,0,0,?)",
+                k,
+                period,
+                country,
+                clicks,
+                time(0),
+            );
+    }
+    const saved = () =>
+        env.db
+            .prepare(
+                "SELECT * FROM growth_performance WHERE country<>'' ORDER BY site_key,period,country",
+            )
+            .all()
+            .then((r) => r.results);
+    const before = await saved();
+    const cards = async () => {
+        const page = await doc(actor, "?language=en");
+        const rows = Array.from(
+            page.querySelectorAll("#growth-countries article"),
+            (r) => [
+                r.querySelector("strong")?.textContent,
+                r.querySelector("dd")?.textContent,
+            ],
+        );
+        return { page, rows };
+    };
+    await read(
+        0,
+        [
+            ["AZE", 4],
+            ["TUR", 2],
+        ],
+        6,
+    );
+    expect((await cards()).rows).toEqual([
+        ["CAN", "7"],
+        ["AZE", "4"],
+        ["TUR", "2"],
+    ]);
+    await read(1, [["AZE", 3]], 3);
+    const current = await cards();
+    expect(current.rows).toEqual([
+        ["CAN", "7"],
+        ["AZE", "3"],
+    ]);
+    expect(
+        current.page.querySelector("#growth-countries")?.textContent,
+    ).toContain(time(1));
+    expect(
+        current.page.querySelector(
+            'select[name="country"] option[value="TUR"]',
+        ),
+    ).toBeNull();
+    expect(
+        (await doc(actor, "?language=en&country=TUR")).querySelector(
+            "#growth-countries article",
+        ),
+    ).toBeNull();
+    await expect(
+        read(
+            2,
+            [
+                ["AZE", 7],
+                ["AZE", 1],
+            ],
+            8,
+        ),
+    ).rejects.toMatchObject({ state: "partial" });
+    expect((await cards()).rows).toEqual(current.rows);
+    expect((await read(3, [], 5)).state).toBe("partial");
+    expect((await cards()).rows).toEqual([["CAN", "7"]]);
+    expect(
+        await env.db
+            .prepare(
+                "SELECT clicks FROM search_daily WHERE scope='en' AND day=?",
+            )
+            .bind(day)
+            .first("clicks"),
+    ).toBe(5);
+    expect(
+        await env.db
+            .prepare(
+                "SELECT clicks FROM search_devices WHERE locale='en' AND day=?",
+            )
+            .bind(day)
+            .first("clicks"),
+    ).toBe(3);
+    expect(await saved()).toEqual(before);
+    await read(4, [["TUR", 1]], 1);
+    expect((await cards()).rows).toEqual([
+        ["CAN", "7"],
+        ["TUR", "1"],
+    ]);
+}, 90000);
+
 test("daily search metrics use weighted positions and separate countries, partial samples and operational issues", async () => {
     const actor = await staffFixture(env);
     for (const [day, country, shown, clicks, position] of [

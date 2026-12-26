@@ -39,6 +39,9 @@ CATEGORY_ROW = re.compile(
 )
 
 
+EXPECTED_WORK_IDS.add("LAV-175")
+
+
 def read_json(path):
     def unique_pairs(pairs):
         result = {}
