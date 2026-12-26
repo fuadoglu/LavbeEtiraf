@@ -19,6 +19,7 @@ EXPECTED_WORK_IDS = {
     for group in (range(17), range(30, 73), range(77, 86), range(88, 180))
     for number in group
 }
+EXPECTED_WORK_IDS.add("LAV-183")
 LINK = re.compile(r"!?\[[^\]\n]+\]\(([^)\s]+)\)")
 HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*#*\s*$", re.MULTILINE)
 ACCEPTANCE_ID = re.compile(r"\b(?:CF|DOC|BAS|UI|LOC|OWN|ACC|MOD|AI|SEO|ADV|PWA|OPS|CFG|DISC|PAG|FEED|SEARCH|DEMO|BRAND|TAX|CAT|READ|FAV|SHARE)-\d{2}\b")

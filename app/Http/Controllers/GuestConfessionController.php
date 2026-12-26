@@ -113,8 +113,8 @@ class GuestConfessionController extends Controller
         $legacyCookies = $this->legacyOwnerCookieHashes($request);
         $legacyCommentCookies = $this->legacyCommentCookieHashes($request);
         $sessionHash = $this->keyedHash($request->session()->getId());
-        $revokedCookieNames = DB::transaction(function () use ($deviceHash, $legacyCookies, $legacyCommentCookies, $sessionHash): array {
-            $ownerships = ConfessionOwnership::query()->with('confession:id,public_id')->whereNull('user_id')
+        DB::transaction(function () use ($deviceHash, $legacyCookies, $legacyCommentCookies, $sessionHash): void {
+            $ownerships = ConfessionOwnership::query()->whereNull('user_id')
                 ->where(function ($query) use ($deviceHash, $sessionHash, $legacyCookies): void {
                     $query->where('session_token_hash', $sessionHash);
                     if ($deviceHash !== null) {
@@ -125,7 +125,6 @@ class GuestConfessionController extends Controller
                             ->where('owner_token_hash', $ownerHash));
                     }
                 })->orderBy('confession_id')->lockForUpdate()->get();
-            $cookieNames = [];
             foreach ($ownerships as $ownership) {
                 $ownership->forceFill([
                     'session_token_hash' => $this->keyedHash('revoked-device-session|'.random_bytes(32)),
@@ -133,12 +132,9 @@ class GuestConfessionController extends Controller
                     'device_token_hash' => null,
                     'credential_version' => $ownership->credential_version + 1,
                 ])->save();
-                if ($ownership->confession) {
-                    $cookieNames[] = $this->ownerCookieName($ownership->confession);
-                }
             }
 
-            $commentOwnerships = CommentOwnership::query()->with('comment:id,public_id')->whereNull('user_id')
+            $commentOwnerships = CommentOwnership::query()->whereNull('user_id')
                 ->where(function ($query) use ($deviceHash, $sessionHash, $legacyCommentCookies): void {
                     $query->where('session_token_hash', $sessionHash);
                     if ($deviceHash !== null) {
@@ -156,18 +152,8 @@ class GuestConfessionController extends Controller
                     'device_token_hash' => null,
                     'credential_version' => $ownership->credential_version + 1,
                 ])->save();
-                if ($ownership->comment) {
-                    $cookieNames[] = 'lavbe_comment_'.$ownership->comment->public_id;
-                }
             }
-
-            return $cookieNames;
         }, (int) config('database.transaction_retries'));
-        $revokedCookieNames = array_values(array_unique(array_merge(
-            $revokedCookieNames,
-            array_map(fn (string $publicId): string => 'lavbe_owner_'.$publicId, array_keys($legacyCookies)),
-            array_map(fn (string $publicId): string => 'lavbe_comment_'.$publicId, array_keys($legacyCommentCookies)),
-        )));
 
         $request->session()->forget(['legacy_transfer', 'lavbe_supported', 'lavbe_support_session', 'lavbe_participation_session', 'confession_recommendations']);
         $request->session()->regenerate(true);
@@ -177,8 +163,11 @@ class GuestConfessionController extends Controller
             ->header('X-Robots-Tag', ResponseHeaders::ROBOTS_PRIVATE)
             ->header('Referrer-Policy', ResponseHeaders::REFERRER_NO_REFERRER);
         $response->headers->clearCookie('lavbe_device');
-        foreach ($revokedCookieNames as $cookieName) {
-            $response->headers->clearCookie($cookieName);
+        // A single device can own many records without any per-record cookies.
+        foreach ($request->cookies->keys() as $cookieName) {
+            if (preg_match('/^lavbe_(?:owner|comment)_'.RoutePatterns::UUID_V4.'$/iD', (string) $cookieName) === 1) {
+                $response->headers->clearCookie($cookieName);
+            }
         }
 
         return $response;
