@@ -53,6 +53,12 @@ Laravel 13, minimum PHP 8.4, Blade, nümunə mühit faylı, Composer lock və My
 
 **Tarixi yoxlama qeydi.** 2026-11-19 macOS development mühitində PHP 8.4.10, Composer 2.8.10 və MariaDB 12.1.2 ilə işlədildi. Təmiz Laravel install-dan Composer lock `laravel/framework` v13.43.0 versiyasını seçdi. `php artisan migrate --force` keçdi; MySQL smoke testi 1 test/3 assertion, Laravel suite 3 test/7 assertion, `/up` sorğusu HTTP 200 qaytardı. `python3 scripts/check_docs.py` 15 sənəd və 27 qəbul ID-sini yoxladı, unittest 7 test keçirdi, atlas yoxlaması 18 ekran/180 UI kombinasiyasını yoxladı. Təmiz GitHub Actions [Application run](https://github.com/fuadoglu/LavbeEtiraf/actions/runs/44426405266) MySQL 8.4 migration, Laravel suite və smoke testini, [Documentation run](https://github.com/fuadoglu/LavbeEtiraf/actions/runs/44426405252) isə sənəd workflow-unu keçirdi.
 
+## LAV-196 · Carbon təhlükəsizlik yeniləməsi
+
+**Issue:** [#403](https://github.com/fuadoglu/LavbeEtiraf/issues/403). **Asılılıq:** LAV-001. **Qəbul:** BAS-01, BAS-02.
+
+Composer kilidində yalnız `nesbot/carbon` paketini düzəlişli stabil versiyaya keçir. Paket auditində istisna yaratmadan təmiz quraşdırmanı, tətbiq matrisini və Worker uyğunluğunu yoxla.
+
 ## LAV-002 · Dizayn sistemi və ekran komponentləri
 
 **Asılılıq:** LAV-000, LAV-001. **Qəbul:** UI-01, UI-04.
@@ -977,6 +983,12 @@ Mövzu həddi, təkrarlar, mənşə, etibarlı tövsiyələr və strukturlaşdı
 
 Təcrid edilmiş oxu ölçməsini, Google-un saat qurşağı ilə gündəlik axtarış nəticələrini və sübutlu köhnə URL inventarını [buraxılış protokolu](cloudflare/measurement-search.md) ilə yoxla. Google-da qəbul və sonrakı tarama ayrıca təsdiq tələb edir.
 
+## LAV-195 · URL Inspection sorğusunun gözləmə müddəti
+
+**Issue:** [#401](https://github.com/fuadoglu/LavbeEtiraf/issues/401). **Asılılıq:** LAV-164. **Qəbul:** SEO-03, CF-08.
+
+Yalnız Google URL Inspection ünvanına POST sorğusunu 15 saniyəyədək gözlə. Digər xidmətlər üçün 7 saniyə limitini, eyni dövrə üzrə tək cəhdi və uğursuz sorğudan əvvəlki son uğurlu nəticəni qoru.
+
 ## LAV-165 · Google resursunun sərhədi və real ölçmənin yoxlanması
 
 **Issue:** [#340](https://github.com/fuadoglu/LavbeEtiraf/issues/340). **Asılılıq:** LAV-164. **Qəbul:** ADV-02, ADV-03, CF-05, CF-09, SEO-13, SEO-19
@@ -1011,7 +1023,7 @@ URL fraqmenti olduqda Worker lentində reklam xidmətini yükləmə. Sorğudan s
 
 **Issue:** [#394](https://github.com/fuadoglu/LavbeEtiraf/issues/394). **Asılılıq:** LAV-013. **Qəbul:** ADV-01, LOC-02.
 
-Məxfilik və kuki səhifələrinin ilkin HTML-ində 17 dildə reklam kukiləri, əvvəlki ziyarətlər və Google-da fərdiləşdirməni söndürmək yolu göstərilir. Keçidlər özləri xarici sorğu başlatmır. Yayım üçün dil və hüquqi baxış ayrıca qalır.
+Məxfilik və kuki səhifələrinin ilkin HTML-ində 17 dildə reklam kukiləri, əvvəlki ziyarətlər və Google-da fərdiləşdirməni söndürmək yolu göstərilir. Keçidlər özləri xarici sorğu başlatmır. Kuki səhifəsində ümumi icazə və imtina düymələrinin hansı üç seçimə aid olduğu ayrıca oxu statistikası ayarından fərqləndirilir. Yayım üçün dil və hüquqi baxış ayrıca qalır.
 
 ## LAV-169 · Müstəqil server statistikası və Google Consent Mode v2
 
@@ -1055,11 +1067,23 @@ Composer və hər iki npm ağacı üçün nəticələri ayrıca göstər. Worker
 
 HTTP 429-dan sonra yeni paket əvvəlki fasiləni qısaltmır. Provayderin daha uzun gözləmə tələbi qorunur. Ardıcıl məhdudiyyətlərdə yalnız bir uyğun ünvan sınaqdan keçir. Uğursuz yekun qeydlər avtomatik yenidən göndərilmir.
 
+## LAV-193 · IndexNow cavabı gecikəndə və sınaq uğursuz olanda fasilənin qorunması
+
+**Issue:** [#395](https://github.com/fuadoglu/LavbeEtiraf/issues/395). **Asılılıq:** LAV-174. **Qəbul:** SEO-12, CF-08.
+
+[429 fasiləsini](cloudflare/production.md#indexnow-göndərişinin-bərpası--lav-174) cavabın alındığı andan hesabla. Tək ünvanla yoxlama başlayıbsa yalnız 200 və ya 202 cavabından sonra toplu göndərişə qayıt. Yekun qeydləri yenidən göndərmə.
+
 ## LAV-175 · Search Console ölkə hesabatının yenilənməsi
 
 **Issue:** [#359](https://github.com/fuadoglu/LavbeEtiraf/issues/359). **Asılılıq:** LAV-164. **Qəbul:** SEO-14, SEO-21.
 
 Worker-də eyni gün və dil üzrə ölkə bölgüsünü [son uğurlu idxaldan](cloudflare/measurement-search.md) göstər. Ölkənin çıxarılması, boş və natamam cavab, əvvəlki CSV məlumatının qorunması və təkrar uğurlu idxal sintetik provayderlə yoxlanır.
+
+## LAV-194 · Search Console dövrü və cihaz bölgüsünün əhatəsi
+
+**Issue:** [#396](https://github.com/fuadoglu/LavbeEtiraf/issues/396). **Asılılıq:** LAV-175. **Qəbul:** SEO-14, SEO-21.
+
+Search Analytics cavabının formatını hər səhifədə yoxla. Səhv format əvvəlki uğurlu seçməni dəyişməsin. Admin panelində [günlərin və bölgünün əhatəsini](cloudflare/measurement-search.md) resurs, əsas host və seçilmiş dil üzrə ayır. Əlavə Google sorğusu göndərmə.
 
 ## LAV-176 · Qaralamanın müddəti və planlaşdırılmış yazının təsdiqi
 
@@ -1144,3 +1168,9 @@ Vurğulama zamanı uyğunluğu indekslə eyni dil qaydasına görə tap. Təhlü
 **Issue:** [#392](https://github.com/fuadoglu/LavbeEtiraf/issues/392). **Asılılıq:** LAV-170, LAV-190. **Qəbul:** ADV-02.
 
 [Realtime sorğusunun](cloudflare/production.md#ga4-realtime-üçün-məhdud-oxu) HTTP 429 cavabından sonra gözləmə müddətini cavabın alındığı andan hesabla. Eyni ölçmə kodu üçün ayar dəyişikliyi müddəti qısaltmır və ardıcıllığı pozmur. Yeni versiyaya köhnə nəticə və xəta məlumatları daşınmır.
+
+## LAV-198 · Naşir və redaksiya səhifələri
+
+**Issue:** [#407](https://github.com/fuadoglu/LavbeEtiraf/issues/407). **Asılılıq:** LAV-099. **Qəbul:** UI-33, UI-44.
+
+Qonaq alt menyuda Haqqımızda, Əlaqə və Redaksiya siyasətini 17 dildə tapa bilir. Mövcud altı hüquqi keçid və operatorun ayrıca ünvanı qorunur. Əlaqə səhifəsi şikayəti müvafiq yazıya, məlumat sorğusunu açıq məxfilik kanalına yönəldir. Redaksiya siyasəti materialın mənbəyini, moderator qərarının həddini, düzəlişi və geri götürməni izah edir. Bu iş reklamı və avtomatlaşdırmanı aktivləşdirmir. Yekun dil baxışını məhsul sahibi keçirir.

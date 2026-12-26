@@ -64,7 +64,7 @@ return [
             ],
             [
                 'heading' => 'Deine Wahl ändern',
-                'text' => 'Unten kannst du die Zählung künftiger Aufrufe für diesen Browser erlauben oder beenden. Die Auswahl umfasst keine Einwilligung in Werbung. Für einen anderen Browser kann eine eigene Auswahl nötig sein.',
+                'text' => '„Alle erlauben“ und „Alle ablehnen“ gelten zusammen für Lesestatistik, Google Analytics und Google-Werbung. Änderst du nur die Lesestatistik, bleiben deine Einstellungen für Analyse und Werbung erhalten. In einem anderen Browser musst du eventuell erneut wählen.',
             ],
         ],
     ],

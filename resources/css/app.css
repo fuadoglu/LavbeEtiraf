@@ -195,12 +195,20 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 }
 .site-footer-navigation a:hover, .site-footer-navigation a[aria-current="page"] { color: var(--action); background: var(--hint); text-decoration-color: currentColor; }
 
+/* Three publisher links precede the existing six legal links. */
+.site-footer-navigation li:nth-child(3) { grid-column: 1 / -1; }
+.publisher-links { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: 0; padding: 0; border-top: 1px solid var(--line); list-style: none; }
+.publisher-links a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--action); text-underline-offset: .2em; overflow-wrap: anywhere; }
+.publisher-links li { min-width: 0; }
+
 @media (min-width: 601px) {
+    .site-footer-navigation li:nth-child(3) { grid-column: auto; }
     .site-footer-inner { grid-template-columns: auto minmax(0, 1fr); }
     .site-footer-navigation ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (min-width: 64rem) {
+    .site-footer-navigation li:nth-child(-n + 3) { grid-column: span 2; }
     .site-footer-navigation ul {
         grid-template-columns: repeat(6, minmax(0, max-content));
         justify-content: end;

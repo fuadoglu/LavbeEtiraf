@@ -21,6 +21,16 @@ use Illuminate\Support\Facades\DB;
 
 final class ReleaseChecks
 {
+    // Shared with the Worker. Only simple, unquoted addresses can be placed directly in a mailto link.
+    public const PUBLIC_EMAIL_PATTERN = '^(?=.{1,254}$)(?=.{1,64}@)[a-z0-9_+-]+(?:\.[a-z0-9_+-]+)*@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$';
+
+    public static function publicPrivacyEmail(): ?string
+    {
+        $email = trim((string) config('lavbe.privacy_email'));
+
+        return preg_match('/'.self::PUBLIC_EMAIL_PATTERN.'/iD', $email) ? $email : null;
+    }
+
     public static function hasDemo(): bool
     {
         // Includes the keys used by older local seeders. Never infer origin from a title.
@@ -171,7 +181,7 @@ final class ReleaseChecks
             $appKey = (string) base64_decode(substr($appKey, 7), true);
         }
         $url = (string) config('app.url');
-        $email = (string) config('lavbe.privacy_email');
+        $email = self::publicPrivacyEmail();
 
         return [
             'production' => app()->environment('production') && ! config('app.debug'),
@@ -194,7 +204,7 @@ final class ReleaseChecks
                 && Budget::monthly()['cap'] > 0),
             'mail' => config('mail.default') === 'smtp' && filled(config('mail.mailers.smtp.host'))
                 && self::mailbox((string) config('mail.from.address')),
-            'operator' => filled(config('lavbe.operator_name')) && self::mailbox($email),
+            'operator' => filled(config('lavbe.operator_name')) && $email !== null && self::mailbox($email),
             'legal' => config('operations.legal_approved') === true
                 && ! array_diff(array_column(app(LocaleRegistry::class)->all(), 'code'), array_keys(self::notices())),
             'retention' => config('retention.scheduled') && self::retention(),

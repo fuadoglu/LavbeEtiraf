@@ -98,6 +98,7 @@ function destination(l: Language, input: string) {
     )
         return home;
     const rest = path.slice(home.length);
+    if (Object.hasOwn(l.publisher, rest.slice(1))) return path;
     if (rest && !/^\/topics\/[a-z0-9-]+(?:\/[a-z0-9-]+)?$/.test(rest)) {
         return /^\/(?:search|write|supported|my(?:\/[a-z0-9-]+)?|confession\/[a-z0-9-]+|legal\/[a-z_]+|(?:legal\/)?report\/(?:confession|comment)\/[a-z0-9-]+)$/.test(
             rest,

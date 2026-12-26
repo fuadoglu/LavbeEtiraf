@@ -51,6 +51,11 @@ class LegalDraftPageTest extends TestCase
                     $response->assertDontSee('myadcenter.google.com')->assertDontSee('policies.google.com/technologies/partner-sites');
                 }
                 if ($page === 'cookies') {
+                    $explanation = trans('legal.cookies.sections.1.text', [], $locale['code']);
+                    foreach (['allow_all', 'decline_all'] as $button) {
+                        $this->assertStringContainsString(trans('consent.'.$button, [], $locale['code']), $explanation);
+                    }
+                    $this->assertStringContainsString('Google Analytics', $explanation);
                     $response->assertSee(__('consent.preference_cookie_notice', ['consent_days' => config('analytics.reader_consent_days')], $locale['code']));
                 }
                 $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));

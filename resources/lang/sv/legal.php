@@ -16,7 +16,7 @@ return [
         ],
     ],
     'community' => [
-        'title' => 'Community riktlinjer',
+        'title' => 'Riktlinjer för gemenskapen',
         'body' => 'Det finns en människa bakom varje berättelse. Utgå från dina egna erfarenheter och känn efter om skribenten vill ha råd. Hot, trakasserier, förolämpningar, skräppost och uppgifter som avslöjar vem någon annan är hör inte hemma här. Använd anmälningsfunktionen vid texten om något oroar dig.',
         'sections' => [
             [
@@ -64,7 +64,7 @@ return [
             ],
             [
                 'heading' => 'Ändra ditt val',
-                'text' => 'Med knapparna nedan kan du tillåta eller stoppa framtida läsmätning i den här webbläsaren. Valet innebär inget samtycke till reklam. I en annan webbläsare kan du behöva välja på nytt.',
+                'text' => '”Tillåt alla” och ”Avvisa alla” gäller både lässtatistik, Google Analytics och Google-annonser. Om du bara ändrar inställningen för lässtatistik påverkas inte dina val för analys och annonser. I en annan webbläsare kan du behöva välja igen.',
             ],
         ],
     ],

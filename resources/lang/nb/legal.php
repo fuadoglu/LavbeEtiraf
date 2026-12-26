@@ -64,7 +64,7 @@ return [
             ],
             [
                 'heading' => 'Endre valget ditt',
-                'text' => 'Bruk knappene nedenfor for å tillate eller stanse telling av fremtidige åpninger i denne nettleseren. Valget gir ikke samtykke til reklame. I en annen nettleser må du kanskje velge på nytt.',
+                'text' => '«Tillat alle» og «Avslå alle» gjelder både lesestatistikk, Google Analytics og Google-annonser. Hvis du bare endrer valget for lesestatistikk, beholder du valgene for analyse og annonser. I en annen nettleser må du kanskje velge på nytt.',
             ],
         ],
     ],

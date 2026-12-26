@@ -18,12 +18,13 @@ EXPECTED_WORK_IDS = {
     f"LAV-{number:03d}"
     for group in (range(17), range(30, 73), range(77, 86), range(88, 193))
     for number in group
-}
+} | {"LAV-195", "LAV-198"}
 LINK = re.compile(r"!?\[[^\]\n]+\]\(([^)\s]+)\)")
 HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*#*\s*$", re.MULTILINE)
 ACCEPTANCE_ID = re.compile(r"\b(?:CF|DOC|BAS|UI|LOC|OWN|ACC|MOD|AI|SEO|ADV|PWA|OPS|CFG|DISC|PAG|FEED|SEARCH|DEMO|BRAND|TAX|CAT|READ|FAV|SHARE)-\d{2}\b")
 ACCEPTANCE_ROW = re.compile(r"^\| (" + ACCEPTANCE_ID.pattern + r") \|", re.MULTILINE)
 ISSUE_HEADING = re.compile(r"^## (LAV-\d{3}) · .+$", re.MULTILINE)
+EXPECTED_WORK_IDS.add("LAV-196")
 PLACEHOLDER = re.compile(r"\{([a-z][a-z0-9_]*)\}")
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 LANGUAGE_ROW = re.compile(
@@ -33,6 +34,8 @@ LANGUAGE_ROW = re.compile(
 CATEGORY_ROW = re.compile(
     r"^\| ([a-z-]+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \| ([a-z0-9-]+) \|$", re.MULTILINE
 )
+
+EXPECTED_WORK_IDS.add("LAV-193")
 
 
 def read_json(path):
@@ -76,6 +79,9 @@ def check_links(root, documents, report):
                     unquote(target.fragment) in anchors(path.read_text(encoding="utf-8")),
                     f"{document.relative_to(root)}: invalid anchor {link}",
                 )
+
+
+EXPECTED_WORK_IDS.add("LAV-194")
 
 
 def check_catalog(root, catalog, contract, report):

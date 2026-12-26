@@ -49,8 +49,8 @@ return [
     ],
     'advertising' => [
         'heading' => 'Reklamowe pliki cookie',
-        'cookies' => 'Jeśli na stronie spełniającej wymagania włączono reklamy i wyrazisz zgodę, Google i inni partnerzy reklamowi mogą używać plików cookie do wyświetlania spersonalizowanych reklam na podstawie Twoich wcześniejszych wizyt w tej i innych witrynach.',
-        'choice' => 'Pod poniższym linkiem możesz wyłączyć personalizację reklam Google. Zgodą na reklamy w Lavbe zarządzasz osobno.',
+        'cookies' => 'Jeśli na stronie spełniającej wymagania włączono reklamy i wyrazisz zgodę, Google i inni partnerzy reklamowi mogą używać plików cookie do wyświetlania spersonalizowanych reklam na podstawie twoich wcześniejszych wizyt w tej i innych witrynach.',
+        'choice' => 'Pod poniższym linkiem możesz wyłączyć personalizację reklam Google. Zgodą na reklamy na Lavbe zarządzasz osobno.',
         'settings' => 'Ustawienia reklam Google',
         'data' => 'Jak Google wykorzystuje dane z witryn partnerów',
     ],
@@ -64,7 +64,7 @@ return [
             ],
             [
                 'heading' => 'Zmiana decyzji',
-                'text' => 'Poniżej możesz włączyć lub wyłączyć zliczanie przyszłych otwarć w tej przeglądarce. Ten wybór nie oznacza zgody na reklamy. W innej przeglądarce może być konieczny ponowny wybór.',
+                'text' => 'Opcje „Zezwól na wszystkie” i „Odrzuć wszystkie” dotyczą łącznie statystyk czytania, Google Analytics i reklam Google. Zmiana samych ustawień statystyk czytania nie wpływa na wybór dotyczący analityki ani reklam. W innej przeglądarce może być konieczne ponowne dokonanie wyboru.',
             ],
         ],
     ],

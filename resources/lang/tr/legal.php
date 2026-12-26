@@ -49,8 +49,8 @@ return [
     ],
     'advertising' => [
         'heading' => 'Reklam çerezleri',
-        'cookies' => 'Uygun bir sayfada reklamlar etkinse ve izin verirseniz Google ve diğer reklam ortakları, bu siteye ve başka sitelere yaptığınız önceki ziyaretlere göre size kişiselleştirilmiş reklamlar göstermek için çerez kullanabilir.',
-        'choice' => 'Aşağıdaki bağlantıdan Google reklamlarının kişiselleştirilmesini kapatabilirsiniz. Lavbe’deki reklam izninizi ayrıca yönetirsiniz.',
+        'cookies' => 'Uygun bir sayfada reklamlar etkinse ve izin verirsen Google ve diğer reklam ortakları bu siteye ve başka sitelere yaptığın önceki ziyaretlere göre sana kişiselleştirilmiş reklamlar göstermek için çerez kullanabilir.',
+        'choice' => 'Aşağıdaki bağlantıdan Google reklamlarının kişiselleştirilmesini kapatabilirsin. Lavbe’deki reklam iznini ayrıca yönetebilirsin.',
         'settings' => 'Google reklam ayarları',
         'data' => 'Google iş ortağı sitelerindeki verileri nasıl kullanır?',
     ],
@@ -64,7 +64,7 @@ return [
             ],
             [
                 'heading' => 'Tercihini değiştirmek',
-                'text' => 'Aşağıdaki seçeneklerle bu tarayıcıdaki sonraki okumaların sayılmasına izin verebilir veya iznini geri alabilirsin. Bu tercih reklam izni vermez. Başka bir tarayıcıda yeniden seçim yapman gerekebilir.',
+                'text' => '“Tümüne izin ver” ve “Tümünü reddet” düğmeleri okuma istatistikleri, Google Analytics ve Google reklamları için birlikte geçerlidir. Yalnızca okuma istatistikleri ayarını değiştirirsen analiz ve reklam tercihlerin aynı kalır. Başka bir tarayıcıda yeniden seçim yapman gerekebilir.',
             ],
         ],
     ],

@@ -76,21 +76,26 @@ async function post(token: string, urls: string[], now: number) {
             },
             body: JSON.stringify({ host, key: token, urlList: urls }),
         });
+        const received = Date.now();
         const code = response.status;
         const value = response.headers.get("Retry-After")?.trim();
         void response.body?.cancel().catch(() => {});
+        // D1 deadlines are relative to the scheduled minute. Only the
+        // local 429 floor needs this offset. Retry-After is already absolute.
+        const lag =
+            code === 429 ? Math.max(0, Math.ceil((received - now) / 1000)) : 0;
         let pause = 0;
         if ((code === 429 || code === 503) && value) {
             const deadline = /^\d+$/.test(value)
-                ? Date.now() + Number(value) * 1000
+                ? received + Number(value) * 1000
                 : Date.parse(value);
             // The local exponential cap does not shorten a provider deadline.
             if (deadline > now && deadline < Date.UTC(9999, 11, 31))
                 pause = Math.ceil((deadline - now) / 1000);
         }
-        return { code, pause };
+        return { code, pause, lag };
     } catch {
-        return { code: null, pause: 0 };
+        return { code: null, pause: 0, lag: 0 };
     }
 }
 
@@ -156,7 +161,7 @@ export async function sendIndexNow(env: Bindings, token?: string) {
                 // The indexnow task owns its cursor. Existing quota receipts
                 // predate this counter and count as one previous rejection.
                 "SELECT CAST(d.id AS TEXT) id,s.public_id,d.attempts,s.locale,d.locale event_locale,CAST(s.version AS TEXT) version," +
-                    "CASE WHEN t.last_issue='quota' THEN max(1,t.cursor) ELSE 0 END streak" +
+                    "max(t.cursor,t.last_issue IS 'quota') streak" +
                     source +
                     " JOIN discovery_tasks t ON t.site_key=? AND t.task='indexnow' AND t.batch_key=? WHERE " +
                     ready +
@@ -186,19 +191,27 @@ export async function sendIndexNow(env: Bindings, token?: string) {
     const urls = [...new Set(entries.map((item) => item.url).filter(Boolean))];
     // Use the next regular slot for one eligible URL, including its duplicate
     // events. Unsent URLs must not spend attempts or acquire receipts.
-    if (streak >= 2 && urls.length > 1) {
+    const probing = streak >= 2;
+    if (probing && urls.length > 1) {
         urls.length = 1;
         entries = entries.filter(({ url }) => !url || url === urls[0]);
     }
-    const { code, pause } = urls.length
+    const { code, pause, lag } = urls.length
         ? await post(token, urls, stamp)
-        : { code: null, pause: 0 };
+        : { code: null, pause: 0, lag: 0 };
     const ok = code === 200 || code === 202;
     const temporary =
         code === null || code === 408 || code === 429 || code >= 500;
-    const nextStreak = code === 429 ? Math.min(streak + 1, 6) : 0;
+    // Only an accepted probe can restore normal batches. Keep reporting
+    // the latest failure separately, even if no URL could be submitted.
+    const nextStreak =
+        code === 429
+            ? Math.min(streak + 1, 6)
+            : !ok && (probing || !urls.length)
+              ? streak
+              : 0;
     const hostWait = code === 429 ? 3600 * Math.min(24, 2 ** streak) : 0;
-    let delay = Math.max(pause, hostWait);
+    let delay = Math.max(pause, lag + hostWait);
     const changes = entries.map(({ row, url }) => {
         const retry =
             !!url && temporary && row.attempts + 1 < policy.maxAttempts;
@@ -211,10 +224,8 @@ export async function sendIndexNow(env: Bindings, token?: string) {
                   )
                 : 0;
         const wait = Math.max(
-            waitSeconds(row.attempts),
-            rowWait,
             pause,
-            hostWait,
+            lag + Math.max(waitSeconds(row.attempts), rowWait, hostWait),
         );
         if (url && code === 429) delay = Math.max(delay, wait);
         return {

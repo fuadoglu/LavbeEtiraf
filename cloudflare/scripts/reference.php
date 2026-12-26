@@ -8,6 +8,7 @@ use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Lavbe\SubtopicIndex;
 use App\Support\Lavbe\Subtopics;
 use App\Support\Moderation\DecisionReasons;
+use App\Support\Operations\ReleaseChecks;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Http\Request;
@@ -110,6 +111,7 @@ if (($argv[1] ?? '') === 'catalog') {
             'guest' => trans('guest', [], $locale),
             'book' => trans('notebook', [], $locale),
             'participation' => trans('participation', [], $locale),
+            'publisher' => array_map(fn ($key) => trans('publisher.'.$key, [], $locale), config('lavbe.publisher_pages')),
             'legal' => trans('legal', [], $locale),
             'legalPage' => require __DIR__.'/legal.php',
             'ideas' => trans('topics.ideas', [], $locale),
@@ -181,6 +183,7 @@ if (($argv[1] ?? '') === 'catalog') {
         'sitemap' => ['limit' => config('seo.sitemap_max_urls'), 'reserved' => config('seo.sitemap_reserved_urls'), 'batch' => config('seo.sitemap_read_batch'), 'maxBatch' => config('seo.sitemap_read_batch_max')],
         'discovery' => require __DIR__.'/discovery.php',
         'readCleanup' => config('analytics.unique_read_cleanup_schedule'),
+        'publicEmailPattern' => ReleaseChecks::PUBLIC_EMAIL_PATTERN,
         'retention' => config('analytics.unique_read_retention_days'),
         'queryLimit' => config('lavbe.limits.search_query')], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
     exit;
@@ -260,7 +263,7 @@ foreach ($fixture['requests'] as $probe) {
         $name = $request->route()?->getName();
         $public = in_array($name, ['home', 'topic.show', 'subtopic.show', 'confessions.public', 'search', 'sitemap.part', 'sitemap.index', 'sitemap.locale', 'sitemap.locale.page', 'pwa.manifest', 'robots', 'ads.txt', 'indexnow.key', 'topic.legacy'], true);
         $guest = $request->isMethod('GET') && $request->query->count() === 0 && $request->cookies->count() === 0
-            && in_array($name, ['my.index', 'confessions.device', 'confessions.create', 'confessions.supported', 'legal.page', 'fiction'], true);
+            && in_array($name, ['my.index', 'confessions.device', 'confessions.create', 'confessions.supported', 'legal.page', 'publisher.page', 'fiction'], true);
         if (! $public && ! $guest) {
             throw new RuntimeException('Unexpected comparison surface.');
         }

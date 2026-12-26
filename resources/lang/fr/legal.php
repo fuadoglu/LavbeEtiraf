@@ -64,7 +64,7 @@ return [
             ],
             [
                 'heading' => 'Revenir sur votre choix',
-                'text' => 'Les commandes ci-dessous permettent d’autoriser ou d’arrêter la mesure des prochaines lectures dans ce navigateur. Ce choix ne vaut pas consentement à la publicité. Il pourra vous être demandé à nouveau dans un autre navigateur.',
+                'text' => '« Tout autoriser » et « Tout refuser » concernent à la fois les statistiques de lecture, Google Analytics et les annonces Google. Modifier uniquement les statistiques de lecture ne change pas vos choix concernant l’analyse et la publicité. Vous devrez peut-être refaire votre choix dans un autre navigateur.',
             ],
         ],
     ],

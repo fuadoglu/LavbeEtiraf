@@ -522,6 +522,26 @@ export function Page({
                                 aria-label={l.nav.footer}
                             >
                                 <ul>
+                                    {Object.entries(l.publisher).map(
+                                        ([slug, page]) => (
+                                            <li>
+                                                <a
+                                                    href={base + "/" + slug}
+                                                    aria-current={
+                                                        returnTo ===
+                                                        "/" +
+                                                            l.segment +
+                                                            "/" +
+                                                            slug
+                                                            ? "page"
+                                                            : undefined
+                                                    }
+                                                >
+                                                    {page.title}
+                                                </a>
+                                            </li>
+                                        ),
+                                    )}
                                     {(
                                         [
                                             "terms",

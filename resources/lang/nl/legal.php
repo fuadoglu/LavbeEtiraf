@@ -64,7 +64,7 @@ return [
             ],
             [
                 'heading' => 'Je keuze aanpassen',
-                'text' => 'Met de knoppen hieronder kun je het tellen van toekomstige bezoeken in deze browser toestaan of stopzetten. Deze keuze geeft geen toestemming voor advertenties. In een andere browser kan opnieuw om je keuze worden gevraagd.',
+                'text' => '‘Alles toestaan’ en ‘Alles weigeren’ gelden tegelijk voor leesstatistieken, Google Analytics en Google-advertenties. Als je alleen de leesstatistieken aanpast, blijven je keuzes voor analyse en advertenties hetzelfde. In een andere browser moet je misschien opnieuw kiezen.',
             ],
         ],
     ],
@@ -96,7 +96,7 @@ return [
             ],
         ],
     ],
-    'operator' => ['title' => 'Servicemonteur', 'body' => 'Op :site_domain verschijnen anonieme verhalen en reacties van lezers. Moderators beoordelen inzendingen en behandelen meldingen. Wil je iets over een specifieke bijdrage doorgeven, gebruik dan de meldoptie bij die bijdrage.'],
+    'operator' => ['title' => 'Beheerder van Lavbe', 'body' => 'Op :site_domain verschijnen anonieme verhalen en reacties van lezers. Moderators beoordelen inzendingen en behandelen meldingen. Wil je iets over een specifieke bijdrage doorgeven, gebruik dan de meldoptie bij die bijdrage.'],
     'rights' => 'Afhankelijk van de toepasselijke wetgeving kun je vragen om inzage, correctie, verwijdering of beperking van de verwerking, bezwaar maken of een klacht indienen bij een privacytoezichthouder. Geef aan om welke gegevens het gaat en wat je wilt laten doen.',
     'contact_unavailable' => 'Het contactadres voor privacyverzoeken is nog niet gepubliceerd.',
     'contact_label' => 'Contact voor privacyvragen',

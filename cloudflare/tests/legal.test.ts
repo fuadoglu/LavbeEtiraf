@@ -99,10 +99,15 @@ test("seven informational pages in every language have local sections and no inv
                         base + "data_request",
                         base + "cookies",
                     ]);
-                if (name === "cookies")
+                if (name === "cookies") {
                     expect(page.textContent).toContain(l.legalPage.preference);
+                    const explanation = sections[1]!.text;
+                    expect(explanation).toContain(l.consent.allow_all);
+                    expect(explanation).toContain(l.consent.decline_all);
+                    expect(explanation).toContain("Google Analytics");
+                }
                 const footer = d.querySelector(".site-footer-navigation")!;
-                expect(footer.querySelectorAll("a")).toHaveLength(6);
+                expect(footer.querySelectorAll("a")).toHaveLength(9);
                 expect(footer.querySelector('a[href$="/operator"]')).toBeNull();
                 expect(
                     footer
@@ -116,6 +121,81 @@ test("seven informational pages in every language have local sections and no inv
             "/az/legal/contact_label",
             "/az/legal/constructor",
             "/zz/legal/privacy",
+        ]) {
+            expect((await mf.dispatchFetch(origin + path)).status).toBe(404);
+        }
+    } finally {
+        await mf.dispose();
+    }
+});
+
+test("publisher pages and footer are localized without tracking in every language", async () => {
+    const { mf } = await lab([], true, undefined, "compare", "both");
+    const slugs = ["about", "contact", "editorial-policy"] as const;
+    try {
+        for (const l of catalog.languages) {
+            const base = origin + "/" + l.segment + "/";
+            for (const slug of slugs) {
+                const r = await mf.dispatchFetch(base + slug);
+                expect(r.status).toBe(200);
+                expect(r.headers.get("Cache-Control")).toContain("no-store");
+                expect(r.headers.get("X-Robots-Tag")).toContain("noindex");
+                const html = await r.text();
+                const d = parseHTML(html).document;
+                expect(d.documentElement.lang).toBe(l.code);
+                const article = d.querySelector("main article.reading-page")!;
+                const copy = l.publisher[slug];
+                expect(article.querySelector("h1")?.textContent).toBe(
+                    copy.title,
+                );
+                expect(article.querySelector("p")?.textContent).toBe(copy.body);
+                expect(
+                    Array.from(article.querySelectorAll("section"), (s) => ({
+                        heading: s.querySelector("h2")?.textContent,
+                        text: s.querySelector("p")?.textContent,
+                    })),
+                ).toEqual(copy.sections);
+                expect(article.querySelector('a[href^="mailto:"]')).toBeNull();
+                if (slug === "contact")
+                    expect(article.textContent).toContain(
+                        l.legal.contact_unavailable,
+                    );
+                if (slug !== "editorial-policy")
+                    expect(
+                        article.querySelector(
+                            'a[href="' +
+                                new URL(base).pathname +
+                                'legal/operator"]',
+                        ),
+                    ).not.toBeNull();
+                const footer = d.querySelector(".site-footer-navigation")!;
+                const links = Array.from(footer.querySelectorAll("a"));
+                expect(links.map((a) => a.getAttribute("href"))).toEqual([
+                    ...slugs.map((k) => base + k),
+                    ...pages.slice(0, 6).map((k) => base + "legal/" + k),
+                ]);
+                expect(
+                    links
+                        .filter(
+                            (a) => a.getAttribute("aria-current") === "page",
+                        )
+                        .map((a) => a.getAttribute("href")),
+                ).toEqual([base + slug]);
+                expect(html).not.toContain("myadcenter.google.com");
+                expect(html).not.toContain(
+                    "policies.google.com/technologies/partner-sites",
+                );
+                expect(html).not.toMatch(
+                    /adsbygoogle\.js|googletagmanager\.com|data-ad-slot|data-lab-ad/,
+                );
+            }
+        }
+        for (const path of [
+            "/xx/contact",
+            "/az/editorial",
+            "/az/about/extra",
+            "/az/legal/contact",
+            "/az/constructor",
         ]) {
             expect((await mf.dispatchFetch(origin + path)).status).toBe(404);
         }

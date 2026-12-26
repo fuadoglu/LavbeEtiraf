@@ -16,7 +16,7 @@ return [
         ],
     ],
     'community' => [
-        'title' => 'yhteisön säännöt',
+        'title' => 'Yhteisön säännöt',
         'body' => 'Jokaisen tarinan takana on ihminen. Kerro omasta kokemuksestasi ja huomioi, toivooko kirjoittaja neuvoja. Uhkailu, häirintä, loukkaukset, roskaposti ja tiedot, joista toisen voi tunnistaa, eivät kuulu tänne. Voit ilmoittaa asiattomasta sisällöstä tekstin omasta valikosta.',
         'sections' => [
             [
@@ -64,7 +64,7 @@ return [
             ],
             [
                 'heading' => 'Valinnan muuttaminen',
-                'text' => 'Alla voit sallia tai lopettaa tulevien avausten laskennan tässä selaimessa. Valinta ei anna suostumusta mainontaan. Toisessa selaimessa valinta voi olla tarpeen tehdä uudelleen.',
+                'text' => '”Salli kaikki” ja ”Hylkää kaikki” koskevat lukutilastoja, Google Analyticsia ja Googlen mainoksia. Pelkän lukutilastoasetuksen muuttaminen ei vaikuta analytiikkaa ja mainontaa koskeviin valintoihisi. Toisessa selaimessa voit joutua tekemään valinnat uudelleen.',
             ],
         ],
     ],

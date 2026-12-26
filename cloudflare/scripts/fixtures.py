@@ -50,7 +50,7 @@ def samples(routes):
     for r in routes:
         name = r['name'] or r['uri']
         params = dict(category='family',locale='az',key='sample-test-key',
-                      subtopic='mother',page='terms' if name=='legal.page' else '1',
+                      subtopic='mother',publisher='about',page='terms' if name=='legal.page' else '1',
                       channel='community',path='not-present',kind='confession',
                       type='comment' if name.startswith('moderation.') else 'confession',
                       publicId=az['public_id'],targetPublicId=az['public_id'],commentPublicId=uid(999))

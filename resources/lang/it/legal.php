@@ -64,7 +64,7 @@ return [
             ],
             [
                 'heading' => 'Modificare la scelta',
-                'text' => 'I comandi qui sotto permettono di consentire o interrompere il conteggio delle prossime letture nel browser. Questa scelta non autorizza la pubblicità. Un altro browser potrebbe richiedere una scelta separata.',
+                'text' => '«Consenti tutti» e «Rifiuta tutti» si applicano insieme alle statistiche di lettura, a Google Analytics e agli annunci Google. Se cambi solo le statistiche di lettura, le scelte relative ad analisi e pubblicità restano invariate. In un altro browser potresti dover scegliere di nuovo.',
             ],
         ],
     ],

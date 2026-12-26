@@ -30,7 +30,7 @@
         @if(in_array(request()->route('page'), ['privacy', 'data_request'], true))
             <p>{{ __('legal.rights') }}</p>
         @endif
-        @if(in_array(request()->route('page'), ['privacy', 'data_request', 'operator'], true))
+        @if(request()->route('publisher') === 'contact' || in_array(request()->route('page'), ['privacy', 'data_request', 'operator'], true))
             @if(config('operations.legal_approved') && ($notice = \App\Support\Operations\ReleaseChecks::notices()[$lavbeLocale['code']] ?? null))
                 @foreach(preg_split('/\R\R+/', $notice) as $paragraph)
                     <p>{{ $paragraph }}</p>
@@ -39,11 +39,25 @@
             @if(config('lavbe.operator_name'))
                 <p>{{ __('legal.operator.title') }} · {{ config('lavbe.operator_name') }}</p>
             @endif
-            @if(filter_var(config('lavbe.privacy_email'), FILTER_VALIDATE_EMAIL))
-                <p>{{ __('legal.contact_label') }} · <a href="mailto:{{ config('lavbe.privacy_email') }}">{{ config('lavbe.privacy_email') }}</a></p>
+            @if($email = \App\Support\Operations\ReleaseChecks::publicPrivacyEmail())
+                <p>{{ __('legal.contact_label') }} · <a href="mailto:{{ $email }}">{{ $email }}</a></p>
             @else
                 <p>{{ __('legal.contact_unavailable') }}</p>
             @endif
+        @endif
+        @if(request()->routeIs('publisher.page'))
+            @php
+                $related = match (request()->route('publisher')) {
+                    'about' => ['operator', 'community'],
+                    'contact' => ['operator', 'data_request', 'illegal_content'],
+                    'editorial-policy' => ['terms', 'community', 'illegal_content'],
+                };
+            @endphp
+            <ul class="publisher-links">
+                @foreach($related as $target)
+                    <li><a href="{{ route('legal.page', ['locale' => request()->route('locale'), 'page' => $target]) }}">{{ __('legal.'.$target.'.title') }}</a></li>
+                @endforeach
+            </ul>
         @endif
         @if(request()->route('page') === 'privacy')
             <p><a href="{{ route('legal.page', ['locale' => request()->route('locale'), 'page' => 'data_request']) }}">{{ __('legal.data_request.title') }}</a></p>

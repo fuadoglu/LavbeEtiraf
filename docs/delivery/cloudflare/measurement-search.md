@@ -49,11 +49,23 @@ GA4 Realtime sabit axın üzrə son 30 dəqiqənin beş hadisə sayını qaytar�
 6. `search_daily` cəmləri, `search_devices` detalları saxlayır. Eyni gün, dil və ölkə üçün əvvəlki `growth_performance` açarı qorunur. API və CSV toplanmır. İş icazəsi dəyişibsə köhnə cavab yazılmır. [URL Inspection](https://developers.google.com/webmaster-tools/v1/urlInspection.index/inspect) yalnız mövcud ictimai versiyalara aiddir. KO, JA və EN prioritetləri 17 dil üzrə növbə ilə balanslaşır. 24, 72 və 168 saat müşahidə hədəfləridir. Yoxlanmış nümunədəki nəticəni bütün bazaya aid etmə.
 7. GSC → Sitemaps bölməsində əsas XML artıq təqdim olunubsa yenidən göndərmə. Uğur əlaməti seçilmiş resurs, təzə `search_sync`, həqiqi dövr üçün cəmlər, xəritənin son oxunuşu və cari versiyadan yoxlanmış nümunədir. Hesabat olmayan günə sıfır yazma.
 
+### LAV-195 · URL yoxlaması gecikəndə
+
+[İş #401](https://github.com/fuadoglu/LavbeEtiraf/issues/401) üzrə yalnız [URL Inspection](https://developers.google.com/webmaster-tools/v1/urlInspection.index/inspect) xidmətinin tam uyğun ünvanına POST sorğusunu ən çox 15 saniyə gözləyirik. Bu, yerli seçimdir. Ən gec halda həmin dövrənin son yazısı 8 saniyə əlavə gözləyə bilər. OAuth, GA4, sayt xəritəsi, axtarış statistikası və digər sorğuların 7 saniyəlik həddi dəyişmir.
+
+Vaxt bitərsə son uğurlu yoxlamanın tarixi və nəticəsi qalır. Digər hesabatlar müstəqil yazılır. Eyni dövrədə ikinci cəhd edilmir. İlk belə xətadan sonra növbəti uyğun 15 dəqiqəlik dövrəni gözlə. Təkrar xətalarda mövcud artan fasilə qüvvədədir. Gecikmə indeks statusunu dəyişmir.
+
 ### LAV-175 · Ölkə bölgüsünün yenilənməsi
 
 Worker-də Search Console üzrə ölkə paneli, ölkə seçimi və cihaz bölgüsü eyni gün və dil üçün son uğurlu `search_devices` seçməsini oxuyur. `updated_at` idxal vaxtıdır. Ölkə növbəti bölgüdə yoxdursa, əvvəlki klikləri cari cəmə daxil edilmir. Dilin günlük yekunu ayrıca sorğudan alınır. Məhdud ölkə bölgüsünün cəmi yekundan fərqlənə bilər.
 
 Daha yeni dil yekunu gəlib bölgü boş qalıbsa, əvvəlki cihaz sətirləri bazada qalır və cari hesabatdan çıxır. Panel məlumat olmadığını göstərir. Təkrar ölkə və cihaz açarı və ya yarımçıq səhifə xətası olduqda bütün əməliyyat əvvəlki uğurlu seçməni qoruyur.
+
+### LAV-194 · Son Search Analytics sorğusunun əhatəsi
+
+Cari hesabatda 28 günlük dövr üzrə Search Console resursu, əsas hostun səhifələri və həmin dəfə sorğulanan dil üçün cavab gələn günlərin sayı ayrıca göstərilir. Dil üzrə göstərim olan günlər ayrıca sayılır. Cihaz və ölkə bölgüsünün əhatəsi dil yekunu olan günlərdən neçəsi üçün ən azı bir bölgü sətrinin gəldiyini göstərir. Göstərim alıb bölgüsü gəlməyən günlərin sayı və həmin sorğunun bölgü sətirlərinin sayı da görünür. Bunlar aylıq filtrdən və gündəlik sətir büdcəsindən ayrıdır. Boş bölgü sıfır trafik demək deyil. Əvvəlki versiyanın hesablamadığı göstərici növbəti uğurlu cəhdədək naməlum qalır.
+
+Dörd sorğunun hər səhifəsində JSON obyekti tələb olunur. Boş obyekt və ya boş `rows` siyahısı etibarlı boş cavabdır. Səhv formatlı nəticə boş cavab kimi işlənmir. Həmin cəhd natamam sayılır və əvvəlki uğurlu məlumat qorunur. Son uğurun vaxtı cari cəhdə və resursa uyğun gəlmirsə, onun göstəriciləri son cəhdin nəticəsi kimi göstərilmir. Əlavə provayder sorğusu və ya xam cavabın saxlanması tələb olunmur.
 
 API ölkə sətirlərini CSV ilə ortaq `growth_performance` açarına yazmır. Əvvəlki qeydin mənbəyini tarix və rəqəm uyğunluğundan çıxarmaq olmaz. Həmin gün və dil üçün API bölgüsü və daha yeni dil yekunu yoxdursa, saxlanmış ölkə sətirləri ayrıca göstərilir. Mənbə dəqiq bilinməyəndə paneldə tire görünür. Yenilənmə vaxtı UTC ilə verilir.
 

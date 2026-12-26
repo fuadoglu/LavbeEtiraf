@@ -157,6 +157,12 @@ localeRoutes.post("/:locale/language", async (c) => {
             legalPages.some((name) => name === key)
         )
             return home + "/legal/" + key;
+        if (
+            resource &&
+            key === undefined &&
+            Object.hasOwn(selected.publisher, resource)
+        )
+            return home + "/" + resource;
         if ((resource === "search" || resource === "supported") && !key)
             return home + "/" + resource;
         if (resource === "fiction" && !sub)

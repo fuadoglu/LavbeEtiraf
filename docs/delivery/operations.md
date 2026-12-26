@@ -52,6 +52,10 @@ Oxucu bildirişlərinin göndərişi dayandırılıb. Köhnə növbəni yenidən
 
 Miqrasiyadan sonra AI idarəetməsində bütün icazələrin bağlı, büdcələrin sıfır olduğunu yeni quraşdırmada yoxla. Yenilənən mühitdə əvvəlki ayarları ayrıca yoxla. Saytın buraxılışı AI-nin aktivləşdirilməsinə icazə vermir. [AI iş sahəsi](staff-automation.md) üçün cron eyni planlayıcıdan istifadə edir. Lokal və staging mühitində real sorğu açılmır.
 
+### LAV-196 · Carbon yeniləməsi
+
+[İş #403](https://github.com/fuadoglu/LavbeEtiraf/issues/403) üzrə [lokallaşdırılmış tarixlər](https://github.com/CarbonPHP/carbon/security/advisories/GHSA-5cvh-686p-h46c) və [müddət formatları](https://github.com/CarbonPHP/carbon/security/advisories/GHSA-3hfg-7jjg-93f8) üçün 3.17.0 düzəlişli buraxılışdır. Kiliddə yalnız `nesbot/carbon` dəyişir. Yeni Composer quraşdırmasında `composer validate --strict`, `composer install --no-interaction --prefer-dist` və `composer audit --locked --no-interaction` işlə. Xəbərdarlıq istisnası əlavə etmə. PHP tətbiqi və Worker yığımı ayrıca yoxlanılır.
+
 ## Rollback və insident
 
 `/up` PHP prosesinin cavabını, `/ready` isə verilənlər bazası bağlantısını, tətbiq miqrasiyalarını və əsas oxu cədvəllərini yoxlayır. Trafiki qəbul etmək üçün `/ready` 200 qaytarmalıdır. Problem zamanı 503 və sabit JSON statusu verilir. Monitorinqə real oxu və sitemap sorğusunu da daxil et.

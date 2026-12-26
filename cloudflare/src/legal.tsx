@@ -10,15 +10,41 @@ export const legal = new Hono<{
     Bindings: Bindings;
     Variables: { now: string };
 }>();
-legal.get("/:locale/legal/:page", (c) => {
+const publicEmail = new RegExp(catalog.publicEmailPattern, "i");
+const related = {
+    about: ["operator", "community"],
+    contact: ["operator", "data_request", "illegal_content"],
+    "editorial-policy": ["terms", "community", "illegal_content"],
+} as const;
+
+const paths = [
+    "/:locale/legal/:page",
+    "/:locale/:publisher{about|contact|editorial-policy}",
+];
+legal.on("GET", paths, (c) => {
     c.header("Cache-Control", "private, no-store, max-age=0");
     c.header("X-Robots-Tag", "noindex, nofollow, noarchive");
-    const language = lang(c.req.param("locale"));
+    const language = lang(c.req.param("locale") ?? "");
     const name = legalPages.find((k) => k === c.req.param("page"));
-    if (!language || !name) return c.notFound();
-
+    if (!language) return c.notFound();
+    const slug = c.req.param("publisher");
+    const publisher =
+        slug && Object.hasOwn(related, slug)
+            ? (slug as keyof typeof related)
+            : undefined;
     const t = language.legal;
-    const page = t[name];
+    const page:
+        | {
+              title: string;
+              body: string;
+              sections?: { heading: string; text: string }[];
+          }
+        | undefined = publisher
+        ? language.publisher[publisher]
+        : name
+          ? t[name]
+          : undefined;
+    if (!page) return c.notFound();
     const url = new URL(c.req.url);
     const body = page.body
         .replaceAll(":retention_days", String(catalog.retention))
@@ -43,19 +69,18 @@ legal.get("/:locale/legal/:page", (c) => {
             heading={page.title}
             rows={[]}
             origin={url.origin}
-            returnTo={base + name}
+            returnTo={url.pathname}
             csrf={csrfToken(c)}
             content={
                 <article class="reading-page" aria-labelledby="legal-title">
                     <h1 id="legal-title">{page.title}</h1>
                     <p>{body}</p>
-                    {"sections" in page &&
-                        page.sections.map((s) => (
-                            <section class="legal-section">
-                                <h2>{s.heading}</h2>
-                                <p>{s.text}</p>
-                            </section>
-                        ))}
+                    {page.sections?.map((s) => (
+                        <section class="legal-section">
+                            <h2>{s.heading}</h2>
+                            <p>{s.text}</p>
+                        </section>
+                    ))}
                     {(name === "cookies" || name === "privacy") && (
                         <section class="legal-section">
                             <h2>{t.advertising.heading}</h2>
@@ -104,7 +129,9 @@ legal.get("/:locale/legal/:page", (c) => {
                         </>
                     )}
                     {rights && <p>{t.rights}</p>}
-                    {(rights || name === "operator") && (
+                    {(rights ||
+                        name === "operator" ||
+                        publisher === "contact") && (
                         <>
                             {notice?.split(/(?:\r?\n){2,}/).map((text) => (
                                 <p>{text}</p>
@@ -114,10 +141,7 @@ legal.get("/:locale/legal/:page", (c) => {
                                     {t.operator.title} · {operator}
                                 </p>
                             )}
-                            {contact &&
-                            /^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(
-                                contact,
-                            ) ? (
+                            {contact && publicEmail.test(contact) ? (
                                 <p>
                                     {t.contact_label} ·{" "}
                                     <a href={"mailto:" + contact}>{contact}</a>
@@ -126,6 +150,17 @@ legal.get("/:locale/legal/:page", (c) => {
                                 <p>{t.contact_unavailable}</p>
                             )}
                         </>
+                    )}
+                    {publisher && (
+                        <ul class="publisher-links">
+                            {related[publisher].map((target) => (
+                                <li>
+                                    <a href={base + target}>
+                                        {t[target].title}
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
                     )}
                     {name === "privacy" && (
                         <>

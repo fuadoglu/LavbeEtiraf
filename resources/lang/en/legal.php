@@ -64,7 +64,7 @@ return [
             ],
             [
                 'heading' => 'Changing your choice',
-                'text' => 'Use the controls below to allow or stop future reading measurements in this browser. This choice does not give permission for advertising. A different browser may ask for its own preference.',
+                'text' => '“Allow all” and “Decline all” apply to reading statistics, Google Analytics and Google ads together. Changing only the reading statistics setting leaves your analytics and advertising choices unchanged. You may need to choose again in another browser.',
             ],
         ],
     ],

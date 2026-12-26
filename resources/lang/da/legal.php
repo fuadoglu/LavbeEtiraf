@@ -64,7 +64,7 @@ return [
             ],
             [
                 'heading' => 'Skift dit valg',
-                'text' => 'Med knapperne nedenfor kan du tillade eller stoppe fremtidig optælling i denne browser. Valget giver ikke samtykke til reklamer. I en anden browser skal du muligvis vælge igen.',
+                'text' => '“Tillad alle” og “Afvis alle” gælder både læsestatistik, Google Analytics og Google-annoncer. Hvis du kun ændrer valget for læsestatistik, beholder du dine valg for analyse og annoncer. I en anden browser skal du måske vælge igen.',
             ],
         ],
     ],

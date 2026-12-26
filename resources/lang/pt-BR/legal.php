@@ -64,7 +64,7 @@ return [
             ],
             [
                 'heading' => 'Alterar sua escolha',
-                'text' => 'Use os controles abaixo para permitir ou interromper a contagem de futuras leituras neste navegador. Essa escolha não autoriza publicidade. Em outro navegador, talvez seja necessário escolher novamente.',
+                'text' => '“Permitir todos” e “Recusar todos” valem ao mesmo tempo para as estatísticas de leitura, o Google Analytics e os anúncios do Google. Se você mudar apenas a opção de estatísticas de leitura, suas escolhas de análise e publicidade continuarão iguais. Talvez seja preciso escolher novamente em outro navegador.',
             ],
         ],
     ],

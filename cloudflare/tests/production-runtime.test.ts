@@ -176,9 +176,14 @@ test("all localized privacy, data request and operator pages render the public c
     const env = runtime();
     authorizeProduction(env, origin);
     for (const l of catalog.languages) {
-        for (const page of ["operator", "privacy", "data_request"]) {
+        for (const page of [
+            "legal/operator",
+            "legal/privacy",
+            "legal/data_request",
+            "contact",
+        ]) {
             const result = await app.request(
-                origin + "/" + l.segment + "/legal/" + page,
+                origin + "/" + l.segment + "/" + page,
                 {},
                 env,
             );
@@ -202,12 +207,25 @@ test("all localized privacy, data request and operator pages render the public c
             );
         }
     }
-    const invalid = { ...env, PRIVACY_EMAIL: "unsafe@domain.invalid?bcc=bad" };
-    authorizeProduction(invalid, origin);
-    const text = await (
-        await app.request(origin + "/az/legal/privacy", {}, invalid)
-    ).text();
-    expect(text.includes(operator) || text.includes("mailto:")).toBe(false);
+    for (const PRIVACY_EMAIL of [
+        "unsafe@domain.invalid?bcc=bad",
+        "a?bcc=x@domain.invalid",
+        "a#x@domain.invalid",
+        "a..b@domain.invalid",
+        "ab@-domain.invalid",
+        "ab@domain..invalid",
+    ]) {
+        const invalid = { ...env, PRIVACY_EMAIL };
+        authorizeProduction(invalid, origin);
+        for (const path of ["/az/legal/privacy", "/az/contact"]) {
+            const text = await (
+                await app.request(origin + path, {}, invalid)
+            ).text();
+            expect(text.includes(operator) || text.includes("mailto:")).toBe(
+                false,
+            );
+        }
+    }
 });
 
 test("production HTML opts out of intermediary transforms without changing the cache policy of technical files", async () => {

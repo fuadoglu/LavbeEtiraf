@@ -64,7 +64,7 @@ return [
             ],
             [
                 'heading' => 'Cambiar tu elección',
-                'text' => 'Con los controles de abajo puedes permitir o detener el recuento de futuras lecturas en este navegador. Esta elección no autoriza la publicidad. En otro navegador puede que tengas que elegir de nuevo.',
+                'text' => '«Permitir todas» y «Rechazar todas» se aplican a la vez a las estadísticas de lectura, Google Analytics y los anuncios de Google. Si solo cambias las estadísticas de lectura, tus preferencias de analítica y publicidad se mantienen. En otro navegador quizá tengas que volver a elegir.',
             ],
         ],
     ],
