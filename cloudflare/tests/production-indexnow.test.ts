@@ -273,12 +273,21 @@ test("one bounded request per minute leaves excess events for the next tick", as
 test("a 429 without retry-after cools down all pending URLs for at least one hour", async () => {
     await publish();
     answer = async () => new Response(null, { status: 429 });
+    // The scheduler was four minutes late. Never round the response down.
+    const clock = vi.spyOn(Date, "now").mockReturnValue(start + 240_001);
     await run(0);
+    const due = sqlTime(start + 3_841_000);
+    for (const table of ["discovery_tasks", "discovery_outbox"])
+        expect(
+            await count(table + " WHERE next_attempt_at='" + due + "'"),
+        ).toBe(1);
     await publish();
-    await run(30);
+    clock.mockReturnValue(start + 64 * 60_000);
+    await run(64);
     expect(calls).toHaveLength(1);
     answer = async () => new Response(null, { status: 200 });
-    await run(60);
+    clock.mockReturnValue(start + 65 * 60_000);
+    await run(65);
     expect(calls).toHaveLength(2);
     expect(await count("receipt")).toBe(2);
 });
@@ -293,12 +302,14 @@ test("SEO-12: a host streak survives fresh batches, probes one URL and recovers 
     const urls = async (index: number) =>
         (await calls[index]!.json<{ urlList: string[] }>()).urlList;
     const path = (id: string) => productionOrigin + "/az/confession/" + id;
+    const clock = vi.spyOn(Date, "now").mockReturnValue(start);
     answer = async () => new Response(null, { status: 429 });
     await publish();
     await run(0);
     await sql("UPDATE stories SET approved=0 WHERE id=1");
     const first = await publish(),
         second = await publish();
+    clock.mockReturnValue(start + 60 * 60_000);
     await run(60);
     expect(await urls(1)).toEqual([path(first), path(second)]);
     let minute = 180;
@@ -307,6 +318,7 @@ test("SEO-12: a host streak survives fresh batches, probes one URL and recovers 
     const removal = await publish(),
         waiting = await publish();
     for (let tries = 1; tries < catalog.discoveryJobs.maxAttempts; tries++) {
+        clock.mockReturnValue(start + minute * 60_000);
         await run(minute);
         expect(await urls(tries + 1)).toEqual([path(first)]);
         minute += 60 * Math.min(24, 2 ** (tries + 1));
@@ -327,6 +339,7 @@ test("SEO-12: a host streak survives fresh batches, probes one URL and recovers 
     );
     answer = async () => new Response(null, { status: 202 });
     const before = calls.length;
+    clock.mockReturnValue(start + minute * 60_000);
     await run(minute - 1);
     expect(calls).toHaveLength(before);
     await Promise.all([run(minute), run(minute)]);
@@ -339,6 +352,57 @@ test("SEO-12: a host streak survives fresh batches, probes one URL and recovers 
         await count("discovery_outbox WHERE story=2 AND state='failed'"),
     ).toBe(1);
     expect(await count("discovery_outbox WHERE state='superseded'")).toBe(1);
+});
+
+test("SEO-12: an invalid batch, a 503 and a timeout cannot restore bulk sends before acceptance", async () => {
+    const clock = vi.spyOn(Date, "now");
+    const tick = async (minute: number) => {
+        clock.mockReturnValue(start + minute * 60_000);
+        await run(minute);
+    };
+    const sizes = async () =>
+        Promise.all(
+            calls.map(
+                async (req) =>
+                    (await req.clone().json<{ urlList: string[] }>()).urlList
+                        .length,
+            ),
+        );
+    await publish();
+    answer = async () => new Response(null, { status: 429 });
+    await tick(0);
+    await tick(60);
+    // No usable URL was submitted on this tick.
+    await sql("UPDATE stories SET locale='de' WHERE id=1");
+    await tick(180);
+    expect(calls).toHaveLength(2);
+    expect(await count("discovery_outbox WHERE state='failed'")).toBe(1);
+
+    for (let i = 0; i < 4; i++) await publish();
+    answer = async () =>
+        new Response(null, {
+            status: 503,
+            headers: { "Retry-After": "120" },
+        });
+    await tick(181);
+    await tick(182);
+    expect(await sizes()).toEqual([1, 1, 1]);
+    expect(
+        await count("discovery_outbox WHERE state='pending' AND attempts=0"),
+    ).toBe(3);
+    answer = async () => {
+        throw Error("Fixture timeout");
+    };
+    await tick(183);
+    expect(
+        await count("discovery_outbox WHERE state='retry' AND attempts=2"),
+    ).toBe(1);
+    answer = async () => new Response(null, { status: 200 });
+    await tick(184);
+    await tick(185);
+    expect(await sizes()).toEqual([1, 1, 1, 1, 1, 3]);
+    expect(await count("receipt")).toBe(4);
+    expect(await count("discovery_outbox WHERE state='failed'")).toBe(1);
 });
 
 test("SEO-12: Retry-After is measured from receipt and a later HTTP date also blocks new work", async () => {

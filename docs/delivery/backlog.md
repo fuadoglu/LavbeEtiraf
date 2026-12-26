@@ -1049,6 +1049,12 @@ Composer və hər iki npm ağacı üçün nəticələri ayrıca göstər. Worker
 
 HTTP 429-dan sonra yeni paket əvvəlki fasiləni qısaltmır. Provayderin daha uzun gözləmə tələbi qorunur. Ardıcıl məhdudiyyətlərdə yalnız bir uyğun ünvan sınaqdan keçir. Uğursuz yekun qeydlər avtomatik yenidən göndərilmir.
 
+## LAV-193 · IndexNow cavabı gecikəndə və sınaq uğursuz olanda fasilənin qorunması
+
+**Issue:** [#395](https://github.com/fuadoglu/LavbeEtiraf/issues/395). **Asılılıq:** LAV-174. **Qəbul:** SEO-12, CF-08.
+
+[429 fasiləsini](cloudflare/production.md#indexnow-göndərişinin-bərpası--lav-174) cavabın alındığı andan hesabla. Tək ünvanla yoxlama başlayıbsa yalnız 200 və ya 202 cavabından sonra toplu göndərişə qayıt. Yekun qeydləri yenidən göndərmə.
+
 ## LAV-175 · Search Console ölkə hesabatının yenilənməsi
 
 **Issue:** [#359](https://github.com/fuadoglu/LavbeEtiraf/issues/359). **Asılılıq:** LAV-164. **Qəbul:** SEO-14, SEO-21.

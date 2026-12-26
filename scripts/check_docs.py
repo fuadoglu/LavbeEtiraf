@@ -34,6 +34,8 @@ CATEGORY_ROW = re.compile(
     r"^\| ([a-z-]+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \| ([a-z0-9-]+) \|$", re.MULTILINE
 )
 
+EXPECTED_WORK_IDS.add("LAV-193")
+
 
 def read_json(path):
     def unique_pairs(pairs):
