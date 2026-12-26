@@ -2988,12 +2988,17 @@
     ],
     [
       "app/Console/Commands/VisibilityJournal.php",
-      109,
+      188,
       "DB::transaction"
     ],
     [
       "app/Console/Commands/VisibilityJournal.php",
-      111,
+      190,
+      "lockForUpdate"
+    ],
+    [
+      "app/Console/Commands/VisibilityJournal.php",
+      236,
       "lockForUpdate"
     ],
     [
