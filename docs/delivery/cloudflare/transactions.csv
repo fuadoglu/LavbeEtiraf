@@ -100,8 +100,8 @@ app/Support/Moderation/AppealService.php,123,resolve,DB::transaction,"Açıq sta
 app/Support/Moderation/AppealService.php,124,resolve,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
 app/Support/Moderation/AppealService.php,125,resolve,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
 app/Support/Moderation/AppealService.php,132,resolve,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
-app/Support/Moderation/AppealService.php,139,resolve,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
 app/Support/Moderation/BulkImportHistory.php,30,duplicates,lockForUpdate,"UNIQUE(batch,sətir), vaxt, qüvvədə olan dil icazəsi və statusla şərtli dərc. Outbox eyni batch",NOT RUN
+app/Support/Moderation/CaseTarget.php,25,resolve,lockForUpdate,"İşin, etirafın və hədəfin vəziyyətini və versiyasını qərar anında yoxla. Hədəf əlçatan deyilsə yalnız auditlə birlikdə bağla",NOT RUN
 app/Support/Moderation/EditorialCalendar.php,17,schedule,DB::transaction,"UNIQUE(batch,sətir), vaxt, qüvvədə olan dil icazəsi və statusla şərtli dərc. Outbox eyni batch",NOT RUN
 app/Support/Moderation/EditorialCalendar.php,18,schedule,lockForUpdate,"UNIQUE(batch,sətir), vaxt, qüvvədə olan dil icazəsi və statusla şərtli dərc. Outbox eyni batch",NOT RUN
 app/Support/Moderation/EditorialCalendar.php,19,schedule,lockForUpdate,"UNIQUE(batch,sətir), vaxt, qüvvədə olan dil icazəsi və statusla şərtli dərc. Outbox eyni batch",NOT RUN
@@ -147,7 +147,6 @@ app/Support/Moderation/ReportService.php,165,decide,DB::transaction,"Açıq stat
 app/Support/Moderation/ReportService.php,166,decide,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
 app/Support/Moderation/ReportService.php,167,decide,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
 app/Support/Moderation/ReportService.php,174,decide,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
-app/Support/Moderation/ReportService.php,181,decide,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
 app/Support/Moderation/StaffInvitation.php,66,accept,Cache::lock,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
 app/Support/Moderation/StaffInvitation.php,74,accept,DB::transaction,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
 app/Support/Moderation/StaffInvitation.php,75,accept,lockForUpdate,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
