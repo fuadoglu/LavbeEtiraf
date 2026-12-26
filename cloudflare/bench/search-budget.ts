@@ -29,6 +29,21 @@ try {
                     "UPDATE stories SET title='sample rare',folded_title='sample rare' WHERE id<=2",
                 )
                 .run();
+        // Real writes use a pointer to an approved edition. A legacy snapshot
+        // without this pointer underestimates work on broad queries.
+        await db
+            .prepare(
+                `INSERT INTO write_revisions(story,revision,title,body,category_key,
+            reviews_open,status,submitted_at,submission_key_hash,payload_fingerprint)
+            SELECT id,1,title,body,category_key,1,'approved',published_at,content_hash||locale,
+            content_hash FROM stories WHERE public_revision IS NULL`,
+            )
+            .run();
+        await db
+            .prepare(
+                "UPDATE stories SET public_revision=1 WHERE public_revision IS NULL",
+            )
+            .run();
         const probes: [string, string, number, string, number][] = [
             ["missing", "absent", 1, "", 0],
             ["rare", "rare", 1, "", 1],
@@ -66,7 +81,7 @@ try {
             // Rare/absent probes stay bounded. Exact totals for common
             // words are linear in the relevant locale or selected topic.
             const maxReads =
-                name === "missing" || name === "rare" ? 40 : 3 * total + 180;
+                name === "missing" || name === "rare" ? 40 : 5 * total + 120;
             assert.ok(reads > 0 && reads <= maxReads, name + " reads " + reads);
             assert.ok(time < 3000, name + " elapsed " + time + "ms");
             console.log(size, name, reads, time);

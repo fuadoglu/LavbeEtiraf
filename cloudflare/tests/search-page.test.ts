@@ -339,7 +339,7 @@ test("preview uses locale folding and preserves whole graphemes", () => {
     }
 });
 
-test("bounded FTS and import view plans agree at the cap and on literal searches", async () => {
+test("bounded FTS and unindexed plans agree at the cap and on literal searches", async () => {
     const { mf, db } = await lab(
         Array.from({ length: size + 2 }, (_, i) => ({
             ...row(i),
