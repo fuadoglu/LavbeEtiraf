@@ -174,3 +174,30 @@ test("forgetting a browser revokes private records, pending corrections and part
         await mf.dispose();
     }
 });
+
+test("device aliases accept only a single positive page number", async () => {
+    const { mf } = await lab([]);
+    try {
+        for (const path of ["/en/my", "/en/my/device?section=comments"]) {
+            const target = origin + path + (path.includes("?") ? "&" : "?");
+            expect((await mf.dispatchFetch(target + "page=1")).status).toBe(200);
+            for (const value of [
+                "page=1.5",
+                "page=1&page=1",
+                "page=2&page=1",
+                "page[]=1",
+                "page=01",
+                "page=1e0",
+                "page=0",
+                "page=-1",
+                "page=",
+                "page=99999999999999999",
+                "page=2",
+            ]) {
+                expect((await mf.dispatchFetch(target + value)).status, value).toBe(404);
+            }
+        }
+    } finally {
+        await mf.dispose();
+    }
+});
