@@ -1006,3 +1006,9 @@ Sitemap, lent, tövsiyələr, moderasiya, Search Console və IndexNow üçün t�
 **Issue:** [#348](https://github.com/fuadoglu/LavbeEtiraf/issues/348). **Asılılıq:** LAV-168. **Qəbul:** ADV-11, ADV-09, ADV-10, LOC-01.
 
 Yalnız açıq HTML cavablarını şəxsiyyətsiz say. Könüllü sayımı, unikal oxunuşu və Google hesabatını ayrıca göstər. Oxucu ayrıca sayğacı söndürüb aça bilsin. Operator xidmətlərin ölkə üzrə əhatəsini müstəqil idarə etsin. [Ölçmə müqaviləsi](cloudflare/measurement-search.md) seçimdən əvvəl kukisiz rejimi, imtinanı, büdcəni və geri dönüşü müəyyən edir.
+
+## LAV-170 · GA4 Realtime hesabatının HTTP 429-dan sonra bərpası
+
+**Issue:** [#352](https://github.com/fuadoglu/LavbeEtiraf/issues/352). **Asılılıq:** LAV-169. **Qəbul:** ADV-02.
+
+[Realtime hesabatında](cloudflare/production.md#ga4-realtime-üçün-məhdud-oxu) ardıcıl 429 cavablarından sonra fasiləni mərhələli artır. Google-un göstərdiyi vaxtı və mövcud cəhd həddini qoru. Uğurlu cavabdan sonra adi cədvəli bərpa et. OAuth, Search Console və oxucu seçimləri dəyişmir.
