@@ -15,17 +15,17 @@ app/Http/Controllers/AutomationController.php,205,settings,DB::transaction,Təz�
 app/Http/Controllers/BulkConfessionController.php,196,publish,DB::transaction,"UNIQUE(batch,sətir), vaxt, qüvvədə olan dil icazəsi və statusla şərtli dərc. Outbox eyni batch",NOT RUN
 app/Http/Controllers/BulkConfessionController.php,197,publish,lockForUpdate,"UNIQUE(batch,sətir), vaxt, qüvvədə olan dil icazəsi və statusla şərtli dərc. Outbox eyni batch",NOT RUN
 app/Http/Controllers/BulkConfessionController.php,199,publish,lockForUpdate,"UNIQUE(batch,sətir), vaxt, qüvvədə olan dil icazəsi və statusla şərtli dərc. Outbox eyni batch",NOT RUN
-app/Http/Controllers/GuestConfessionController.php,116,forgetDevice,DB::transaction,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
-app/Http/Controllers/GuestConfessionController.php,127,forgetDevice,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
-app/Http/Controllers/GuestConfessionController.php,147,forgetDevice,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
-app/Http/Controllers/GuestConfessionController.php,283,store,DB::transaction,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
-app/Http/Controllers/GuestConfessionController.php,359,revise,DB::transaction,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
-app/Http/Controllers/GuestConfessionController.php,360,revise,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
-app/Http/Controllers/GuestConfessionController.php,416,ownerTransition,DB::transaction,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
-app/Http/Controllers/GuestConfessionController.php,417,ownerTransition,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
-app/Http/Controllers/GuestConfessionController.php,563,recover,DB::transaction,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
-app/Http/Controllers/GuestConfessionController.php,564,recover,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
-app/Http/Controllers/GuestConfessionController.php,568,recover,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Http/Controllers/GuestConfessionController.php,129,forgetDevice,DB::transaction,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Http/Controllers/GuestConfessionController.php,140,forgetDevice,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Http/Controllers/GuestConfessionController.php,160,forgetDevice,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Http/Controllers/GuestConfessionController.php,315,store,DB::transaction,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Http/Controllers/GuestConfessionController.php,398,revise,DB::transaction,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Http/Controllers/GuestConfessionController.php,399,revise,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Http/Controllers/GuestConfessionController.php,455,ownerTransition,DB::transaction,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Http/Controllers/GuestConfessionController.php,456,ownerTransition,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Http/Controllers/GuestConfessionController.php,602,recover,DB::transaction,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Http/Controllers/GuestConfessionController.php,603,recover,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Http/Controllers/GuestConfessionController.php,607,recover,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
 app/Http/Controllers/LegacyTransferController.php,57,verify,DB::transaction,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
 app/Http/Controllers/ModerateSubtopicController.php,24,__invoke,DB::transaction,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
 app/Http/Controllers/ModerateSubtopicController.php,25,__invoke,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
@@ -101,8 +101,8 @@ app/Support/Moderation/AppealService.php,166,resolve,DB::transaction,"Açıq sta
 app/Support/Moderation/AppealService.php,167,resolve,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
 app/Support/Moderation/AppealService.php,168,resolve,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
 app/Support/Moderation/AppealService.php,175,resolve,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
-app/Support/Moderation/AppealService.php,182,resolve,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
 app/Support/Moderation/BulkImportHistory.php,30,duplicates,lockForUpdate,"UNIQUE(batch,sətir), vaxt, qüvvədə olan dil icazəsi və statusla şərtli dərc. Outbox eyni batch",NOT RUN
+app/Support/Moderation/CaseTarget.php,25,resolve,lockForUpdate,"İşin, etirafın və hədəfin vəziyyətini və versiyasını qərar anında yoxla. Hədəf əlçatan deyilsə yalnız auditlə birlikdə bağla",NOT RUN
 app/Support/Moderation/EditorialCalendar.php,17,schedule,DB::transaction,"UNIQUE(batch,sətir), vaxt, qüvvədə olan dil icazəsi və statusla şərtli dərc. Outbox eyni batch",NOT RUN
 app/Support/Moderation/EditorialCalendar.php,18,schedule,lockForUpdate,"UNIQUE(batch,sətir), vaxt, qüvvədə olan dil icazəsi və statusla şərtli dərc. Outbox eyni batch",NOT RUN
 app/Support/Moderation/EditorialCalendar.php,19,schedule,lockForUpdate,"UNIQUE(batch,sətir), vaxt, qüvvədə olan dil icazəsi və statusla şərtli dərc. Outbox eyni batch",NOT RUN
@@ -148,7 +148,6 @@ app/Support/Moderation/ReportService.php,165,decide,DB::transaction,"Açıq stat
 app/Support/Moderation/ReportService.php,166,decide,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
 app/Support/Moderation/ReportService.php,167,decide,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
 app/Support/Moderation/ReportService.php,174,decide,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
-app/Support/Moderation/ReportService.php,181,decide,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
 app/Support/Moderation/StaffInvitation.php,66,accept,Cache::lock,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
 app/Support/Moderation/StaffInvitation.php,74,accept,DB::transaction,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
 app/Support/Moderation/StaffInvitation.php,75,accept,lockForUpdate,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
