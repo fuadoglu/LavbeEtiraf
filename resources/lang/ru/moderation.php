@@ -188,6 +188,7 @@ return [
     'priority_urgent' => 'Срочный',
     'priority_legal' => 'Правовое уведомление',
     'report_submissions' => 'Жалобы в этой группе',
+    'report_details_expired' => 'Пояснение удалено по истечении срока хранения.',
     'reason_no_violation' => 'Нарушений не обнаружено',
     'dismiss_report' => 'Отклонить жалобу',
     'hide_reported_content' => 'Скрыть материал и закрыть жалобу',

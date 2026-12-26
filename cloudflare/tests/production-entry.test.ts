@@ -658,12 +658,12 @@ test("retention at 03:17 UTC applies 30/90/30 days, respects holds and skips unr
         ).toBe(3);
         expect(
             await count(
-                "SELECT COUNT(*) n FROM reader_report_submissions WHERE encrypted_details IS NULL",
+                "SELECT COUNT(*) n FROM reader_report_submissions WHERE typeof(encrypted_details)='text' AND encrypted_details LIKE 'expired:v1:%'",
             ),
         ).toBe(1);
         expect(
             await count(
-                "SELECT COUNT(*) n FROM reader_report_submissions WHERE story=14 AND encrypted_details IS NULL",
+                "SELECT COUNT(*) n FROM reader_report_submissions WHERE story=14 AND typeof(encrypted_details)='text' AND encrypted_details LIKE 'expired:v1:%'",
             ),
         ).toBe(1);
         expect(

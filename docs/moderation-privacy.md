@@ -68,6 +68,10 @@ Hər versiyanın baxışında oxucuya görünəcək imza göstərilir. Müəllif
 
 İcma və hüquqi şikayətləri eyni məzmuna aid olsalar da ayrı-ayrılıqda araşdır. Şikayət və etiraz səhifələrində məzmunun cari vəziyyəti və varsa, son görünürlük qərarının səbəbi və vaxtı göstərilir. Şikayəti rədd etmək üçün yalnız “Pozuntu yoxdur” səbəbi qəbul olunur. Gizlətmə qərarı uyğun pozuntu səbəbi tələb edir. Hədəf artıq gizlədilibsə, ikinci işi ayrıca əsaslandıraraq bağlamaq mümkündür. Əvvəlki gizlətmə qərarı ləğv olunubsa və ya onu yeni qərar əvəz edibsə, köhnə etirazı bağlamaq cari məzmunu dəyişmir. Hər yekun qərar jurnalda qalır. Baxış zamanı dəyişmiş işi yenidən açmaq lazımdır.
 
+Cloudflare-də şikayət qrupu bağlandıqdan [90 gün sonra](delivery/cloudflare/production.md) planlayıcı izahın şifrəli mətnini silir. Etiraf üzrə gözləyən şikayət, etiraz və ya saxlama qərarı varsa, mətn qorunur. Moderator tarixçədə silinmiş izahın yerində müddətin bitdiyini, yanında isə səbəb və göndəriş tarixini görür. Əvvəldən boş izaha bu bildiriş əlavə edilmir. Eyni göndəriş qrupun sayını artırmır. Yeni faktla açılan qrupda moderator yeni izahı oxuyub qərar verə bilir.
+
+Silinmə işarəsi hər göndərişə ayrıca imzalanır. Şifrəli mətn, göndərişin yoxlama dəyəri və ya silinmə işarəsi uyğun gəlməzsə, baxış dayandırılır. Köhnə qeyddə mətn yoxdursa və yoxlama dəyəri boş izaha uyğun gəlmirsə, planlı silinməni təsdiqləmək olmur. Belə qeydi avtomatik silinmiş sayma.
+
 Etiraf və iştirak qərarlarında forma və xidmət eyni səbəb qaydasını tətbiq edir. Təsdiq üçün yalnız “Pozuntu yoxdur” seçilir. Rədd, düzəliş istəyi və gizlətmə üçün məxfilik, təqib, təhdid, spam, uyğun olmayan açıq məzmun, hüquqi pozuntu və ya digər əsas seçilməlidir. Bərpa zamanı həll olunmuş səbəbi göstərmək mümkündür. Daimi silməni yalnız admin hüquqi səbəb və ayrıca təsdiqlə həyata keçirir. Uyğunsuz qərar və səbəb məzmunu dəyişmir, qərar jurnalı və yayım hadisəsi yaratmır.
 
 ## AI ilə baxış və məxfilik

@@ -188,6 +188,7 @@ return [
     'priority_urgent' => 'Urgente',
     'priority_legal' => 'Segnalazione legale',
     'report_submissions' => 'Segnalazioni del gruppo',
+    'report_details_expired' => 'La spiegazione è stata eliminata alla scadenza del periodo di conservazione.',
     'reason_no_violation' => 'Nessuna violazione riscontrata',
     'dismiss_report' => 'Archivia segnalazione',
     'hide_reported_content' => 'Nascondi il contenuto e chiudi la segnalazione',

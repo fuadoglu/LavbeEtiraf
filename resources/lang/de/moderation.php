@@ -188,6 +188,7 @@ return [
     'priority_urgent' => 'Dringend',
     'priority_legal' => 'Rechtlicher Hinweis',
     'report_submissions' => 'Einzelmeldungen dieser Gruppe',
+    'report_details_expired' => 'Die Erläuterung wurde nach Ablauf der Aufbewahrungsfrist gelöscht.',
     'reason_no_violation' => 'Kein Verstoß festgestellt',
     'dismiss_report' => 'Meldung zurückweisen',
     'hide_reported_content' => 'Inhalt verbergen und Meldung abschließen',

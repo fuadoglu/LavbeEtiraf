@@ -25,7 +25,7 @@ export function freshToken() {
 }
 export const digest = async (value: string) =>
     hex(await crypto.subtle.digest("SHA-256", bytes(value)));
-export async function recoveryHash(c: C, value: string) {
+export async function recoveryHash(c: Pick<C, "env">, value: string) {
     if (!c.env.TEST_KEY?.startsWith("base64:"))
         throw Error("Missing local binding");
     const key = await crypto.subtle.importKey(

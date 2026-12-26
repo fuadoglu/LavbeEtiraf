@@ -188,6 +188,7 @@ return [
     'priority_urgent' => 'Dringend',
     'priority_legal' => 'Juridische melding',
     'report_submissions' => 'Meldingen in deze groep',
+    'report_details_expired' => 'De toelichting is verwijderd toen de bewaartermijn verstreek.',
     'reason_no_violation' => 'Geen overtreding vastgesteld',
     'dismiss_report' => 'Melding afwijzen',
     'hide_reported_content' => 'Inhoud verbergen en melding sluiten',

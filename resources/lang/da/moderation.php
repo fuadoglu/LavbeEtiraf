@@ -188,6 +188,7 @@ return [
     'priority_urgent' => 'Haster',
     'priority_legal' => 'Juridisk henvendelse',
     'report_submissions' => 'Anmeldelser i gruppen',
+    'report_details_expired' => 'Forklaringen blev slettet, da opbevaringsperioden udløb.',
     'reason_no_violation' => 'Ingen overtrædelse fundet',
     'dismiss_report' => 'Afvis anmeldelsen',
     'hide_reported_content' => 'Skjul indhold og afslut sagen',

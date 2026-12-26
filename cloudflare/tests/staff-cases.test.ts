@@ -3,6 +3,8 @@ import { parseHTML } from "linkedom";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import catalog from "../.generated/catalog.json";
 import { hash, lab, now } from "./lab";
+import { redact } from "../src/retention";
+import { epoch, sqlTime } from "../src/staff-calendar";
 import { staffBrowser, staffFixture, staffPath } from "./staff-fixture";
 const key = "base64:" + randomBytes(32).toString("base64");
 const token = () => randomBytes(32).toString("base64url");
@@ -68,9 +70,11 @@ async function submit(
     legal = false,
     details = explanation,
     reason = "privacy",
+    visitor = staffBrowser(env),
+    expected = 202,
 ) {
-    const visitor = staffBrowser(env),
-        suffix = "/" + target + "/" + (target === "comment" ? comment : story);
+    const suffix =
+        "/" + target + "/" + (target === "comment" ? comment : story);
     const opened = await visitor.request(
         "/en/" + (legal ? "legal/" : "") + "report" + suffix,
     );
@@ -79,8 +83,8 @@ async function submit(
         "/en/report/" + (legal ? "legal" : "community") + suffix,
         { idempotency_key: command(), details, reason_code: reason },
     );
-    expect(res.status).toBe(202);
-    expect((await res.text()).includes(details)).toBe(false);
+    expect(res.status).toBe(expected);
+    if (details) expect((await res.text()).includes(details)).toBe(false);
 }
 async function challenge(target: "confession" | "comment" = "confession") {
     const visitor = staffBrowser(env, {
@@ -377,6 +381,132 @@ test("comment decisions recheck all versions, retain the approved snapshot and n
     expect(
         await count("moderation_decisions WHERE target_type='comment'"),
     ).toBe(2);
+});
+
+const expireReports = (seconds = 0) =>
+    redact(
+        {
+            DB: env.db,
+            LAB: "synthetic",
+            TEST_KEY: key,
+            TEST_RETENTION: { resolved: 90 },
+        },
+        sqlTime(epoch(now) + (90 * 86400 + seconds) * 1000),
+    );
+
+async function dismissReport(actor: Actor) {
+    const item = await detail(actor, report);
+    expect(
+        (
+            await actor.request(
+                item.action,
+                decide(item.fields, "dismiss", "no_violation"),
+            )
+        ).status,
+    ).toBe(303);
+}
+
+test("a retained group keeps its history, suppresses duplicates and accepts a decision on fresh evidence", async () => {
+    const actor = await reviewer(),
+        other = await staffFixture(env, { admin: false, locales: ["az"] }),
+        reporter = staffBrowser(env),
+        original = (expected: number) =>
+            submit(
+                "confession",
+                false,
+                explanation,
+                "privacy",
+                reporter,
+                expected,
+            );
+    await original(202);
+    await submit("confession", false, "", "spam");
+    await dismissReport(actor);
+    expect(await expireReports(-1)).toBe(0);
+    expect((await detail(actor, report)).html.includes(explanation)).toBe(true);
+    await env.db
+        .prepare("INSERT INTO retention_hold(story,held) VALUES(1,1)")
+        .run();
+    expect(await expireReports()).toBe(0);
+    await env.db
+        .prepare("UPDATE retention_hold SET held=0 WHERE story=1")
+        .run();
+    expect(await expireReports()).toBe(1);
+    expect(await expireReports()).toBe(0);
+    const closed = await detail(actor, report);
+    expect(closed.html.includes(explanation)).toBe(false);
+    expect(closed.doc.querySelectorAll(".moderation-submission").length).toBe(
+        2,
+    );
+    expect(
+        closed.doc.querySelectorAll(".moderation-submission .muted").length,
+    ).toBe(1);
+    expect(
+        closed.doc.querySelector(".moderation-submission .muted")?.textContent,
+    ).toBe("The explanation was deleted when its retention period ended.");
+    expect((await other.request(report)).status).toBe(404);
+    await original(200);
+    expect(
+        await count(
+            "reader_report_groups WHERE status='resolved' AND report_count=2",
+        ),
+    ).toBe(1);
+    const latest = "Synthetic updated evidence";
+    await submit("confession", false, latest, "threat");
+    expect(await expireReports(1)).toBe(0);
+    const reopened = await detail(actor, report);
+    expect(
+        reopened.html.includes(latest) && !reopened.html.includes(explanation),
+    ).toBe(true);
+    expect(
+        reopened.doc.querySelectorAll(".moderation-submission .muted").length,
+    ).toBe(1);
+    expect((await other.request(report)).status).toBe(404);
+    await dismissReport(actor);
+    expect(
+        await count(
+            "reader_report_groups WHERE status='resolved' AND report_count=3",
+        ),
+    ).toBe(1);
+    expect(await count("staff_case_commands WHERE decision='dismiss'")).toBe(2);
+});
+
+test("only an authenticated removal counts as expired, including beside fresh comment evidence", async () => {
+    const actor = await reviewer();
+    await submit("comment");
+    await dismissReport(actor);
+    expect(await expireReports()).toBe(1);
+    await submit("comment", false, "Synthetic new report", "spam");
+    const current = await detail(actor, report);
+    expect(current.html.includes("Synthetic new report")).toBe(true);
+    const changeReason = (reason: string) =>
+        env.db
+            .prepare(
+                "UPDATE reader_report_submissions SET reason_code=? WHERE id=1",
+            )
+            .bind(reason)
+            .run();
+    await changeReason("spam");
+    expect((await actor.request(report)).status).toBe(409);
+    await changeReason("privacy");
+    expect((await actor.request(report)).status).toBe(200);
+    for (const value of [
+        "NULL",
+        "X''",
+        "randomblob(48)",
+        "(SELECT encrypted_details FROM reader_report_submissions WHERE id=1)",
+    ]) {
+        await env.db
+            .prepare(
+                "UPDATE reader_report_submissions SET encrypted_details=" +
+                    value +
+                    " WHERE id=2",
+            )
+            .run();
+        const bad = await actor.request(report);
+        expect(bad.status).toBe(409);
+        expect((await bad.text()).includes("Synthetic new report")).toBe(false);
+    }
 });
 
 test("dismissal, grouped reopening and closure of related evidence preserve visibility and invalidate old decisions", async () => {
