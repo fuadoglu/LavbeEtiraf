@@ -1007,6 +1007,12 @@ Sitemap, lent, tövsiyələr, moderasiya, Search Console və IndexNow üçün t�
 
 Yalnız açıq HTML cavablarını şəxsiyyətsiz say. Könüllü sayımı, unikal oxunuşu və Google hesabatını ayrıca göstər. Oxucu ayrıca sayğacı söndürüb aça bilsin. Operator xidmətlərin ölkə üzrə əhatəsini müstəqil idarə etsin. [Ölçmə müqaviləsi](cloudflare/measurement-search.md) seçimdən əvvəl kukisiz rejimi, imtinanı, büdcəni və geri dönüşü müəyyən edir.
 
+## LAV-188 · Aktiv oxu müddətinin ölçülməsi
+
+**Issue:** [#387](https://github.com/fuadoglu/LavbeEtiraf/issues/387). **Asılılıq:** LAV-169. **Qəbul:** ADV-02, ADV-06, ADV-11.
+
+Taymerin kiçik gecikmələrində aktiv oxu vaxtını itirmə. Yalnız icazəli etiraf səhifəsində fokusda keçən vaxtı hesabla. [Ölçmə qaydası](cloudflare/measurement-search.md) üzrə bir hərəkətdən sonra 15 saniyəlik oxunu və tövsiyə keçidini sintetik brauzerdə yoxla.
+
 ## LAV-170 · GA4 Realtime hesabatının HTTP 429-dan sonra bərpası
 
 **Issue:** [#352](https://github.com/fuadoglu/LavbeEtiraf/issues/352). **Asılılıq:** LAV-169. **Qəbul:** ADV-02.

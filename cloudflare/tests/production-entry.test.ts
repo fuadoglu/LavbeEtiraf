@@ -1286,12 +1286,20 @@ test("GA4 requires consent, eligible anonymous pages, and a matching active sett
                 event: string,
                 fn: (arg: Record<string, unknown>) => void,
             ) => handlers.set(event, fn);
+            let now = 0,
+                focused = true;
+            let tick: () => void;
             const browser = {
                 addEventListener: listen,
+                setInterval(callback: () => void) {
+                    tick = callback;
+                    return 1;
+                },
                 dataLayer: [] as unknown[][],
             };
             let accepted = false;
             const document = {
+                hasFocus: () => focused,
                 visibilityState: "visible",
                 currentScript: {
                     dataset: script.dataset,
@@ -1369,6 +1377,7 @@ test("GA4 requires consent, eligible anonymous pages, and a matching active sett
             runInNewContext(source, {
                 window: browser,
                 document,
+                performance: { now: () => now },
                 navigator: { onLine: true },
                 clearTimeout,
                 clearInterval,
@@ -1421,6 +1430,56 @@ test("GA4 requires consent, eligible anonymous pages, and a matching active sett
                 page_title: catalog.site,
                 page_referrer: "",
             });
+            const reads = () =>
+                childConsole.dataLayer.filter(
+                    (entry) =>
+                        entry[0] === "event" && entry[1] === "active_read_15s",
+                );
+            if (surface === "confession") {
+                const key = (isTrusted = true) =>
+                    handlers.get("keydown")!({ isTrusted });
+                const advance = (ms: number) => {
+                    now += ms;
+                    tick();
+                };
+                key(false);
+                for (let i = 0; i < 16; i++) advance(1000);
+                key();
+                advance(30000);
+                key();
+                advance(-1000);
+                key();
+                focused = false;
+                advance(500);
+                focused = true;
+                for (let i = 0; i < 16; i++) advance(1000);
+                key();
+                handlers.get("blur")!({});
+                advance(1000);
+                key();
+                handlers.get("offline")!({});
+                advance(1000);
+                handlers.get("online")!({});
+                await refresh();
+                advance(1000);
+
+                // One gesture suffices even when callbacks alternate between
+                // slightly more and slightly less than one second.
+                key();
+                for (let i = 0; i < 7; i++) {
+                    advance(1010);
+                    advance(990);
+                }
+                advance(999);
+                expect(reads()).toHaveLength(0);
+                advance(1);
+                expect(reads()).toHaveLength(1);
+                key();
+                advance(1000);
+                expect(reads()).toHaveLength(1);
+            } else {
+                expect(handlers.has("keydown")).toBe(false);
+            }
             handlers.get("storage")!({
                 key: "lavbe-consent-revoked",
                 newValue: "analytics",
@@ -1430,7 +1489,7 @@ test("GA4 requires consent, eligible anonymous pages, and a matching active sett
             expect(browser.dataLayer).toHaveLength(0);
             expect(
                 childConsole.dataLayer.filter((x) => x[0] === "event"),
-            ).toHaveLength(1);
+            ).toHaveLength(surface === "confession" ? 2 : 1);
             expect(appended).toHaveLength(1);
         }
         await storage
@@ -1600,6 +1659,7 @@ test("GA-02/03/04: isolated browser traffic, real interaction, revalidation and 
     });
     const ctx = await browser.newContext({ serviceWorkers: "block" });
     const page = await ctx.newPage();
+    const next = randomUUID();
     const events: {
         name: string;
         fields: Record<string, string>;
@@ -1754,6 +1814,7 @@ test("GA-02/03/04: isolated browser traffic, real interaction, revalidation and 
             if (
                 [
                     id,
+                    next,
                     "Synthetic",
                     "CANARY",
                     "@example.invalid",
@@ -1799,6 +1860,7 @@ test("GA-02/03/04: isolated browser traffic, real interaction, revalidation and 
             ]);
             expect(events).toHaveLength(1);
             await page.locator(".confession-stats").scrollIntoViewIfNeeded();
+            await page.keyboard.press("Shift");
             await page.waitForTimeout(2150);
             expect(events).toHaveLength(1);
             expect(
@@ -1887,10 +1949,18 @@ test("GA-02/03/04: isolated browser traffic, real interaction, revalidation and 
             .locator(".confession-detail .confession-stats")
             .first()
             .scrollIntoViewIfNeeded();
-        for (let i = 0; i < 9; i++) {
-            await page.keyboard.press("Shift");
-            await page.waitForTimeout(2000);
-        }
+        await Promise.all([
+            page.waitForResponse(
+                (response) =>
+                    response.url() === collector &&
+                    !!response
+                        .request()
+                        .postData()
+                        ?.includes("active_read_15s"),
+                { timeout: 20000 },
+            ),
+            page.keyboard.press("Shift"),
+        ]);
         expect(events.filter((e) => e.name === "page_view")).toHaveLength(2);
         expect(events.filter((e) => e.name === "active_read_15s")).toHaveLength(
             1,
@@ -1957,6 +2027,40 @@ test("GA-02/03/04: isolated browser traffic, real interaction, revalidation and 
             (await ctx.cookies()).some((c) => c.name.startsWith("_ga")),
         ).toBe(false);
         expect(events.filter((e) => e.name === "page_view")).toHaveLength(5);
+
+        await storage
+            .prepare(insert)
+            .bind(
+                ...values({
+                    public_id: next,
+                    locale: "az",
+                    category_key: "friends",
+                    subtopic: null,
+                    status: "public",
+                    published_at: "2020-01-02 00:00:00",
+                    title: "Synthetic recommendation",
+                    body: "Synthetic second story",
+                }),
+            )
+            .run();
+        await load(path);
+        const link = page.locator("a.recommended-story-link");
+        await link.evaluate((node) =>
+            node.dispatchEvent(new Event("click", { bubbles: true })),
+        );
+        expect(events.some((e) => e.name === "next_confession")).toBe(false);
+        await link.click();
+        await page.waitForURL(origin + "/az/confession/" + next);
+        await page.waitForLoadState("networkidle");
+        const clicks = events.filter((e) => e.name === "next_confession");
+        expect(clicks).toHaveLength(1);
+        expect(clicks[0]?.fields).toEqual({
+            content_locale: "az",
+            page_type: "confession",
+            page_location: origin + "/az/confession",
+            page_title: catalog.site,
+            page_referrer: "",
+        });
         expect(unexpected).toEqual([]);
     } finally {
         await browser.close();

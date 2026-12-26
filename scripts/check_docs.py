@@ -130,6 +130,9 @@ def check_catalog(root, catalog, contract, report):
         report.check("other" in forms and len(forms) == len(set(forms)), f"{code}: invalid cardinal forms.")
 
 
+EXPECTED_WORK_IDS.add("LAV-188")
+
+
 def check_backlog(root, report):
     backlog = (root / "docs/delivery/backlog.md").read_text(encoding="utf-8")
     acceptance = (root / "docs/delivery/acceptance.md").read_text(encoding="utf-8")
