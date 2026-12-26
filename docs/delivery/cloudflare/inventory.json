@@ -1,10 +1,10 @@
 {
   "definitions": {
-    "get": 54,
+    "get": 55,
     "post": 58,
     "match": 1
   },
-  "runtime_routes": 118,
+  "runtime_routes": 119,
   "routes": [
     {
       "domain": null,
@@ -28,7 +28,7 @@
       "middleware": [
         "web"
       ],
-      "path": "routes/web.php:270",
+      "path": "routes/web.php:278",
       "dynamic": false,
       "environment": "local/testing"
     },
@@ -41,7 +41,7 @@
       "middleware": [
         "web"
       ],
-      "path": "routes/web.php:276",
+      "path": "routes/web.php:284",
       "dynamic": false,
       "environment": "web"
     },
@@ -152,7 +152,7 @@
         "App\\Http\\Middleware\\ValidatePaginationParameters",
         "App\\Http\\Middleware\\NormalizeFeedPage"
       ],
-      "path": "routes/web.php:251",
+      "path": "routes/web.php:259",
       "dynamic": true,
       "environment": "web"
     },
@@ -525,7 +525,7 @@
         "App\\Http\\Middleware\\SetLocale",
         "App\\Http\\Middleware\\ValidatePaginationParameters"
       ],
-      "path": "routes/web.php:90",
+      "path": "routes/web.php:98",
       "dynamic": true,
       "environment": "web"
     },
@@ -2015,6 +2015,21 @@
       "path": null,
       "dynamic": true,
       "environment": "web"
+    },
+    {
+      "domain": null,
+      "method": "GET|HEAD",
+      "uri": "{locale}/{publisher}",
+      "name": "publisher.page",
+      "action": "Closure",
+      "middleware": [
+        "web",
+        "App\\Http\\Middleware\\SetLocale",
+        "App\\Http\\Middleware\\ValidatePaginationParameters"
+      ],
+      "path": "routes/web.php:90",
+      "dynamic": true,
+      "environment": "web"
     }
   ],
   "files": {
@@ -2392,6 +2407,7 @@
       "resources/lang/az/panel.php",
       "resources/lang/az/participation.php",
       "resources/lang/az/placements.php",
+      "resources/lang/az/publisher.php",
       "resources/lang/az/reports.php",
       "resources/lang/az/staff_outcomes.php",
       "resources/lang/az/staffflow.php",
@@ -2425,6 +2441,7 @@
       "resources/lang/da/panel.php",
       "resources/lang/da/participation.php",
       "resources/lang/da/placements.php",
+      "resources/lang/da/publisher.php",
       "resources/lang/da/reports.php",
       "resources/lang/da/staff_outcomes.php",
       "resources/lang/da/staffflow.php",
@@ -2458,6 +2475,7 @@
       "resources/lang/de/panel.php",
       "resources/lang/de/participation.php",
       "resources/lang/de/placements.php",
+      "resources/lang/de/publisher.php",
       "resources/lang/de/reports.php",
       "resources/lang/de/staff_outcomes.php",
       "resources/lang/de/staffflow.php",
@@ -2491,6 +2509,7 @@
       "resources/lang/en/panel.php",
       "resources/lang/en/participation.php",
       "resources/lang/en/placements.php",
+      "resources/lang/en/publisher.php",
       "resources/lang/en/reports.php",
       "resources/lang/en/staff_outcomes.php",
       "resources/lang/en/staffflow.php",
@@ -2524,6 +2543,7 @@
       "resources/lang/es/panel.php",
       "resources/lang/es/participation.php",
       "resources/lang/es/placements.php",
+      "resources/lang/es/publisher.php",
       "resources/lang/es/reports.php",
       "resources/lang/es/staff_outcomes.php",
       "resources/lang/es/staffflow.php",
@@ -2557,6 +2577,7 @@
       "resources/lang/fi/panel.php",
       "resources/lang/fi/participation.php",
       "resources/lang/fi/placements.php",
+      "resources/lang/fi/publisher.php",
       "resources/lang/fi/reports.php",
       "resources/lang/fi/staff_outcomes.php",
       "resources/lang/fi/staffflow.php",
@@ -2590,6 +2611,7 @@
       "resources/lang/fr/panel.php",
       "resources/lang/fr/participation.php",
       "resources/lang/fr/placements.php",
+      "resources/lang/fr/publisher.php",
       "resources/lang/fr/reports.php",
       "resources/lang/fr/staff_outcomes.php",
       "resources/lang/fr/staffflow.php",
@@ -2623,6 +2645,7 @@
       "resources/lang/it/panel.php",
       "resources/lang/it/participation.php",
       "resources/lang/it/placements.php",
+      "resources/lang/it/publisher.php",
       "resources/lang/it/reports.php",
       "resources/lang/it/staff_outcomes.php",
       "resources/lang/it/staffflow.php",
@@ -2656,6 +2679,7 @@
       "resources/lang/ja/panel.php",
       "resources/lang/ja/participation.php",
       "resources/lang/ja/placements.php",
+      "resources/lang/ja/publisher.php",
       "resources/lang/ja/reports.php",
       "resources/lang/ja/staff_outcomes.php",
       "resources/lang/ja/staffflow.php",
@@ -2689,6 +2713,7 @@
       "resources/lang/ko/panel.php",
       "resources/lang/ko/participation.php",
       "resources/lang/ko/placements.php",
+      "resources/lang/ko/publisher.php",
       "resources/lang/ko/reports.php",
       "resources/lang/ko/staff_outcomes.php",
       "resources/lang/ko/staffflow.php",
@@ -2722,6 +2747,7 @@
       "resources/lang/nb/panel.php",
       "resources/lang/nb/participation.php",
       "resources/lang/nb/placements.php",
+      "resources/lang/nb/publisher.php",
       "resources/lang/nb/reports.php",
       "resources/lang/nb/staff_outcomes.php",
       "resources/lang/nb/staffflow.php",
@@ -2755,6 +2781,7 @@
       "resources/lang/nl/panel.php",
       "resources/lang/nl/participation.php",
       "resources/lang/nl/placements.php",
+      "resources/lang/nl/publisher.php",
       "resources/lang/nl/reports.php",
       "resources/lang/nl/staff_outcomes.php",
       "resources/lang/nl/staffflow.php",
@@ -2788,6 +2815,7 @@
       "resources/lang/pl/panel.php",
       "resources/lang/pl/participation.php",
       "resources/lang/pl/placements.php",
+      "resources/lang/pl/publisher.php",
       "resources/lang/pl/reports.php",
       "resources/lang/pl/staff_outcomes.php",
       "resources/lang/pl/staffflow.php",
@@ -2821,6 +2849,7 @@
       "resources/lang/pt-BR/panel.php",
       "resources/lang/pt-BR/participation.php",
       "resources/lang/pt-BR/placements.php",
+      "resources/lang/pt-BR/publisher.php",
       "resources/lang/pt-BR/reports.php",
       "resources/lang/pt-BR/staff_outcomes.php",
       "resources/lang/pt-BR/staffflow.php",
@@ -2856,6 +2885,7 @@
       "resources/lang/ru/panel.php",
       "resources/lang/ru/participation.php",
       "resources/lang/ru/placements.php",
+      "resources/lang/ru/publisher.php",
       "resources/lang/ru/reports.php",
       "resources/lang/ru/staff_outcomes.php",
       "resources/lang/ru/staffflow.php",
@@ -2889,6 +2919,7 @@
       "resources/lang/sv/panel.php",
       "resources/lang/sv/participation.php",
       "resources/lang/sv/placements.php",
+      "resources/lang/sv/publisher.php",
       "resources/lang/sv/reports.php",
       "resources/lang/sv/staff_outcomes.php",
       "resources/lang/sv/staffflow.php",
@@ -2922,6 +2953,7 @@
       "resources/lang/tr/panel.php",
       "resources/lang/tr/participation.php",
       "resources/lang/tr/placements.php",
+      "resources/lang/tr/publisher.php",
       "resources/lang/tr/reports.php",
       "resources/lang/tr/staff_outcomes.php",
       "resources/lang/tr/staffflow.php",

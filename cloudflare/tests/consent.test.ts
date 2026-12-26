@@ -143,6 +143,17 @@ test("first visit grants nothing, saved preferences are independent, lab adapter
         ).status,
     ).toBe(422);
 });
+test("a cookie choice keeps the current publisher page without query parameters", async () => {
+    for (const slug of ["about", "contact", "editorial-policy"]) {
+        const r = await post("/reader-consent", {
+            choice: "decline",
+            return_to: "/az/" + slug + "?ignore=1",
+        });
+        expect(r.status).toBe(303);
+        expect(r.headers.get("Location")).toBe("/az/" + slug);
+    }
+});
+
 test("unsafe redirect destinations and malformed choices cannot set arbitrary preferences", async () => {
     for (const return_to of [
         "//host.invalid",

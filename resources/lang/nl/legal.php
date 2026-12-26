@@ -89,7 +89,7 @@ return [
             ],
         ],
     ],
-    'operator' => ['title' => 'Servicemonteur', 'body' => 'Op :site_domain verschijnen anonieme verhalen en reacties van lezers. Moderators beoordelen inzendingen en behandelen meldingen. Wil je iets over een specifieke bijdrage doorgeven, gebruik dan de meldoptie bij die bijdrage.'],
+    'operator' => ['title' => 'Beheerder van Lavbe', 'body' => 'Op :site_domain verschijnen anonieme verhalen en reacties van lezers. Moderators beoordelen inzendingen en behandelen meldingen. Wil je iets over een specifieke bijdrage doorgeven, gebruik dan de meldoptie bij die bijdrage.'],
     'rights' => 'Afhankelijk van de toepasselijke wetgeving kun je vragen om inzage, correctie, verwijdering of beperking van de verwerking, bezwaar maken of een klacht indienen bij een privacytoezichthouder. Geef aan om welke gegevens het gaat en wat je wilt laten doen.',
     'contact_unavailable' => 'Het contactadres voor privacyverzoeken is nog niet gepubliceerd.',
     'contact_label' => 'Contact voor privacyvragen',

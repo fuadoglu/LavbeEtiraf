@@ -45,7 +45,7 @@ Yığım zamanı kataloq 17 dil üzrə açarları, parametr yerlərini, cəm for
 
 ## CF-05 · Texniki SEO
 
-`npm test` 1 939 Laravel sorğusunu müqayisə edir. Tam sintetik kataloq üçün yığımdan sonra bu əmri işə sal.
+`npm test` 1 990 Laravel sorğusunu müqayisə edir. Tam sintetik kataloq üçün yığımdan sonra bu əmri işə sal.
 
 ```sh
 LAVBE_FULL_CRAWL=1 ./node_modules/.bin/vitest run tests/parity.test.ts --maxWorkers=1 --testTimeout=90000 --hookTimeout=90000
