@@ -19,7 +19,10 @@ const devices = ["DESKTOP", "MOBILE", "TABLET"];
 export const searchJobsSql = `SELECT service,state,attempted_at,last_success,next_at,
     json_extract(evidence,'$.scope') scope,json_extract(evidence,'$.last') last,
     json_extract(evidence,'$.days') days,json_extract(evidence,'$.locale') locale,
-    json_extract(evidence,'$.localeDays') localeDays,json_extract(evidence,'$.warnings') warnings,
+    json_extract(evidence,'$.hostDays') hostDays,json_extract(evidence,'$.localeDays') localeDays,
+    json_extract(evidence,'$.rows') breakdownRows,json_extract(evidence,'$.coveredDays') coveredDays,
+    json_extract(evidence,'$.impressionDays') impressionDays,json_extract(evidence,'$.missingDetails') missingDetails,
+    json_extract(evidence,'$.warnings') warnings,
     json_extract(evidence,'$.submitted') submitted,json_extract(evidence,'$.pending') pending,
     json_extract(evidence,'$.downloaded') downloaded,json_extract(evidence,'$.errors') errors,
     json_extract(evidence,'$.sampled') sampled
@@ -173,6 +176,11 @@ export async function searchReport(
             <dd>{String(value ?? g.unknown)}</dd>
         </div>
     );
+    const days = (n: unknown, total: unknown = 28) =>
+        typeof n === "number" && typeof total === "number" && total > 0
+            ? n + " / " + total
+            : null;
+    const breakdown = t.device + " / " + g.country;
     const measures = (rows: Row[]) => {
         const total = summary(rows);
         return (
@@ -257,13 +265,43 @@ export async function searchReport(
                                                 current.last,
                                             )}
                                             {field(
-                                                e.daily,
-                                                current.days == null
-                                                    ? null
-                                                    : current.days + " / 28",
+                                                g.search_property_days,
+                                                days(current.days),
+                                            )}
+                                            {field(
+                                                g.search_host_days,
+                                                days(current.hostDays),
                                             )}
                                             {field(e.locale, current.locale)}
-                                            {field(e.daily, current.localeDays)}
+                                            {field(
+                                                g.search_days +
+                                                    " · " +
+                                                    e.locale,
+                                                days(current.localeDays),
+                                            )}
+                                            {field(
+                                                g.search_impression_days,
+                                                current.impressionDays,
+                                            )}
+                                            {field(
+                                                g.search_days +
+                                                    " · " +
+                                                    breakdown,
+                                                days(
+                                                    current.coveredDays,
+                                                    current.localeDays,
+                                                ),
+                                            )}
+                                            {field(
+                                                g.search_missing_details,
+                                                current.missingDetails,
+                                            )}
+                                            {field(
+                                                g.search_rows +
+                                                    " · " +
+                                                    breakdown,
+                                                current.breakdownRows,
+                                            )}
                                         </>
                                     )}
                                     {key === "sitemap" && current && (

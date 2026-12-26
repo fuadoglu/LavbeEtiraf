@@ -13,11 +13,16 @@ import {
     target,
     scheduledSearch,
     inspectionLimit,
+    daily,
     property,
     metricRows,
     classify,
 } from "../src/search-console";
-import { searchHealth, searchJobsSql } from "../src/search-report";
+import {
+    searchHealth,
+    searchJobsSql,
+    searchReport,
+} from "../src/search-report";
 import {
     authorizeProduction,
     productionOrigin as host,
@@ -25,6 +30,7 @@ import {
 import type { Bindings } from "../src/data";
 import { sqlTime } from "../src/staff-calendar";
 import { Hono } from "hono";
+import { parseHTML } from "linkedom";
 import { markVisit, finishVisit } from "../src/local-counts";
 
 import { languages } from "../src/data";
@@ -551,6 +557,200 @@ test("SC-01: Worker accepts the Google request policy and never follows a redire
     } finally {
         await runtime.dispose();
     }
+});
+
+test("SC-02: isolate partial scope coverage and preserve the last import on malformed envelopes", async () => {
+    await prepare();
+    const cycle = languages.length * 15;
+    const scope = "sc-domain:lavbe.com";
+    const date = (i: number) => sqlTime(base - (3 + i) * 86400000).slice(0, 10);
+    const metric = (i: number, device?: string) => ({
+        keys: device ? [date(i), device, "usa"] : [date(i)],
+        clicks: 0,
+        impressions: i === 11 ? 0 : 2,
+        position: 1,
+    });
+    let calls = 0;
+    let details: unknown = {
+        rows: [metric(0, "DESKTOP"), metric(0, "MOBILE")],
+    };
+    let complete = false;
+    const send: typeof fetch = async (input, init) => {
+        const url = String(input);
+        if (url.endsWith("/token"))
+            return Response.json({ access_token: "fixture" });
+        if (url.endsWith("/sites"))
+            return Response.json({
+                siteEntry: [
+                    { siteUrl: scope, permissionLevel: "siteFullUser" },
+                ],
+            });
+        if (!url.endsWith("/searchAnalytics/query")) return Response.json({});
+        const stage = ++calls;
+        const dims = JSON.parse(String(init?.body)).dimensions;
+        if (stage === 4) {
+            expect(dims).toEqual(["date", "device", "country"]);
+            return Response.json(details);
+        }
+        expect(dims).toEqual(["date"]);
+        const length = complete ? 28 : [15, 14, 12][stage - 1]!;
+        return Response.json({
+            rows: Array.from({ length }, (_, i) => metric(i)),
+        });
+    };
+    const sync = async (tick: number) => {
+        calls = 0;
+        await scheduledSearch(runtime(tick * cycle), secret, send);
+        expect(calls).toBe(4);
+        return (
+            await site.db
+                .prepare(searchJobsSql)
+                .all<Record<string, string | number | null>>()
+        ).results;
+    };
+    const jobs = await sync(0);
+    const performance = jobs.find((r) => r.service === "performance")!;
+    expect(performance).toMatchObject({
+        state: "partial",
+        days: 15,
+        hostDays: 14,
+        localeDays: 12,
+        impressionDays: 11,
+        coveredDays: 1,
+        missingDetails: 10,
+        breakdownRows: 2,
+    });
+    const panel = async (rows: typeof jobs, at: number, l = languages[0]!) => {
+        const env = runtime(at * cycle);
+        const app = new Hono<ReaderApp>();
+        app.get("/", async (c) => {
+            c.set("now", env.CLOCK!);
+            return c.html(
+                await searchReport(
+                    c,
+                    l,
+                    "2026-12",
+                    {},
+                    searchHealth(rows, l, env.CLOCK!, true),
+                ),
+            );
+        });
+        const html = await (await app.fetch(new Request(host), env)).text();
+        const node = parseHTML(html).document.querySelector(
+            '[data-search-job="performance"]',
+        )!;
+        return new Map(
+            [...node.querySelectorAll("dt")].map((dt) => [
+                dt.textContent,
+                dt.nextElementSibling?.textContent,
+            ]),
+        );
+    };
+    for (const l of languages) {
+        const labels = await panel(jobs, 0, l);
+        const g = l.growth,
+            group = l.telemetry.device + " / " + g.country;
+        expect(labels.get(g.search_property_days)).toBe("15 / 28");
+        expect(labels.get(g.search_host_days)).toBe("14 / 28");
+        expect(labels.get(g.search_days + " · " + l.evidence.locale)).toBe(
+            "12 / 28",
+        );
+        expect(labels.get(g.search_impression_days)).toBe("11");
+        expect(labels.get(g.search_days + " · " + group)).toBe("1 / 12");
+        expect(labels.get(g.search_missing_details)).toBe("10");
+        expect(labels.get(g.search_rows + " · " + group)).toBe("2");
+    }
+    const old = jobs.map((r) => ({
+        ...r,
+        coveredDays: null,
+        missingDetails: null,
+        impressionDays: null,
+    }));
+    const g = languages[0]!.growth;
+    expect((await panel(old, 0)).get(g.search_impression_days)).toBe(g.unknown);
+    const other = jobs.map((r) =>
+        r === performance ? { ...r, scope: host + "/" } : r,
+    );
+    expect((await panel(other, 0)).has(g.search_missing_details)).toBe(false);
+    const saved = async () =>
+        await site.db
+            .prepare(
+                "SELECT count(*) n,max(updated_at) imported FROM search_devices",
+            )
+            .first();
+    const before = await saved();
+    details = "invalid payload";
+    const invalid = await sync(1);
+    expect(invalid.find((r) => r.service === "performance")).toMatchObject({
+        state: "partial",
+        last_success: runtime().CLOCK,
+        attempted_at: runtime(cycle).CLOCK,
+        breakdownRows: 2,
+    });
+    expect((await panel(invalid, 1)).has(g.search_missing_details)).toBe(false);
+    expect(await saved()).toEqual(before);
+
+    for (const [index, malformed] of [
+        null,
+        false,
+        42,
+        [],
+        { rows: "bad" },
+        { rows: null },
+    ].entries()) {
+        let n = 0;
+        await expect(
+            daily(
+                site.db,
+                runtime(cycle).CLOCK!,
+                "https://example.invalid",
+                async <T>() => {
+                    return (
+                        ++n === (index % 4) + 1
+                            ? malformed
+                            : { rows: [metric(0)] }
+                    ) as T;
+                },
+            ),
+        ).rejects.toMatchObject({ state: "partial" });
+    }
+    expect(
+        await site.db
+            .prepare("SELECT max(updated_at) FROM search_daily")
+            .first("max(updated_at)"),
+    ).toBe(runtime().CLOCK);
+    for (const [index, empty] of [{}, { rows: [] }].entries()) {
+        details = empty;
+        const response = (await sync(2 + index)).find(
+            (r) => r.service === "performance",
+        );
+        expect(response).toMatchObject({
+            state: "partial",
+            last_success: runtime((2 + index) * cycle).CLOCK,
+            localeDays: 12,
+            impressionDays: 11,
+            coveredDays: 0,
+            missingDetails: 11,
+            breakdownRows: 0,
+        });
+        expect(await saved()).toEqual(before);
+    }
+    complete = true;
+    details = {
+        rows: Array.from({ length: 28 }, (_, i) => metric(i, "TABLET")),
+    };
+    expect(
+        (await sync(4)).find((r) => r.service === "performance"),
+    ).toMatchObject({
+        state: "data",
+        days: 28,
+        hostDays: 28,
+        localeDays: 28,
+        impressionDays: 27,
+        coveredDays: 28,
+        missingDetails: 0,
+        breakdownRows: 28,
+    });
 });
 
 test("SC-02: final 28-day scope, paginated data, weighted metrics, lease and partial failures", async () => {

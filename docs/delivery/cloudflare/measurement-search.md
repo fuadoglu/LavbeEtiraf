@@ -61,6 +61,12 @@ Worker-də Search Console üzrə ölkə paneli, ölkə seçimi və cihaz bölgü
 
 Daha yeni dil yekunu gəlib bölgü boş qalıbsa, əvvəlki cihaz sətirləri bazada qalır və cari hesabatdan çıxır. Panel məlumat olmadığını göstərir. Təkrar ölkə və cihaz açarı və ya yarımçıq səhifə xətası olduqda bütün əməliyyat əvvəlki uğurlu seçməni qoruyur.
 
+### LAV-194 · Son Search Analytics sorğusunun əhatəsi
+
+Cari hesabatda 28 günlük dövr üzrə Search Console resursu, əsas hostun səhifələri və həmin dəfə sorğulanan dil üçün cavab gələn günlərin sayı ayrıca göstərilir. Dil üzrə göstərim olan günlər ayrıca sayılır. Cihaz və ölkə bölgüsünün əhatəsi dil yekunu olan günlərdən neçəsi üçün ən azı bir bölgü sətrinin gəldiyini göstərir. Göstərim alıb bölgüsü gəlməyən günlərin sayı və həmin sorğunun bölgü sətirlərinin sayı da görünür. Bunlar aylıq filtrdən və gündəlik sətir büdcəsindən ayrıdır. Boş bölgü sıfır trafik demək deyil. Əvvəlki versiyanın hesablamadığı göstərici növbəti uğurlu cəhdədək naməlum qalır.
+
+Dörd sorğunun hər səhifəsində JSON obyekti tələb olunur. Boş obyekt və ya boş `rows` siyahısı etibarlı boş cavabdır. Səhv formatlı nəticə boş cavab kimi işlənmir. Həmin cəhd natamam sayılır və əvvəlki uğurlu məlumat qorunur. Son uğurun vaxtı cari cəhdə və resursa uyğun gəlmirsə, onun göstəriciləri son cəhdin nəticəsi kimi göstərilmir. Əlavə provayder sorğusu və ya xam cavabın saxlanması tələb olunmur.
+
 API ölkə sətirlərini CSV ilə ortaq `growth_performance` açarına yazmır. Əvvəlki qeydin mənbəyini tarix və rəqəm uyğunluğundan çıxarmaq olmaz. Həmin gün və dil üçün API bölgüsü və daha yeni dil yekunu yoxdursa, saxlanmış ölkə sətirləri ayrıca göstərilir. Mənbə dəqiq bilinməyəndə paneldə tire görünür. Yenilənmə vaxtı UTC ilə verilir.
 
 ## C · Köhnə yollar
