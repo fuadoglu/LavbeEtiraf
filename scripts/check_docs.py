@@ -26,7 +26,6 @@ HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*#*\s*$", re.MULTILINE)
 ACCEPTANCE_ID = re.compile(r"\b(?:CF|DOC|BAS|UI|LOC|OWN|ACC|MOD|AI|SEO|ADV|PWA|OPS|CFG|DISC|PAG|FEED|SEARCH|DEMO|BRAND|TAX|CAT|READ|FAV|SHARE)-\d{2}\b")
 ACCEPTANCE_ROW = re.compile(r"^\| (" + ACCEPTANCE_ID.pattern + r") \|", re.MULTILINE)
 EXPECTED_WORK_IDS.update({"LAV-141", "LAV-143"})
-EXPECTED_WORK_IDS.add("LAV-171")
 ISSUE_HEADING = re.compile(r"^## (LAV-\d{3}) · .+$", re.MULTILINE)
 PLACEHOLDER = re.compile(r"\{([a-z][a-z0-9_]*)\}")
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -132,6 +131,9 @@ def check_catalog(root, catalog, contract, report):
     report.check(set(contract["cardinal_forms"]) == set(EXPECTED_LOCALES), "Cardinal forms do not cover the exact locale set.")
     for code, forms in contract["cardinal_forms"].items():
         report.check("other" in forms and len(forms) == len(set(forms)), f"{code}: invalid cardinal forms.")
+
+
+EXPECTED_WORK_IDS.add("LAV-171")
 
 
 def check_backlog(root, report):
