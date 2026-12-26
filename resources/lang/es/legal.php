@@ -47,6 +47,13 @@ return [
             ],
         ],
     ],
+    'advertising' => [
+        'heading' => 'Cookies publicitarias',
+        'cookies' => 'Si los anuncios están activados en una página apta y das tu consentimiento, Google y otros socios publicitarios pueden usar cookies para mostrarte anuncios personalizados según tus visitas anteriores a este y otros sitios.',
+        'choice' => 'Puedes desactivar la personalización de los anuncios de Google en el siguiente enlace. El consentimiento para la publicidad en Lavbe se gestiona por separado.',
+        'settings' => 'Configuración de anuncios de Google',
+        'data' => 'Cómo utiliza Google los datos de los sitios asociados',
+    ],
     'cookies' => [
         'title' => 'Aviso de cookies',
         'body' => 'Las cookies guardan tu sesión y el idioma. La cookie de lectura solo se usa si la permites, durante un máximo de :retention_days días, para contar aperturas de confesiones públicas. Puedes leerlo todo si rechazas. El hash se elimina tras :retention_days días de inactividad; el contador mide aperturas, no lecturas completas.',
@@ -57,7 +64,7 @@ return [
             ],
             [
                 'heading' => 'Cambiar tu elección',
-                'text' => 'Con los controles de abajo puedes permitir o detener el recuento de futuras lecturas en este navegador. Esta elección no autoriza la publicidad. En otro navegador puede que tengas que elegir de nuevo.',
+                'text' => '«Permitir todas» y «Rechazar todas» se aplican a la vez a las estadísticas de lectura, Google Analytics y los anuncios de Google. Si solo cambias las estadísticas de lectura, tus preferencias de analítica y publicidad se mantienen. En otro navegador quizá tengas que volver a elegir.',
             ],
         ],
     ],

@@ -29,6 +29,8 @@ class PublisherPageTest extends TestCase
                     ->assertSeeInOrder($footer)
                     ->assertDontSee('adsbygoogle.js', false)
                     ->assertDontSee('googletagmanager.com', false)
+                    ->assertDontSee('myadcenter.google.com')
+                    ->assertDontSee('policies.google.com/technologies/partner-sites')
                     ->assertDontSee('mailto:', false);
                 $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
                 foreach ($copy['sections'] as $section) {

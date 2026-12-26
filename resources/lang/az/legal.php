@@ -47,6 +47,13 @@ return [
             ],
         ],
     ],
+    'advertising' => [
+        'heading' => 'Reklam kukiləri',
+        'cookies' => 'Reklama razılıq versən, Google və digər reklam tərəfdaşları reklamın aktiv olduğu uyğun səhifələrdə kukilərdən istifadə edə bilər. Bu kukilər Lavbe və başqa saytlara əvvəlki ziyarətlərinə əsasən sənə fərdiləşdirilmiş reklam göstərməyə kömək edir.',
+        'choice' => 'Aşağıdakı keçiddən Google reklamlarının fərdiləşdirilməsini söndürə bilərsən. Lavbe-də reklama verdiyin razılığı ayrıca idarə edirsən.',
+        'settings' => 'Google reklam seçimləri',
+        'data' => 'Google tərəfdaş saytlarındakı məlumatlardan necə istifadə edir',
+    ],
     'cookies' => [
         'title' => 'Kuki bildirişi',
         'body' => 'Brauzer kukiləri sessiyanı və dil seçimini saxlayır. Oxucu kukisi yalnız razılıq verdikdən sonra, ictimai etirafların açılışını saymaq üçün :retention_days günədək işləyir. İmtina etsən də bütün etirafları oxuya bilərsən. Oxucu heşi :retention_days gün fəaliyyətsizlikdən sonra silinir; səhifə açılışları sayılır, tam oxunuş yox.',
@@ -57,7 +64,7 @@ return [
             ],
             [
                 'heading' => 'Seçimini dəyişmək',
-                'text' => 'Aşağıdakı düymələrlə bu brauzerdə gələcək oxunuşların sayılmasına icazə verə və ya razılığını geri götürə bilərsən. Bu seçim reklam razılığı vermir. Başqa brauzerdə seçimi ayrıca etmək lazım gələ bilər.',
+                'text' => '“Hamısına icazə ver” və “Hamısından imtina et” düymələri oxu statistikası, Google Analytics və Google reklamları üçün seçimini birlikdə saxlayır. Yalnız oxu statistikası ayarını dəyişsən, analitika və reklam seçimlərin olduğu kimi qalır. Başqa brauzerdə yenidən seçim etməli ola bilərsən.',
             ],
         ],
     ],

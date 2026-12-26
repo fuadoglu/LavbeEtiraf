@@ -47,6 +47,13 @@ return [
             ],
         ],
     ],
+    'advertising' => [
+        'heading' => 'Annonskakor',
+        'cookies' => 'Om annonser är aktiverade på en lämplig sida och du samtycker kan Google och andra annonspartners använda kakor för att visa dig anpassade annonser utifrån dina tidigare besök på denna och andra webbplatser.',
+        'choice' => 'Du kan stänga av anpassning av Google-annonser via länken nedan. Du hanterar ditt samtycke till annonser på Lavbe separat.',
+        'settings' => 'Googles annonsinställningar',
+        'data' => 'Så använder Google data från partnerwebbplatser',
+    ],
     'cookies' => [
         'title' => 'Cookiemeddelande',
         'body' => 'Webbläsarkakor sparar session och språk. Läsarkakan används bara om du tillåter det, i högst :retention_days dagar, för att räkna öppningar av offentliga bekännelser. Du kan läsa allt även om du tackar nej. Hashen raderas efter :retention_days dagars inaktivitet; räknaren mäter sidöppningar, inte fullständig läsning.',
@@ -57,7 +64,7 @@ return [
             ],
             [
                 'heading' => 'Ändra ditt val',
-                'text' => 'Med knapparna nedan kan du tillåta eller stoppa framtida läsmätning i den här webbläsaren. Valet innebär inget samtycke till reklam. I en annan webbläsare kan du behöva välja på nytt.',
+                'text' => '”Tillåt alla” och ”Avvisa alla” gäller både lässtatistik, Google Analytics och Google-annonser. Om du bara ändrar inställningen för lässtatistik påverkas inte dina val för analys och annonser. I en annan webbläsare kan du behöva välja igen.',
             ],
         ],
     ],

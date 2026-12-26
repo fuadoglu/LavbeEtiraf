@@ -47,6 +47,13 @@ return [
             ],
         ],
     ],
+    'advertising' => [
+        'heading' => 'Informasjonskapsler for annonser',
+        'cookies' => 'Hvis annonser er aktivert på en egnet side og du samtykker, kan Google og andre annonsepartnere bruke informasjonskapsler til å vise deg personlig tilpassede annonser basert på tidligere besøk på dette og andre nettsteder.',
+        'choice' => 'Du kan slå av personlig tilpasning av Google-annonser via lenken nedenfor. Samtykke til annonser på Lavbe administreres separat.',
+        'settings' => 'Annonseinnstillinger for Google',
+        'data' => 'Slik bruker Google data fra partnernettsteder',
+    ],
     'cookies' => [
         'title' => 'Informasjon om informasjonskapsler',
         'body' => 'Nettleserinformasjonskapsler lagrer økt og språk. Leser-informasjonskapselen brukes bare hvis du tillater det, i opptil :retention_days dager, for å telle åpninger av offentlige betroelser. Du kan lese alt hvis du avslår. Hashen slettes etter :retention_days dager uten aktivitet; telleren måler sideåpninger, ikke fullførte lesinger.',
@@ -57,7 +64,7 @@ return [
             ],
             [
                 'heading' => 'Endre valget ditt',
-                'text' => 'Bruk knappene nedenfor for å tillate eller stanse telling av fremtidige åpninger i denne nettleseren. Valget gir ikke samtykke til reklame. I en annen nettleser må du kanskje velge på nytt.',
+                'text' => '«Tillat alle» og «Avslå alle» gjelder både lesestatistikk, Google Analytics og Google-annonser. Hvis du bare endrer valget for lesestatistikk, beholder du valgene for analyse og annonser. I en annen nettleser må du kanskje velge på nytt.',
             ],
         ],
     ],

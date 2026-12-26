@@ -47,6 +47,13 @@ return [
             ],
         ],
     ],
+    'advertising' => [
+        'heading' => 'Werbe-Cookies',
+        'cookies' => 'Wenn Anzeigen auf einer dafür geeigneten Seite aktiviert sind und du einwilligst, können Google und andere Werbepartner Cookies verwenden, um dir anhand deiner früheren Besuche auf dieser und anderen Websites personalisierte Werbung zu zeigen.',
+        'choice' => 'Über den folgenden Link kannst du die Personalisierung von Google-Anzeigen deaktivieren. Deine Einwilligung in Werbung auf Lavbe verwaltest du separat.',
+        'settings' => 'Google-Anzeigeneinstellungen',
+        'data' => 'So verwendet Google Daten von Partnerwebsites',
+    ],
     'cookies' => [
         'title' => 'Cookie-Hinweis',
         'body' => 'Browser-Cookies speichern Sitzung und Sprache. Das Lesecookie wird nur nach deiner Zustimmung bis zu :retention_days Tage lang verwendet, um Aufrufe öffentlicher Geständnisse zu zählen. Auch ohne Zustimmung kannst du alles lesen. Der Leseschlüssel wird nach :retention_days Tagen Inaktivität gelöscht; gezählt werden Seitenaufrufe, keine vollständig gelesenen Beiträge.',
@@ -57,7 +64,7 @@ return [
             ],
             [
                 'heading' => 'Deine Wahl ändern',
-                'text' => 'Unten kannst du die Zählung künftiger Aufrufe für diesen Browser erlauben oder beenden. Die Auswahl umfasst keine Einwilligung in Werbung. Für einen anderen Browser kann eine eigene Auswahl nötig sein.',
+                'text' => '„Alle erlauben“ und „Alle ablehnen“ gelten zusammen für Lesestatistik, Google Analytics und Google-Werbung. Änderst du nur die Lesestatistik, bleiben deine Einstellungen für Analyse und Werbung erhalten. In einem anderen Browser musst du eventuell erneut wählen.',
             ],
         ],
     ],

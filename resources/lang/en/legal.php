@@ -47,6 +47,13 @@ return [
             ],
         ],
     ],
+    'advertising' => [
+        'heading' => 'Advertising cookies',
+        'cookies' => 'If ads are enabled on an eligible page and you agree, Google and other advertising partners may use cookies to show you personalized ads based on previous visits to this and other sites.',
+        'choice' => 'You can turn off personalized Google ads using the link below. Your advertising consent on Lavbe is a separate choice.',
+        'settings' => 'Google ad settings',
+        'data' => 'How Google uses data from partner sites',
+    ],
     'cookies' => [
         'title' => 'Cookie notice',
         'body' => 'Browser cookies maintain your session and language choice. The reader cookie is used for up to :retention_days days only after you allow it, to count opens of public confessions. You can read every confession if you decline. The associated reader hash is deleted after :retention_days days of inactivity; the counter measures page opens, not completed reads.',
@@ -57,7 +64,7 @@ return [
             ],
             [
                 'heading' => 'Changing your choice',
-                'text' => 'Use the controls below to allow or stop future reading measurements in this browser. This choice does not give permission for advertising. A different browser may ask for its own preference.',
+                'text' => '“Allow all” and “Decline all” apply to reading statistics, Google Analytics and Google ads together. Changing only the reading statistics setting leaves your analytics and advertising choices unchanged. You may need to choose again in another browser.',
             ],
         ],
     ],

@@ -47,6 +47,13 @@ return [
             ],
         ],
     ],
+    'advertising' => [
+        'heading' => 'Annoncecookies',
+        'cookies' => 'Hvis annoncer er aktiveret på en egnet side, og du giver samtykke, kan Google og andre annoncepartnere bruge cookies til at vise dig tilpassede annoncer baseret på dine tidligere besøg på dette og andre websites.',
+        'choice' => 'Du kan slå tilpasning af Google-annoncer fra via linket nedenfor. Dit samtykke til annoncer på Lavbe administreres separat.',
+        'settings' => 'Googles annonceindstillinger',
+        'data' => 'Sådan bruger Google data fra partnerwebsites',
+    ],
     'cookies' => [
         'title' => 'Cookie-meddelelse',
         'body' => 'Browsercookies gemmer session og sprog. Læsecookien bruges kun, hvis du tillader det, i op til :retention_days dage, til at tælle åbninger af offentlige bekendelser. Du kan læse alt, hvis du afslår. Hashen slettes efter :retention_days dages inaktivitet; tælleren måler sideåbninger, ikke fuld læsning.',
@@ -57,7 +64,7 @@ return [
             ],
             [
                 'heading' => 'Skift dit valg',
-                'text' => 'Med knapperne nedenfor kan du tillade eller stoppe fremtidig optælling i denne browser. Valget giver ikke samtykke til reklamer. I en anden browser skal du muligvis vælge igen.',
+                'text' => '“Tillad alle” og “Afvis alle” gælder både læsestatistik, Google Analytics og Google-annoncer. Hvis du kun ændrer valget for læsestatistik, beholder du dine valg for analyse og annoncer. I en anden browser skal du måske vælge igen.',
             ],
         ],
     ],

@@ -49,9 +49,38 @@ test("seven informational pages in every language have local sections and no inv
                         text: s.querySelector("p")?.textContent,
                     }),
                 );
-                expect(sections).toEqual(
-                    "sections" in copy ? copy.sections : [],
-                );
+                const expectedSections =
+                    "sections" in copy ? [...copy.sections] : [];
+                const disclosure = name === "privacy" || name === "cookies";
+                const ads = l.legal.advertising;
+                if (disclosure) {
+                    expectedSections.push({
+                        heading: ads.heading,
+                        text: ads.cookies,
+                    });
+                    expect(page.textContent).toContain(ads.choice);
+                }
+                expect(sections).toEqual(expectedSections);
+                for (const [url, label] of [
+                    ["https://myadcenter.google.com/", ads.settings],
+                    [
+                        "https://policies.google.com/technologies/partner-sites",
+                        ads.data,
+                    ],
+                ]) {
+                    const links = d.querySelectorAll(
+                        `[href="${url}"], [src="${url}"]`,
+                    );
+                    expect(links).toHaveLength(disclosure ? 1 : 0);
+                    if (!disclosure) continue;
+                    const link = links[0];
+                    expect(link.localName).toBe("a");
+                    expect(link.textContent).toBe(label);
+                    expect(link.getAttribute("referrerpolicy")).toBe(
+                        "no-referrer",
+                    );
+                    expect(link.getAttribute("rel")).toContain("noreferrer");
+                }
                 expect(page.querySelector('a[href^="mailto:"]')).toBeNull();
                 if (name === "privacy" || name === "data_request")
                     expect(page.textContent).toContain(l.legal.rights);
@@ -64,9 +93,19 @@ test("seven informational pages in every language have local sections and no inv
                         Array.from(page.querySelectorAll("a"), (a) =>
                             a.getAttribute("href"),
                         ),
-                    ).toEqual([base + "data_request", base + "cookies"]);
-                if (name === "cookies")
+                    ).toEqual([
+                        "https://myadcenter.google.com/",
+                        "https://policies.google.com/technologies/partner-sites",
+                        base + "data_request",
+                        base + "cookies",
+                    ]);
+                if (name === "cookies") {
                     expect(page.textContent).toContain(l.legalPage.preference);
+                    const explanation = sections[1]!.text;
+                    expect(explanation).toContain(l.consent.allow_all);
+                    expect(explanation).toContain(l.consent.decline_all);
+                    expect(explanation).toContain("Google Analytics");
+                }
                 const footer = d.querySelector(".site-footer-navigation")!;
                 expect(footer.querySelectorAll("a")).toHaveLength(9);
                 expect(footer.querySelector('a[href$="/operator"]')).toBeNull();
@@ -142,6 +181,10 @@ test("publisher pages and footer are localized without tracking in every languag
                         )
                         .map((a) => a.getAttribute("href")),
                 ).toEqual([base + slug]);
+                expect(html).not.toContain("myadcenter.google.com");
+                expect(html).not.toContain(
+                    "policies.google.com/technologies/partner-sites",
+                );
                 expect(html).not.toMatch(
                     /adsbygoogle\.js|googletagmanager\.com|data-ad-slot|data-lab-ad/,
                 );
