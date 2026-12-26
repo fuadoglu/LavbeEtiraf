@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Confession;
+use App\Support\Lavbe\SearchPreview;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -10,6 +11,24 @@ use Tests\TestCase;
 class ConfessionSearchTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_previews_use_the_same_dotted_i_and_graphemes_as_search(): void
+    {
+        foreach (['az', 'tr'] as $locale) {
+            app()->setLocale($locale);
+            foreach ([
+                ['I və İ', 'i', 'İ'],
+                ['i I', 'ı', 'I'],
+                ['ı i', 'İ', 'i'],
+                ['İ ı', 'I', 'ı'],
+                ["I\u{0307} i", 'i', "I\u{0307}"],
+                ['x👩‍💻 çay', 'cay', 'çay'],
+                ['I', 'i', null],
+            ] as [$body, $term, $match]) {
+                $this->assertSame($match, SearchPreview::make($body, $term, 160)['match'] ?? null);
+            }
+        }
+    }
 
     public function test_search_indexes_literal_fragments_and_tracks_visibility(): void
     {

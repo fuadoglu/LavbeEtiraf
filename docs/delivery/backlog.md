@@ -1102,3 +1102,9 @@ Cihaz siyahısında müsbət tam səhifə nömrəsini yalnız bir dəfə qəbul 
 **Issue:** [#372](https://github.com/fuadoglu/LavbeEtiraf/issues/372). **Asılılıq:** LAV-146, LAV-171. **Qəbul:** MOD-02, MOD-03, MOD-05, LOC-01.
 
 Gizlətmə zamanı gözləyən müəllif cavablarını ləğv et. Bərpadan sonra köhnə təsdiq sorğusu həmin versiyanı yayımlamamalıdır. Cavab sahibinin status səhifəsi, etiraz forması və göndərişi yalnız öz cavabına aid cari qərarı əsas götürür.
+
+## LAV-186 · Dildəki hərflər və axtarışın D1 yükü
+
+**Issue:** [#377](https://github.com/fuadoglu/LavbeEtiraf/issues/377). **Asılılıq:** LAV-179. **Qəbul:** SEARCH-01, SEARCH-02, CF-10.
+
+Vurğulama zamanı uyğunluğu indekslə eyni dil qaydasına görə tap. Təhlükəsiz mətni və orijinal simvolları saxla. Mövcud FTS indeksində kiçik nəticəni birbaşa yoxla, böyük siyahıda uyğun dil üzrə tam sayı və sıralamanı qoru. Hədləri ayrıca yoxla.

@@ -1,7 +1,13 @@
 import { Hono } from "hono";
 import type { Child } from "hono/jsx";
 import catalog from "../.generated/catalog.json";
-import { lang, type Bindings, type Language, type Story } from "./data";
+import {
+    isHosted,
+    lang,
+    type Bindings,
+    type Language,
+    type Story,
+} from "./data";
 import { Icon, Topics } from "./feed";
 import { searchQuery, type SearchFields } from "./search";
 import { csrfToken } from "./session";
@@ -406,6 +412,9 @@ searchPage.on(["GET", "POST"], "/:locale/search", async (c) => {
                       l.code,
                       c.get("now"),
                       fields,
+                      // The synthetic transfer also runs against read-only
+                      // import views with text IDs and no FTS table.
+                      isHosted(c.env),
                   ).all<SearchResult>()
               ).results
             : null;
