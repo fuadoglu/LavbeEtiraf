@@ -25,7 +25,7 @@ Cihaz yaddaşı seçilməyibsə idarəetmə cari sessiya və bərpa vasitəsilə
 
 Qonaq göndərişinin mətni ilk mərhələdə yalnız dəyişməz `pending` versiyasında saxlanır. Açıq oxu sahələri boş, `status=unpublished`, `published_at=NULL` qalır. Sahiblik cədvəlində sessiya ID-si, cihaz açarı və bərpa sirri HMAC-SHA-256 heşləri ilə yoxlanılır. Bərpa tranzaksiyası valideyn etirafı, lazım gəldikdə rəyi və sahiblik sətrini kilidləyir. Sessiya yenilənəndə həmin sessiyanın başqa qonaq yazılarına çıxışı qorunur. Uğurlu bərpa hədəfin `credential_version` dəyərini artırır.
 
-“Mənim” bölməsi `/{locale}/my` və əvvəlki `/{locale}/my/device` ünvanlarında şəxsi, `no-store/noindex` səhifədir. Etiraflar və rəylər ayrıca səhifələnir. Cari sessiyanın və ya könüllü seçilən `lavbe_device` cihaz kukisinin sübutu hər yazı üzrə yoxlanır. “Cihazı unut” müvafiq qonaq sahiblik açarlarını və keçid sessiyasını ləğv edir. Bərpa heşləri saxlanır. Kod `POST /{locale}/my/recover` ilə daxil edilə bilər.
+“Mənim” bölməsi `/{locale}/my` və əvvəlki `/{locale}/my/device` ünvanlarında şəxsi, `no-store/noindex` səhifədir. Etiraflar və rəylər ayrıca səhifələnir. Cari sessiyanın və ya könüllü seçilən `lavbe_device` cihaz kukisinin sübutu hər yazı üzrə yoxlanır. “Cihazı unut” müvafiq qonaq sahiblik açarlarını və keçid sessiyasını ləğv edir. Laravel cihaz kukisini və sorğuda olan köhnə sahiblik kukilərini silir. Serverdəki girişlərin sayı cavab başlıqlarının sayını artırmır. Bərpa heşləri saxlanır. Kod `POST /{locale}/my/recover` ilə daxil edilə bilər.
 
 ## Model və keçidlər
 

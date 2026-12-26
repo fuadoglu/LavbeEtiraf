@@ -80,7 +80,7 @@ Test nəticəsini PR-a əlavə et: mühit, əmr və nəticə. Avtomatik test, br
 | UI-19 | Etiraf detail-də hekayə sırası | Kateqoriya breadcrumb-də bir dəfə görünür; başlıq və lokallaşdırılmış tarix/müəllif hekayədən əvvəl yığcamdır, oxunuş sayğacı hekayədən sonra qalır. Açıq müəllif davamı əməliyyatlar və rəylərdən əvvəl göstərilir; məxfilik və pagination qorunur. |
 | UI-20 | Vahid gündüz/gecə palitrası | Gündüz/gecə fon, səth, mətn və əsas əməl rəngləri dizayn sistemi palitrasına uyğundur; normal mətn kontrastı WCAG AA həddini ödəyir. Fokus, xəta, aktiv seçim, düymə yazısı və reduced-motion mövcud ekranlarda oxunaqlı qalır. |
 | OWN-06 | Cihazdakı yazılar | /my etiraf və rəyləri ayrıca səhifələyir. Sessiya və yadda saxlanan brauzer yalnız öz yazılarına giriş verir. |
-| OWN-07 | Cihazı unut | Cari cihaz və sessiya girişləri ləğv edilir. Yad sessiya və bərpa kodları işlək qalır. |
+| OWN-07 | Cihazı unut | Cari cihaz və sessiya girişləri ləğv edilir. Yad sessiya və bərpa kodları işlək qalır. Laravel yalnız sorğuda olan köhnə sahiblik kukilərini silir. Bir cihazın yazı sayı cavabdakı kuki sayını artırmır. |
 | OPS-04 | Heyət məktubu | Dəvət və sıfırlama kodu yalnız qorunan məktub kanalına çıxır. Log, xəta və URL sirri açıqlamır. |
 | LOC-04 | Etirafın dili | Açıq etirafda başqa dil seçiminin həmin dilin lentinə aparacağı izah olunur. Ləğv cari yazını saxlayır. Orijinal dilə aid canonical dəyişmir. |
 | SEO-05 | Göndərməzdən əvvəl ictimai görünmə bildirişi | 17 dilin hamısında yazı səhifəsi etirafın təsdiqdən sonra ictimai olacağını və axtarış nəticələrində görünə biləcəyini moderator baxışı mətninin yanında bildirir; bütün tərcümə açarları mövcuddur. |
