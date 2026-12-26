@@ -36,6 +36,7 @@ return [
     'draft_clear_short' => 'Borrar borrador',
     'draft_restore_legacy' => 'Restaurar un borrador anterior',
     'draft_conflict' => 'Otra pestaña modificó este borrador. Recarga la página antes de continuar.',
+    'draft_retry_new' => 'Es posible que ya hayamos recibido el envío anterior. Revisa tus publicaciones. ¿Quieres preparar este texto como un envío aparte? No se enviará ahora.',
     'write_rules' => 'normas de envío',
     'write_submit' => 'Enviar para revisión',
     'write_pending_title' => 'Hemos recibido tu historia',

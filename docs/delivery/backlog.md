@@ -1055,6 +1055,12 @@ Worker-də eyni gün və dil üzrə ölkə bölgüsünü [son uğurlu idxaldan](
 
 Hər iki tətbiqdə [cihazdakı qaralamanı](../architecture/system.md) 7 gün keçdikdən sonra növbəti istifadədə təmizlə. Laravel-də uğurlu planlaşdırmanın təsdiqini cari göndərişlə əlaqələndir. Fərqli vərəqləri və digər nüsxələrin qorunmasını sintetik mətnlə yoxla.
 
+## LAV-181 · Qonaq göndərişinə cavab çatmadıqda təkrar yoxlama
+
+**Issue:** [#373](https://github.com/fuadoglu/LavbeEtiraf/issues/373). **Asılılıq:** LAV-176. **Qəbul:** OWN-01, CF-06, PWA-03, LOC-06, LOC-02.
+
+Laravel və Worker-də [təkrar göndərişin qaydasını](../architecture/ownership-and-publication.md) tətbiq et. Sintetik 201 cavabını brauzerə çatdırmadan saxla. Yeniləmə, dil dəyişikliyi, paralel cəhd, sahiblik dəyişikliyi və dəyişmiş mətni sına. Bərpa sirrinin təkrarlanmadığını yoxla.
+
 ## LAV-177 · Hüquqi sənədlərdə və 410 səhifəsində dil seçimi
 
 **Issue:** [#362](https://github.com/fuadoglu/LavbeEtiraf/issues/362). **Asılılıq:** LAV-139. **Qəbul:** LOC-06, CF-04, UI-05.

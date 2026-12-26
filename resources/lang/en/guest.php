@@ -36,6 +36,7 @@ return [
     'draft_clear_short' => 'Delete draft',
     'draft_restore_legacy' => 'Restore an earlier draft',
     'draft_conflict' => 'Another tab changed this draft. Reload this page before continuing.',
+    'draft_retry_new' => 'Your previous submission may already have arrived. Check your posts. Prepare this text as a separate submission? It will not be sent now.',
     'write_rules' => 'submission rules',
     'write_submit' => 'Send for review',
     'write_pending_title' => 'We’ve received your story',
