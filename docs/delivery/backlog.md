@@ -1055,6 +1055,12 @@ HTTP 429-dan sonra yeni paket əvvəlki fasiləni qısaltmır. Provayderin daha 
 
 Worker-də eyni gün və dil üzrə ölkə bölgüsünü [son uğurlu idxaldan](cloudflare/measurement-search.md) göstər. Ölkənin çıxarılması, boş və natamam cavab, əvvəlki CSV məlumatının qorunması və təkrar uğurlu idxal sintetik provayderlə yoxlanır.
 
+## LAV-194 · Search Console dövrü və cihaz bölgüsünün əhatəsi
+
+**Issue:** [#396](https://github.com/fuadoglu/LavbeEtiraf/issues/396). **Asılılıq:** LAV-175. **Qəbul:** SEO-14, SEO-21.
+
+Search Analytics cavabının formatını hər səhifədə yoxla. Səhv format əvvəlki uğurlu seçməni dəyişməsin. Admin panelində [günlərin və bölgünün əhatəsini](cloudflare/measurement-search.md) resurs, əsas host və seçilmiş dil üzrə ayır. Əlavə Google sorğusu göndərmə.
+
 ## LAV-176 · Qaralamanın müddəti və planlaşdırılmış yazının təsdiqi
 
 **Issue:** [#361](https://github.com/fuadoglu/LavbeEtiraf/issues/361). **Asılılıq:** LAV-166. **Qəbul:** PWA-03, LOC-06, MOD-16, LOC-02.

@@ -78,6 +78,9 @@ def check_links(root, documents, report):
                 )
 
 
+EXPECTED_WORK_IDS.add("LAV-194")
+
+
 def check_catalog(root, catalog, contract, report):
     local = (root / "docs/localization.md").read_text(encoding="utf-8")
     locales = catalog["locales"]

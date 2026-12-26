@@ -344,6 +344,10 @@ export async function daily(
                     : {}),
             };
             const data = await call<{ rows?: Metric[] }>(url, body);
+            // An empty object is a valid response for an empty result. A JSON
+            // scalar or list must never replace the previous successful import.
+            if (!data || typeof data !== "object" || Array.isArray(data))
+                throw new ProviderError("partial");
             const batch = data.rows === undefined ? [] : data.rows;
             if (
                 !Array.isArray(batch) ||
@@ -483,6 +487,11 @@ export async function daily(
                 .bind(key, now, code.code, now, now),
         );
     await db.batch(statements);
+    // Count coverage only against days reported by the same locale query.
+    // A day without impressions and a missing breakdown are different facts.
+    const withImpressions = totals.filter((r) => r.impressions > 0);
+    const hasDetail = (r: Metric) => detailDays.has(r.keys[0]!);
+    const coveredDays = totals.filter(hasDetail).length;
     return ok(
         {
             last,
@@ -492,12 +501,15 @@ export async function daily(
             hostDays: main.length,
             locale: code.code,
             localeDays: totals.length,
+            impressionDays: withImpressions.length,
+            coveredDays,
+            missingDetails: withImpressions.filter((r) => !hasDetail(r)).length,
             rows: devices.length,
         },
         overall.length === 28 &&
             !!main.length &&
             !!totals.length &&
-            totals.every((r) => detailDays.has(r.keys[0]!)),
+            coveredDays === totals.length,
     );
 }
 
