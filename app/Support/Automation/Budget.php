@@ -2,6 +2,7 @@
 
 namespace App\Support\Automation;
 
+use App\Models\Confession;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -69,6 +70,16 @@ final class Budget
     /** Group only aggregate counters. A missing token report makes the whole affected estimate unknown. */
     public static function report(string $month): Collection
     {
+        // Current visibility changes the denominator only. Retain every historical charge.
+        $visible = self::usage($month)
+            ->join('ai_production_tasks as t', 'u.production_task_id', '=', 't.id')
+            ->joinSub(Confession::public()->where('origin', 'ai')->select('id', 'locale'), 'story', 'story.id', '=', 't.published_id')
+            ->where('u.kind', 'confession')->where('u.purpose', 'generate')
+            ->where('t.kind', 'confession')->where('t.status', 'published')
+            ->whereColumn('story.locale', 'u.locale')->whereColumn('t.locale', 'u.locale')
+            ->groupBy('u.locale')->selectRaw('u.locale, COUNT(DISTINCT story.id) AS stories')
+            ->pluck('stories', 'u.locale');
+
         $rows = self::usage($month)
             ->leftJoin('ai_production_tasks as t', 'u.production_task_id', '=', 't.id')
             ->select(['u.locale', 'u.kind', 'u.purpose', 'u.status', 't.status as outcome', 't.editor_assessment'])
@@ -78,11 +89,10 @@ final class Budget
             ->orderBy('u.locale')->orderBy('u.kind')->orderBy('u.purpose')->orderBy('u.status')->orderBy('t.status')->orderBy('t.editor_assessment')
             ->get();
 
-        return $rows->groupBy('locale')->map(function (Collection $rows): array {
+        return $rows->groupBy('locale')->map(function (Collection $rows, string $locale) use ($visible): array {
             // Include failed attempts and quality checks in the cost of producing a story.
-            // Count a published task only at its single generation request, never again at quality.
             $stories = $rows->where('kind', 'confession')->whereIn('purpose', ['generate', 'quality']);
-            $published = $stories->where('purpose', 'generate')->where('outcome', 'published')->sum('calls');
+            $published = (int) $visible->get($locale, 0);
             $unit = $published && $stories->whereNull('estimate')->isEmpty()
                 ? $stories->sum('estimate') / $published : null;
 

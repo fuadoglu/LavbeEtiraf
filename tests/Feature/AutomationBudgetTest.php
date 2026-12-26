@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Confession;
 use App\Support\Automation\Budget;
 use App\Support\Automation\Engine;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -174,7 +175,8 @@ final class AutomationBudgetTest extends TestCase
     public function test_locale_costs_keep_rejected_work_and_quality_checks_without_double_counting_publications(): void
     {
         $base = ['day' => Engine::today(), 'locale' => 'az', 'kind' => 'confession', 'category' => 'family', 'batch_id' => (string) Str::uuid()];
-        $published = DB::table('ai_production_tasks')->insertGetId($base + ['slot' => 1, 'status' => 'published']);
+        $story = Confession::factory()->create(['origin' => 'ai', 'locale' => 'az']);
+        $published = DB::table('ai_production_tasks')->insertGetId($base + ['slot' => 1, 'status' => 'published', 'published_id' => $story->id]);
         $discarded = DB::table('ai_production_tasks')->insertGetId($base + ['slot' => 2, 'status' => 'skipped', 'editor_assessment' => 'language']);
         $usage = ['locale' => 'az', 'day' => Engine::today(), 'kind' => 'confession', 'model' => 'stub',
             'created_at' => now(), 'status' => 'completed', 'reserved_cents' => 1, 'estimated_microcents' => 120];
@@ -190,5 +192,22 @@ final class AutomationBudgetTest extends TestCase
         $this->assertEquals(120, $report['az']['rows']->firstWhere('editor_assessment', 'language')->estimate);
         $this->assertNull($report['de']['estimate']);
         $this->assertNull($report['de']['unit']);
+        $this->assertNull(Budget::unitCost($report));
+
+        DB::table('automation_usage')->where('locale', 'de')->update(['estimated_microcents' => 40]);
+        foreach ([
+            ['public', null, 1],
+            ['hidden', null, 0],
+            ['public', null, 1],
+            ['public', now(), 0],
+        ] as [$status, $deletedAt, $visible]) {
+            DB::table('confessions')->where('id', $story->id)->update(['status' => $status, 'deleted_at' => $deletedAt]);
+            $report = Budget::report('2027-01');
+            $this->assertSame($visible, $report['az']['published']);
+            $this->assertSame(360, $report['az']['story_cost']);
+            $this->assertSame(400, $report->sum('story_cost'));
+            $this->assertEquals($visible ? 360 : null, $report['az']['unit']);
+            $this->assertSame($visible ? 400.0 : null, Budget::unitCost($report));
+        }
     }
 }
