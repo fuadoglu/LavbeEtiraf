@@ -705,6 +705,12 @@ Heyət panelinin naviqasiyası, başlıqları, formaları və bütün cihaz enl�
 
 Əvvəl boş dillərin axtarışa çıxmasını, xarici mühitə çıxışı, razılığın geri alınmasını, yayım məlumatlarını və bərpanı yoxla. Sonra idarəetmə, büdcə, ölçmə və reklamı, ardınca planlı nəşr, axtarış, tövsiyə və hesabatı inkişaf etdir. Canlı xidmətlər və hostinq ayrıca qərar tələb edir.
 
+## LAV-171 · Laravel-də iştirak məhdudiyyətlərinin bərpası
+
+**Issue:** [#351](https://github.com/fuadoglu/LavbeEtiraf/issues/351). **Asılılıq:** LAV-106, LAV-120. **Qəbul:** OPS-02, OPS-06, OPS-09, MOD-03, MOD-05.
+
+Etiraf açıq qaldıqda rəy, birbaşa cavab, müəllif cavabı və davamın məhdudiyyətlərini mətnsiz jurnaldan ayrıca bərpa et. [İzolə olunmuş bərpa məşqində](operations.md) köhnə nüsxəni, təkrar icranı, daha yeni qərarı və icazəli məzmunun görünməsini yoxla.
+
 ## LAV-127 · Heyətin giriş xətalarından sonra düzgün səhifəyə qayıdış
 
 **Issue:** [#264](https://github.com/fuadoglu/LavbeEtiraf/issues/264). **Asılılıq:** LAV-119. **Qəbul:** MOD-19, PWA-02, UI-31.

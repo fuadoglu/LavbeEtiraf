@@ -13,6 +13,7 @@ from tempfile import TemporaryDirectory
 import time
 import urllib.parse
 import urllib.request
+from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -105,10 +106,35 @@ def drill(work, sock):
         for proc in servers:
             proc.terminate()
             proc.wait(timeout=10)
+    # Unlike the first story this one must stay public while its four targets are restricted.
+    parent = int(sql(f"SELECT id FROM confessions WHERE status='public' AND public_id!='{story}' LIMIT 1"))
+
+    def publish(model, foreign, fields):
+        return int(sql(f"INSERT INTO {model}s SET {fields}, status='public', body='Synthetic {model}', published_at=NOW(); "
+                       f"SET @target = LAST_INSERT_ID(); "
+                       f"INSERT INTO {model}_revisions SET {foreign}_id=@target, revision=1, "
+                       f"body='Synthetic {model}', status='approved'; "
+                       f"UPDATE {model}s SET public_revision_id=LAST_INSERT_ID() WHERE id=@target; SELECT @target;"))
+
+    def comment(thread="NULL"):
+        return publish("confession_comment", "comment", f"confession_id={parent}, public_id='{uuid4()}', "
+                       f"author_alias='Lavbe #ABCD1234', parent_comment_id={thread}")
+
+    thread = comment()
+    targets = [
+        ("confession_comments", comment()),
+        ("confession_comments", comment(thread)),
+        ("comment_responses", publish("comment_response", "response", f"comment_id={thread}")),
+        ("confession_continuations", publish("confession_continuation", "continuation",
+                                            f"confession_id={parent}, public_id='{uuid4()}'")),
+    ]
     backup = work / "snapshot.sql"
     with backup.open("wb") as target:
         run("mariadb-dump", "--no-defaults", "--socket=" + str(sock), "-uroot", "--single-transaction", "drill", stdout=target)
     sql(f"UPDATE confessions SET status='hidden', visibility_version=visibility_version+1 WHERE public_id='{story}'")
+    for table, target in targets:
+        sql(f"UPDATE {table} SET status='hidden', body='', visibility_version=visibility_version+1 WHERE id={target}")
+    sql(f"UPDATE confessions SET visibility_version=visibility_version+{len(targets)} WHERE id={parent}")
     journal = work / "journal"
     with journal.open("wb") as target:
         run("php", "artisan", "lavbe:visibility-journal", stdout=target)
@@ -118,7 +144,20 @@ def drill(work, sock):
     env.update(DB_DATABASE="recovered", APP_ENV="restore")
     if sql(f"SELECT status FROM confessions WHERE public_id='{story}'", "recovered") != "public":
         raise RuntimeError("Snapshot was not restored")
-    run("php", "artisan", "lavbe:visibility-journal", str(journal), "--apply")
+    for table, target in targets:
+        if sql(f"SELECT status FROM {table} WHERE id={target}", "recovered") != "public":
+            raise RuntimeError("Missing public participation in the restored snapshot")
+    for expected in (1 + len(targets), 0):
+        result = run("php", "artisan", "lavbe:visibility-journal", str(journal), "--apply")
+        if result.decode().strip() != f"{expected} restrictions applied.":
+            raise RuntimeError("Unexpected visibility replay count")
+    for table, target in targets:
+        if sql(f"SELECT COUNT(*) FROM {table} WHERE id={target} AND status='hidden' "
+               "AND body='' AND visibility_version=2", "recovered") != "1":
+            raise RuntimeError("Participation replay failed")
+    if sql(f"SELECT COUNT(*) FROM confessions c JOIN confession_comments t ON t.confession_id=c.id "
+           f"WHERE c.id={parent} AND c.status='public' AND t.id={thread} AND t.status='public'", "recovered") != "1":
+        raise RuntimeError("Replay restricted unrelated public content")
     if sql(f"SELECT status FROM confessions WHERE public_id='{story}'", "recovered") != "hidden":
         raise RuntimeError("Visibility replay failed")
     print(f"Isolated MariaDB restore and visibility replay passed in {time.monotonic()-start:.2f}s")
