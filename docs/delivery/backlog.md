@@ -977,6 +977,12 @@ Mövzu həddi, təkrarlar, mənşə, etibarlı tövsiyələr və strukturlaşdı
 
 Təcrid edilmiş oxu ölçməsini, Google-un saat qurşağı ilə gündəlik axtarış nəticələrini və sübutlu köhnə URL inventarını [buraxılış protokolu](cloudflare/measurement-search.md) ilə yoxla. Google-da qəbul və sonrakı tarama ayrıca təsdiq tələb edir.
 
+## LAV-195 · URL Inspection sorğusunun gözləmə müddəti
+
+**Issue:** [#401](https://github.com/fuadoglu/LavbeEtiraf/issues/401). **Asılılıq:** LAV-164. **Qəbul:** SEO-03, CF-08.
+
+Yalnız Google URL Inspection ünvanına POST sorğusunu 15 saniyəyədək gözlə. Digər xidmətlər üçün 7 saniyə limitini, eyni dövrə üzrə tək cəhdi və uğursuz sorğudan əvvəlki son uğurlu nəticəni qoru.
+
 ## LAV-165 · Google resursunun sərhədi və real ölçmənin yoxlanması
 
 **Issue:** [#340](https://github.com/fuadoglu/LavbeEtiraf/issues/340). **Asılılıq:** LAV-164. **Qəbul:** ADV-02, ADV-03, CF-05, CF-09, SEO-13, SEO-19
