@@ -19,6 +19,7 @@ EXPECTED_WORK_IDS = {
     for group in (range(17), range(30, 73), range(77, 86), range(88, 180))
     for number in group
 }
+EXPECTED_WORK_IDS.add("LAV-181")
 LINK = re.compile(r"!?\[[^\]\n]+\]\(([^)\s]+)\)")
 HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*#*\s*$", re.MULTILINE)
 ACCEPTANCE_ID = re.compile(r"\b(?:CF|DOC|BAS|UI|LOC|OWN|ACC|MOD|AI|SEO|ADV|PWA|OPS|CFG|DISC|PAG|FEED|SEARCH|DEMO|BRAND|TAX|CAT|READ|FAV|SHARE)-\d{2}\b")
@@ -272,7 +273,7 @@ def check_guest_translations(directory, catalog, report):
         "write_withdrawn", "write_republish_pending", "author_name_label", "author_name_hint",
         "validation_title_required", "device_title", "device_intro", "device_empty", "device_status", "device_forget", "device_forget_hint", "device_forgotten", "write_public_search_notice", "characters_remaining",
         "content_language", "content_language_hint", "content_language_invalid", "content_language_correction", "read_published", "revise_confession",
-        "draft_save_label", "draft_storage_note", "draft_clear", "draft_clear_short", "draft_restore_legacy", "draft_conflict",
+        "draft_save_label", "draft_storage_note", "draft_clear", "draft_clear_short", "draft_restore_legacy", "draft_conflict", "draft_retry_new",
     }
     for locale in catalog["locales"]:
         folder = locale["code"]

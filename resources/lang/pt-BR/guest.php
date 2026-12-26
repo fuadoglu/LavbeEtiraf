@@ -36,6 +36,7 @@ return [
     'draft_clear_short' => 'Apagar rascunho',
     'draft_restore_legacy' => 'Restaurar um rascunho anterior',
     'draft_conflict' => 'Outra aba alterou este rascunho. Recarregue a página antes de continuar.',
+    'draft_retry_new' => 'O envio anterior pode já ter sido recebido. Confira suas publicações. Preparar este texto para um novo envio? Ele não será enviado agora.',
     'write_rules' => 'regras de envio',
     'write_submit' => 'Enviar para análise',
     'write_pending_title' => 'Recebemos sua história',

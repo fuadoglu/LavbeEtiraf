@@ -70,7 +70,12 @@ async function start() {
             },
             body: payload.toString(),
         });
-    return { data, saved, post };
+    return {
+        data,
+        saved,
+        post,
+        attempt: form.getAttribute("data-draft-attempt")!,
+    };
 }
 const count = async (table: string) =>
     await env.db.prepare("SELECT count(*) AS n FROM " + table).first("n");
@@ -714,6 +719,155 @@ test("general pages expire local drafts across tabs without losing live editor t
         expect(JSON.parse((await stored(guest))!).body).toBe(
             "Synthetic after expiry",
         );
+    } finally {
+        await browser.close();
+    }
+});
+
+test("a draft retry shares the original uniqueness constraint but cannot replace owner proof", async () => {
+    const first = await start();
+    const other = await start();
+    const retry = new URLSearchParams(first.data);
+    retry.set("draft_attempt", first.attempt);
+    retry.set("idempotency_key", other.data.get("idempotency_key")!);
+    const changed = new URLSearchParams(retry);
+    changed.set("draft_attempt", first.attempt + "a");
+    expect((await first.post(changed)).status).toBe(409);
+    expect(
+        (
+            await other.post(
+                new URLSearchParams([
+                    ...other.data,
+                    ["draft_attempt", first.attempt],
+                ]),
+            )
+        ).status,
+    ).toBe(409);
+    expect(await count("stories")).toBe(0);
+    const outcomes = await Promise.all([
+        first.post(),
+        first.post(retry, origin + "/fr/write"),
+    ]);
+    expect(outcomes.map((r) => r.status).sort()).toEqual([200, 201]);
+    const duplicate = await outcomes.find((r) => r.status === 200)!.text();
+    expect(duplicate.includes("recovery-code")).toBe(false);
+    expect(duplicate.includes(first.data.get("body")!)).toBe(false);
+    for (const name of ["stories", "ownership", "write_revisions"])
+        expect(await count(name)).toBe(1);
+    retry.set("title", "Synthetic edited title");
+    expect((await first.post(retry)).status).toBe(409);
+    retry.set("title", first.data.get("title")!);
+    await env.db
+        .prepare("UPDATE ownership SET session_hash=?")
+        .bind(hash("revoked"))
+        .run();
+    expect((await first.post(retry)).status).toBe(409);
+    expect((await first.post()).status).toBe(409);
+    expect(await count("stories")).toBe(1);
+});
+
+test("an opted-in draft survives a lost 201, reload and interface language change without a second story", async () => {
+    const chrome =
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+    const browser = await chromium.launch({
+        executablePath: existsSync(chrome) ? chrome : undefined,
+    });
+    try {
+        const base = (await env.mf.ready).origin;
+        const page = await browser.newPage({ serviceWorkers: "block" });
+        const statuses: number[] = [];
+        let drop = true;
+        await page.route("**/*", async (route) => {
+            if (
+                !route
+                    .request()
+                    .url()
+                    .startsWith(base + "/")
+            )
+                return route.abort();
+            if (route.request().method() !== "POST") return route.continue();
+            const result = await route.fetch({ maxRedirects: 0 });
+            statuses.push(result.status());
+            if (drop) {
+                drop = false;
+                return route.abort();
+            }
+            return route.fulfill({ response: result });
+        });
+        await page.goto(base + "/az/write");
+        const raw = await page.inputValue("input[name=idempotency_key]");
+        const form = page.locator(".confession-write-form");
+        const body = "Synthetic lost response";
+        const submit = async () => {
+            await page.check("#age_confirmed");
+            await form.locator("button[type=submit]").click();
+        };
+        await page.fill("#body", body);
+        await page.fill("#title", "Synthetic retry");
+        await page.check("[data-draft-opt-in]");
+        await submit();
+        await page.waitForSelector("[data-confession-draft]:not([aria-busy])");
+        expect(statuses).toEqual([201]);
+        expect(await count("stories")).toBe(1);
+        expect(
+            await page.evaluate(
+                (value) =>
+                    [
+                        ...Object.values(localStorage),
+                        ...Object.values(sessionStorage),
+                    ].some((s) => s.includes(value)),
+                raw,
+            ),
+        ).toBe(false);
+        await page.reload();
+        await page.goto(base + "/fr/write");
+        expect(await page.inputValue("#body")).toBe(body);
+        expect(await page.inputValue("#content_locale")).toBe("az");
+        expect(await page.isChecked("#age_confirmed")).toBe(false);
+        expect(statuses).toEqual([201]);
+        await submit();
+        await page.waitForSelector(".submission-result");
+        expect(statuses).toEqual([201, 200]);
+        expect(await page.locator(".recovery-code").count()).toBe(0);
+        expect(
+            await page.evaluate(() =>
+                localStorage.getItem("lavbe-confession-draft:guest"),
+            ),
+        ).toBeNull();
+        for (const name of ["stories", "ownership", "write_revisions"])
+            expect(await count(name)).toBe(1);
+
+        // Editing after another lost response must not silently create a
+        // second story. Starting over only prepares a new, unsent form.
+        drop = true;
+        statuses.length = 0;
+        await page.goto(base + "/az/write");
+        await page.fill("#title", "Synthetic second case");
+        await page.fill("#body", body);
+        await page.check("[data-draft-opt-in]");
+        await submit();
+        const idle = () =>
+            page.waitForSelector("[data-confession-draft]:not([aria-busy])");
+        await idle();
+        await page.reload();
+        await page.fill("#body", "Changed synthetic text");
+        page.once("dialog", (d) => d.dismiss());
+        await submit();
+        await idle();
+        expect(statuses).toEqual([201, 409]);
+        expect(await page.inputValue("#body")).toBe("Changed synthetic text");
+        expect(await count("stories")).toBe(2);
+        page.once("dialog", (d) => d.accept());
+        await submit();
+        await idle();
+        expect(statuses).toEqual([201, 409, 409]);
+        expect(await page.isChecked("#age_confirmed")).toBe(false);
+        expect(await page.inputValue("#body")).toBe("Changed synthetic text");
+        expect(await count("stories")).toBe(2);
+        await submit();
+        await page.waitForSelector(".submission-result");
+        expect(statuses).toEqual([201, 409, 409, 201]);
+        expect(await count("stories")).toBe(3);
     } finally {
         await browser.close();
     }

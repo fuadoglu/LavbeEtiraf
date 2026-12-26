@@ -1,5 +1,5 @@
         @php($defaultLanguage = $defaultContentLocale ?? $lavbeLocale['code'])
-        <form id="write-editor" class="write-form confession-write-form" data-draft-marker="{{ hash_hmac('sha256', $idempotencyKey, config('app.key')) }}" data-confession-draft="{{ \App\Support\Security\DraftScope::key(request()) }}" data-default-content-language="{{ $defaultLanguage }}" method="post" action="{{ $formAction }}">
+        <form id="write-editor" class="write-form confession-write-form" @if(isset($draftAttempt)) data-draft-attempt="{{ $draftAttempt }}" @endif data-draft-marker="{{ hash_hmac('sha256', $idempotencyKey, config('app.key')) }}" data-confession-draft="{{ \App\Support\Security\DraftScope::key(request()) }}" data-default-content-language="{{ $defaultLanguage }}" method="post" action="{{ $formAction }}">
             @csrf
             <input type="hidden" name="idempotency_key" value="{{ $idempotencyKey }}">
 
@@ -59,7 +59,7 @@
                 </label>
             </section>
 
-            <div class="draft-storage-controls" data-draft-controls data-keep="{{ __('notebook.keep_writing') }}" data-exit="{{ __('notebook.leave_unsaved') }}" data-saved="{{ __('notebook.draft_saved') }}" data-failed="{{ __('notebook.draft_failed') }}" data-unavailable="{{ __('guest.write_unavailable') }}" data-sending="{{ __('notebook.sending') }}" data-leave="{{ __('notebook.leave') }}" data-draft-retention-ms="{{ (int) config('pwa.draft_retention_days') * 86400000 }}">
+            <div class="draft-storage-controls" data-draft-controls data-new-submission="{{ __('guest.draft_retry_new') }}" data-keep="{{ __('notebook.keep_writing') }}" data-exit="{{ __('notebook.leave_unsaved') }}" data-saved="{{ __('notebook.draft_saved') }}" data-failed="{{ __('notebook.draft_failed') }}" data-unavailable="{{ __('guest.write_unavailable') }}" data-sending="{{ __('notebook.sending') }}" data-leave="{{ __('notebook.leave') }}" data-draft-retention-ms="{{ (int) config('pwa.draft_retention_days') * 86400000 }}">
                 <div class="draft-storage-actions">
                     <label class="age-confirmation">
                         <input type="checkbox" data-draft-opt-in aria-describedby="draft-storage-note">

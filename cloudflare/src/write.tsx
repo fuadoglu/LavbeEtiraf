@@ -255,6 +255,7 @@ function Field({
 
 export function Composer({
     marker,
+    attempt,
     l,
     csrf,
     input,
@@ -264,6 +265,7 @@ export function Composer({
     l: Language;
     csrf: string;
     marker?: string;
+    attempt?: string;
     staff?: {
         scope: string;
         marker: string;
@@ -318,6 +320,7 @@ export function Composer({
                 class="write-form confession-write-form"
                 data-confession-draft={staff?.scope ?? "guest"}
                 data-draft-marker={staff?.marker ?? marker}
+                data-draft-attempt={attempt}
                 data-default-content-language={staff?.preferred ?? l.code}
                 method="post"
                 action={staff?.action ?? path(l)}
@@ -532,6 +535,7 @@ export function Composer({
                 <div
                     class="draft-storage-controls"
                     data-draft-controls=""
+                    data-new-submission={t.draft_retry_new}
                     data-keep={t.keep_writing}
                     data-exit={t.leave_unsaved}
                     data-saved={t.draft_saved}
@@ -814,7 +818,28 @@ export function authorAlias(l: Language) {
         .toUpperCase();
     return catalog.site + " #" + suffix;
 }
-async function store(c: RequestContext, l: Language, f: Form) {
+// A reference can select a submission digest only in the issuing guest
+// session. It carries neither a raw form key nor an ownership credential.
+async function draftAttempt(
+    c: RequestContext,
+    session: string,
+    digest: string,
+    expires: number,
+) {
+    const reference = digest + "." + expires;
+    return (
+        reference +
+        "." +
+        (await recoveryHash(c, "guest-draft:v1:" + session + ":" + reference))
+    );
+}
+
+async function store(
+    c: RequestContext,
+    l: Language,
+    f: Form,
+    attempts: ReturnType<FormData["getAll"]>,
+) {
     const content = byCode(f.content_locale ?? l.code)!;
     const marker = await draftMarker(c, "guest", f.idempotency_key!);
     const revision = {
@@ -828,20 +853,60 @@ async function store(c: RequestContext, l: Language, f: Form) {
     };
     // Idempotency is global across interface languages. The browser's current
     // locale, device preference and correlation tokens are not story content.
-    const key = await recoveryHash(c, "submission:" + f.idempotency_key);
+    let key = await recoveryHash(c, "submission:" + f.idempotency_key);
+    const session = await sessionHash(c, true);
+    if (attempts.length) {
+        const retry = attempts[0];
+        const parts =
+            typeof retry === "string" &&
+            /^([a-f0-9]{64})\.([0-9]{10})\.[a-f0-9]{64}$/.exec(retry);
+        if (
+            attempts.length !== 1 ||
+            !parts ||
+            Number(parts[2]) <= seconds(c) ||
+            retry !==
+                (await draftAttempt(c, session, parts[1]!, Number(parts[2])))
+        ) {
+            return message(c, l, 409);
+        }
+        // A concurrent first delivery and a retry use one D1 unique index.
+        key = parts[1]!;
+    }
     const fingerprint = await recoveryHash(
         c,
         "payload:" + JSON.stringify([content.code, revision]),
     );
-    const session = await sessionHash(c, true);
+    const db = c.env.DB;
+    const previous = async () => {
+        const prior = await db
+            .prepare(
+                "SELECT payload_fingerprint, story IN (" +
+                    granted +
+                    ") AS owned FROM write_revisions WHERE revision=1 AND submission_key_hash=?",
+            )
+            .bind(...(await grants(c)).stories, key)
+            .first<{ payload_fingerprint: string; owned: number }>();
+        if (!prior) return;
+        return message(
+            c,
+            l,
+            prior.owned && prior.payload_fingerprint === fingerprint
+                ? 200
+                : 409,
+            marker,
+        );
+    };
+    if (attempts.length) {
+        const prior = await previous();
+        if (prior) return prior;
+    }
     const device = accepts(f.remember_device)
         ? await deviceHash(c, true)
         : null;
     const publicId = crypto.randomUUID(),
         recovery = freshToken();
     const recoveryDigest = await recoveryHash(c, recovery);
-    const db = c.env.DB,
-        now = c.get("now");
+    const now = c.get("now");
     for (let attempt = 0; attempt < 5; attempt++) {
         const alias = authorAlias(l);
         try {
@@ -890,19 +955,9 @@ async function store(c: RequestContext, l: Language, f: Form) {
                 error.message.includes("stories.author_alias")
             )
                 continue;
-            const prior = await db
-                .prepare(
-                    "SELECT payload_fingerprint FROM write_revisions WHERE submission_key_hash=?",
-                )
-                .bind(key)
-                .first<{ payload_fingerprint: string }>();
+            const prior = await previous();
             if (!prior) throw error;
-            return message(
-                c,
-                l,
-                prior.payload_fingerprint === fingerprint ? 200 : 409,
-                marker,
-            );
+            return prior;
         }
     }
     return message(c, l, 503);
@@ -917,7 +972,7 @@ write.on(["GET", "POST"], "/:locale/write", async (c) => {
     try {
         if (c.req.method === "GET") {
             const saved = await takeErrors(c, l);
-            await sessionHash(c, true);
+            const session = await sessionHash(c, true);
             const form = saved ?? {
                 input: initial(l, new URL(c.req.url)),
                 errors: {},
@@ -939,18 +994,28 @@ write.on(["GET", "POST"], "/:locale/write", async (c) => {
                 l.write.write_title,
                 <Composer
                     marker={marker}
+                    attempt={await draftAttempt(
+                        c,
+                        session,
+                        await recoveryHash(
+                            c,
+                            "submission:" + form.input.idempotency_key,
+                        ),
+                        seconds(c) + Math.floor(l.write.retention / 1000),
+                    )}
                     l={l}
                     csrf={csrfToken(c)}
                     {...form}
                 />,
             );
         }
-        const form = validate(l, await c.req.formData());
+        const data = await c.req.formData();
+        const form = validate(l, data);
         if (Object.keys(form.errors).length) {
             await saveErrors(c, l, form);
             return c.redirect(new URL(path(l), c.req.url).href, 302);
         }
-        return await store(c, l, form.input);
+        return await store(c, l, form.input, data.getAll("draft_attempt"));
     } catch {
         // Never emit form text, session values or SQL parameters on a storage error.
         return message(c, l, 503);

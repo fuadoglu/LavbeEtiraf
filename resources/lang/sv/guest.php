@@ -36,6 +36,7 @@ return [
     'draft_clear_short' => 'Radera utkastet',
     'draft_restore_legacy' => 'Återställ ett tidigare utkast',
     'draft_conflict' => 'En annan flik har ändrat utkastet. Läs in sidan igen innan du fortsätter.',
+    'draft_retry_new' => 'Ditt förra inlägg kan redan ha tagits emot. Kontrollera dina inlägg. Vill du förbereda texten som ett nytt inlägg? Det skickas inte nu.',
     'write_rules' => 'reglerna för inskickat innehåll',
     'write_submit' => 'Skicka för granskning',
     'write_pending_title' => 'Vi har fått din berättelse',
