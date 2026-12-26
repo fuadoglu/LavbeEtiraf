@@ -139,6 +139,73 @@ test("language switch retains only valid navigation parameters and rejects tampe
         ).toBe(to);
     }
 });
+test("language selection keeps the seven legal documents across all locales, not unrelated copy keys", async () => {
+    const { post } = browser();
+    for (const { segment } of languages) {
+        const locale = segment === "en" ? "az" : "en";
+        for (const page of [
+            "terms",
+            "community",
+            "privacy",
+            "cookies",
+            "illegal_content",
+            "data_request",
+            "operator",
+        ]) {
+            const r = await post("/" + segment + "/language", {
+                locale,
+                return_to: "/" + segment + "/legal/" + page + "?ignore=1",
+            });
+            expect(r.status).toBe(303);
+            expect(r.headers.get("location")).toBe(
+                "/" + locale + "/legal/" + page,
+            );
+        }
+    }
+    for (const return_to of [
+        "/az/legal/rights",
+        "/az/legal/unknown_page",
+        "/az/legal/data_request/extra",
+        "//outside.example/az/legal/data_request",
+        "/en/legal/data_request",
+    ]) {
+        const r = await post("/az/language", { locale: "en", return_to });
+        expect(r.headers.get("location")).toBe("/en");
+    }
+});
+test("a removed story still offers a working protected language form", async () => {
+    const { get, post, csrf } = browser();
+    const story = stories[0]!;
+    await env.db
+        .prepare(
+            "UPDATE stories SET status='deleted', ever_public=1, deleted_at=? WHERE public_id=?",
+        )
+        .bind(now, story.public_id)
+        .run();
+    const gone = await get("/az/confession/" + story.public_id);
+    expect(gone.status).toBe(410);
+    expect(gone.headers.get("cache-control")).toContain("no-store");
+    const html = await gone.text();
+    expect(html).not.toContain(story.body);
+    expect(html).not.toContain(story.title);
+    const form = parseHTML(html).document.querySelector(
+        "form.language-picker",
+    )!;
+    const field = (name: string) =>
+        form.querySelector('[name="' + name + '"]')?.getAttribute("value") ??
+        "";
+    expect(field("_token")).toBe(csrf);
+    const data = {
+        _token: field("_token"),
+        locale: "en",
+        return_to: field("return_to"),
+    };
+    const action = form.getAttribute("action")!;
+    expect((await post(action, { ...data, _token: "" })).status).toBe(403);
+    const result = await post(action, data);
+    expect(result.status).toBe(303);
+    expect(result.headers.get("location")).toBe("/en");
+});
 test("concurrent support, old command replay, private multi-locale pagination and immediate hiding", async () => {
     const a = browser(),
         b = browser();

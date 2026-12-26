@@ -367,6 +367,7 @@ detail.get("/:locale/confession/:id", async (c) => {
                 language={l}
                 title={l.gone}
                 heading={l.gone}
+                csrf={csrfToken(c)}
                 origin={origin}
                 rows={[]}
             />,

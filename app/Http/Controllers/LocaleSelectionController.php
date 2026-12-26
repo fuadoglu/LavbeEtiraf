@@ -43,7 +43,7 @@ class LocaleSelectionController extends Controller
         $fallback = route('home', ['locale' => $selected], false);
         $parts = parse_url($returnTo);
         $path = $parts['path'] ?? '';
-        if (! preg_match('#^/[a-z0-9/-]+$#D', $path)
+        if (! preg_match('#^/[a-z0-9_/-]+$#D', $path)
             || isset($parts['host']) || isset($parts['scheme'])
             || str_starts_with($returnTo, '//')
             || ! str_starts_with($path.'/', '/'.$current.'/')) {

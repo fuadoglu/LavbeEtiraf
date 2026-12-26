@@ -833,6 +833,12 @@ Dil seçimi və axtarışda yazılan mətni qoru. Təsdiqlənməmiş versiyalar�
 
 17 dilin sabit ünvanlarını, əvvəlki yönləndirmələri, texniki faylları və səhifə başlıqlarını eyni sintetik kataloqda tutuşdur. Son təsdiq, geri çəkmə və silinmə zamanı HTML, axtarış və XML uyğun qalsın. 50 min URL həddində səhifələməni yoxla. Standart sınaq rejimində kənar indekslənməni bağla. [Sınaq nəticələrini](cloudflare/seo-performance.md) qeyd et.
 
+## LAV-177 · Hüquqi sənədlərdə və 410 səhifəsində dil seçimi
+
+**Issue:** [#362](https://github.com/fuadoglu/LavbeEtiraf/issues/362). **Asılılıq:** LAV-139. **Qəbul:** LOC-06, CF-04, UI-05.
+
+Hər iki tətbiq 17 dildə yeddi hüquqi sənədin açarını qoruyur. Dil seçimində naməlum səhifə, başqa domen və uyğun olmayan yol seçilmiş dilin lentinə aparır. Worker silinmiş yazının 410 ekranında mətn göstərmədən dil formasına CSRF dəyəri verir. Düzgün sorğu 303, etibarsız təsdiq 403 qaytarır.
+
 ## LAV-142 · Qonaq etirazı və seçilmiş yazının köçürülməsi
 
 **Issue:** [#293](https://github.com/fuadoglu/LavbeEtiraf/issues/293). **Asılılıq:** LAV-140. **Qəbul:** CF-06, MOD-02, OWN-02, OWN-06, OWN-10.

@@ -3,6 +3,7 @@ import { getCookie, setCookie } from "hono/cookie";
 import {
     lang,
     languages,
+    legalPages,
     subtopicQuery,
     visible,
     type Language,
@@ -97,7 +98,7 @@ localeRoutes.post("/:locale/language", async (c) => {
     const home = "/" + selected.segment;
     const to = async () => {
         const path = raw.split(/[?#]/, 1)[0]!;
-        if (!/^\/[a-z0-9/-]+$/.test(path) || path.includes("//")) return home;
+        if (!/^\/[a-z0-9_/-]+$/.test(path) || path.includes("//")) return home;
         const [segment, resource, key, sub, extra] = path.slice(1).split("/");
         if (segment !== current.segment || extra !== undefined) return home;
         const data = new URL(raw, "https://example.invalid").searchParams;
@@ -153,7 +154,7 @@ localeRoutes.post("/:locale/language", async (c) => {
             resource === "legal" &&
             key &&
             !sub &&
-            Object.hasOwn(selected.legal, key)
+            legalPages.some((name) => name === key)
         )
             return home + "/legal/" + key;
         if ((resource === "search" || resource === "supported") && !key)
