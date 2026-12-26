@@ -16,7 +16,7 @@ EXPECTED_CATEGORIES = tuple(
 )
 EXPECTED_WORK_IDS = {"LAV-126", "LAV-173"} | {
     f"LAV-{number:03d}"
-    for group in (range(17), range(30, 73), range(77, 86), range(88, 111), [125, 128])
+    for group in (range(17), range(30, 73), range(77, 86), range(88, 111), [125, 128, 177])
     for number in group
 } | {"LAV-111", "LAV-112", "LAV-113", "LAV-114", "LAV-115", "LAV-116", "LAV-117", "LAV-118", "LAV-119", "LAV-120", "LAV-121", "LAV-122", "LAV-123", "LAV-124"}
 EXPECTED_WORK_IDS.update({"LAV-127", "LAV-129", "LAV-130", "LAV-131", "LAV-132"})
