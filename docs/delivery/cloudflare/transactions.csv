@@ -6,8 +6,9 @@ app/Console/Commands/BootstrapModeratorAdmin.php,39,handle,lockForUpdate,"Cari h
 app/Console/Commands/BootstrapModeratorAdmin.php,45,handle,lockForUpdate,"Cari hüquq və versiya ilə UPDATE. Son admini qoru. Tək istifadəli dəvət, sessiya ləğvi və audit bir batch",NOT RUN
 app/Console/Commands/SyncSearchConsole.php,133,handle,DB::transaction,"UNIQUE(provider,scope) müddətli icarə və sahib versiyası. Müddət bitdikdə köhnə işi rədd et",NOT RUN
 app/Console/Commands/SyncWebmasterEvidence.php,44,handle,DB::transaction,"Eyni mühərrik, əmlak və saat üçün şərti icarə, kvota və təkrar emala davamlı yazı. Müddət bitdikdə bərpa et",NOT RUN
-app/Console/Commands/VisibilityJournal.php,109,replay,DB::transaction,Hadisə və versiya üzrə UNIQUE. Şərtli claim RETURNING. ACK yalnız həmin icarəyə,NOT RUN
-app/Console/Commands/VisibilityJournal.php,111,replay,lockForUpdate,Hadisə və versiya üzrə UNIQUE. Şərtli claim RETURNING. ACK yalnız həmin icarəyə,NOT RUN
+app/Console/Commands/VisibilityJournal.php,188,replay,DB::transaction,Hadisə və versiya üzrə UNIQUE. Şərtli claim RETURNING. ACK yalnız həmin icarəyə,NOT RUN
+app/Console/Commands/VisibilityJournal.php,190,replay,lockForUpdate,Hadisə və versiya üzrə UNIQUE. Şərtli claim RETURNING. ACK yalnız həmin icarəyə,NOT RUN
+app/Console/Commands/VisibilityJournal.php,236,replayParticipation,lockForUpdate,Hadisə və versiya üzrə UNIQUE. Şərtli claim RETURNING. ACK yalnız həmin icarəyə,NOT RUN
 app/Http/Controllers/AutomationController.php,145,rule,DB::transaction,Təzə MFA və aktiv adminlə konfiqurasiya versiyasını müqayisə et. Qayda və audit bir batch,NOT RUN
 app/Http/Controllers/AutomationController.php,157,lock,lockForUpdate,Təzə MFA və aktiv adminlə konfiqurasiya versiyasını müqayisə et. Qayda və audit bir batch,NOT RUN
 app/Http/Controllers/AutomationController.php,205,settings,DB::transaction,Təzə MFA və aktiv adminlə konfiqurasiya versiyasını müqayisə et. Qayda və audit bir batch,NOT RUN
