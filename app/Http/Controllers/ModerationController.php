@@ -19,6 +19,7 @@ use App\Support\Automation\Review\ReviewMonitor;
 use App\Support\Http\ResponseHeaders;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Moderation\AppealService;
+use App\Support\Moderation\CaseTarget;
 use App\Support\Moderation\DecisionReasons;
 use App\Support\Moderation\EditorialCalendar;
 use App\Support\Moderation\ModerationService;
@@ -543,9 +544,7 @@ class ModerationController extends Controller
             ->paginate((int) config('lavbe.pagination.moderation_history'), ['*'], 'submissions_page')
             ->withQueryString();
         abort_if($submissions->currentPage() > $submissions->lastPage(), 404);
-        $target = $group->target_type === 'confession'
-            ? $group->confession
-            : ConfessionComment::query()->with('publicRevision')->where('confession_id', $group->confession_id)->findOrFail($group->target_id);
+        $target = CaseTarget::resolve($group, $group->confession);
         $lastDecision = $this->lastDecision($group);
 
         return $this->privateView('moderation.report', compact('group', 'target', 'submissions', 'lastDecision'));
@@ -558,7 +557,7 @@ class ModerationController extends Controller
         $data = Validator::make($request->all(), [
             'expected_group_lock_version' => ['required', 'integer', 'min:1'],
             'expected_parent_lock_version' => ['required', 'integer', 'min:1'],
-            'expected_target_lock_version' => ['required', 'integer', 'min:1'],
+            'expected_target_lock_version' => ['required', 'integer', 'min:0'],
             'revision_id' => ['required', 'integer', 'min:0'],
             'decision' => ['required', 'in:dismiss,hide,close'],
             'reason_code' => ['required', 'in:no_violation,privacy,harassment,threat,spam,explicit,legal,other'],
@@ -600,9 +599,7 @@ class ModerationController extends Controller
     {
         $appeal = ModerationAppeal::query()->with(['confession', 'hideAudit', 'staffAssignee:id,name'])->findOrFail($appealId);
         $this->assertLocaleGrant($request, $appeal->confession->locale);
-        $target = $appeal->target_type === 'confession'
-            ? $appeal->confession
-            : ConfessionComment::query()->with('publicRevision')->where('confession_id', $appeal->confession_id)->findOrFail($appeal->target_id);
+        $target = CaseTarget::resolve($appeal, $appeal->confession);
         $lastDecision = $this->lastDecision($appeal);
 
         $superseded = AppealService::superseded($appeal, $target, $appeal->confession);
@@ -625,7 +622,7 @@ class ModerationController extends Controller
         $this->assertLocaleGrant($request, $appeal->confession->locale);
         $data = Validator::make($request->all(), [
             'expected_appeal_lock_version' => ['required', 'integer', 'min:1'], 'expected_parent_lock_version' => ['required', 'integer', 'min:1'],
-            'expected_target_lock_version' => ['required', 'integer', 'min:1'], 'revision_id' => ['required', 'integer', 'min:0'],
+            'expected_target_lock_version' => ['required', 'integer', 'min:0'], 'revision_id' => ['required', 'integer', 'min:0'],
             'decision' => ['required', 'in:uphold,restore,close'], 'reason_code' => ['required', 'in:privacy,harassment,threat,spam,explicit,legal,other'],
             'idempotency_key' => ['required', 'regex:/^[a-f0-9]{'.config('lavbe.limits.idempotency_key').'}$/'],
         ])->validate();

@@ -32,6 +32,7 @@ return [
     'received_legal' => 'The legal notice has been added to its separate private review queue.',
     'back_to_story' => 'Return to the story',
     'appeal_title' => 'Appeal a moderation decision',
+    'reply_hidden_with_parent' => 'Your reply was hidden along with the original comment. There is no separate decision about your reply to appeal.',
     'appeal_intro' => 'Only the author can appeal a hide decision, once. Explain what should be reconsidered.',
     'appeal_details' => 'Why should this content be restored?',
     'appeal_submit' => 'Send appeal',

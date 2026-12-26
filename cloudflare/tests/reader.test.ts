@@ -481,6 +481,12 @@ test("a hidden comment can be appealed only on a live thread, deleted rows and a
         )
         .bind(id, sid, proof(code))
         .run();
+    await env.db
+        .prepare(
+            "INSERT INTO moderation_decisions(target_type,target_id,story,decision,resulting_lock_version,created_at) VALUES('comment',1,1,'hide_comment',1,?)",
+        )
+        .bind(now)
+        .run();
     const link = "/az/appeal/comment/" + id;
     expect((await (await a.get(path)).text()).includes(link)).toBe(true);
     expect((await b.get(path)).status).toBe(404);

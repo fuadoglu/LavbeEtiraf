@@ -14,7 +14,7 @@
                 @include('moderation._case-content')
                 <article class="moderation-submission">
                     <strong>{{ __('reports.appeal_details') }}</strong>
-                    <p>{{ $appeal->details }}</p>
+                    @if($target)<p>{{ $appeal->details }}</p>@endif
                 </article>
             </div>
             <section class="moderation-decision-panel" aria-labelledby="appeal-decision-heading">
@@ -24,7 +24,7 @@
                     @csrf
                     <input type="hidden" name="expected_appeal_lock_version" value="{{ $appeal->lock_version }}">
                     <input type="hidden" name="expected_parent_lock_version" value="{{ $appeal->confession->lock_version }}">
-                    <input type="hidden" name="expected_target_lock_version" value="{{ $target->lock_version }}">
+                    <input type="hidden" name="expected_target_lock_version" value="{{ $target?->lock_version ?? 0 }}">
                     <input type="hidden" name="revision_id" value="{{ $target->public_revision_id ?? 0 }}">
                     <input type="hidden" name="idempotency_key" value="{{ \App\Support\Security\IdempotencyKey::generate() }}">
                     <x-form-field :label="__('moderation.reason_code')" name="reason_code">

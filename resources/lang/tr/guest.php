@@ -36,6 +36,7 @@ return [
     'draft_clear_short' => 'Taslağı sil',
     'draft_restore_legacy' => 'Önceki taslağı geri yükle',
     'draft_conflict' => 'Başka bir sekme bu taslağı değiştirdi. Devam etmeden önce sayfayı yenile.',
+    'draft_retry_new' => 'Önceki gönderin alınmış olabilir. Gönderilerini kontrol et. Bu metni ayrı bir gönderi olarak hazırlamak ister misin? Şimdi gönderilmeyecek.',
     'write_rules' => 'gönderim kurallarını',
     'write_submit' => 'İncelemeye gönder',
     'write_pending_title' => 'Hikâyen bize ulaştı',

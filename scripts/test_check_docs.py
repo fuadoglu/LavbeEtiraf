@@ -57,6 +57,7 @@ class DocsTests(unittest.TestCase):
         for name in (
             "cloudflare/README.md", "cloudflare/src/scheduler.ts", "routes/console.php",
             "cloudflare/release/wrangler.example.json", "cloudflare/bench/d1-budget.ts",
+            "scripts/count_unavailable_cases.sql", "cloudflare/scripts/count_unavailable_cases.sql",
             "README.md", "AGENTS.md", "SECURITY.md",
         ):
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)

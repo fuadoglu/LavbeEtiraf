@@ -32,6 +32,7 @@ return [
     'received_legal' => 'Din juridiske henvendelse er sendt til særskilt, fortrolig behandling.',
     'back_to_story' => 'Tilbage til fortællingen',
     'appeal_title' => 'Klag over en afgørelse',
+    'reply_hidden_with_parent' => 'Dit svar blev skjult sammen med den oprindelige kommentar. Der er ingen særskilt afgørelse om dit svar, som du kan klage over.',
     'appeal_intro' => 'Kun den, der skrev det skjulte indhold, kan klage. Du kan klage én gang. Forklar, hvad vi bør se på igen.',
     'appeal_details' => 'Hvorfor bør indholdet vises igen?',
     'appeal_submit' => 'Send klagen',

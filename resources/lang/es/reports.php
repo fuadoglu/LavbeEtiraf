@@ -32,6 +32,7 @@ return [
     'received_legal' => 'Tu notificación legal se revisará por separado y en privado.',
     'back_to_story' => 'Volver a la historia',
     'appeal_title' => 'Recurrir una decisión',
+    'reply_hidden_with_parent' => 'Tu respuesta se ocultó junto con el comentario original. No hay una decisión independiente sobre tu respuesta que puedas apelar.',
     'appeal_intro' => 'Solo quien publicó el contenido oculto puede recurrir, una sola vez. Explica qué deberíamos revisar.',
     'appeal_details' => '¿Por qué debería volver a mostrarse este contenido?',
     'appeal_submit' => 'Enviar recurso',

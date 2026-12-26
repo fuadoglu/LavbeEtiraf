@@ -32,6 +32,7 @@ return [
     'received_legal' => 'Din juridiska anmälan går vidare till separat, konfidentiell granskning.',
     'back_to_story' => 'Tillbaka till berättelsen',
     'appeal_title' => 'Överklaga ett beslut',
+    'reply_hidden_with_parent' => 'Ditt svar doldes tillsammans med den ursprungliga kommentaren. Det finns inget separat beslut om ditt svar att överklaga.',
     'appeal_intro' => 'Bara den som skrev det dolda inlägget kan överklaga, och bara en gång. Beskriv vad vi bör titta på igen.',
     'appeal_details' => 'Varför bör innehållet visas igen?',
     'appeal_submit' => 'Skicka överklagandet',

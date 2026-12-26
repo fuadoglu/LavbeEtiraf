@@ -36,6 +36,7 @@ return [
     'draft_clear_short' => 'Slett utkastet',
     'draft_restore_legacy' => 'Gjenopprett et tidligere utkast',
     'draft_conflict' => 'En annen fane har endret utkastet. Last inn siden på nytt før du fortsetter.',
+    'draft_retry_new' => 'Det forrige innlegget kan allerede være mottatt. Sjekk innleggene dine. Vil du gjøre teksten klar som et nytt innlegg? Den sendes ikke nå.',
     'write_rules' => 'reglene for innsending',
     'write_submit' => 'Send til gjennomgang',
     'write_pending_title' => 'Vi har fått historien din',

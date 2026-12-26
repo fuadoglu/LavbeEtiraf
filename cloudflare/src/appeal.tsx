@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import type { Child } from "hono/jsx";
 import { lang, visible } from "./data";
-import { pages } from "./detail-data";
+import { commentAppeal, liveThread, pages } from "./detail-data";
 import { Icon } from "./feed";
 import {
     grants,
@@ -36,13 +36,16 @@ async function targetQuery(
         };
     return {
         sql:
-            "SELECT m.story,m.id AS target_id,m.version FROM reader_comments m " +
-            "WHERE m.public_id=? AND m.status='hidden' AND " +
+            "SELECT m.story,m.id AS target_id,d.target_type,d.id AS audit,a.id AS submitted FROM reader_comments m " +
+            commentAppeal +
+            "WHERE m.public_id=? AND m.status='hidden' AND d.id IS NOT NULL AND " +
             commentsGranted +
+            " AND " +
+            liveThread +
             " AND m.story IN (SELECT id FROM stories WHERE locale=? AND " +
             visible +
             ")",
-        args: [id, ...auth.comments, locale, c.get("now")],
+        args: [id, ...auth.comments, c.get("now"), locale, c.get("now")],
     };
 }
 
@@ -64,18 +67,17 @@ async function submit(
     const box = await seal(c, details, fingerprint, "appeal");
     // A restore supersedes the older hide. Never search backwards past it.
     const scope =
-        "WITH owned AS (" +
-        target.sql +
-        "), eligible AS (" +
-        "SELECT t.target_id,t.story,d.id AS audit,d.target_type FROM owned t " +
-        "JOIN moderation_decisions d ON d.id=(SELECT id FROM moderation_decisions " +
-        "WHERE target_type=? AND target_id=t.target_id ORDER BY id DESC LIMIT 1) " +
-        "WHERE d.story=t.story AND d.decision=? AND d.resulting_lock_version<=t.version) ";
-    const args = [
-        ...target.args,
-        type,
-        type === "comment" ? "hide_comment" : "hide",
-    ];
+        type === "comment"
+            ? "WITH eligible AS (" + target.sql + ") "
+            : "WITH owned AS (" +
+              target.sql +
+              "), eligible AS (" +
+              "SELECT t.target_id,t.story,d.id AS audit,d.target_type FROM owned t " +
+              "JOIN moderation_decisions d ON d.id=(SELECT id FROM moderation_decisions " +
+              "WHERE target_type=? AND target_id=t.target_id ORDER BY id DESC LIMIT 1) " +
+              "WHERE d.story=t.story AND d.decision=? AND d.resulting_lock_version<=t.version) ";
+    const args =
+        type === "comment" ? target.args : [...target.args, type, "hide"];
     const db = c.env.DB;
     // D1 batches execute transactionally. Recheck the live grant, hidden state,
     // parent and latest decision inside the same transaction as the insert.
@@ -184,12 +186,10 @@ async function handle(c: ReaderContext) {
         }
     }
 
-    if (
-        !(await c.env.DB.prepare(target.sql)
-            .bind(...target.args)
-            .first())
-    )
-        return c.body(null, 404);
+    const owned = await c.env.DB.prepare(target.sql)
+        .bind(...target.args)
+        .first<{ submitted?: number | null }>();
+    if (!owned || owned.submitted) return c.body(null, 404);
     return render(
         <section class="write-page">
             <h1>{t.appeal_title}</h1>

@@ -56,6 +56,10 @@ Etiraf siyahısında saylar və filtrlər yığıla bilir. Təcili şikayətə b
 
 İştirak növbəsində rəy, müəllif cavabı və davamdan biri seçilir. Ana etirafı və varsa aid rəyi yoxla. Gizli ana rəyin cavabını ayrıca açmaq olmur. İcazə dəyişəndə rol və dil cütü serverdə yoxlanır.
 
+Ana rəyi birbaşa və ya şikayət əsasında gizlətdikdə açıq cavablar da gizlənir. Həmin rəyə və onun altındakı rəylərə verilmiş, təsdiq gözləyən müəllif cavabları ləğv edilir. Ana rəyin bərpası əvvəlki təsdiqləri avtomatik yayımlamır. Hər cavab üçün ayrıca bərpa qərarı lazımdır. Ləğv edilmiş versiya növbəyə qayıtmır.
+
+Cavab yalnız ana rəyə görə gizlənibsə, sahibi öz status səhifəsində səbəbi görür. Ana rəyin qərarı və cavabın əvvəlki versiyasına aid qərar ayrıca etiraz hüququ yaratmır. Etiraz keçidi, forması və göndərişi üçün etiraf və ana rəy açıq olmalı, gizlətmə qərarı həmin cavabın cari versiyasına aid olmalıdır. Hər qərara yalnız sahib bir dəfə etiraz edə bilər.
+
 “Yayımlanmış etiraflar” keçidi `/{locale}/moderation?state=public` ünvanını açır. Aktiv admin bütün dilləri, moderator yalnız səlahiyyətli olduğu dilləri görür. Siyahı hazırda oxuna bilən təsdiqli versiyaya əsaslanır. Redaktə baxışda qaldıqca əvvəlki açıq versiya görünür. Sıra `published_at DESC, id DESC` qaydası ilə sabitdir. Başlıq, daxili ID və açıq ID üzrə axtarış mətni POST gövdəsində qalır. Səhifələmə və baxış ekranından qayıdış seçilmiş filtrləri saxlayır. Bu siyahıya düşmək reklam uyğunluğu vermir.
 
 ## İş təyinatı
@@ -67,6 +71,14 @@ Dil üzrə icazəli heyət gözləyən etirafı, şikayəti və etirazı öz üz
 Hər versiyanın baxışında oxucuya görünəcək imza göstərilir. Müəllif açıq ad verməyibsə, həmin etirafın anonim kodu görünür. Qonaq mövzunu boş buraxa bilər. Moderator təsdiq zamanı mövzunun 12 mövzu açarından biri olmasını təmin edir. Mövzu yoxdursa, forma seçim sahəsində xəbərdarlıq verir və yazı baxışda qalır. Heyətin birbaşa yayımında da mövzu məcburidir.
 
 İcma və hüquqi şikayətləri eyni məzmuna aid olsalar da ayrı-ayrılıqda araşdır. Şikayət və etiraz səhifələrində məzmunun cari vəziyyəti və varsa, son görünürlük qərarının səbəbi və vaxtı göstərilir. Şikayəti rədd etmək üçün yalnız “Pozuntu yoxdur” səbəbi qəbul olunur. Gizlətmə qərarı uyğun pozuntu səbəbi tələb edir. Hədəf artıq gizlədilibsə, ikinci işi ayrıca əsaslandıraraq bağlamaq mümkündür. Əvvəlki gizlətmə qərarı ləğv olunubsa və ya onu yeni qərar əvəz edibsə, köhnə etirazı bağlamaq cari məzmunu dəyişmir. Hər yekun qərar jurnalda qalır. Baxış zamanı dəyişmiş işi yenidən açmaq lazımdır.
+
+### Hədəfi silinmiş işlər
+
+İşlərə baxmazdan əvvəl [Laravel](../scripts/count_unavailable_cases.sql) və ya [Worker](../cloudflare/scripts/count_unavailable_cases.sql) üçün uyğun say sorğusunu səlahiyyətli mühitdə yalnız oxu rejimində icra et. Nəticə əlçatan olmayan hədəfə aid açıq şikayət qruplarının və etirazların sayını ayrı göstərir. Sorğu mətn və identifikator qaytarmır. İşləri toplu bağlama.
+
+Etiraf silinəndə və ya rəy geri çəkiləndə qalan şikayət və etirazlar öz növbəsində qalır. Moderator həmin dil üçün icazə və qüvvədə olan MFA ilə mətnsiz iş kartını açır. Kartda hədəfin mətni, müəllif adı və müraciət izahı göstərilmir. Yalnız səbəblə bağlamaq mümkündür. Hədəf yoxdursa, forma versiya və reviziya üçün sıfır göndərir. Server qərar zamanı işin və əsas yazının versiyasını, hədəfin hələ də əlçatan olmadığını və etiraz üçün müstəqil baxış şərtini yenidən yoxlayır. Köhnə forma ilə qərar verilmir.
+
+Bağlama qərarı auditdə bir dəfə qeydə alınır. Nə əsas yazının, nə də rəyin görünməsi dəyişir. Hər kanal və etiraz üçün ayrıca qərar tələb olunur. Açıq iş, saxlama qərarı və ya müddət məzmunun təmizlənməsinə mane olursa, planlayıcı həmin məzmunu saxlayır. Sonuncu maneə aradan qalxdıqdan sonra təmizləməni və qalan sayları yoxla.
 
 Cloudflare-də şikayət qrupu bağlandıqdan [90 gün sonra](delivery/cloudflare/production.md) planlayıcı izahın şifrəli mətnini silir. Etiraf üzrə gözləyən şikayət, etiraz və ya saxlama qərarı varsa, mətn qorunur. Moderator tarixçədə silinmiş izahın yerində müddətin bitdiyini, yanında isə səbəb və göndəriş tarixini görür. Əvvəldən boş izaha bu bildiriş əlavə edilmir. Eyni göndəriş qrupun sayını artırmır. Yeni faktla açılan qrupda moderator yeni izahı oxuyub qərar verə bilir.
 

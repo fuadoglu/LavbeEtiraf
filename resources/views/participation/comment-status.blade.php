@@ -8,7 +8,16 @@
         <h1>{{ __('participation.manage_comment') }}</h1>
         @php($state = $comment->status === 'unpublished' ? ($comment->revisions->first()?->status ?? 'unpublished') : $comment->status)
         <p>{{ __('participation.comment_state', ['state' => __('state.'.$state)]) }}</p>
-        @if($comment->status === 'hidden' && $comment->has_public_story)<p><a href="{{ route('appeals.create', ['locale' => $lavbeLocale['segment'], 'type' => 'comment', 'targetPublicId' => $comment->public_id]) }}">{{ __('reports.appeal_title') }}</a></p>@endif
+        @if($comment->has_public_story)
+            @php($storyLocale = app(\App\Support\Lavbe\LocaleRegistry::class)->urlSegment($comment->confession->locale))
+            @if($appealState === 'available')
+                <p><a href="{{ route('appeals.create', ['locale' => $storyLocale, 'type' => 'comment', 'targetPublicId' => $comment->public_id]) }}">{{ __('reports.appeal_title') }}</a></p>
+            @elseif($appealState === 'submitted')
+                <p>{{ __('reports.appeal_received') }}</p>
+            @elseif($appealState === 'inherited')
+                <p>{{ __('reports.reply_hidden_with_parent') }}</p>
+            @endif
+        @endif
         @if($comment->revisions->isNotEmpty())
             <article class="owner-revision">
                 <p class="submission-alias">{{ $comment->author_alias }}</p>
@@ -25,7 +34,6 @@
             </form>
         @endif
         @if($comment->has_public_story)
-            @php($storyLocale = app(\App\Support\Lavbe\LocaleRegistry::class)->urlSegment($comment->confession->locale))
             <a href="{{ route('confessions.public', ['locale' => $storyLocale, 'publicId' => $comment->confession->public_id]) }}#comments"><x-icon name="arrow-left" class="icon-small" />{{ __('reports.back_to_story') }}</a>
         @else
             <a href="{{ route('home', ['locale' => $lavbeLocale['segment']]) }}"><x-icon name="arrow-left" class="icon-small" />{{ __('ui.back') }}</a>

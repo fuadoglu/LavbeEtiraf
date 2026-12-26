@@ -36,6 +36,7 @@ return [
     'draft_clear_short' => 'Concept wissen',
     'draft_restore_legacy' => 'Een eerder concept herstellen',
     'draft_conflict' => 'Een ander tabblad heeft dit concept gewijzigd. Laad deze pagina opnieuw voordat je verdergaat.',
+    'draft_retry_new' => 'Je vorige inzending is mogelijk al ontvangen. Controleer je berichten. Deze tekst als nieuwe inzending voorbereiden? Er wordt nu niets verstuurd.',
     'write_rules' => 'inzendregels',
     'write_submit' => 'Verstuur ter beoordeling',
     'write_pending_title' => 'Je verhaal is binnen',
