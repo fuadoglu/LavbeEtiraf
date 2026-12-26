@@ -844,11 +844,7 @@ test("ADV-11: a visitor can opt out of delivery alone and reverse it without opt
             ).document.querySelector('[data-external-consent="delivery"]')!;
         const first = await form();
         expect(first.querySelectorAll("button")).toHaveLength(2);
-        expect(
-            first
-                .querySelector('[value="accept"]')
-                ?.getAttribute("aria-pressed"),
-        ).toBe("true");
+        expect(first.querySelector('[aria-pressed="true"]')).toBeNull();
         expect(await total()).toBe(1);
         await choice("decline");
         expect(
@@ -858,6 +854,11 @@ test("ADV-11: a visitor can opt out of delivery alone and reverse it without opt
         ).toBe("true");
         expect(await total()).toBe(1);
         await choice("accept");
+        expect(
+            (await form())
+                .querySelector('[value="accept"]')
+                ?.getAttribute("aria-pressed"),
+        ).toBe("true");
         expect(await total()).toBe(2);
         await request("/az/reader-consent", {
             choice: "decline_all",
@@ -1023,6 +1024,20 @@ test("ADV-11: enabled production counts independent successful responses and res
                 ).text(),
             ).document;
             expect(legal.body.textContent).toContain(l.telemetry.delivery_note);
+            const delivery = legal.querySelector(
+                '[data-external-consent="delivery"]',
+            )!;
+            expect(
+                delivery.querySelector('[value="accept"]')?.textContent,
+            ).toBe(l.telemetry.delivery_enable);
+            expect(
+                delivery.querySelector('[value="decline"]')?.textContent,
+            ).toBe(l.telemetry.delivery_disable);
+            expect(delivery.querySelector('[aria-pressed="true"]')).toBeNull();
+            expect(
+                legal.querySelector('[data-external-consent="analytics"]')
+                    ?.textContent,
+            ).toContain(l.telemetry.advanced);
             expect(legal.body.textContent).toContain(l.telemetry.advanced_note);
             expect(
                 legal.querySelector('[data-external-consent="delivery"]')

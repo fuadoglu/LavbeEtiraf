@@ -346,7 +346,8 @@ export function ConsentControls({ l }: { l: Language }) {
             aria-pressed={
                 (
                     name === deliveryCookie
-                        ? (enabled && preference !== "declined") === accept
+                        ? enabled &&
+                          preference === (accept ? "accepted" : "declined")
                         : status(c, name) === (accept ? "accepted" : "declined")
                 )
                     ? "true"
@@ -458,7 +459,9 @@ export function ConsentControls({ l }: { l: Language }) {
                                         : purpose === "suggestions"
                                           ? l.telemetry.history
                                           : traffic
-                                            ? t.traffic
+                                            ? enabled
+                                                ? l.telemetry.voluntary
+                                                : t.traffic
                                             : purpose === "analytics"
                                               ? t.external_analytics
                                               : t.external_ads}{" "}
@@ -466,6 +469,10 @@ export function ConsentControls({ l }: { l: Language }) {
                                 </p>
                                 {purpose === "analytics" && (
                                     <p class="field-description">
+                                        {c.env.SERVICES?.advanced &&
+                                            choice === "unset" && (
+                                                <>{l.telemetry.advanced} </>
+                                            )}
                                         {l.telemetry.coverage}
                                     </p>
                                 )}
@@ -473,8 +480,22 @@ export function ConsentControls({ l }: { l: Language }) {
                                     (!traffic ||
                                         c.env.TEST_TRAFFIC === "aggregate" ||
                                         localEnabled(c)) &&
-                                    button(true, name, t.allow, purpose)}
-                                {button(false, name, t.decline, purpose)}
+                                    button(
+                                        true,
+                                        name,
+                                        delivery
+                                            ? l.telemetry.delivery_enable
+                                            : t.allow,
+                                        purpose,
+                                    )}
+                                {button(
+                                    false,
+                                    name,
+                                    delivery && enabled
+                                        ? l.telemetry.delivery_disable
+                                        : t.decline,
+                                    purpose,
+                                )}
                             </form>
                         </>
                     );

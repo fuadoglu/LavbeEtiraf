@@ -118,7 +118,7 @@ Siyahısız `v1` və `certified-v1` əvvəlki qlobal icazədir. Bu dəyərləri 
 
 ### İstifadəçi nəyi dəyişə bilir
 
-- Açıq səhifə cavabları təsdiqlənmiş əhatədə standart olaraq sayılır. `/{dil}/legal/cookies#cookie-choices` bölməsində ayrıca imtina və bərpa var. Seçim edilməyənədək bu sayğac ayrıca kuki yazmır. Seçimdən sonra yalnız aktiv və ya bağlı vəziyyət mövcud seçim müddətinə Secure, HttpOnly kukisində saxlanır.
+- Açıq səhifə cavabları təsdiqlənmiş əhatədə standart olaraq sayılır. `/{dil}/legal/cookies#cookie-choices` bölməsində ayrıca imtina və bərpa var. Standart vəziyyət istifadəçi icazəsi kimi işarələnmir. “Aktiv et” və “Söndür” düymələrində yalnız istifadəçinin verdiyi qərar seçilmiş görünür. Seçim edilməyənədək bu sayğac ayrıca kuki yazmır. Seçimdən sonra yalnız aktiv və ya bağlı vəziyyət mövcud seçim müddətinə Secure, HttpOnly kukisində saxlanır.
 - Əvvəlki səhifə statistikasından imtina ayrıca seçim verilənədək qorunur. Könüllü statistikanı yenidən açmaq həmin imtinanı ləğv etmir. Server sayğacının bərpası unikal oxu, tarixçə, GA4 və reklam icazələrini dəyişmir.
 - Yeni avtomatik rejim üçün əvvəlki məlumatlandırma yaddaşı kifayət etmir. Yenilənmiş bildirişdə ayarlara keçid göstərilir. Bağlama və oxumağa davam etmə icazə vermir. Toplu imtina server sayğacını və seçimdən əvvəlki Google siqnalını da dayandırır. Açıq tablara yalnız dayandırma siqnalı verilir.
 - Gizli və ya oflayn tabda başlanmış məhdud GA4 çərçivəsi silinir. Həmin sənədə qayıtmaq ikinci baxış göndərmir. Şəbəkə kəsilsə, köhnə reklam yoxlaması yenidən qoşulandan sonra yer açmır. İmtina əvvəlki anonim cəmləri silmir.
