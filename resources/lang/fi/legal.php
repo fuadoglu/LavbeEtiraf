@@ -16,7 +16,7 @@ return [
         ],
     ],
     'community' => [
-        'title' => 'yhteisön säännöt',
+        'title' => 'Yhteisön säännöt',
         'body' => 'Jokaisen tarinan takana on ihminen. Kerro omasta kokemuksestasi ja huomioi, toivooko kirjoittaja neuvoja. Uhkailu, häirintä, loukkaukset, roskaposti ja tiedot, joista toisen voi tunnistaa, eivät kuulu tänne. Voit ilmoittaa asiattomasta sisällöstä tekstin omasta valikosta.',
         'sections' => [
             [

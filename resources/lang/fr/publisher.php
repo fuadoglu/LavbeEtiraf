@@ -43,7 +43,7 @@ return [
             ],
             [
                 'heading' => 'Corriger ou retirer une confidence',
-                'text' => 'Sur la page de gestion de votre récit, vous pouvez soumettre une correction à la modération ou retirer votre texte. Pour attirer l’attention de l’équipe sur un autre récit ou une réponse, choisissez « Signaler » dans le menu du texte.',
+                'text' => 'Sur la page de gestion de votre récit, vous pouvez soumettre une correction à la modération ou retirer votre texte. Pendant la vérification, la version déjà approuvée peut rester visible. Pour attirer l’attention de l’équipe sur un autre récit ou une réponse, choisissez « Signaler » dans le menu du texte.',
             ],
         ],
     ],

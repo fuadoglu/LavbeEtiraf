@@ -43,7 +43,7 @@ return [
             ],
             [
                 'heading' => 'Einen Fehler korrigieren',
-                'text' => 'Du kannst dein Geständnis bearbeiten oder zurückziehen. Änderungen prüfen wir vor der Veröffentlichung erneut. Fällt dir in einem fremden Beitrag etwas Problematisches auf, melde es direkt am Text.',
+                'text' => 'Du kannst dein Geständnis bearbeiten oder zurückziehen. Änderungen prüfen wir vor der Veröffentlichung erneut. Während der Prüfung kann die zuvor freigegebene Fassung weiterhin sichtbar sein. Fällt dir in einem fremden Beitrag etwas Problematisches auf, melde es direkt am Text.',
             ],
         ],
     ],

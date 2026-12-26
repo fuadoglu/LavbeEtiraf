@@ -43,7 +43,7 @@ return [
             ],
             [
                 'heading' => 'Korjaukset ja ilmoitukset',
-                'text' => 'Voit muokata omaa tunnustustasi tai vetää sen pois julkaisusta. Tarkistamme muutokset ennen uuden version julkaisua. Jos huomaat ongelman toisen kirjoituksessa, voit tehdä ilmoituksen suoraan tekstin kohdalta.',
+                'text' => 'Voit muokata omaa tunnustustasi tai vetää sen pois julkaisusta. Tarkistamme muutokset ennen uuden version julkaisua. Aiemmin hyväksytty versio voi näkyä muille tarkistuksen aikana. Jos huomaat ongelman toisen kirjoituksessa, voit tehdä ilmoituksen suoraan tekstin kohdalta.',
             ],
         ],
     ],

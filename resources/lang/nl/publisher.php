@@ -43,7 +43,7 @@ return [
             ],
             [
                 'heading' => 'Je verhaal aanpassen of intrekken',
-                'text' => 'Via de beheerpagina van je verhaal kun je een wijziging ter beoordeling insturen of je verhaal intrekken. Zie je een probleem in een ander verhaal of een reactie? Kies dan ‘Melden’ bij dat bericht.',
+                'text' => 'Via de beheerpagina van je verhaal kun je een wijziging ter beoordeling insturen of je verhaal intrekken. Tijdens de beoordeling kan de eerder goedgekeurde versie zichtbaar blijven. Zie je een probleem in een ander verhaal of een reactie? Kies dan ‘Melden’ bij dat bericht.',
             ],
         ],
     ],

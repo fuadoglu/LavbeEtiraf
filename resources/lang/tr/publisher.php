@@ -43,7 +43,7 @@ return [
             ],
             [
                 'heading' => 'Düzeltme ve geri çekme',
-                'text' => 'İtirafının yönetim sayfasından düzeltmelerini incelemeye gönderebilir veya itirafını geri çekebilirsin. Başka bir yazıda hata ya da kural ihlali fark edersen ilgili bölümü şikâyet seçeneğiyle bildir.',
+                'text' => 'İtirafının yönetim sayfasından düzeltmelerini incelemeye gönderebilir veya itirafını geri çekebilirsin. Düzeltmeler incelenirken daha önce onaylanan metin görünür kalabilir. Başka bir yazıda hata ya da kural ihlali fark edersen ilgili bölümü şikâyet seçeneğiyle bildir.',
             ],
         ],
     ],

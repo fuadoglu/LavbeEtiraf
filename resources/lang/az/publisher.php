@@ -35,7 +35,7 @@ return [
         'sections' => [
             [
                 'heading' => 'Yazını kim yoxlayır?',
-                'text' => 'Etiraf və ya rəy göndərmək üçün ən azı 18 yaşın olmalıdır. Öz təcrübəndən yaz. Etiraf, müəllifin sonradan əlavə etdiyi davam və oxucu rəyi yalnız moderator təsdiqlədikdən sonra hamıya açılır.',
+                'text' => 'Etiraf və ya rəy göndərmək üçün ən azı 18 yaşın olmalıdır. Öz təcrübəndən yaz. Oxucunun göndərdiyi etiraf, müəllifin sonradan əlavə etdiyi davam və oxucu rəyi yalnız moderator təsdiqlədikdən sonra hamıya açılır.',
             ],
             [
                 'heading' => 'Nəyə diqqət edirik?',

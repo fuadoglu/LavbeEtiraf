@@ -43,7 +43,7 @@ return [
             ],
             [
                 'heading' => 'Correzioni e ritiro',
-                'text' => 'Dalla pagina di gestione della tua confessione puoi inviare una correzione da sottoporre a moderazione oppure ritirare il racconto. Se un altro testo ti sembra problematico, scegli «Segnala» nel suo menu.',
+                'text' => 'Dalla pagina di gestione della tua confessione puoi inviare una correzione da sottoporre a moderazione oppure ritirare il racconto. Durante la revisione, la versione già approvata può rimanere visibile. Se un altro testo ti sembra problematico, scegli «Segnala» nel suo menu.',
             ],
         ],
     ],

@@ -43,7 +43,7 @@ return [
             ],
             [
                 'heading' => 'Como corrigir ou retirar um relato',
-                'text' => 'Na página de gerenciamento do seu desabafo, você pode enviar uma correção para análise ou retirar o relato. Para avisar a equipe sobre um problema em outro texto, escolha “Denunciar” no menu da própria publicação.',
+                'text' => 'Na página de gerenciamento do seu desabafo, você pode enviar uma correção para análise ou retirar o relato. Enquanto analisamos as alterações, a versão aprovada anteriormente pode continuar visível. Para avisar a equipe sobre um problema em outro texto, escolha “Denunciar” no menu da própria publicação.',
             ],
         ],
     ],

@@ -16,7 +16,7 @@ return [
         ],
     ],
     'community' => [
-        'title' => 'Community riktlinjer',
+        'title' => 'Riktlinjer för gemenskapen',
         'body' => 'Det finns en människa bakom varje berättelse. Utgå från dina egna erfarenheter och känn efter om skribenten vill ha råd. Hot, trakasserier, förolämpningar, skräppost och uppgifter som avslöjar vem någon annan är hör inte hemma här. Använd anmälningsfunktionen vid texten om något oroar dig.',
         'sections' => [
             [

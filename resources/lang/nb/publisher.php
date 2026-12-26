@@ -43,7 +43,7 @@ return [
             ],
             [
                 'heading' => 'Rettelser og tilbaketrekking',
-                'text' => 'Du kan redigere din egen bekjennelse eller trekke den tilbake. Vi vurderer endringene før den nye versjonen blir offentlig. Oppdager du et problem i en annens innlegg, kan du melde fra ved innlegget.',
+                'text' => 'Du kan redigere din egen bekjennelse eller trekke den tilbake. Vi vurderer endringene før den nye versjonen blir offentlig. I mellomtiden kan den tidligere godkjente versjonen fortsatt være synlig. Oppdager du et problem i en annens innlegg, kan du melde fra ved innlegget.',
             ],
         ],
     ],

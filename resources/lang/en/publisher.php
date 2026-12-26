@@ -35,7 +35,7 @@ return [
         'sections' => [
             [
                 'heading' => 'Before a post appears',
-                'text' => 'You must be at least 18 to submit a story or comment. Write from your own experience. A moderator must approve each submission before it becomes public, including comments and follow-ups from the author.',
+                'text' => 'You must be at least 18 to submit a story or comment. Write from your own experience. A moderator must approve each reader submission before it becomes public, including comments and follow-ups from the author.',
             ],
             [
                 'heading' => 'What moderators look for',

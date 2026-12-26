@@ -43,7 +43,7 @@ return [
             ],
             [
                 'heading' => 'Corregir o retirar un texto',
-                'text' => 'Desde la página de gestión puedes proponer una corrección de tu confesión para que se revise o retirar la historia. Si detectas un problema en otro texto, usa «Denunciar» en esa publicación.',
+                'text' => 'Desde la página de gestión puedes proponer una corrección de tu confesión para que se revise o retirar la historia. Mientras revisamos los cambios, la versión aprobada anteriormente puede seguir visible. Si detectas un problema en otro texto, usa «Denunciar» en esa publicación.',
             ],
         ],
     ],

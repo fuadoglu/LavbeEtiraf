@@ -43,7 +43,7 @@ return [
             ],
             [
                 'heading' => 'Om något behöver ändras',
-                'text' => 'Du kan redigera din bekännelse eller dra tillbaka den. Vi granskar den nya versionen innan den visas för andra. Om du upptäcker ett problem i någon annans text kan du anmäla det direkt vid inlägget.',
+                'text' => 'Du kan redigera din bekännelse eller dra tillbaka den. Vi granskar den nya versionen innan den visas för andra. Under tiden kan den tidigare godkända versionen fortfarande vara synlig. Om du upptäcker ett problem i någon annans text kan du anmäla det direkt vid inlägget.',
             ],
         ],
     ],

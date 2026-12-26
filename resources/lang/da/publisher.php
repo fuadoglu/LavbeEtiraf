@@ -43,7 +43,7 @@ return [
             ],
             [
                 'heading' => 'Hvis noget skal rettes',
-                'text' => 'Du kan redigere din egen bekendelse eller trække den tilbage. Vi gennemgår ændringerne, før de bliver synlige for andre. Ser du noget problematisk i en andens tekst, kan du anmelde det ved selve teksten.',
+                'text' => 'Du kan redigere din egen bekendelse eller trække den tilbage. Vi gennemgår ændringerne, før de bliver synlige for andre. Indtil da kan den tidligere godkendte version stadig være synlig. Ser du noget problematisk i en andens tekst, kan du anmelde det ved selve teksten.',
             ],
         ],
     ],
