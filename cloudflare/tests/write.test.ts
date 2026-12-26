@@ -668,21 +668,32 @@ test("general pages expire local drafts across tabs without losing live editor t
                 ? route.continue()
                 : route.abort(),
         );
+        // Install one clock before either document runs its startup handlers.
+        const savedAt = Date.now();
+        const expiresAt = savedAt + 7 * 86400000;
+        await context.clock.setFixedTime(savedAt);
         const reader = await context.newPage();
         const editor = await context.newPage();
         const guest = "lavbe-confession-draft:guest";
         const other = "lavbe-confession-draft:" + "a".repeat(64);
         const stored = (name: string) =>
             reader.evaluate((key) => localStorage.getItem(key), name);
+        // A different renderer can observe a storage update later. Poll only
+        // reads, never retry a lifecycle event or trigger cleanup in the reader.
+        const readerBody = async () => {
+            const value = await stored(guest);
+            return value === null ? null : JSON.parse(value).body;
+        };
+        const observe = { timeout: 3000 };
         await editor.goto(base + "/az/write");
         const expired = JSON.stringify({
             version: 2,
-            expiresAt: Date.now() - 60000,
+            expiresAt: savedAt - 60000,
             body: "Synthetic expired",
         });
         const fresh = JSON.stringify({
             version: 2,
-            expiresAt: Date.now() + 7 * 86400000,
+            expiresAt,
             body: "Synthetic account",
         });
         await editor.evaluate(
@@ -701,24 +712,51 @@ test("general pages expire local drafts across tabs without losing live editor t
         await editor.fill("#body", "Synthetic text");
         await reader.goto(base + "/az/");
         await editor.fill("#body", "Synthetic newer text");
+        await expect.poll(readerBody, observe).toBe("Synthetic newer text");
+        const latest = await stored(guest);
+        expect(JSON.parse(latest!).expiresAt).toBe(expiresAt);
+        await context.clock.setFixedTime(expiresAt - 1);
         await reader.evaluate(() => window.dispatchEvent(new Event("focus")));
-        expect(JSON.parse((await stored(guest))!).body).toBe(
-            "Synthetic newer text",
+        expect(await stored(guest)).toBe(latest);
+        expect(await stored(other)).toBe(fresh);
+
+        const resumedAt = savedAt + 8 * 86400000;
+        await context.clock.setFixedTime(resumedAt);
+        const result = await editor.evaluate(
+            ({ guest, other }) => {
+                const at = Date.now();
+                const previous = [guest, other].map(
+                    (key) =>
+                        JSON.parse(localStorage.getItem(key) ?? "null")
+                            ?.expiresAt,
+                );
+                window.dispatchEvent(
+                    new PageTransitionEvent("pageshow", { persisted: true }),
+                );
+                // Synchronous removal is mandatory in the originating tab.
+                return {
+                    at,
+                    previous,
+                    removed: [guest, other].map(
+                        (key) => localStorage.getItem(key) === null,
+                    ),
+                    unrelated: localStorage.getItem("unrelated"),
+                };
+            },
+            { guest, other },
         );
-        await editor.clock.setFixedTime(new Date(Date.now() + 8 * 86400000));
-        await editor.evaluate(() =>
-            window.dispatchEvent(
-                new PageTransitionEvent("pageshow", { persisted: true }),
-            ),
-        );
-        expect(await stored(guest)).toBeNull();
-        expect(await stored(other)).toBeNull();
-        expect(await stored("unrelated")).toBe(expired);
+        expect(result).toEqual({
+            at: resumedAt,
+            previous: [expiresAt, expiresAt],
+            removed: [true, true],
+            unrelated: expired,
+        });
         expect(await editor.inputValue("#body")).toBe("Synthetic newer text");
+        await expect.poll(() => stored(guest), observe).toBeNull();
+        await expect.poll(() => stored(other), observe).toBeNull();
+        expect(await stored("unrelated")).toBe(expired);
         await editor.fill("#body", "Synthetic after expiry");
-        expect(JSON.parse((await stored(guest))!).body).toBe(
-            "Synthetic after expiry",
-        );
+        await expect.poll(readerBody, observe).toBe("Synthetic after expiry");
     } finally {
         await browser.close();
     }
