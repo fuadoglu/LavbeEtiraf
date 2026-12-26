@@ -73,6 +73,12 @@ export type Bindings = {
         ga4Report?: boolean;
         indexnow: boolean;
         local: boolean;
+        delivery?: boolean;
+        scopes?: Record<
+            "advanced" | "delivery" | "ads",
+            import("./measurement-regions").ApprovalScope
+        >;
+        advanced?: boolean;
         ads: boolean;
     };
     OPERATOR_EMAIL?: string;

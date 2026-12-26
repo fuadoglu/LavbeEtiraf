@@ -1,6 +1,17 @@
 <?php
 
 return [
+    'delivery' => 'Öffentliche Seitenantworten',
+    'delivery_note' => 'Lavbe zählt erfolgreiche Antworten auf öffentliche Seitenaufrufe ohne Cookies. Wir speichern nur Tagessummen je Sprache und Seitentyp für 90 Tage. Das sind keine einzelnen Leser. Die freiwillige Zählung ist separat und wird nicht addiert.',
+    'delivery_short' => 'Lavbe zählt, wie oft öffentliche Seiten ausgeliefert werden, ohne dich zu identifizieren. Du kannst das in den Einstellungen ausschalten.',
+    'delivery_default' => 'Standardmäßig aktiv',
+    'delivery_off' => 'Aus',
+    'delivery_on' => 'An',
+    'delivery_enable' => 'Einschalten',
+    'delivery_disable' => 'Ausschalten',
+    'voluntary' => 'Freiwillige Seitenstatistik',
+    'advanced' => 'Bis zur Auswahl kann Google ein Seitensignal ohne Cookies erhalten. Ablehnen stoppt die Signale. Einzelne Leseaufrufe und Werbung erfordern Zustimmung.',
+    'advanced_note' => 'Google sieht bei der Anfrage deine IP-Adresse. Wir melden Sprache und Seitentyp ohne Text, Titel oder genaue Adresse des Beitrags.',
     'title' => 'Anonyme Geständnisse und persönliche Geschichten',
     'latest' => 'Neueste Geständnisse lesen',
     'history' => 'Um Wiederholungen zu vermeiden, können wir die Kennungen gelesener und empfohlener Beiträge in einem verschlüsselten Sitzungscookie speichern. Dies betrifft auch andere Personen im selben Browser. Jederzeit abschaltbar. Empfehlungen funktionieren auch ohne Verlauf.',

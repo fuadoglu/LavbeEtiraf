@@ -1,5 +1,7 @@
 # Məhsul spesifikasiyası
 
+**İctimai Cloudflare Worker üçün [LAV-169 qaydası](delivery/cloudflare/measurement-search.md) aşağıdakı ilkin rejimdən üstündür.** Server uğurlu ictimai səhifə cavablarını ayrıca, identifikatorsuz saya bilər. Oxucu bu sayğacı ayrıca söndürə və yenidən aça bilər. Könüllü oxu statistikası ayrıca qalır. Təsdiqlənmiş Advanced rejimində seçimədək Google kukisiz ümumi səhifə siqnalı ala bilər. İmtina bunu dayandırır. Operator server sayğacını, məhdud GA4 rejimini və reklamı ölkə üzrə ayrıca məhdudlaşdıra bilər. Razılıqsız analitika yaddaşı, oxu hadisələri və reklam bağlıdır.
+
 ## Məqsəd və sərhəd
 
 Lavbe anonim, mətn əsaslı etiraf və dəstək platformasıdır. Açılışda 17 dil, 12 kateqoriya, oxu lenti, iştirak, öz məzmununu idarəetmə, moderasiya və SEO infrastrukturu işləkdir; locale manifestli, həssas HTML-i offline saxlamayan PWA qabığı tətbiq olunur, cihazda quraşdırma sınağı isə buraxılış qapısıdır. Reklam inteqrasiyası xarici buraxılış qapısıdır. AdSense yeganə monetizasiyadır. Məhsula şəkil yükləmə, şəxsi mesaj, ictimai hesab profili, reytinqli istifadəçi cədvəli və ödənişli hesab daxil edilmir.

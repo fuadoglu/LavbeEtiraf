@@ -1,6 +1,17 @@
 <?php
 
 return [
+    'delivery' => 'Açıq səhifə cavabları',
+    'delivery_note' => 'Lavbe açıq səhifələrin uğurlu cavablarını kukisiz sayır. Yalnız gün, dil və səhifə növü üzrə cəmlər 90 gün saxlanılır. Bunlar unikal oxucular deyil. Könüllü sayğac ayrıca göstərilir və cəmlər toplanmır.',
+    'delivery_short' => 'Lavbe kimliyini müəyyən etmədən açıq səhifələrin neçə dəfə yükləndiyini sayır. Bunu ayarlarda söndürə bilərsən.',
+    'delivery_default' => 'Standart olaraq aktivdir',
+    'delivery_off' => 'Söndürülüb',
+    'delivery_on' => 'Aktivdir',
+    'delivery_enable' => 'Aktiv et',
+    'delivery_disable' => 'Söndür',
+    'voluntary' => 'Könüllü səhifə statistikası',
+    'advanced' => 'Seçim edənədək Google kukisiz səhifə siqnalı ala bilər. İmtina etsən, siqnallar dayanır. Unikal oxunuşlar və reklamlar üçün icazən lazımdır.',
+    'advanced_note' => 'Sorğu zamanı Google IP ünvanını görür. Yalnız dil və səhifə növü göndərilir. Etirafın mətnini, başlığını və konkret ünvanını paylaşmırıq.',
     'title' => 'Anonim etiraflar və həyat hekayələri',
     'latest' => 'Son etiraflara bax',
     'history' => 'Tövsiyələrin təkrarlanmaması üçün baxdığın və təklif olunan yazıların kodlarını şifrələnmiş sessiya kukisində saxlaya bilərik. Eyni brauzerdən istifadə edənlərə təsir edə bilər. Seçimi istədiyin vaxt söndür. Tarixçəsiz də tövsiyələr işləyir.',

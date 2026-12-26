@@ -94,3 +94,33 @@ python3 -B scripts/check_seo_release.py https://lavbe.com
 | 28-ci gün | Operator 17 dilin günlük əhatəsini, buraxılmış günləri, CTR, çəkili mövqe, cihaz/ölkə əhatəsi və xətaları əvvəlki uyğun dövrlə müqayisə edir. |
 
 Google-un yenidən taraması gözlənilir. Axtarışdakı başlığın və ya nəticənin dəyişmə tarixi təmin edilmir. Bu plan əlavə planlayıcı yaratmır.
+
+## LAV-169 · İctimai Worker üçün ayrıca sayğaclar
+
+[ADV-11](../acceptance.md) ictimai Worker üçün A bölməsindəki razılıqdan əvvəl tam bloklama qaydasını yalnız aşağıdakı rejim açıldıqda dəyişir. Hər iki keçid ayrıca idarə olunur. Heç biri unikal oxunuşu, maraq tarixçəsini, reklamı, AI-ni və ya yeni ödənişli planı aktivləşdirmir.
+
+1. Əvvəlcə D1-də `0035_delivery_daily.sql` tətbiq et. Mövcud cədvəlləri dəyişmir. `/ready` yeni cədvəl və ya tələb edilən sütun olmayanda 503, miqrasiyadan sonra 200 qaytarmalıdır. Sayğac bağlandıqda da əvvəlki cəmlər müddət bitəndə silinir. `APPROVED_DELIVERY_COUNTS=v1` ilə server 17 dildə uyğun 200 HTML cavablarını UTC günü, dil və dörd səhifə növü üzrə sayır. Sayım üçün identifikator və kuki yaradılmır. Təkrar yükləmə yenidən sayılır. Cihaz, heyət, bot, öncədən yükləmə, məxfilik siqnalı, şəxsi səhifə və səhifə statistikasından imtina sayımı dayandırır. Bu, botların hamısının süzüldüyü demək deyil. Yalnız bu gün və əvvəlki 89 gün saxlanır. Təmizləmə 00:01 UTC-də işləyir.
+2. Gündəlik hədd sayt üzrə 10 000 artımdır. Hər cəhddə yalnız həmin günün ən çox 17 dil sətri cəmlənir. Həddən sonra yoxlama oxunuşları davam edir. 31 gündə ən çox 310 000 sayğac artımı mümkündür. Bu rəqəm bütün D1 əməliyyatları üçün xərc zəmanəti vermir. Paneldə ay və dil filtrini, gündəlik bölgünü və limit işarəsini yoxla. Könüllü `reader_daily` eyni cavabı əhatə edə bilər. Bu iki göstəricini toplama.
+3. Operator hüquqi əsası və məlumatlandırmanı təsdiqlədikdən sonra `APPROVED_GA4_ADVANCED=v1` bütün dillərdə [Google Advanced Consent Mode](https://developers.google.com/tag-platform/security/guides/consent) tətbiq edir. Admin GA4 keçidi və etibarlı ölçmə ID-si yenə tələb olunur. Dörd ilkin dəyər `denied` olur. Seçim yoxdursa versiyalı təkrar yoxlamadan sonra ayrıca çərçivədə tətbiq yalnız bir ümumiləşdirilmiş `page_view` göndərir. Mənbə boş qalır. Google şəbəkə ünvanını görür. Çərçivə analitika kukisi saxlamır. İmtina, DNT/GPC, gizli ekran, heyət, yoxlama xətası və ya başqa versiya bu rejimi bağlayır. İcazə verildikdə növbəti uyğun sənəd A bölməsinin qaydası ilə işləyir. Reklamın üç dəyəri bağlı qalır. Kukisiz siqnal Realtime sətrinə və ya modelləşdirilən istifadəçiyə zəmanət vermir.
+4. Yoxlama üçün sintetik Worker-də ADV-11 və GA-02/03/04 sınaqlarını, panelin 17 dilini və səhifə limitini işlə. Canlıda versiyanı, hər iki bayrağı, cari sayları, Google hesabatının vaxtını və imtina zamanı teqin olmamasını ayrıca yoxla. Geri dönüşdə müvafiq bayrağı sil və ya əvvəlki Worker-i bərpa et. Mövcud istifadəçi seçimlərini, D1 cədvəllərini və köhnə arxivi silmə.
+
+### Operatorun əhatə seçimi
+
+Hər üç xidmət ilkin vəziyyətdə bağlıdır. Regional məhdudiyyət üçün müvafiq keçiddə versiyadan sonra iki nöqtə və vergüllə ayrılmış ISO 3166-1 alpha-2 ölkə kodları verilir. Cədvəldəki ölkələr sintetik sınaq üçündür. Faktiki ölkə siyahısını hüquqi əsas, bildiriş və xidmət konfiqurasiyası təsdiqlənəndən sonra operator müəyyən edir.
+
+| Keçid | Regional sınaq | Tətbiq sahəsi |
+| --- | --- | --- |
+| `APPROVED_DELIVERY_COUNTS` | `v1:JP` | Yalnız ümumi server cavabları. Adminin yerləşdiyi ölkə təsdiqlənmiş hesabatı gizlətmir. |
+| `APPROVED_GA4_ADVANCED` | `v1:TR,GB` | Seçimdən əvvəl kukisiz ümumi səhifə siqnalı. Digər regionlarda əvvəlki açıq razılıq qaydası qüvvədədir. |
+| `APPROVED_GOOGLE_ADS` | `certified-v1:GB` | Uyğun lentlərdə reklam üçün əlavə şərt. İstifadəçi icazəsi, Google CMP, dil, məzmun və sayt təsdiqini əvəz etmir. |
+
+Siyahısız `v1` və `certified-v1` əvvəlki qlobal icazədir. Bu dəyərləri yalnız qlobal əhatə təsdiqlənibsə işlət. Siyahı ilə işləyən Worker sorğunun `cf.country` dəyərini yoxlayır. Dil, brauzer başlığı və istifadəçinin yazdığı ölkə məlumatı bu yoxlamaya təsir etmir. Təkrarlanan, boş, kiçik hərfli və ya tanınmayan kod bütöv siyahını bağlayır. Ölkə müəyyən edilmirsə regional icazə verilmir. Bu qərar üçün ölkə bazaya yazılmır. Adminin “Ölçmə mənbələri” bölməsində hər xidmət üçün təsdiqli ölkələrin kodları, bütün ölkələr və ya bağlı vəziyyət görünür. Bu məlumat yalnız təsdiqlənmiş konfiqurasiyadan gəlir. Ziyarətçinin olduğu ölkə bu panelə ötürülmür.
+
+### İstifadəçi nəyi dəyişə bilir
+
+- Açıq səhifə cavabları təsdiqlənmiş əhatədə standart olaraq sayılır. `/{dil}/legal/cookies#cookie-choices` bölməsində ayrıca imtina və bərpa var. Standart vəziyyət istifadəçi icazəsi kimi işarələnmir. “Aktiv et” və “Söndür” düymələrində yalnız istifadəçinin verdiyi qərar seçilmiş görünür. Seçim edilməyənədək bu sayğac ayrıca kuki yazmır. Seçimdən sonra yalnız aktiv və ya bağlı vəziyyət mövcud seçim müddətinə Secure, HttpOnly kukisində saxlanır.
+- Əvvəlki səhifə statistikasından imtina ayrıca seçim verilənədək qorunur. Könüllü statistikanı yenidən açmaq həmin imtinanı ləğv etmir. Server sayğacının bərpası unikal oxu, tarixçə, GA4 və reklam icazələrini dəyişmir.
+- Yeni avtomatik rejim üçün əvvəlki məlumatlandırma yaddaşı kifayət etmir. Yenilənmiş bildirişdə ayarlara keçid göstərilir. Bağlama və oxumağa davam etmə icazə vermir. Toplu imtina server sayğacını və seçimdən əvvəlki Google siqnalını da dayandırır. Açıq tablara yalnız dayandırma siqnalı verilir.
+- Gizli və ya oflayn tabda başlanmış məhdud GA4 çərçivəsi silinir. Həmin sənədə qayıtmaq ikinci baxış göndərmir. Şəbəkə kəsilsə, köhnə reklam yoxlaması yenidən qoşulandan sonra yer açmır. İmtina əvvəlki anonim cəmləri silmir.
+
+Canlı sınaq üçün eyni profil üzrə əvvəl seçim etmədən, sonra imtina və ayrıca bərpa ilə yoxla. Şəxsi parametrləri və məzmunu qeyd etmə. [Google-un razılıq siyasətinə](https://www.google.com/about/company/user-consent-policy/) və [AdSense CMP tələblərinə](https://support.google.com/adsense/answer/13554116?hl=en) uyğunluğu ayrıca təsdiqlə. Hazırkı sınaqlar Google tərəfindən reklam təsdiqi və ya [GA4-də modelləşdirmə](https://support.google.com/analytics/answer/11161109?hl=en) sübutu vermir.

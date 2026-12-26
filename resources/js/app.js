@@ -114,7 +114,8 @@
     const notice = document.querySelector('[data-cookie-notice]');
     if (notice) {
         // This display flag grants no permissions. Only explicit form submissions can do that.
-        const key = 'lavbe-cookie-notice-until';
+        const scope = notice.dataset.noticeScope;
+        const key = 'lavbe-cookie-notice-until' + (scope ? ':' + scope : '');
         const dismiss = () => notice.remove();
         const showOnce = () => {
             if (document.visibilityState !== 'visible') return;

@@ -1,6 +1,17 @@
 <?php
 
 return [
+    'delivery' => 'Svar för offentliga sidor',
+    'delivery_note' => 'Lavbe räknar lyckade svar för offentliga sidor utan kakor. Endast dagssummor per språk och sidtyp sparas i 90 dagar. Detta är inte unika läsare. Den frivilliga räkningen visas separat och ska inte läggas till.',
+    'delivery_short' => 'Lavbe räknar hur ofta offentliga sidor skickas utan att identifiera dig. Du kan stänga av detta i inställningarna.',
+    'delivery_default' => 'På som standard',
+    'delivery_off' => 'Av',
+    'delivery_on' => 'På',
+    'delivery_enable' => 'Slå på',
+    'delivery_disable' => 'Stäng av',
+    'voluntary' => 'Valfri sidstatistik',
+    'advanced' => 'Innan du väljer kan Google få en sidsignal utan kakor. Om du nekar stoppas signalerna. Unika läsningar och annonser kräver ditt samtycke.',
+    'advanced_note' => 'Google ser din IP-adress vid begäran. Vi anger språk och sidtyp utan att dela berättelsens text, titel eller exakta adress.',
     'title' => 'Anonyma bekännelser och personliga berättelser',
     'latest' => 'Läs de senaste bekännelserna',
     'history' => 'För att undvika upprepningar kan vi spara ID för lästa och föreslagna berättelser i en krypterad sessionskaka. Andra som delar webbläsaren kan påverkas. Stäng av när du vill. Förslag fungerar utan historik.',

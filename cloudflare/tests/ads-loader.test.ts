@@ -31,7 +31,7 @@ const tcf = {
     },
 };
 
-function reader(hidden = false) {
+function reader(hidden = false, onLine = true) {
     vi.useFakeTimers();
     const env = {
         PRODUCTION: true,
@@ -87,10 +87,11 @@ function reader(hidden = false) {
         addEventListener: (name: string, handler: () => void) =>
             events.set(name, handler),
     };
+    const navigator = { onLine };
     runInNewContext(script.textContent!, {
         document,
         window,
-        navigator: {},
+        navigator,
         AbortController,
         setTimeout,
         clearTimeout,
@@ -138,6 +139,15 @@ function reader(hidden = false) {
                 newValue: "ads",
             }),
         leave: () => events.get("pagehide")!(),
+        offline: () => {
+            navigator.onLine = false;
+            events.get("offline")!();
+        },
+        reconnect: () => {
+            navigator.onLine = true;
+            events.get("online")?.();
+            document.dispatchEvent(new Event("visibilitychange"));
+        },
         listen,
         async permit() {
             await listen();
@@ -335,7 +345,36 @@ test("a rejected initial slot check never requests a provider script", async () 
     expect(page.slot()).toBeNull();
 });
 
-test.each(["revoke", "leave", "cmp", "pending"] as const)(
+test("an offline first load never starts an ad check or a provider", async () => {
+    const page = reader(false, false);
+    await page.tick();
+    page.reconnect();
+    await page.tick();
+    expect(page.fetch).not.toHaveBeenCalled();
+    expect(page.external()).toHaveLength(0);
+    expect(page.slot()).toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
+});
+
+test("going offline removes a shown ad and ignores stale CMP approval after reconnect", async () => {
+    const page = reader();
+    await page.permit();
+    page.external()[1]!.dispatchEvent(new Event("load"));
+    await page.tick();
+    expect(page.ads).toHaveLength(1);
+    const checks = page.fetch.mock.calls.length;
+    page.offline();
+    expect(page.slot()).toBeNull();
+    expect(page.external()).toHaveLength(0);
+    page.reconnect();
+    page.choice(true);
+    await page.tick(60000);
+    expect(page.fetch).toHaveBeenCalledTimes(checks);
+    expect(page.ads).toHaveLength(1);
+    expect(page.reload).not.toHaveBeenCalled();
+});
+
+test.each(["revoke", "leave", "offline", "cmp", "pending"] as const)(
     "%s during the final server check invalidates even a late 204",
     async (action) => {
         const page = reader();
@@ -353,6 +392,7 @@ test.each(["revoke", "leave", "cmp", "pending"] as const)(
             page.report({ ...tcf, eventStatus: "cmpuishown" });
         else page[action]();
         expect(page.fetch.mock.lastCall![1].signal?.aborted).toBe(true);
+        if (action === "offline") page.reconnect();
         resolve({ status: 204 });
         await page.tick();
         expect(page.ads).toHaveLength(0);

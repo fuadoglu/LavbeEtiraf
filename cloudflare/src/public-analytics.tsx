@@ -62,7 +62,7 @@ export function measurementPolicy(c: C) {
 }
 
 // This first-party script contains no provider ID, receives no visitor data,
-// and is present only on the page that handles consent withdrawal.
+// and is present only where a visitor can withdraw consent.
 const withdraw = String.raw`
 (() => {
     const channel = 'lavbe-consent-revoked';
@@ -99,6 +99,7 @@ const measure = String.raw`
 (() => {
   const own = document.currentScript;
   const { id, code, segment, surface, version, languages, engines } = own.dataset;
+  const limited = own.dataset.mode === 'limited';
   if (
     navigator.globalPrivacyControl ||
     navigator.doNotTrack === '1' ||
@@ -132,7 +133,7 @@ const measure = String.raw`
     observer;
 
   function send(name) {
-    if (active && !stopped && visible() && started) port.postMessage({ kind: name });
+    if (!limited && active && !stopped && visible() && started) port.postMessage({ kind: name });
   }
   function checkEnd() {
     clearTimeout(timer);
@@ -167,7 +168,7 @@ const measure = String.raw`
       send('active_read_15s');
     }
   }
-  if (surface === 'confession' && typeof window.setInterval === 'function') {
+  if (!limited && surface === 'confession' && typeof window.setInterval === 'function') {
     for (const type of ['scroll', 'pointerdown', 'keydown'])
       document.addEventListener(
         type,
@@ -190,6 +191,15 @@ const measure = String.raw`
     if (started) port.postMessage({ kind: 'pause' });
     clearTimeout(timer);
   }
+  function suspend() {
+    if (stopped) return;
+    // A limited frame has already sent its single permitted page view.
+    if (limited && started) revoke('analytics');
+    else pause();
+  }
+  document.addEventListener('submit', event => {
+    if (event.submitter?.value === 'decline_all') revoke('analytics');
+  });
   function revoke(purpose) {
     if (purpose !== 'analytics' || stopped) return;
     stopped = true;
@@ -206,7 +216,7 @@ const measure = String.raw`
       return;
     }
     started = true;
-    port.postMessage({ kind: 'init', id, code, surface, ref: source() });
+    port.postMessage({ kind: 'init', id, code, surface, limited, ref: limited ? '' : source() });
     checkEnd();
   }
   function start() {
@@ -233,7 +243,7 @@ const measure = String.raw`
     }
   }
   async function refresh() {
-    if (stopped) return;
+    if (stopped || (limited && started)) return;
     pause();
     if (!visible()) return;
     const token = generation;
@@ -254,11 +264,13 @@ const measure = String.raw`
       }
       const state = await response.json();
       if (stopped || token !== generation || !visible()) return;
-      if (state?.analytics !== true) return revoke('analytics');
+      // Do not upgrade a loaded limited frame or downgrade an active grant.
+      if (limited ? state?.cookieless !== true || state?.analytics === true :
+          state?.analytics !== true || state?.cookieless === true) return revoke('analytics');
       active = true;
       if (!script) start();
       else activate();
-      recheck = setTimeout(refresh, 60000);
+      recheck = limited ? setTimeout(() => revoke('analytics'), 15000) : setTimeout(refresh, 60000);
       checkEnd();
     } catch {
       if (token === generation) {
@@ -274,18 +286,18 @@ const measure = String.raw`
   window.addEventListener('storage', (event) => {
     if (event.key === channel) revoke(event.newValue);
   });
-  window.addEventListener('offline', pause);
+  window.addEventListener('offline', suspend);
   window.addEventListener('online', refresh);
-  window.addEventListener('pagehide', pause);
+  window.addEventListener('pagehide', suspend);
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) refresh();
   });
-  document.addEventListener('visibilitychange', refresh);
+  document.addEventListener('visibilitychange', () => visible() ? refresh() : suspend());
   document.addEventListener(
     'DOMContentLoaded',
     () => {
       const end =
-        surface === 'confession' &&
+        !limited && surface === 'confession' &&
         document.querySelector('.confession-detail .confession-stats');
       if (end && 'IntersectionObserver' in window) {
         observer = new IntersectionObserver(
@@ -329,12 +341,14 @@ export function measurementScript(
     l: Language,
     s: Settings,
     surface: "home" | "topic" | "subtopic" | "confession",
+    limited: boolean,
 ) {
     if (!publicAnalytics(c) || !s.ga4_enabled || !s.ga4_measurement_id) return;
     return (
         <script
             nonce={permit(c, true)}
             data-id={s.ga4_measurement_id}
+            data-mode={limited ? "limited" : "full"}
             data-code={l.code}
             data-segment={l.segment}
             data-origin={productionOrigin}
@@ -370,6 +384,7 @@ const adSource = String.raw`
   const active = () =>
     !closed &&
     !document.hidden &&
+    navigator.onLine !== false &&
     !navigator.globalPrivacyControl &&
     navigator.doNotTrack !== '1';
   const pending = new AbortController(),
@@ -426,15 +441,13 @@ const adSource = String.raw`
   window.addEventListener('storage', (e) => {
     if (e.key === bus) revoke(e.newValue);
   });
-  window.addEventListener(
-    'pagehide',
-    () => {
-      stop();
-      confirmation?.abort();
-      clearTimeout(retry);
-    },
-    { once: true },
-  );
+  function shutdown() {
+    stop();
+    confirmation?.abort();
+    clearTimeout(retry);
+  }
+  window.addEventListener('offline', shutdown, { once: true });
+  window.addEventListener('pagehide', shutdown, { once: true });
   async function allowed() {
     if (!active()) return false;
     try {

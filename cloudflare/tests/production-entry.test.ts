@@ -25,7 +25,11 @@ const path = "/az/confession/" + id;
 let outbound = 0;
 let mf: Miniflare;
 let db: D1Database;
-async function sandbox(readonly = false) {
+async function sandbox(
+    readonly = false,
+    advanced = false,
+    approvals: Record<string, string> = {},
+) {
     const session = new Miniflare(
         convertV4MiniflareOptions({
             modules: true,
@@ -36,6 +40,13 @@ async function sandbox(readonly = false) {
             d1Databases: ["DB"],
             bindings: {
                 PRODUCTION_MODE: readonly ? "readonly-v1" : "public-v1",
+                ...(advanced
+                    ? {
+                          APPROVED_DELIVERY_COUNTS: "v1",
+                          APPROVED_GA4_ADVANCED: "v1",
+                      }
+                    : {}),
+                ...approvals,
                 PRODUCTION_HOST: host,
                 GOOGLE_SITE_FILE: googleFile,
                 DATABASE_SEAL: seal,
@@ -135,14 +146,14 @@ afterAll(async () => {
 const visit = (url: string, method = "GET") =>
     mf.dispatchFetch(url, { method, redirect: "manual" });
 const get = (p: string) => visit(origin + p);
-function client() {
-    const jar: Record<string, string> = {};
+function client(worker = mf, initial: Record<string, string> = {}) {
+    const jar: Record<string, string> = { ...initial };
     return async (
         p: string,
         data?: Record<string, string>,
         source = origin,
     ) => {
-        const r = await mf.dispatchFetch(origin + p, {
+        const r = await worker.dispatchFetch(origin + p, {
             method: data ? "POST" : "GET",
             redirect: "manual",
             headers: {
@@ -168,7 +179,8 @@ function client() {
             else delete jar[name!];
         }
         expect(r.headers.get("Cache-Control")).toContain("no-store");
-        expect(r.headers.get("X-Robots-Tag")).toContain("noindex");
+        if (data || p !== "/az")
+            expect(r.headers.get("X-Robots-Tag")).toContain("noindex");
         return r;
     };
 }
@@ -436,6 +448,52 @@ test("only production maintenance and the monotonic heartbeat run on cron", asyn
         await db.prepare("SELECT count(*) n FROM job_queue").first("n"),
     ).toBe(0);
 });
+test("OPS-07: readiness includes the delivery schema even when only retention runs", async () => {
+    const { session, storage } = await sandbox();
+    const ready = () => session.dispatchFetch(origin + "/ready");
+    try {
+        await storage
+            .prepare("ALTER TABLE delivery_daily RENAME TO prior_delivery")
+            .run();
+        expect((await ready()).status).toBe(503);
+        await storage
+            .prepare("ALTER TABLE prior_delivery RENAME TO delivery_daily")
+            .run();
+        await storage
+            .prepare(
+                "ALTER TABLE delivery_daily RENAME COLUMN subtopic TO missing_count",
+            )
+            .run();
+        const bad = await ready();
+        expect(bad.status).toBe(503);
+        expect(await bad.json()).toEqual({ status: "unavailable" });
+        await storage
+            .prepare(
+                "ALTER TABLE delivery_daily RENAME COLUMN missing_count TO subtopic",
+            )
+            .run();
+        expect((await ready()).status).toBe(200);
+        await storage
+            .prepare(
+                "INSERT INTO delivery_daily(day,locale,home) VALUES('2026-01-01','en',1)",
+            )
+            .run();
+        const at = Date.parse("2026-04-01T00:01:00Z");
+        await (
+            await session.getWorker()
+        ).scheduled({ scheduledTime: new Date(at), cron: "* * * * *" });
+        expect(
+            await storage
+                .prepare("SELECT count(*) n FROM delivery_daily")
+                .first("n"),
+        ).toBe(0);
+        expect(
+            await storage.prepare("SELECT tick FROM job_clock").first("tick"),
+        ).toBe(at / 1000);
+    } finally {
+        await session.dispose();
+    }
+});
 test("cutover read-only mode suppresses write requests, state cookies, scheduling and synthetic files", async () => {
     const { session, storage } = await sandbox(true);
     try {
@@ -627,8 +685,8 @@ const analyticsCookie =
     catalog.languages[0]!.consent.cookies.analytics + "=accepted";
 const measurement = "G-EXAMPLE1";
 const analyticsPublisher = "pub-9988776655443322";
-async function analyticsFixture(readonly = false) {
-    const site = await sandbox(readonly);
+async function analyticsFixture(readonly = false, advanced = false) {
+    const site = await sandbox(readonly, advanced);
     await site.storage.batch([
         site.storage.prepare(
             "INSERT INTO staff_users(id,name,email,verified_at,activated_at) VALUES('42','Synthetic','settings@example.invalid',unixepoch(),unixepoch())",
@@ -712,6 +770,356 @@ test("ad verification follows staff settings independently of delivery, and read
         await session.dispose();
     }
 });
+test("ADV-11: with delivery disabled, only an approved voluntary count can be enabled", async () => {
+    for (const local of [false, true]) {
+        const { session, storage } = await sandbox(
+            false,
+            false,
+            local ? { APPROVED_LOCAL_COUNTS: "v1" } : {},
+        );
+        try {
+            const request = client(session);
+            const settings = await request("/az/legal/cookies");
+            const doc = parseHTML(await settings.text()).document;
+            expect(
+                doc.querySelector('[data-external-consent="delivery"]'),
+            ).toBeNull();
+            expect(
+                !!doc.querySelector('[data-external-consent="traffic"]'),
+            ).toBe(local);
+            const choose = (purpose: string, choice: string) =>
+                request("/az/external-consent", { purpose, choice });
+            expect((await choose("delivery", "accept")).status).toBe(404);
+            expect((await choose("traffic", "accept")).status).toBe(
+                local ? 303 : 404,
+            );
+            await request("/az");
+            expect((await choose("traffic", "decline")).status).toBe(303);
+            await request("/az");
+            expect(
+                await storage
+                    .prepare(
+                        "SELECT coalesce(sum(responses),0) n FROM reader_daily",
+                    )
+                    .first("n"),
+            ).toBe(local ? 1 : 0);
+            expect(
+                await storage
+                    .prepare("SELECT count(*) n FROM delivery_daily")
+                    .first("n"),
+            ).toBe(0);
+        } finally {
+            await session.dispose();
+        }
+    }
+});
+test("ADV-11: a visitor can opt out of delivery alone and reverse it without opting into other services", async () => {
+    const { session, storage } = await sandbox(false, false, {
+        APPROVED_DELIVERY_COUNTS: "v1",
+    });
+    const settings = "/az/legal/cookies";
+    const request = client(session);
+    const choice = async (value: string) => {
+        const res = await request("/az/external-consent", {
+            purpose: "delivery",
+            choice: value,
+        });
+        expect(res.status).toBe(303);
+        const saved = res.headers.getSetCookie();
+        expect(saved).toHaveLength(1);
+        expect(saved[0]).toMatch(/^__Host-lavbe-delivery=(accepted|declined);/);
+        expect(saved[0]).toMatch(/HttpOnly/);
+        expect(saved[0]).toMatch(/Secure/);
+    };
+    const total = async () => {
+        await request("/az");
+        return storage
+            .prepare("SELECT sum(home) n FROM delivery_daily")
+            .first("n");
+    };
+    try {
+        const form = async () =>
+            parseHTML(
+                await (await request(settings)).text(),
+            ).document.querySelector('[data-external-consent="delivery"]')!;
+        const first = await form();
+        expect(first.querySelectorAll("button")).toHaveLength(2);
+        expect(first.querySelector('[aria-pressed="true"]')).toBeNull();
+        expect(await total()).toBe(1);
+        await choice("decline");
+        expect(
+            (await form())
+                .querySelector('[value="decline"]')
+                ?.getAttribute("aria-pressed"),
+        ).toBe("true");
+        expect(await total()).toBe(1);
+        await choice("accept");
+        expect(
+            (await form())
+                .querySelector('[value="accept"]')
+                ?.getAttribute("aria-pressed"),
+        ).toBe("true");
+        expect(await total()).toBe(2);
+        await request("/az/reader-consent", {
+            choice: "decline_all",
+            return_to: settings,
+        });
+        expect(await total()).toBe(2);
+        await choice("accept");
+        expect(await total()).toBe(3);
+        const doc = parseHTML(await (await request(settings)).text()).document;
+        for (const key of ["analytics", "ads", "traffic", "suggestions"])
+            expect(
+                doc
+                    .querySelector('[data-external-consent="' + key + '"]')
+                    ?.getAttribute("data-declined"),
+            ).toBe("1");
+        expect(
+            await storage
+                .prepare("SELECT count(*) n FROM reader_daily")
+                .first("n"),
+        ).toBe(0);
+    } finally {
+        await session.dispose();
+    }
+});
+test("ADV-11: a legacy traffic refusal survives voluntary opt-in, and overrides remain independent", async () => {
+    const { session, storage } = await sandbox(false, false, {
+        APPROVED_LOCAL_COUNTS: "v1",
+        APPROVED_DELIVERY_COUNTS: "v1",
+    });
+    const request = client(session, {
+        [catalog.languages[0]!.consent.cookies.traffic]: "declined",
+    });
+    try {
+        const count = async () => {
+            await request("/az");
+            return storage
+                .prepare(
+                    "SELECT (SELECT coalesce(sum(home),0) FROM delivery_daily) AS delivery, (SELECT coalesce(sum(responses),0) FROM reader_daily) AS voluntary",
+                )
+                .first();
+        };
+        expect(await count()).toEqual({ delivery: 0, voluntary: 0 });
+        for (const [purpose, choice, delivery, voluntary] of [
+            ["traffic", "accept", 0, 1],
+            ["delivery", "accept", 1, 2],
+            ["traffic", "decline", 2, 2],
+            ["delivery", "decline", 2, 2],
+        ] as const) {
+            expect(
+                (await request("/az/external-consent", { purpose, choice }))
+                    .status,
+            ).toBe(303);
+            expect(await count()).toEqual({ delivery, voluntary });
+        }
+    } finally {
+        await session.dispose();
+    }
+});
+test("ADV-11/09: each regional approval uses Worker metadata alone and never grants ads", async () => {
+    const { session, storage } = await sandbox(false, false, {
+        APPROVED_DELIVERY_COUNTS: "v1:JP",
+        APPROVED_GA4_ADVANCED: "v1:TR,GB",
+        APPROVED_GOOGLE_ADS: "certified-v1:GB",
+    });
+    try {
+        await storage
+            .prepare(
+                "INSERT INTO staff_users(id,name,email,verified_at,activated_at) VALUES('42','Synthetic','settings@example.invalid',unixepoch(),unixepoch())",
+            )
+            .run();
+        await storage
+            .prepare(
+                "INSERT INTO staff_settings(id,lock_version,updated_by,ga4_enabled,ga4_measurement_id) VALUES(1,7,'42',1,?)",
+            )
+            .bind(measurement)
+            .run();
+        const regions = ["TR", "GB", "JP", "T1", "DE"] as const;
+        const read = (
+            p: string,
+            country: (typeof regions)[number],
+            Cookie = "",
+        ) =>
+            session.dispatchFetch(origin + p, {
+                cf: { country },
+                headers: {
+                    Cookie,
+                    "CF-IPCountry": "GB",
+                    "Accept-Language": "tr",
+                },
+            });
+        const check = "/az/external-consent/check?version=7";
+        for (const country of regions) {
+            const advanced = ["TR", "GB"].includes(country);
+            const initial = await read(check, country);
+            expect(await initial.json()).toEqual({
+                analytics: false,
+                ads: false,
+                ...(advanced ? { cookieless: true } : {}),
+            });
+            const page = parseHTML(
+                await (await read("/az", country)).text(),
+            ).document;
+            expect(!!page.querySelector("script[data-mode=limited]")).toBe(
+                advanced,
+            );
+            const doc = parseHTML(
+                await (await read("/az/legal/cookies", country)).text(),
+            ).document;
+            expect(
+                !!doc.querySelector('[data-external-consent="delivery"]'),
+            ).toBe(country === "JP");
+        }
+        expect(await (await read(check, "DE", analyticsCookie)).json()).toEqual(
+            { analytics: true, ads: false },
+        );
+        expect(
+            await storage
+                .prepare("SELECT sum(home) AS n FROM delivery_daily")
+                .first("n"),
+        ).toBe(1);
+    } finally {
+        await session.dispose();
+    }
+});
+test("ADV-11: enabled production counts independent successful responses and respects privacy across all languages", async () => {
+    const { read, session, storage } = await analyticsFixture(false, true);
+    try {
+        const check = "/az/external-consent/check?version=7";
+        const first = { Cookie: "" };
+        const decision = async (headers: Record<string, string>) =>
+            (await read(check, headers)).json();
+        expect(await decision(first)).toEqual({
+            analytics: false,
+            cookieless: true,
+            ads: false,
+        });
+        expect(await decision({ Cookie: analyticsCookie })).toEqual({
+            analytics: true,
+            ads: false,
+        });
+        for (const h of [
+            { Cookie: analyticsCookie.replace("accepted", "declined") },
+            { Cookie: analyticsCookie.replace("accepted", "invalid") },
+            { Cookie: "__Host-lavbe-staff-trust=1" },
+            { Cookie: "", DNT: "1" },
+            { Cookie: "", "Sec-GPC": "1" },
+        ] as Record<string, string>[]) {
+            expect(await decision(h)).toEqual({ analytics: false, ads: false });
+        }
+        for (const l of catalog.languages) {
+            const res = await read("/" + l.segment, first);
+            expect(res.status).toBe(200);
+            const doc = parseHTML(await res.text()).document;
+            expect(
+                doc.querySelector("script[data-mode=limited]")?.dataset.surface,
+            ).toBe("home");
+            expect(
+                doc.querySelector("[data-cookie-notice]")?.textContent,
+            ).toContain(l.telemetry.advanced);
+            const legal = parseHTML(
+                await (
+                    await read("/" + l.segment + "/legal/cookies", first)
+                ).text(),
+            ).document;
+            expect(legal.body.textContent).toContain(l.telemetry.delivery_note);
+            const delivery = legal.querySelector(
+                '[data-external-consent="delivery"]',
+            )!;
+            expect(
+                delivery.querySelector('[value="accept"]')?.textContent,
+            ).toBe(l.telemetry.delivery_enable);
+            expect(
+                delivery.querySelector('[value="decline"]')?.textContent,
+            ).toBe(l.telemetry.delivery_disable);
+            expect(delivery.querySelector('[aria-pressed="true"]')).toBeNull();
+            expect(
+                legal.querySelector('[data-external-consent="analytics"]')
+                    ?.textContent,
+            ).toContain(l.telemetry.advanced);
+            expect(legal.body.textContent).toContain(l.telemetry.advanced_note);
+            expect(
+                legal.querySelector('[data-external-consent="delivery"]')
+                    ?.textContent,
+            ).toContain(l.telemetry.delivery_default);
+            expect(
+                doc.querySelector("[data-cookie-notice]")?.textContent,
+            ).toContain(l.telemetry.delivery_short);
+        }
+        const total = () =>
+            storage
+                .prepare(
+                    "SELECT sum(home+topic+subtopic+story) AS n FROM delivery_daily",
+                )
+                .first<number>("n");
+        expect(await total()).toBe(17);
+        for (const h of [
+            { "Sec-GPC": "1" },
+            { DNT: "1" },
+            { "User-Agent": "Googlebot" },
+            { Purpose: "prefetch" },
+            { Cookie: "__Host-lavbe-staff=1" },
+            { Cookie: "__Host-lavbe-delivery=invalid" },
+            {
+                Cookie:
+                    catalog.languages[0]!.consent.cookies.traffic + "=declined",
+            },
+        ] as Record<string, string>[])
+            await read("/az", { ...first, ...h });
+        for (const p of [
+            "/az/write",
+            "/az/search",
+            "/az?utm_source=private",
+            "/az/unknown",
+        ])
+            expect(await (await read(p, first)).text()).not.toContain(
+                measurement,
+            );
+        expect(await total()).toBe(17);
+        for (const p of [path, "/az/topics/family", "/az/topics/family/mother"])
+            await read(p, first);
+        expect(await total()).toBe(20);
+        expect(
+            await storage
+                .prepare("SELECT count(*) AS n FROM reader_daily")
+                .first("n"),
+        ).toBe(0);
+        await storage
+            .prepare(
+                "UPDATE delivery_daily SET home=home+9980 WHERE locale='az'",
+            )
+            .run();
+        await read("/az", first);
+        expect(await total()).toBe(10000);
+        await storage
+            .prepare(
+                "INSERT INTO delivery_daily(day,locale,home) VALUES('2026-01-01','en',1),('2026-01-02','en',2)",
+            )
+            .run();
+        await (
+            await session.getWorker()
+        ).scheduled({
+            scheduledTime: new Date("2026-04-01T00:01:00Z"),
+            cron: "* * * * *",
+        });
+        expect(
+            await storage
+                .prepare(
+                    "SELECT sum(home) AS n FROM delivery_daily WHERE day LIKE '2026-01-%'",
+                )
+                .first("n"),
+        ).toBe(2);
+        await storage.prepare("UPDATE staff_settings SET ga4_enabled=0").run();
+        expect(await decision(first)).toEqual({ analytics: false, ads: false });
+        expect(await (await read(path, first)).text()).not.toContain(
+            measurement,
+        );
+    } finally {
+        await session.dispose();
+    }
+}, 90000);
+
 test("GA4 requires consent, eligible anonymous pages, and a matching active setting", async () => {
     const { session, storage, read } = await analyticsFixture();
     try {
@@ -1117,6 +1525,9 @@ test("GA-01: production markup for 17 locales and four surfaces, with and withou
 test("GA-02/03/04: isolated browser traffic, real interaction, revalidation and cross-tab withdrawal", async () => {
     const { chromium } = await import("@playwright/test");
     const { session, read, storage } = await analyticsFixture();
+    const advancedSite = await analyticsFixture(false, true);
+    let limitedRun = false;
+    let refused = false;
     const chrome =
         "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
     const browser = await chromium.launch({
@@ -1147,7 +1558,10 @@ test("GA-02/03/04: isolated browser traffic, real interaction, revalidation and 
  document.cookie='OTHER=CANARY; path=/';
  if(document.cookie !== '') throw Error('Unexpected cookie accepted');
  document.cookie='_ga=CANARY; path=/';
- if(window.credentialless) {
+ if(window.dataLayer[0][0]!=='consent'||window.dataLayer[0][1]!=='default'||Object.values(window.dataLayer[0][2]).some(v=>v!=='denied'))throw Error('Expected denied defaults first');
+ if(!window.dataLayer.some(e=>e[0]==='consent' && e[2].analytics_storage==='granted') && window.credentialless){
+   if(document.cookie !== '' || window.dataLayer.some(e=>e[0]==='consent'&&e[1]==='update'))throw Error('Unexpected escalation');
+ } else if(window.credentialless) {
    if(window.origin !== 'https://www.lavbe.com' || document.cookie !== '_ga=CANARY') throw Error('Invalid isolated state');
    if(!window.dataLayer.some(e=>e[0]==='consent' && e[2].analytics_storage==='granted')) throw Error('Missing grant');
  } else {
@@ -1175,7 +1589,9 @@ test("GA-02/03/04: isolated browser traffic, real interaction, revalidation and 
                     return route.abort();
                 const h = await request.allHeaders();
                 if (url.href === origin + "/az/reader-consent") {
-                    const saved = await session.dispatchFetch(url.href, {
+                    const saved = await (
+                        limitedRun ? advancedSite.session : session
+                    ).dispatchFetch(url.href, {
                         method: request.method(),
                         redirect: "manual",
                         headers: {
@@ -1190,6 +1606,23 @@ test("GA-02/03/04: isolated browser traffic, real interaction, revalidation and 
                     });
                     // Chromium follows redirects outside Playwright routing.
                     // Resolve only this verified 303 in the in-process Worker.
+                    if (
+                        limitedRun &&
+                        !request.isNavigationRequest() &&
+                        saved.status === 303
+                    ) {
+                        refused = saved.headers
+                            .getSetCookie()
+                            .some((v) =>
+                                v.startsWith(
+                                    analyticsCookie.replace(
+                                        "accepted",
+                                        "declined",
+                                    ) + ";",
+                                ),
+                            );
+                        return route.fulfill({ status: 204 });
+                    }
                     if (
                         !request.isNavigationRequest() ||
                         saved.status !== 303 ||
@@ -1213,16 +1646,22 @@ test("GA-02/03/04: isolated browser traffic, real interaction, revalidation and 
                               ...(h.cookie ? { Cookie: h.cookie } : {}),
                           },
                       })
-                    : await read(url.pathname + url.search, {
-                          Cookie: granted ? analyticsCookie : "",
-                          "Sec-Fetch-Dest":
-                              h["sec-fetch-dest"] ??
-                              (url.pathname.endsWith("/frame")
-                                  ? "iframe"
-                                  : "document"),
-                          "Sec-Fetch-Site":
-                              h["sec-fetch-site"] ?? "same-origin",
-                      });
+                    : await (limitedRun ? advancedSite.read : read)(
+                          url.pathname + url.search,
+                          {
+                              // Keep the same synthetic CSRF cookie when a second tab opens.
+                              Cookie: [h.cookie, granted && analyticsCookie]
+                                  .filter(Boolean)
+                                  .join("; "),
+                              "Sec-Fetch-Dest":
+                                  h["sec-fetch-dest"] ??
+                                  (url.pathname.endsWith("/frame")
+                                      ? "iframe"
+                                      : "document"),
+                              "Sec-Fetch-Site":
+                                  h["sec-fetch-site"] ?? "same-origin",
+                          },
+                      );
                 const headers = Object.fromEntries(response.headers);
                 for (const k of [
                     "content-length",
@@ -1280,6 +1719,68 @@ test("GA-02/03/04: isolated browser traffic, real interaction, revalidation and 
         });
         const load = (suffix: string, referer?: string) =>
             page.goto(origin + suffix, { referer, waitUntil: "networkidle" });
+        limitedRun = true;
+        try {
+            await load(path, "https://www.google.com/");
+            expect(loaders).toBe(1);
+            expect(events).toMatchObject([
+                {
+                    name: "page_view",
+                    hidden: true,
+                    fields: {
+                        page_referrer: "",
+                        page_location: origin + "/az/confession",
+                    },
+                },
+            ]);
+            expect(events).toHaveLength(1);
+            await page.locator(".confession-stats").scrollIntoViewIfNeeded();
+            await page.waitForTimeout(2150);
+            expect(events).toHaveLength(1);
+            expect(
+                (await ctx.cookies()).filter((c) => c.name.startsWith("_ga")),
+            ).toEqual([]);
+            const frame = page.locator("iframe[sandbox]");
+            expect(await frame.count()).toBe(1);
+            await page.evaluate(`Object.defineProperty(document, "visibilityState", {configurable:true,value:"hidden"});
+                document.dispatchEvent(new Event("visibilitychange"))`);
+            await frame.waitFor({ state: "detached", timeout: 2000 });
+            await page.evaluate(
+                `delete document.visibilityState; document.dispatchEvent(new Event("visibilitychange"))`,
+            );
+            await page.waitForTimeout(150);
+            expect(await frame.count()).toBe(0);
+            expect(events).toHaveLength(1);
+            const receiver = await ctx.newPage();
+            await receiver.goto(origin + "/az/legal/cookies");
+            await receiver.evaluate(`window.signals=[]; window.bus=new BroadcastChannel("lavbe-consent-revoked");
+                bus.onmessage=e=>signals.push(e.data)`);
+            await page.bringToFront();
+            await page.locator("[data-cookie-notice] summary").click();
+            await page
+                .locator("[data-cookie-notice] [value=decline_all]")
+                .click();
+            await receiver.waitForFunction(
+                'signals.includes("analytics") && signals.includes("ads")',
+                undefined,
+                { timeout: 3000 },
+            );
+            await page
+                .locator("[data-cookie-notice]")
+                .waitFor({ state: "detached", timeout: 3000 });
+            expect(refused).toBe(true);
+            await receiver.close();
+            expect(unexpected).toEqual([]);
+        } finally {
+            await advancedSite.session.dispose();
+        }
+        // Start a fresh first-visit scenario for the basic-mode fixture.
+        await page.evaluate(() =>
+            localStorage.removeItem("lavbe-cookie-notice-until"),
+        );
+        limitedRun = false;
+        events.length = 0;
+        loaders = 0;
         await load(path);
         const notice = page.locator("[data-cookie-notice]");
         const accept = notice.locator("[value=accept_all]");

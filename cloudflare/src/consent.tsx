@@ -1,4 +1,11 @@
-import { localEnabled, privateSignal } from "./local-counts";
+import {
+    deliveryCookie,
+    deliveryEnabled,
+    deliveryPreference,
+    localEnabled,
+    privateSignal,
+} from "./local-counts";
+import { withdrawalScript } from "./public-analytics";
 import { externalPermissions } from "./ads-check";
 import { Hono, type Context } from "hono";
 import { getContext } from "hono/context-storage";
@@ -16,6 +23,7 @@ type C = Context<App>;
 const preferences = catalog.languages[0]!.consent;
 const names = {
     ...preferences.cookies,
+    delivery: deliveryCookie,
     suggestions: "__Host-lavbe-suggestions",
 };
 const options = {
@@ -25,7 +33,13 @@ const options = {
     path: "/",
 } as const;
 const day = 86400;
-const external = ["analytics", "ads", "traffic", "suggestions"] as const;
+const external = [
+    "analytics",
+    "ads",
+    "delivery",
+    "traffic",
+    "suggestions",
+] as const;
 const searchResults = new WeakMap<C, SearchFields>();
 const answered = new WeakSet<C>();
 function status(c: C, name: string) {
@@ -46,6 +60,8 @@ function apply(c: C, choice: string) {
         save(c, names.ads, allow);
     }
     if (choice === "decline_all") {
+        if (deliveryEnabled(c) || getCookie(c, names.delivery) !== undefined)
+            save(c, names.delivery, false);
         for (const name of [names.traffic, names.suggestions])
             save(c, name, false);
         deleteCookie(c, "__Host-lavbe-recent", {
@@ -151,6 +167,20 @@ consent.post("/:locale/external-consent", async (c) => {
         !localEnabled(c)
     )
         return c.body(null, 404);
+    if (
+        purpose === "delivery" &&
+        !deliveryEnabled(c) &&
+        (form.choice === "accept" || getCookie(c, names.delivery) === undefined)
+    )
+        return c.body(null, 404);
+    // Enabling the voluntary series must not undo an earlier combined refusal.
+    if (
+        purpose === "traffic" &&
+        form.choice === "accept" &&
+        getCookie(c, names.delivery) === undefined &&
+        deliveryPreference(c) === "declined"
+    )
+        save(c, names.delivery, false);
     if (purpose === "suggestions" && form.choice === "decline")
         deleteCookie(c, "__Host-lavbe-recent", {
             ...options,
@@ -218,14 +248,19 @@ function Choices({ l }: { l: Language }) {
 export function Banner({ l }: { l: Language }) {
     const c = getContext<App>();
     const t = l.consent;
+    const advanced =
+        !!c.env.SERVICES?.advanced &&
+        getCookie(c, names.analytics) === undefined;
+    const delivery = deliveryEnabled(c) && deliveryPreference(c) === "unset";
+    const current = [names.reads, names.analytics, names.ads].some(
+        (name) => status(c, name) !== "unset",
+    );
     if (
         !t.enabled ||
         answered.has(c) ||
         c.req.path === "/" + l.segment + "/legal/cookies" ||
         (c.req.method !== "GET" && !searchResults.has(c)) ||
-        [names.reads, names.analytics, names.ads].some(
-            (name) => status(c, name) !== "unset",
-        )
+        (current && !advanced && !delivery)
     )
         return null;
     return (
@@ -233,6 +268,11 @@ export function Banner({ l }: { l: Language }) {
             data-nosnippet=""
             class="reader-consent-banner"
             data-cookie-notice={t.days}
+            data-notice-scope={
+                [advanced && "ga4", delivery && "delivery"]
+                    .filter(Boolean)
+                    .join("-") || undefined
+            }
             data-notice-detail={
                 c.req.method === "GET" &&
                 /^\/[a-z0-9-]+\/confession\/[a-z0-9-]+$/.test(c.req.path) &&
@@ -254,17 +294,22 @@ export function Banner({ l }: { l: Language }) {
             <div class="reader-consent-copy" data-nosnippet="">
                 <h2 id="reader-consent-banner-title">{t.all_title}</h2>
                 <p>
-                    {t.all_short}{" "}
+                    {delivery && <>{l.telemetry.delivery_short} </>}
+                    {advanced ? l.telemetry.advanced : t.all_short}{" "}
                     <a href={"/" + l.segment + "/legal/cookies#cookie-choices"}>
                         {t.manage}
                     </a>
                 </p>
             </div>
-            <details class="reader-notice-options">
-                <summary>{t.choices}</summary>
-                <p>{t.all_body}</p>
-                <Choices l={l} />
-            </details>
+            {!current && (
+                <details class="reader-notice-options">
+                    <summary>{t.choices}</summary>
+                    <p>{t.all_body}</p>
+                    {advanced && <p>{l.telemetry.advanced_note}</p>}
+                    <Choices l={l} />
+                </details>
+            )}
+            {!current && withdrawalScript(c)}
             <p data-consent-failed="" role="alert" hidden>
                 {l.write.write_unavailable}
             </p>
@@ -277,6 +322,14 @@ export function ConsentControls({ l }: { l: Language }) {
         t = l.consent,
         token = csrfToken(c);
     const selected = status(c, names.reads);
+    const enabled = deliveryEnabled(c);
+    const preference = deliveryPreference(c);
+    const deliveryLabel =
+        !enabled || preference === "declined"
+            ? l.telemetry.delivery_off
+            : preference === "accepted"
+              ? l.telemetry.delivery_on
+              : l.telemetry.delivery_default;
     const base = "/" + l.segment;
     const button = (
         accept: boolean,
@@ -291,7 +344,12 @@ export function ConsentControls({ l }: { l: Language }) {
             value={accept ? "accept" : "decline"}
             aria-describedby={purpose ? "choice-" + purpose : undefined}
             aria-pressed={
-                status(c, name) === (accept ? "accepted" : "declined")
+                (
+                    name === deliveryCookie
+                        ? enabled &&
+                          preference === (accept ? "accepted" : "declined")
+                        : status(c, name) === (accept ? "accepted" : "declined")
+                )
                     ? "true"
                     : "false"
             }
@@ -308,6 +366,7 @@ export function ConsentControls({ l }: { l: Language }) {
             >
                 <h2 id="cookie-choices-title">{t.all_title}</h2>
                 <p>{t.all_body}</p>
+                {c.env.SERVICES?.advanced && <p>{l.telemetry.advanced_note}</p>}
                 <Choices l={l} />
             </section>
             <section
@@ -354,8 +413,15 @@ export function ConsentControls({ l }: { l: Language }) {
                 {external.map((purpose) => {
                     if (purpose === "suggestions" && !c.env.PRODUCTION)
                         return null;
+                    const delivery = purpose === "delivery";
                     const name = names[purpose];
-                    const choice = status(c, name);
+                    if (
+                        delivery &&
+                        !enabled &&
+                        getCookie(c, name) === undefined
+                    )
+                        return null;
+                    const choice = delivery ? preference : status(c, name);
                     const traffic = purpose === "traffic";
                     if (
                         traffic &&
@@ -366,7 +432,7 @@ export function ConsentControls({ l }: { l: Language }) {
                         return null;
                     return (
                         <>
-                            {traffic && <p>{t.notice}</p>}
+                            {traffic && !enabled && <p>{t.notice}</p>}
                             <form
                                 method="post"
                                 action={base + "/external-consent"}
@@ -388,25 +454,48 @@ export function ConsentControls({ l }: { l: Language }) {
                                     value={purpose}
                                 />
                                 <p id={"choice-" + purpose}>
-                                    {purpose === "suggestions"
-                                        ? l.telemetry.history
-                                        : traffic
-                                          ? t.traffic
-                                          : purpose === "analytics"
-                                            ? t.external_analytics
-                                            : t.external_ads}{" "}
-                                    · {t[choice]}
+                                    {delivery
+                                        ? l.telemetry.delivery
+                                        : purpose === "suggestions"
+                                          ? l.telemetry.history
+                                          : traffic
+                                            ? enabled
+                                                ? l.telemetry.voluntary
+                                                : t.traffic
+                                            : purpose === "analytics"
+                                              ? t.external_analytics
+                                              : t.external_ads}{" "}
+                                    · {delivery ? deliveryLabel : t[choice]}
                                 </p>
                                 {purpose === "analytics" && (
                                     <p class="field-description">
+                                        {c.env.SERVICES?.advanced &&
+                                            choice === "unset" && (
+                                                <>{l.telemetry.advanced} </>
+                                            )}
                                         {l.telemetry.coverage}
                                     </p>
                                 )}
-                                {(!traffic ||
-                                    c.env.TEST_TRAFFIC === "aggregate" ||
-                                    localEnabled(c)) &&
-                                    button(true, name, t.allow, purpose)}
-                                {button(false, name, t.decline, purpose)}
+                                {(!delivery || enabled) &&
+                                    (!traffic ||
+                                        c.env.TEST_TRAFFIC === "aggregate" ||
+                                        localEnabled(c)) &&
+                                    button(
+                                        true,
+                                        name,
+                                        delivery
+                                            ? l.telemetry.delivery_enable
+                                            : t.allow,
+                                        purpose,
+                                    )}
+                                {button(
+                                    false,
+                                    name,
+                                    delivery && enabled
+                                        ? l.telemetry.delivery_disable
+                                        : t.decline,
+                                    purpose,
+                                )}
                             </form>
                         </>
                     );

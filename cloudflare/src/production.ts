@@ -1,4 +1,5 @@
 import { frameDocument, measurementOrigin } from "./measurement-frame";
+import { measurementApproval } from "./measurement-regions";
 import { scheduledAnalytics } from "./analytics-report";
 import { scheduledSearch } from "./search-console";
 import { Context } from "hono";
@@ -37,6 +38,8 @@ type Production = {
     GA4_REPORT?: string;
     GOOGLE_SITE_FILE?: string;
     APPROVED_LOCAL_COUNTS?: string;
+    APPROVED_DELIVERY_COUNTS?: string;
+    APPROVED_GA4_ADVANCED?: string;
     APPROVED_GOOGLE_ADS?: string;
     INDEXNOW_ENABLED?: string;
     ADS_TXT_PUBLISHER?: string;
@@ -142,8 +145,19 @@ async function active(env: Production) {
 
 // Build a fresh allowlisted capability object. Never pass through raw
 // deployment bindings, a supplied clock, a provider, or any lab flags.
-function runtime(env: Production, time: number): Bindings {
+function runtime(env: Production, time: number, country?: unknown): Bindings {
     const notices = env.OPERATOR_NOTICES;
+    // Retain validated rollout scopes for admin reporting. Never pass on
+    // the visitor country, request headers or raw approval values.
+    const approval = (value: unknown, version: "v1" | "certified-v1") =>
+        measurementApproval(
+            env.PRODUCTION_MODE === "public-v1" ? value : undefined,
+            version,
+            country,
+        );
+    const delivery = approval(env.APPROVED_DELIVERY_COUNTS, "v1");
+    const advanced = approval(env.APPROVED_GA4_ADVANCED, "v1");
+    const ads = approval(env.APPROVED_GOOGLE_ADS, "certified-v1");
     const bindings: Bindings = {
         DB: env.DB,
         ASSETS: env.ASSETS,
@@ -154,12 +168,17 @@ function runtime(env: Production, time: number): Bindings {
             indexnow:
                 env.INDEXNOW_ENABLED === "1" &&
                 usableIndexNowKey(env.INDEXNOW_KEY),
+            delivery: delivery.enabled,
+            scopes: {
+                delivery: delivery.scope,
+                advanced: advanced.scope,
+                ads: ads.scope,
+            },
+            advanced: advanced.enabled,
             local:
                 env.PRODUCTION_MODE === "public-v1" &&
                 env.APPROVED_LOCAL_COUNTS === "v1",
-            ads:
-                env.PRODUCTION_MODE === "public-v1" &&
-                env.APPROVED_GOOGLE_ADS === "certified-v1",
+            ads: ads.enabled,
         },
         PUBLIC_ANALYTICS: env.PRODUCTION_MODE === "public-v1",
         CLOCK: sqlTime(time),
@@ -321,7 +340,7 @@ async function handle(req: Request, env: Production, ctx: ExecutionContext) {
                     "User-Agent": "Lavbe route validation",
                 },
             }),
-            runtime(env, Date.now()),
+            runtime(env, Date.now(), req.cf?.country),
             ctx,
         );
         const destination =
@@ -375,7 +394,11 @@ async function handle(req: Request, env: Production, ctx: ExecutionContext) {
         headers.delete("Cookie");
         req = new Request(req, { headers });
     }
-    const response = await app.fetch(req, runtime(env, Date.now()), ctx);
+    const response = await app.fetch(
+        req,
+        runtime(env, Date.now(), req.cf?.country),
+        ctx,
+    );
     const location = response.headers.get("Location");
     if (location && new URL(location, origin).origin !== origin)
         return failed(502);
@@ -420,6 +443,13 @@ async function tick(env: Production, time: number) {
     if (Math.floor(seconds / 60) % 1440 === 1 && bindings.SERVICES?.local)
         await bindings.DB.prepare(
             "DELETE FROM reader_daily WHERE day<date(?,'-90 days')",
+        )
+            .bind(bindings.CLOCK!)
+            .run();
+    // Continue to expire old totals even after collection is switched off.
+    if (Math.floor(seconds / 60) % 1440 === 1)
+        await bindings.DB.prepare(
+            "DELETE FROM delivery_daily WHERE day<=date(?,'-90 days')",
         )
             .bind(bindings.CLOCK!)
             .run();

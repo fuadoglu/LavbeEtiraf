@@ -331,6 +331,58 @@ describe("read-only provider bridge", () => {
         }
         expect(calls).toBe(6);
     });
+    test("ADV-11: UTC delivery totals are filtered by content language, capped globally and separate from opt-in", async () => {
+        await prepare();
+        const env = runtime();
+        env.SERVICES!.delivery = true;
+        await site.db
+            .prepare(
+                "INSERT INTO delivery_daily(day,locale,home,story) VALUES('2026-12-21','az',7,6),('2026-12-21','en',9987,0),('2026-12-20','az',3,0),('2026-11-28','az',87,0)",
+            )
+            .run();
+        const app = new Hono<ReaderApp>();
+        app.get("/", async (c) => {
+            c.set("now", env.CLOCK!);
+            return c.html(
+                await serviceStatus(
+                    c,
+                    languages[0]!,
+                    "fixture",
+                    await readSettings(c),
+                    "2026-12",
+                    "az",
+                    false,
+                    {},
+                ),
+            );
+        });
+        const result = await app.fetch(new Request(host), env);
+        expect(result.status).toBe(200);
+        const report = (await result.text())
+            .split("data-delivery-report")[1]
+            ?.split("</section>")[0];
+        expect(report).toContain("<dd>16</dd>");
+        expect(report).toContain("<dd>13</dd>");
+        expect(report).toContain(languages[0]!.evidence.limited);
+        expect(report).not.toContain("2026-11");
+        // The viewing admin may be outside the region approved for collection.
+        env.SERVICES!.delivery = false;
+        env.SERVICES!.scopes = {
+            delivery: ["JP", "TR"],
+            advanced: "all",
+            ads: null,
+        };
+        const configured = await (
+            await app.fetch(new Request(host), env)
+        ).text();
+        expect(configured).toContain("data-delivery-report");
+        expect(configured).toContain("JP, TR");
+        expect(configured).toContain(languages[0]!.growth.all_countries);
+        env.SERVICES!.scopes.delivery = null;
+        expect(
+            await (await app.fetch(new Request(host), env)).text(),
+        ).not.toContain("data-delivery-report");
+    });
     test("anonymous daily totals require explicit consent and a successful document, with no identity", async () => {
         await prepare();
         const env = runtime();

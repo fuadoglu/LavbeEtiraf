@@ -1,6 +1,17 @@
 <?php
 
 return [
+    'delivery' => 'Svar for offentlige sider',
+    'delivery_note' => 'Lavbe tæller vellykkede svar for offentlige sider uden cookies. Kun daglige totaler efter sprog og sidetype gemmes i 90 dage. Det er ikke unikke læsere. Den frivillige optælling vises separat og skal ikke lægges til.',
+    'delivery_short' => 'Lavbe tæller, hvor ofte offentlige sider leveres, uden at identificere dig. Du kan slå det fra i indstillingerne.',
+    'delivery_default' => 'Slået til som standard',
+    'delivery_off' => 'Slået fra',
+    'delivery_on' => 'Slået til',
+    'delivery_enable' => 'Slå til',
+    'delivery_disable' => 'Slå fra',
+    'voluntary' => 'Valgfri sidestatistik',
+    'advanced' => 'Indtil du vælger, kan Google modtage et sidesignal uden cookies. Afvisning stopper signalerne. Unikke læsninger og annoncer kræver samtykke.',
+    'advanced_note' => 'Google ser din IP-adresse ved anmodningen. Vi angiver sprog og sidetype uden at dele fortællingens tekst, titel eller præcise adresse.',
     'title' => 'Anonyme bekendelser og personlige historier',
     'latest' => 'Læs de nyeste bekendelser',
     'history' => 'For at undgå gentagelser kan vi gemme id’er på læste og foreslåede historier i en krypteret sessionscookie. Andre, der deler browseren, kan blive påvirket. Slå det fra når som helst. Forslag virker uden historik.',

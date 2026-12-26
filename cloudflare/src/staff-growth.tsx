@@ -28,7 +28,7 @@ import {
 } from "./staff-auth";
 import { StaffPage } from "./staff-shell";
 import { Pagination } from "./search-page";
-import { readSettings, adBlock, analyticsBlock } from "./ads-check";
+import { readSettings, adSettingsBlock, analyticsBlock } from "./ads-check";
 
 export const staffGrowth = new Hono<ReaderApp>();
 const route = "/:locale/moderation/growth",
@@ -2473,7 +2473,7 @@ endpoint("GET", async (ctx) => {
                     </div>
                     {reviewStats(l, total)}
                     {(["home", "topic"] as const).map((surface) => {
-                        const block = adBlock(c, state, surface);
+                        const block = adSettingsBlock(c, state, surface);
                         return (
                             <div>
                                 <dt>
@@ -2481,7 +2481,9 @@ endpoint("GET", async (ctx) => {
                                     {l.placements[surface]}
                                 </dt>
                                 <dd data-feed-settings={surface}>
-                                    {isHosted(c.env) && !c.env.SERVICES?.ads
+                                    {isHosted(c.env) &&
+                                    !c.env.SERVICES?.ads &&
+                                    !c.env.SERVICES?.scopes?.ads
                                         ? m.workspace_disabled
                                         : block
                                           ? g[block]

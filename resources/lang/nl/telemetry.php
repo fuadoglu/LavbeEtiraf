@@ -1,6 +1,17 @@
 <?php
 
 return [
+    'delivery' => 'Antwoorden op openbare pagina’s',
+    'delivery_note' => 'Lavbe telt geslaagde antwoorden op openbare pagina’s zonder cookies. Alleen dagtotalen per taal en paginatype blijven 90 dagen bewaard. Dit zijn geen unieke lezers. De vrijwillige telling staat apart en telt niet extra mee.',
+    'delivery_short' => 'Lavbe telt hoe vaak openbare pagina’s worden verzonden zonder je te identificeren. Je kunt dit uitzetten in de instellingen.',
+    'delivery_default' => 'Standaard aan',
+    'delivery_off' => 'Uit',
+    'delivery_on' => 'Aan',
+    'delivery_enable' => 'Inschakelen',
+    'delivery_disable' => 'Uitschakelen',
+    'voluntary' => 'Optionele paginastatistieken',
+    'advanced' => 'Tot je kiest kan Google een paginasignaal zonder cookies ontvangen. Weigeren stopt de signalen. Unieke weergaven en advertenties vereisen toestemming.',
+    'advanced_note' => 'Google ziet je IP-adres bij het verzoek. We melden taal en paginatype zonder de tekst, titel of exacte URL van het verhaal te delen.',
     'title' => 'Anonieme bekentenissen en persoonlijke verhalen',
     'latest' => 'Lees de nieuwste bekentenissen',
     'history' => 'Om herhaling te voorkomen kunnen we de codes van gelezen en voorgestelde verhalen in een versleutelde sessiecookie bewaren. Dit kan anderen in dezelfde browser beïnvloeden. Je kunt dit altijd uitzetten. Suggesties werken ook zonder geschiedenis.',

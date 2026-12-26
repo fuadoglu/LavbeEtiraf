@@ -100,6 +100,8 @@ Bu buraxılışdan əvvəl `0031_observability.sql` miqrasiyasını mövcud baza
 
 ### Razılıq və reklam
 
+İctimai Worker üçün [LAV-169 üzrə əhatə və geri dönüş qaydalarını](measurement-search.md) tətbiq et. İstehsal paketinə yeni açar daxil edilmir. Operatorun icazə verdiyi əhatə xidmətin mövcud ayrıca Worker konfiqurasiyasında göstərilir. Server sayğacı, məhdud GA4 və AdSense üzrə təsdiqlənmiş ölkələri admin panelində “Ölçmə mənbələri” bölməsindən tutuşdur. Həmin göstərici konfiqurasiyadakı əhatədir. Faktiki hadisələr və reklam uyğunluğu ayrıca yoxlanır.
+
 Unikal oxu, könüllü daxili sayım, GA4, reklam və tövsiyə tarixçəsi ayrı seçimlərdir. GA4 yalnız uyğun səthdə işləyir. Aktiv vaxt və son hissənin görünməsi ayrı hadisələrdir. Sessiya üzrə tövsiyə tarixçəsi ilkin vəziyyətdə bağlıdır. `APPROVED_LOCAL_COUNTS` yalnız ayrıca məxfilik qərarından sonra `v1` kimi təyin oluna bilər. Hətta bu halda brauzerdə ayrıca razılıq tələb olunur. Günlük 10 000 uyğun cavab həddi və 90 günlük saxlama tətbiq edilir. Bu rəqəm unikal insan sayı deyil.
 
 `APPROVED_GOOGLE_ADS` ilkin olaraq yoxdur. Şəbəkə təsdiqi, düzgün nəşriyyatçı, saytın öz Google CMP mesajı, təsdiqlənmiş slotlar, müstəqil məzmun uyğunluğu və ayrıca buraxılış qərarı olmadan `certified-v1` təyin etmə. Canlıda yalnız razılıqlı, uyğun lentdə bir reklam nəzərdə tutulur. Yüklənmədən əvvəl imzalanmış sorğu, məzmun versiyası və CMP cavabı yoxlanılır. Eyni yerləşdirmədə telefon və masaüstü üçün uyğun slot seçilir. Şəxsi, müəllifə məxsus, müzakirəli və fərdi etiraf səhifələrinə reklam əlavə edilmir. Paneldən söndürmə, imtina və ayar versiyası yenidən yoxlanmalıdır. Ödəniş, reklam baxışı və gəlir üçün yalnız provayderin faktiki hesabatı əsasdır.

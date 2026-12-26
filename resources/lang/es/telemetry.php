@@ -1,6 +1,17 @@
 <?php
 
 return [
+    'delivery' => 'Respuestas de páginas públicas',
+    'delivery_note' => 'Lavbe cuenta sin cookies las respuestas correctas de páginas públicas. Solo conserva durante 90 días los totales diarios por idioma y tipo de página. No son lectores únicos. El recuento voluntario se muestra aparte y no se suma.',
+    'delivery_short' => 'Lavbe cuenta cuántas veces se envían las páginas públicas sin identificarte. Puedes desactivar el recuento en los ajustes.',
+    'delivery_default' => 'Activado de forma predeterminada',
+    'delivery_off' => 'Desactivado',
+    'delivery_on' => 'Activado',
+    'delivery_enable' => 'Activar',
+    'delivery_disable' => 'Desactivar',
+    'voluntary' => 'Estadísticas opcionales de páginas',
+    'advanced' => 'Antes de elegir, Google puede recibir una señal de página sin cookies. Si la rechazas, se detiene. Las lecturas únicas y los anuncios requieren tu permiso.',
+    'advanced_note' => 'Google ve tu dirección IP al recibir la solicitud. Indicamos el idioma y el tipo de página sin compartir el texto, el título ni la URL concreta del relato.',
     'title' => 'Confesiones anónimas e historias personales',
     'latest' => 'Leer las últimas confesiones',
     'history' => 'Para evitar repeticiones podemos guardar los identificadores de las historias leídas y sugeridas en una cookie de sesión cifrada. Esto puede afectar a quienes compartan el navegador. Puedes desactivarla cuando quieras. Las sugerencias funcionan sin historial.',
