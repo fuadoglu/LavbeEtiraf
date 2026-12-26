@@ -126,6 +126,11 @@ test("language switch retains only valid navigation parameters and rejects tampe
             "/en/topics/family/mother?sort=popular",
         ],
         ["/az/search?q=private", "/en/search"],
+        ["/az/about?ignore=1", "/en/about"],
+        ["/az/contact", "/en/contact"],
+        ["/az/editorial-policy", "/en/editorial-policy"],
+        ["/az/about/extra", "/en"],
+        ["/az/constructor", "/en"],
         [
             "/az/write?category=family&subtopic=missing",
             "/en/write?category=family",

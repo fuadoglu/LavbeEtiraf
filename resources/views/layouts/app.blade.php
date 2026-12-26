@@ -71,6 +71,9 @@
                     </a>
                     <nav class="site-footer-navigation" aria-label="{{ __('navigation.footer') }}">
                         <ul>
+                            @foreach(config('lavbe.publisher_pages') as $slug => $key)
+                                <li><a href="{{ route('publisher.page', ['locale' => $lavbeLocale['segment'] ?? request()->route('locale', 'en'), 'publisher' => $slug]) }}" @if(request()->route('publisher') === $slug) aria-current="page" @endif>{{ __('publisher.'.$key.'.title') }}</a></li>
+                            @endforeach
                             @foreach(['terms', 'community', 'privacy', 'cookies', 'illegal_content', 'data_request'] as $legalPage)
                                 <li><a href="{{ route('legal.page', ['locale' => $lavbeLocale['segment'] ?? request()->route('locale', 'en'), 'page' => $legalPage]) }}" @if(request()->route('page') === $legalPage) aria-current="page" @endif>{{ __('legal.'.$legalPage.'.title') }}</a></li>
                             @endforeach

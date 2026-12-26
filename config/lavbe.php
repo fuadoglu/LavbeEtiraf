@@ -4,6 +4,12 @@ return [
     'operator_name' => env('LAVBE_OPERATOR_NAME'),
     'privacy_email' => env('LAVBE_PRIVACY_EMAIL'),
 
+    'publisher_pages' => [
+        'about' => 'about',
+        'contact' => 'contact',
+        'editorial-policy' => 'editorial',
+    ],
+
     // Stable product limits live here so validators and UI fields share one source.
     'limits' => [
         'confession_title' => 120,

@@ -35,10 +35,14 @@ for lang in LOCALES:
     for route in reader_routes:
         add("/" + lang["segment"] + "/" + route)
         requests[-1]["reader"] = route
-if len(requests) != 620 or len(set((r["method"], r["path"]) for r in requests)) != 620:
+for lang in LOCALES:
+    for route in ("about", "contact", "editorial-policy"):
+        add("/" + lang["segment"] + "/" + route)
+        requests[-1]["reader"] = route
+if len(requests) != 671 or len(set((r["method"], r["path"]) for r in requests)) != 671:
     raise RuntimeError("Incomplete or duplicate HTTP comparison probes.")
 
-# Expand the same snapshot. The first 620 probes above retain their original
+# Expand the same snapshot. The first 671 probes above retain their original
 # ordering, including search rate limits and all anonymous UI comparisons.
 full = '--full' in sys.argv
 topics = json.loads((ROOT / 'spec/subtopics.json').read_text())

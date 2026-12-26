@@ -1162,3 +1162,9 @@ Vurğulama zamanı uyğunluğu indekslə eyni dil qaydasına görə tap. Təhlü
 **Issue:** [#392](https://github.com/fuadoglu/LavbeEtiraf/issues/392). **Asılılıq:** LAV-170, LAV-190. **Qəbul:** ADV-02.
 
 [Realtime sorğusunun](cloudflare/production.md#ga4-realtime-üçün-məhdud-oxu) HTTP 429 cavabından sonra gözləmə müddətini cavabın alındığı andan hesabla. Eyni ölçmə kodu üçün ayar dəyişikliyi müddəti qısaltmır və ardıcıllığı pozmur. Yeni versiyaya köhnə nəticə və xəta məlumatları daşınmır.
+
+## LAV-198 · Naşir və redaksiya səhifələri
+
+**Issue:** [#407](https://github.com/fuadoglu/LavbeEtiraf/issues/407). **Asılılıq:** LAV-099. **Qəbul:** UI-33, UI-44.
+
+Qonaq alt menyuda Haqqımızda, Əlaqə və Redaksiya siyasətini 17 dildə tapa bilir. Mövcud altı hüquqi keçid və operatorun ayrıca ünvanı qorunur. Əlaqə səhifəsi şikayəti müvafiq yazıya, məlumat sorğusunu açıq məxfilik kanalına yönəldir. Redaksiya siyasəti materialın mənbəyini, moderator qərarının həddini, düzəlişi və geri götürməni izah edir. Bu iş reklamı və avtomatlaşdırmanı aktivləşdirmir. Yekun dil baxışını məhsul sahibi keçirir.

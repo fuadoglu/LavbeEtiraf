@@ -17,7 +17,7 @@ class LocaleSelectionController extends Controller
 {
     private const RETURN_ROUTES = [
         'home', 'topic.show', 'subtopic.show', 'fiction', 'search', 'confessions.create', 'confessions.supported',
-        'confessions.device', 'my.index', 'legacy.start', 'legal.page',
+        'confessions.device', 'my.index', 'legacy.start', 'legal.page', 'publisher.page',
         'moderation.login', 'moderation.setup',
     ];
 

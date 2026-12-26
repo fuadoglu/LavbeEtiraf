@@ -47,6 +47,7 @@ TESTS = {
     'detail.form': "standalone comment and recovery forms enforce visibility, existence and private headers",
     'device-privacy.0': "forgetting a browser revokes private records, pending corrections and participation even when the entire old jar is replayed",
     'discovery.0': "synthetic PHP HTTP contract for root files and legacy links, including impossible pages",
+    'legal.1': "publisher pages and footer are localized without tracking in every language",
     'legal.0': "seven informational pages in every language have local sections and no invented operator data",
     'ownership.0': "Laravel cookie recognition, device boundaries, recovery rotation, revocation and withdrawal",
     'reader.0': "root negotiates supported tags, aliases, quality, fallback and cookie precedence without redirecting deep links",
@@ -156,6 +157,7 @@ CONTRACTS = [
     ('reports.create', 'MOD-02', 'report.tsx', 'report.0', 'read/no domain mutation expected'),
     ('reports.legal.create', 'MOD-02', 'report.tsx', 'report.1', 'read/no domain mutation expected'),
     ('reports.store', 'MOD-02', 'report.tsx', 'report.0', 'deduplicated report group and submission'),
+    ('publisher.page', 'UI-44', 'legal.tsx', 'legal.1', 'read/no domain mutation expected'),
     ('legal.page', 'UI-05', 'legal.tsx', 'legal.0', 'read/no domain mutation expected'),
     ('confessions.ad-check', 'ADV-07', 'ads-check.tsx', 'staff-settings.6', 'read/no domain mutation expected'),
     ('feed.ad-check', 'ADV-08', 'ads-check.tsx', 'staff-settings.7,staff-settings.feed', 'read/no domain mutation expected'),
@@ -241,6 +243,7 @@ ORACLE = {
     'my.index': '/{l}/my', 'confessions.device': '/{l}/my/device',
     'confessions.create': '/{l}/write', 'confessions.supported': '/{l}/supported',
     'legal.page': '/{l}/legal/{page}',
+    'publisher.page': '/{l}/{page}',
 }
 LEGAL = ('terms', 'community', 'privacy', 'cookies', 'illegal_content', 'data_request', 'operator')
 
@@ -286,7 +289,7 @@ def plan(method, name, policy):
         suite = 'tests/parity.test.ts'
         pattern = method+' '+ORACLE[name]
         selected.append(('oracle.'+method+'.'+name, suite, pattern))
-        pages = LEGAL if name == 'legal.page' else ('',)
+        pages = {'legal.page': LEGAL, 'publisher.page': ('about', 'contact', 'editorial-policy')}.get(name, ('',))
         paths = {pattern.format(l=l['segment'], story=uid(i*13+1), page=page)
                  for i, l in enumerate(LOCALES) for page in pages}
         expected.extend((suite, path) for path in sorted(paths))

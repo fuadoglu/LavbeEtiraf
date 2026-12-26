@@ -87,6 +87,14 @@ Route::prefix('{locale}')->where(['locale' => RoutePatterns::LOCALE_SEGMENT])->m
     Route::post('/external-consent', [ExternalConsentController::class, 'update'])->middleware(PrivateResponseHeaders::class)->name('external-consent.update');
     Route::get('/my/device', [GuestConfessionController::class, 'deviceIndex'])->middleware(PrivateResponseHeaders::class)->name('confessions.device');
     Route::post('/my/device/forget', [GuestConfessionController::class, 'forgetDevice'])->middleware(PrivateResponseHeaders::class)->name('confessions.device.forget');
+    Route::get('/{publisher}', function (string $locale, string $publisher) {
+        $copy = __('publisher.'.config('lavbe.publisher_pages')[$publisher]);
+
+        return response()->view('legal.draft', ['copy' => $copy])
+            ->header('Cache-Control', ResponseHeaders::CACHE_PRIVATE_NO_STORE)
+            ->header('X-Robots-Tag', ResponseHeaders::ROBOTS_PRIVATE);
+    })->whereIn('publisher', array_keys(config('lavbe.publisher_pages')))->name('publisher.page');
+
     Route::get('/legal/{page}', function (string $locale, string $page) {
         $copy = __('legal.'.$page);
         abort_unless(is_array($copy) && isset($copy['title'], $copy['body']), 404);

@@ -284,7 +284,7 @@ function readerSurface(html: string, route: string) {
 describe("Laravel and workerd", { concurrent: false, shuffle: false }, () => {
     let running: Awaited<ReturnType<typeof lab>>;
     beforeAll(async () => {
-        expect(requests.length).toBe(full ? 3129 : 1939);
+        expect(requests.length).toBe(full ? 3180 : 1990);
         expect(Object.keys(index).length).toBe(17);
         const planned = new Set(
             requests.filter((r) => r.required === 200).map((r) => r.path),
