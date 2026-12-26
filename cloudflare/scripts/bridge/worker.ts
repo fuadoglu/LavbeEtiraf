@@ -25,9 +25,9 @@ const expectedColumns: Record<string, string> = {
     stories:
         "active_supports ad_decision approved author_alias author_display_name body category_key commenters content_hash deleted_at ever_public folded_body folded_title id locale origin original_subtopic public_before_hide public_id public_revision public_updated_at publication_fingerprint publication_key published_at republish_requested_at response_expectation reviews_open staff_actor staff_assignee_id status subtopic subtopic_override subtopic_version title unique_read_count version visibility_version",
     write_revisions:
-        "age_confirmed_at author_display_name body category_key moderator_message payload_fingerprint response_expectation reviews_open revision status story submission_key_hash submitted_at subtopic_key title",
+        "age_confirmed_at ai_opt_in_since author_display_name body category_key moderator_message payload_fingerprint response_expectation reviews_open revision status story submission_key_hash submitted_at subtopic_key title",
     reader_comments:
-        "approved approved_body author_alias body created_at credential_version device_hash id legacy_owner origin owner_cookie_hash owner_hash parent public_id published_at reaction_count recovery_hash response response_approved response_snapshot response_version status story submission_key version withdraw_key",
+        "ai_opt_in_since approved approved_body author_alias body created_at credential_version device_hash id legacy_owner origin owner_cookie_hash owner_hash parent public_id published_at reaction_count recovery_hash response response_approved response_snapshot response_version status story submission_key version withdraw_key",
     ownership:
         "credential_version device_hash legacy_owner owner_hash recovery_hash session_hash story",
     staff_audit: "action actor created_at id target",
@@ -75,6 +75,15 @@ async function read(env: Runtime): Promise<Tables> {
     }
     return out;
 }
+// The reverse bridge has no equivalent consent record. Accept only a
+// null marker on both tables, including the separate retained-device path.
+function supported(table: string, row: Row) {
+    return (
+        Object.keys(row).sort().join(" ") === expectedColumns[table] &&
+        ((table !== "write_revisions" && table !== "reader_comments") ||
+            row.ai_opt_in_since === null)
+    );
+}
 function changes(initial: Tables, frozen: Tables) {
     guard(initial.size === frozen.size);
     for (const [name, pre] of initial) {
@@ -100,12 +109,7 @@ function changes(initial: Tables, frozen: Tables) {
         );
         const rows = after.filter((r) => !carry.has(JSON.stringify(r)));
         guard(rows.length === count);
-        guard(
-            rows.every(
-                (r) =>
-                    Object.keys(r).sort().join(" ") === expectedColumns[name],
-            ),
-        );
+        guard(rows.every((r) => supported(name, r)));
         delta[name] = rows;
     }
     return delta;
@@ -238,6 +242,12 @@ async function run(key: string, actor: string) {
         );
         const frozen = await read(runtime);
         const delta = changes(initial, frozen);
+        for (const name of ["write_revisions", "reader_comments"]) {
+            const marked = delta[name]!.map((row, index) =>
+                index ? row : { ...row, ai_opt_in_since: now },
+            );
+            blocked(() => changes(initial, new Map(frozen).set(name, marked)));
+        }
         // Exercise unsupported INSERT and UPDATE (not only changes in row counts).
         blocked(() =>
             changes(
@@ -280,6 +290,11 @@ async function run(key: string, actor: string) {
                 ),
         );
         stage.name = "owner proofs";
+        for (const row of [
+            ...delta.write_revisions!,
+            ...delta.reader_comments!,
+        ])
+            delete row.ai_opt_in_since;
         for (const row of delta.ownership!) {
             requireSessionOnly("story", row);
             delete row.session_hash;
@@ -487,15 +502,7 @@ function checkedEdit(
             initial[0]!.story === target.id,
     );
     for (const table of ["stories", "write_revisions", "ownership"]) {
-        guard(
-            before
-                .get(table)!
-                .every(
-                    (row) =>
-                        Object.keys(row).sort().join(" ") ===
-                        expectedColumns[table],
-                ),
-        );
+        guard(before.get(table)!.every((row) => supported(table, row)));
     }
     const added = after.get("write_revisions")?.find((r) => r.revision === 2);
     guard(

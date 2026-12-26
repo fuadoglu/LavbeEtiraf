@@ -18,6 +18,8 @@ return [
     'approve' => 'Approve low-risk submissions automatically',
     'shadow' => 'Compare AI recommendations with staff decisions',
     'notice' => 'OpenAI may process your text to check our rules. Low-risk posts may be approved automatically. Other cases go to a moderator. Approved posts are public and may appear in search.',
+    'review_opt_in' => 'I agree to an OpenAI review of this submission (optional).',
+    'review_transfer' => 'Only if you agree, Lavbe may send the text, title (if any), type and language of your new confession or top-level comment to OpenAI for a risk assessment. OpenAI may retain this data for a time. Without your agreement, only a moderator reviews your submission. A person always makes the decision.',
     'offline' => 'External processing is off. You can still plan and preview.',
     'stop' => 'Stop automation',
     'kind' => 'Content type',

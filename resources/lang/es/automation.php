@@ -18,6 +18,8 @@ return [
     'approve' => 'Aprobar automáticamente las publicaciones de bajo riesgo',
     'shadow' => 'Comparar las recomendaciones de la IA con las decisiones del equipo',
     'notice' => 'OpenAI puede procesar tu texto para comprobar si cumple nuestras normas. Las publicaciones de bajo riesgo pueden aprobarse automáticamente. El resto pasa a moderación. Las publicaciones aprobadas son públicas y pueden aparecer en los resultados de búsqueda.',
+    'review_opt_in' => 'Acepto que OpenAI revise esta publicación (opcional).',
+    'review_transfer' => 'Solo con tu permiso, Lavbe podrá enviar a OpenAI el texto, el título si lo hay, el tipo y el idioma de tu nueva confesión o comentario principal para evaluar posibles riesgos. OpenAI puede conservar estos datos durante un tiempo. Sin tu permiso, solo el equipo de moderación revisará tu publicación. La decisión siempre la toma una persona.',
     'offline' => 'El procesamiento externo está desactivado. Puedes seguir planificando y usar la vista previa.',
     'stop' => 'Detener la automatización',
     'kind' => 'Tipo de contenido',

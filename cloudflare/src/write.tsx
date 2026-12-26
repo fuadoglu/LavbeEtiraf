@@ -1,3 +1,4 @@
+import { ReviewChoice, reviewNotice, reviewOptIn } from "./ai-opt-in";
 import { draftMarker } from "./staff-draft";
 import { Hono, type Context } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
@@ -254,6 +255,7 @@ function Field({
 }
 
 export function Composer({
+    aiNotice,
     marker,
     attempt,
     l,
@@ -264,6 +266,7 @@ export function Composer({
 }: {
     l: Language;
     csrf: string;
+    aiNotice?: string | null;
     marker?: string;
     attempt?: string;
     staff?: {
@@ -649,6 +652,7 @@ export function Composer({
                     )
                 ) : (
                     <>
+                        <ReviewChoice l={l} since={aiNotice} />
                         <label class="age-confirmation">
                             <input
                                 type="checkbox"
@@ -834,13 +838,19 @@ async function draftAttempt(
     );
 }
 
-async function store(
-    c: RequestContext,
-    l: Language,
-    f: Form,
-    attempts: ReturnType<FormData["getAll"]>,
-) {
+async function store(c: RequestContext, l: Language, f: Form, data: FormData) {
+    const attempts = data.getAll("draft_attempt");
     const content = byCode(f.content_locale ?? l.code)!;
+    // Never restore consent from a draft, a failed form, or a different
+    // notice. Both the rendered interface and submitted language must qualify.
+    const choices = data.getAll("ai_opt_in_since");
+    const aiOptIn =
+        !attempts.length &&
+        !f.author_display_name &&
+        choices.length === 1 &&
+        c.env.SERVICES?.ai?.languages.includes(content.code)
+            ? reviewOptIn(c.env, new URL(c.req.url).origin, l.code, choices[0])
+            : null;
     const marker = await draftMarker(c, "guest", f.idempotency_key!);
     const revision = {
         title: f.title!,
@@ -926,7 +936,7 @@ async function store(
                     ),
                 db
                     .prepare(
-                        "INSERT INTO write_revisions(story,revision,title,body,author_display_name,category_key,subtopic_key,reviews_open,response_expectation,submitted_at,age_confirmed_at,submission_key_hash,payload_fingerprint) SELECT id,1,?,?,?,?,?,?,?,?,?,?,? FROM stories WHERE public_id=?",
+                        "INSERT INTO write_revisions(story,revision,title,body,author_display_name,category_key,subtopic_key,reviews_open,response_expectation,submitted_at,age_confirmed_at,submission_key_hash,payload_fingerprint,ai_opt_in_since) SELECT id,1,?,?,?,?,?,?,?,?,?,?,?,? FROM stories WHERE public_id=?",
                     )
                     .bind(
                         revision.title,
@@ -940,6 +950,7 @@ async function store(
                         now,
                         key,
                         fingerprint,
+                        aiOptIn,
                         publicId,
                     ),
                 db
@@ -993,6 +1004,11 @@ write.on(["GET", "POST"], "/:locale/write", async (c) => {
                 l,
                 l.write.write_title,
                 <Composer
+                    aiNotice={reviewNotice(
+                        c.env,
+                        new URL(c.req.url).origin,
+                        l.code,
+                    )}
                     marker={marker}
                     attempt={await draftAttempt(
                         c,
@@ -1015,7 +1031,7 @@ write.on(["GET", "POST"], "/:locale/write", async (c) => {
             await saveErrors(c, l, form);
             return c.redirect(new URL(path(l), c.req.url).href, 302);
         }
-        return await store(c, l, form.input, data.getAll("draft_attempt"));
+        return await store(c, l, form.input, data);
     } catch {
         // Never emit form text, session values or SQL parameters on a storage error.
         return message(c, l, 503);

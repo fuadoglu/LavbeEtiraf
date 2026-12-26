@@ -79,6 +79,16 @@ export type Bindings = {
     PRODUCTION?: true;
     PUBLIC_ANALYTICS?: boolean;
     SERVICES?: {
+        // Server-authorized capabilities only. Never expose the credential to a request.
+        ai?: {
+            monthlyCents: number;
+            dailyCents: number;
+            dailyDrafts: number;
+            languages: readonly string[];
+            noticeSince?: string;
+            generate: boolean;
+            model: string;
+        };
         gsc: boolean;
         ga4Report?: boolean;
         indexnow: boolean;

@@ -1,3 +1,4 @@
+import { reviewNotice } from "./ai-opt-in";
 import { withdrawalScript } from "./public-analytics";
 import { Hono } from "hono";
 import catalog from "../.generated/catalog.json";
@@ -70,6 +71,10 @@ legal.get("/:locale/legal/:page", (c) => {
                                     </p>
                                 )}
                             </>
+                        )}
+                    {name === "privacy" &&
+                        reviewNotice(c.env, url.origin, language.code) && (
+                            <p>{language.automation.review_transfer}</p>
                         )}
                     {name === "cookies" && (
                         <>

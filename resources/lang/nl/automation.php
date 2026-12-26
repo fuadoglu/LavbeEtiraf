@@ -18,6 +18,8 @@ return [
     'approve' => 'Inzendingen met een laag risico automatisch goedkeuren',
     'shadow' => 'AI-adviezen vergelijken met de beslissingen van het team',
     'notice' => 'OpenAI kan je tekst verwerken om te controleren of die aan onze regels voldoet. Inzendingen met een laag risico kunnen automatisch worden goedgekeurd. Een moderator bekijkt de overige inzendingen. Goedgekeurde bijdragen zijn openbaar en kunnen in zoekresultaten verschijnen.',
+    'review_opt_in' => 'Ik geef toestemming om dit bericht door OpenAI te laten beoordelen (optioneel).',
+    'review_transfer' => 'Alleen met jouw toestemming mag Lavbe de tekst, de eventuele titel, het type en de taal van je nieuwe bekentenis of hoofdreactie naar OpenAI sturen voor een risico-inschatting. OpenAI kan deze gegevens enige tijd bewaren. Zonder toestemming beoordeelt alleen een moderator je bericht. Een mens neemt altijd de beslissing.',
     'offline' => 'Externe verwerking staat uit. Je kunt nog steeds plannen maken en de voorvertoning bekijken.',
     'stop' => 'Automatisering stoppen',
     'kind' => 'Type inhoud',

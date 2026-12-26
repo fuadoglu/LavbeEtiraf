@@ -30,6 +30,8 @@ Sınaq Worker-ə yalnız lokal sorğular göndərir. Miniflare-dən xaricə büt
 | `effects`, `discovery_outbox` | Eyni etiraf və versiyaya aid bir təsdiqlənməmiş çatdırılma Laravel-də 1 göndərilməmiş hadisə yaradır. Xarici xidmət çağırılmır. |
 | FTS indeksləri, `sqlite_sequence`, `reader_limits` | Laravel axtarış indekslərini və yerli sıra nömrələrini özü yaradır. Lokal sorğu limitləri daşınmır. |
 
+0037-dən sonra `write_revisions` və `reader_comments` cədvəllərindəki `ai_opt_in_since` yalnız boş olduqda bu sintetik keçidə uyğundur. Boş sütun ötürülmür. İcazə qeydinin qarşılığı olmayan köhnə sistemə ötürülməsi sınağı dayandırır. Hər iki cədvəl üçün bu hal ayrıca yoxlanılır.
+
 MariaDB-nin müvəqqəti `synthetic_bridge` cədvəli eyni paketə aid yoxlama nəticəsini saxlayır. Təkrar icrada əlaqə yenilənir və əlavə olunan yazı sayı sıfır olmalıdır. Yeni rəyin açarı əvvəlki yazı ilə üst-üstə düşərsə, bütün tranzaksiya geri alınır. Əvvəlki sətirlər ayrıca yoxlanır.
 
 ## Cihaz yaddaşı ilə ayrıca sınaq

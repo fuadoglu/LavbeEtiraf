@@ -1162,3 +1162,9 @@ Vurğulama zamanı uyğunluğu indekslə eyni dil qaydasına görə tap. Təhlü
 **Issue:** [#392](https://github.com/fuadoglu/LavbeEtiraf/issues/392). **Asılılıq:** LAV-170, LAV-190. **Qəbul:** ADV-02.
 
 [Realtime sorğusunun](cloudflare/production.md#ga4-realtime-üçün-məhdud-oxu) HTTP 429 cavabından sonra gözləmə müddətini cavabın alındığı andan hesabla. Eyni ölçmə kodu üçün ayar dəyişikliyi müddəti qısaltmır və ardıcıllığı pozmur. Yeni versiyaya köhnə nəticə və xəta məlumatları daşınmır.
+
+## LAV-197 · OpenAI ilə etiraf qaralaması və könüllü risk qiymətləndirməsi
+
+**Issue:** [#405](https://github.com/fuadoglu/LavbeEtiraf/issues/405). **Asılılıq:** LAV-149, LAV-158. **Qəbul:** AI-01, AI-02, AI-03, AI-04, AI-09, CF-07, CF-08, CF-12.
+
+[Worker üçün icazə qaydaları](cloudflare/production.md#lav-197) ilə planlı etiraf qaralaması və razılıqla qonaq baxışı ayrı işləyir. Xərc, vaxt, dil, yazı versiyası və dayandırma şərtlərini yerli bazada sına. Canlı xidmət, hesablaşma, bildiriş və redaktor qərarı ayrıca təsdiqlənir.

@@ -18,6 +18,8 @@ return [
     'approve' => 'Beiträge mit geringem Risiko automatisch freigeben',
     'shadow' => 'KI-Empfehlungen mit den Entscheidungen des Teams vergleichen',
     'notice' => 'OpenAI kann deinen Text verarbeiten, um zu prüfen, ob er unseren Regeln entspricht. Beiträge mit geringem Risiko können automatisch freigegeben werden. In allen anderen Fällen prüft das Moderationsteam den Beitrag. Freigegebene Beiträge sind öffentlich und können in Suchergebnissen erscheinen.',
+    'review_opt_in' => 'Ich stimme einer Prüfung dieses Beitrags durch OpenAI zu (freiwillig).',
+    'review_transfer' => 'Nur mit deiner Zustimmung kann Lavbe den Text, den Titel (falls vorhanden), die Art und die Sprache deines neuen Geständnisses oder Hauptkommentars zur Risikoeinschätzung an OpenAI senden. OpenAI kann diese Daten eine Zeit lang speichern. Ohne Zustimmung prüft nur das Moderationsteam deinen Beitrag. Die Entscheidung trifft immer ein Mensch.',
     'offline' => 'Die externe Verarbeitung ist deaktiviert. Du kannst weiterhin planen und die Vorschau nutzen.',
     'stop' => 'Automatisierung stoppen',
     'kind' => 'Art des Inhalts',

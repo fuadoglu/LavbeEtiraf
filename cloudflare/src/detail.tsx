@@ -1,3 +1,4 @@
+import { reviewNotice } from "./ai-opt-in";
 import type { Child } from "hono/jsx";
 import { ReportFields } from "./report";
 import { completedStaffDraft } from "./staff-draft";
@@ -578,6 +579,7 @@ detail.get("/:locale/confession/:id", async (c) => {
                 </section>
             )}
             <Discussion
+                aiNotice={reviewNotice(c.env, origin, l.code)}
                 {...{
                     l,
                     base,

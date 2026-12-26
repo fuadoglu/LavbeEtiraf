@@ -18,6 +18,8 @@ return [
     'approve' => 'Düşük riskli gönderileri otomatik onayla',
     'shadow' => 'Yapay zekâ önerilerini ekip kararlarıyla karşılaştır',
     'notice' => 'OpenAI, kurallara uygunluğu denetlemek için metnini işleyebilir. Düşük riskli gönderiler otomatik onaylanabilir. Diğerlerini moderatör inceler. Onaylanan gönderiler herkese açıktır ve aramada görünebilir.',
+    'review_opt_in' => 'Bu gönderinin OpenAI ile incelenmesini kabul ediyorum (isteğe bağlı).',
+    'review_transfer' => 'Yalnızca onay verirsen Lavbe, yeni itirafının veya ana yorumunun metnini, varsa başlığını, türünü ve dilini risk değerlendirmesi için OpenAI’ye gönderebilir. OpenAI bu verileri bir süre saklayabilir. Onay vermezsen gönderini yalnızca moderatör inceler. Kararı her zaman bir insan verir.',
     'offline' => 'Harici hizmet kapalı. Plan ve önizleme kullanılabilir.',
     'stop' => 'Otomasyonu durdur',
     'kind' => 'İçerik türü',

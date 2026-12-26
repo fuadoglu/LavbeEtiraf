@@ -18,6 +18,8 @@ return [
     'approve' => 'Automatycznie zatwierdzaj treści niskiego ryzyka',
     'shadow' => 'Porównuj zalecenia AI z decyzjami zespołu',
     'notice' => 'OpenAI może przetwarzać Twój tekst, aby sprawdzić jego zgodność z naszymi zasadami. Treści niskiego ryzyka mogą zostać zatwierdzone automatycznie. Pozostałe sprawdza moderator. Zatwierdzone treści są publiczne i mogą pojawić się w wynikach wyszukiwania.',
+    'review_opt_in' => 'Zgadzam się na sprawdzenie tego wpisu przez OpenAI (dobrowolnie).',
+    'review_transfer' => 'Tylko za Twoją zgodą Lavbe może przesłać do OpenAI tekst, tytuł (jeśli jest), rodzaj i język nowego wyznania lub komentarza głównego w celu oceny ryzyka. OpenAI może przechowywać te dane przez pewien czas. Bez Twojej zgody wpis sprawdzi wyłącznie moderator. Decyzję zawsze podejmuje człowiek.',
     'offline' => 'Przetwarzanie zewnętrzne jest wyłączone. Nadal możesz planować i korzystać z podglądu.',
     'stop' => 'Zatrzymaj automatyzację',
     'kind' => 'Rodzaj treści',

@@ -67,6 +67,23 @@ type Props = {
     settings: Controls;
     now: string;
 };
+// The production wrapper grants only draft generation and shadow review.
+// These checks also apply to hand-crafted POSTs and previously saved controls.
+function allowed(p: Props, action: (typeof purposes)[number]) {
+    if (!p.c.env.PRODUCTION) return true;
+    const ai = p.c.env.SERVICES?.ai;
+    if (action === "generate")
+        return ai?.generate === true && ai.dailyDrafts > 0;
+    return action === "review" && !!ai?.noticeSince && ai.noticeSince <= p.now;
+}
+function draftAllowed(p: Props, locale: string, kind: Kind) {
+    return (
+        !p.c.env.PRODUCTION ||
+        (kind === "confession" &&
+            allowed(p, "generate") &&
+            !!p.c.env.SERVICES?.ai?.languages.includes(locale))
+    );
+}
 const time = () => Math.floor(Date.now() / 1000);
 const num = (s: string) =>
     /^(0|[1-9]\d*)$/.test(s) && Number.isSafeInteger(Number(s))
@@ -78,7 +95,11 @@ const input = (f: FormData, k: string) =>
         : "";
 const checked = (f: FormData, key: string) =>
     ["1", "on", "yes", "true"].includes(input(f, key));
-const unique = (f: FormData, key: string, values: readonly string[]) => {
+const unique = <T extends string>(
+    f: FormData,
+    key: string,
+    values: readonly T[],
+) => {
     const all = f.getAll(key + "[]"),
         matches = values.filter((v) => all.includes(v));
     return all.length === matches.length ? matches : null;
@@ -209,6 +230,33 @@ const numbers = (name: string, label: string, value: number, max: number) => (
         />
     </label>
 );
+function serverSummary(p: Props) {
+    const { c, settings, l } = p,
+        t = l.automation;
+    const ai = c.env.PRODUCTION ? c.env.SERVICES?.ai : undefined;
+    if (!ai) return t.offline;
+    const state = (on: boolean) =>
+        on ? l.moderation.workspace_enabled : l.moderation.workspace_disabled;
+    const active = ready(c.env, settings);
+    return (
+        <>
+            <strong>OpenAI · {ai.model}</strong>
+            {(["generate", "review"] as const).map((k) => (
+                <div>
+                    {k === "generate"
+                        ? t.generate + " (" + t.confession + ")"
+                        : t.shadow}{" "}
+                    · {l.studio.server} · {state(allowed(p, k))} · {t.settings}{" "}
+                    · {state(active && !!settings[k] && allowed(p, k))}
+                </div>
+            ))}
+            <div>
+                {t.limits} · {ai.dailyDrafts} {t.drafts} · {ai.dailyCents}{" "}
+                {t.cents} · {l.aiBudget.monthly} · {ai.monthlyCents} {t.cents}
+            </div>
+        </>
+    );
+}
 function render(p: Props, s: Selection, body: Child, status: 200 | 422 = 200) {
     const { l, staff, csrf, settings, c } = p,
         t = l.automation,
@@ -258,7 +306,7 @@ function render(p: Props, s: Selection, body: Child, status: 200 | 422 = 200) {
                                 </a>
                             ))}
                         </nav>
-                        <div class="studio-notice">{t.offline}</div>
+                        <div class="studio-notice">{serverSummary(p)}</div>
                     </>
                 )}
                 {section !== "settings" && (
@@ -342,6 +390,7 @@ async function planPage(p: Props, s: Selection, preview?: Proposal) {
     });
     const content = languages.find((o) => o.code === language)!;
     const limit = config.production.max_target,
+        canDraft = draftAllowed(p, language, kind),
         fields = {
             _token: csrf,
             version: settings.version,
@@ -509,7 +558,12 @@ async function planPage(p: Props, s: Selection, preview?: Proposal) {
                         )}
                         {numbers("minimum", t.minimum, row.minimum, limit)}
                         {numbers("maximum", t.maximum, row.maximum, limit)}
-                        {numbers("ceiling", t.ceiling, row.ceiling, limit)}
+                        {numbers(
+                            "ceiling",
+                            t.ceiling,
+                            canDraft ? row.ceiling : 0,
+                            canDraft ? limit : 0,
+                        )}
                     </div>
                     <label class="age-confirmation">
                         <input type="checkbox" name="inherit" value="1" />{" "}
@@ -592,8 +646,13 @@ async function settingsPage(p: Props, s: Selection, error = false) {
     const { l, c, settings: a, csrf, now } = p,
         t = l.automation,
         b = l.aiBudget;
-    const cost = await spending(c.env, now, a),
-        ratings = await editorSamples(c.env, a, now);
+    const production = c.env.PRODUCTION,
+        ai = c.env.SERVICES?.ai,
+        cap = production
+            ? Math.min(config.max_daily_cents, ai?.dailyCents ?? 0)
+            : config.max_daily_cents,
+        cost = await spending(c.env, now, a),
+        ratings = production ? null : await editorSamples(c.env, a, now);
     const rates = (
         entries: Record<string, { input: number; output: number }>,
     ) =>
@@ -608,29 +667,50 @@ async function settingsPage(p: Props, s: Selection, error = false) {
         s,
         <>
             <section class="moderation-panel">
-                {error && <p role="alert">{t.controls_error}</p>}
+                {error && (
+                    <p role="alert">
+                        {production ? l.growth.invalid : t.controls_error}
+                    </p>
+                )}
                 <form
                     class="moderation-decision-form"
                     method="post"
                     action={home(l) + "/settings"}
                 >
                     <Hidden data={{ _token: csrf, version: a.version }} />
-                    {select(
-                        "story_model",
-                        t.writer,
-                        { "": t.shared_model, ...rates(config.story_profiles) },
-                        a.story_model ?? "",
+                    {production ? (
+                        <Hidden
+                            data={{
+                                story_model: "",
+                                model_profile: ai?.model ?? "",
+                            }}
+                        />
+                    ) : (
+                        <>
+                            {select(
+                                "story_model",
+                                t.writer,
+                                {
+                                    "": t.shared_model,
+                                    ...rates(config.story_profiles),
+                                },
+                                a.story_model ?? "",
+                            )}
+                            {select(
+                                "model_profile",
+                                t.checker,
+                                {
+                                    "": l.studio.missing,
+                                    ...rates(config.profiles),
+                                },
+                                a.model_profile ?? "",
+                            )}
+                            <p>
+                                {t.cents} · {l.studio.input} / {l.studio.output}{" "}
+                                · 1,000,000
+                            </p>
+                        </>
                     )}
-                    {select(
-                        "model_profile",
-                        t.checker,
-                        { "": l.studio.missing, ...rates(config.profiles) },
-                        a.model_profile ?? "",
-                    )}
-                    <p>
-                        {t.cents} · {l.studio.input} / {l.studio.output} ·
-                        1,000,000
-                    </p>
                     <input type="hidden" name="story_rotation" value="0" />
                     <label>
                         <input
@@ -644,29 +724,35 @@ async function settingsPage(p: Props, s: Selection, error = false) {
                     <p>{t.rotation_hint}</p>
                     <fieldset class="workspace-bulk-choices">
                         <legend>{t.settings}</legend>
-                        {purposes.map((k) => (
-                            <label>
-                                <input
-                                    type="checkbox"
-                                    name="purposes[]"
-                                    value={k}
-                                    checked={!!a[k]}
-                                />
-                                {k === "review" ? t.shadow : t[k]}
-                            </label>
-                        ))}
+                        {purposes
+                            .filter((k) => allowed(p, k))
+                            .map((k) => (
+                                <label>
+                                    <input
+                                        type="checkbox"
+                                        name="purposes[]"
+                                        value={k}
+                                        checked={
+                                            !!a[k] &&
+                                            (!production ||
+                                                a.live_enabled === 1)
+                                        }
+                                    />
+                                    {k === "review" ? t.shadow : t[k]}
+                                </label>
+                            ))}
                     </fieldset>
                     {numbers(
                         "generation_budget",
                         t.generation_budget + " · " + t.cents,
-                        a.generation_budget,
-                        config.max_daily_cents,
+                        allowed(p, "generate") ? a.generation_budget : 0,
+                        allowed(p, "generate") ? cap : 0,
                     )}
                     {numbers(
                         "review_budget",
                         t.review_budget + " · " + t.cents,
-                        a.review_budget,
-                        config.max_daily_cents,
+                        allowed(p, "review") ? a.review_budget : 0,
+                        allowed(p, "review") ? cap : 0,
                     )}
                     {numbers(
                         "monthly_budget",
@@ -676,54 +762,73 @@ async function settingsPage(p: Props, s: Selection, error = false) {
                     )}
                     <fieldset class="workspace-bulk-choices">
                         <legend>{l.moderation.target_language}</legend>
-                        {languages.map((o) => (
-                            <label>
-                                <input
-                                    type="checkbox"
-                                    name="languages[]"
-                                    value={o.code}
-                                    checked={a.languages.includes(o.code)}
-                                />
-                                {o.native}
-                            </label>
-                        ))}
-                    </fieldset>
-                    <p>{t.pilot_hint}</p>
-                    <p>
-                        {b.sample_rule
-                            .replace(
-                                ":count",
-                                String(catalog.production.editor_samples),
+                        {languages
+                            .filter(
+                                (o) =>
+                                    !production ||
+                                    ai?.languages.includes(o.code),
                             )
-                            .replace(
-                                ":days",
-                                String(catalog.production.editor_days),
-                            )}
-                    </p>
-                    <fieldset class="workspace-bulk-choices">
-                        <legend>{t.pilot}</legend>
-                        {languages.flatMap((o) =>
-                            kinds.map((k) => {
-                                const key = o.code + "|" + k;
-                                return (
-                                    <label>
-                                        <input
-                                            type="checkbox"
-                                            name="pilot[]"
-                                            value={key}
-                                            checked={a.pilot.includes(key)}
-                                        />
-                                        {o.native} · {t[k]} (
-                                        {ratings.get(key) ?? 0}/
-                                        {catalog.production.editor_samples})
-                                    </label>
-                                );
-                            }),
-                        )}
+                            .map((o) => (
+                                <label>
+                                    <input
+                                        type="checkbox"
+                                        name="languages[]"
+                                        value={o.code}
+                                        checked={a.languages.includes(o.code)}
+                                    />
+                                    {o.native}
+                                </label>
+                            ))}
                     </fieldset>
+                    {ratings && (
+                        <>
+                            <p>{t.pilot_hint}</p>
+                            <p>
+                                {b.sample_rule
+                                    .replace(
+                                        ":count",
+                                        String(
+                                            catalog.production.editor_samples,
+                                        ),
+                                    )
+                                    .replace(
+                                        ":days",
+                                        String(catalog.production.editor_days),
+                                    )}
+                            </p>
+                            <fieldset class="workspace-bulk-choices">
+                                <legend>{t.pilot}</legend>
+                                {languages.flatMap((o) =>
+                                    kinds.map((k) => {
+                                        const key = o.code + "|" + k;
+                                        return (
+                                            <label>
+                                                <input
+                                                    type="checkbox"
+                                                    name="pilot[]"
+                                                    value={key}
+                                                    checked={a.pilot.includes(
+                                                        key,
+                                                    )}
+                                                />
+                                                {o.native} · {t[k]} (
+                                                {ratings.get(key) ?? 0}/
+                                                {
+                                                    catalog.production
+                                                        .editor_samples
+                                                }
+                                                )
+                                            </label>
+                                        );
+                                    }),
+                                )}
+                            </fieldset>
+                        </>
+                    )}
                     <button
                         type="submit"
                         class="button button-primary"
+                        disabled={production && !ai}
                         name="action"
                         value="save"
                     >
@@ -931,6 +1036,8 @@ async function draftPage(p: Props, s: Selection) {
                 editable || r.status === "published" || r.status === "reserved";
             const permitted =
                 editable &&
+                draftAllowed(p, r.locale, r.kind) &&
+                (!c.env.PRODUCTION || settings.live_enabled === 1) &&
                 ready(c.env, settings) &&
                 settings.generate &&
                 settings.languages.includes(r.locale);
@@ -1069,6 +1176,7 @@ staffAutomation.post(route + "/rule", async (c) => {
         !["preview", "apply"].includes(action) ||
         minimum < 0 ||
         ceiling < 0 ||
+        (ceiling > 0 && !draftAllowed(p, s.language, s.kind)) ||
         Math.max(minimum, ceiling) > maximum ||
         maximum > config.production.max_target ||
         (inherit && (scope === "global" || input(f, "inherit") !== "1"))
@@ -1206,11 +1314,24 @@ staffAutomation.post(route + "/settings", async (c) => {
             monthly = f.has("monthly_budget")
                 ? num(input(f, "monthly_budget"))
                 : settings.monthly_budget;
-        const enabled = (purpose: string) => !!list?.includes(purpose);
+        const enabled = (purpose: (typeof purposes)[number]) =>
+            !!list?.includes(purpose);
+        const ai = c.env.SERVICES?.ai;
         if (
             !language ||
             !list ||
             !pilot ||
+            (c.env.PRODUCTION &&
+                (!ai ||
+                    !!story ||
+                    pilot.length > 0 ||
+                    model !== ai.model ||
+                    language.some((code) => !ai.languages.includes(code)) ||
+                    list.some((action) => !allowed(p, action)) ||
+                    generation + review > ai.dailyCents ||
+                    (list.length > 0 && !monthly) ||
+                    (enabled("generate") && !generation) ||
+                    (enabled("review") && !review))) ||
             (list.length && !language.length) ||
             (enabled("approve") && !enabled("review")) ||
             (enabled("publish") && !enabled("generate")) ||
@@ -1243,8 +1364,8 @@ staffAutomation.post(route + "/settings", async (c) => {
         changes =
             "generate=?,publish=?,review=?,approve=?,languages=?,pilot=?,story_model=?,model_profile=?,story_rotation=?,generation_budget=?,review_budget=?,monthly_budget=?";
         args.push(
-            ...["generate", "publish", "review", "approve"].map((k) =>
-                Number(enabled(k)),
+            ...(["generate", "publish", "review", "approve"] as const).map(
+                (k) => Number(enabled(k)),
             ),
             JSON.stringify(language),
             JSON.stringify(pilot),
@@ -1256,6 +1377,8 @@ staffAutomation.post(route + "/settings", async (c) => {
             monthly,
         );
     }
+    if (c.env.PRODUCTION)
+        changes += stop ? ",live_enabled=0" : ",live_enabled=1";
     const [result] = await c.env.DB.batch([
         c.env.DB.prepare(
             "UPDATE automation_controls SET version=version+1," +
@@ -1305,6 +1428,11 @@ staffAutomation.post(route + "/drafts", async (c) => {
             .bind(id, language)
             .first<Task>();
         if (!task) return c.notFound();
+        if (
+            !draftAllowed(p, task.locale, task.kind) ||
+            (c.env.PRODUCTION && p.settings.live_enabled !== 1)
+        )
+            return invalid(p);
         ok = await publish(c.env, p.now, task, p.staff, assessment);
     } else
         ok = await cancel(
