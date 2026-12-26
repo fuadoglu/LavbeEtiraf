@@ -32,6 +32,7 @@ return [
     'received_legal' => 'Votre signalement juridique sera examiné séparément, en toute confidentialité.',
     'back_to_story' => 'Revenir à la confidence',
     'appeal_title' => 'Contester une décision',
+    'reply_hidden_with_parent' => 'Votre réponse a été masquée avec le commentaire initial. Aucune décision distincte concernant votre réponse ne peut faire l’objet d’un recours.',
     'appeal_intro' => 'Seule la personne qui a publié le contenu masqué peut contester la décision, une seule fois. Précisez ce qui mérite un nouvel examen.',
     'appeal_details' => 'Pourquoi ce contenu devrait-il être rétabli ?',
     'appeal_submit' => 'Envoyer le recours',

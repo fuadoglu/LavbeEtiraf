@@ -32,6 +32,7 @@ return [
     'received_legal' => 'Zgłoszenie prawne trafiło do odrębnego, poufnego rozpatrzenia.',
     'back_to_story' => 'Wróć do historii',
     'appeal_title' => 'Odwołaj się od decyzji',
+    'reply_hidden_with_parent' => 'Twoją odpowiedź ukryto wraz z pierwotnym komentarzem. Nie wydano osobnej decyzji dotyczącej odpowiedzi, od której można się odwołać.',
     'appeal_intro' => 'Tylko osoba, która opublikowała ukrytą treść, może się odwołać. Można to zrobić raz. Wyjaśnij, co mamy ponownie rozpatrzyć.',
     'appeal_details' => 'Dlaczego treść powinna znów być widoczna?',
     'appeal_submit' => 'Wyślij odwołanie',

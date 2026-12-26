@@ -92,10 +92,13 @@ export async function lab(
     }
 }
 
-export async function migrateLab(db: D1Database) {
-    for (const file of readdirSync("migrations")
+export async function migrateLab(
+    db: D1Database,
+    files = readdirSync("migrations")
         .filter((f) => f.endsWith(".sql"))
-        .sort()) {
+        .sort(),
+) {
+    for (const file of files) {
         const sql = readFileSync("migrations/" + file, "utf8").trim();
         for (const s of sql
             .split(

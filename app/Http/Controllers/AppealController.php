@@ -15,13 +15,16 @@ use Symfony\Component\HttpFoundation\Response;
 
 class AppealController extends Controller
 {
-    public function create(Request $request, string $locale, string $type, string $targetPublicId): Response
+    public function create(Request $request, string $locale, string $type, string $targetPublicId, AppealService $appeals): Response
     {
         [$confession, $comment] = $this->target($locale, $type, $targetPublicId);
         $owned = $type === 'confession'
             ? app(GuestConfessionController::class)->canManage($request, $confession)
             : app(ParticipationService::class)->ownsComment($request, $comment);
         abort_unless($owned, 404);
+        if ($comment) {
+            abort_unless($appeals->commentAppealState($comment) === 'available', 404);
+        }
 
         return response()->view('appeals.create', [
             'confession' => $confession, 'comment' => $comment, 'type' => $type,

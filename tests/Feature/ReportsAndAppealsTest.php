@@ -12,6 +12,7 @@ use App\Models\ModeratorMfa;
 use App\Models\ReportGroup;
 use App\Models\ReportSubmission;
 use App\Models\User;
+use App\Support\Moderation\ModerationService;
 use App\Support\Moderation\ModeratorMfaService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -383,6 +384,68 @@ class ReportsAndAppealsTest extends TestCase
     {
         $counts = DB::selectOne(file_get_contents(base_path('scripts/count_unavailable_cases.sql')));
         $this->assertSame([$reports, $appeals], [(int) $counts->reports, (int) $counts->appeals]);
+    }
+
+    public function test_a_reply_owner_can_only_appeal_a_current_individual_hide_once(): void
+    {
+        [$story] = $this->publicConfession();
+        $parent = $this->publicComment($story);
+        $actor = $this->moderator('az');
+        $this->withCookie('lavbe_device', Str::random(43))->post('/az/confession/'.$story->public_id.'/comments', [
+            'comment_scope' => 'reply', 'parent_public_id' => $parent->public_id, 'remember_device' => '1',
+            'body' => 'Synthetic owned reply', 'idempotency_key' => bin2hex(random_bytes(16)),
+        ])->assertCreated();
+        $reply = ConfessionComment::query()->where('parent_comment_id', $parent->id)->sole();
+        $decide = function (ConfessionComment $item, string $action) use ($actor, $story): void {
+            app(ModerationService::class)->decideParticipation(
+                $actor, 'comment', $item->id, $item->revisions()->sole()->id,
+                $item->refresh()->lock_version, $story->refresh()->lock_version,
+                $action, $action === 'hide' ? 'privacy' : 'acceptable', bin2hex(random_bytes(16)), (string) Str::uuid(),
+            );
+        };
+        $status = '/az/comment/'.$reply->public_id;
+        $appeal = '/az/appeal/comment/'.$reply->public_id;
+        $payload = ['details' => 'Synthetic review request', 'idempotency_key' => bin2hex(random_bytes(16))];
+        $decide($reply, 'approve');
+        $decide($parent, 'hide');
+        $this->get($status)->assertOk()->assertSee(__('reports.reply_hidden_with_parent'))
+            ->assertDontSee([$appeal, $parent->body, $parent->public_id]);
+        $this->get($appeal)->assertNotFound();
+        $this->post($appeal, $payload)->assertNotFound();
+        $this->get('/az/appeal/comment/'.$parent->public_id)->assertNotFound();
+        $this->post('/az/appeal/comment/'.$parent->public_id, $payload)->assertNotFound();
+
+        $decide($parent, 'restore');
+        $decide($reply, 'restore');
+        $decide($reply, 'hide');
+        $this->get('/en/comment/'.$reply->public_id)->assertOk()->assertSee($appeal);
+        $this->get($appeal)->assertOk();
+        $decide($parent, 'hide');
+        $this->get($status)->assertOk()->assertDontSee([$appeal, __('reports.reply_hidden_with_parent')]);
+        $this->get($appeal)->assertNotFound();
+        $this->post($appeal, $payload)->assertNotFound();
+        $decide($parent, 'restore');
+        $this->get($appeal)->assertOk();
+        $decide($reply, 'restore');
+        $decide($parent, 'hide');
+        $this->get($status)->assertOk()->assertDontSee($appeal);
+        $this->get($appeal)->assertNotFound();
+        $this->post($appeal, $payload)->assertNotFound();
+        $this->assertDatabaseCount('moderation_appeals', 0);
+
+        $decide($parent, 'restore');
+        $decide($reply, 'restore');
+        $decide($reply, 'hide');
+        $this->post($appeal, $payload)->assertStatus(202);
+        $this->post($appeal, $payload)->assertStatus(202);
+        $this->post($appeal, ['idempotency_key' => bin2hex(random_bytes(16))] + $payload)->assertStatus(409);
+        $this->get($status)->assertOk()->assertSee(__('reports.appeal_received'))->assertDontSee($appeal);
+        $this->get($appeal)->assertNotFound();
+        $decide($reply, 'restore');
+        $decide($reply, 'hide');
+        $this->post($appeal, $payload)->assertStatus(409);
+        $this->get($appeal)->assertOk();
+        $this->assertDatabaseCount('moderation_appeals', 1);
     }
 
     private function publicConfession(): array

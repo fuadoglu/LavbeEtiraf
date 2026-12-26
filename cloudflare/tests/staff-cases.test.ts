@@ -780,3 +780,53 @@ test("erasure leaves metadata-only cases until independent closure and release o
     ).toBe(1);
     expect(await prune()).toBe(0);
 }, 90000);
+
+test("MOD-05: restoring a reported comment never requeues its pending author response", async () => {
+    await submit("comment");
+    const actor = await reviewer();
+    await env.db
+        .prepare(
+            "INSERT INTO reader_response_revisions(comment,command,revision,body,submitted_at) VALUES(1,?,1,?,?)",
+        )
+        .bind(command(), "Synthetic pending reply", now)
+        .run();
+    const item = await detail(actor, report);
+    expect(
+        (await actor.request(item.action, decide(item.fields, "hide"))).status,
+    ).toBe(303);
+    expect(
+        await count("reader_response_revisions WHERE status='cancelled'"),
+    ).toBe(1);
+    await challenge("comment");
+    const review = await detail(actor, appeal);
+    expect(
+        (await actor.request(review.action, decide(review.fields, "restore")))
+            .status,
+    ).toBe(303);
+    expect(
+        (
+            await actor.request(
+                staffPath + "/participation/response/1/decision",
+                {
+                    decision: "approve",
+                    reason_code: "acceptable",
+                    revision_id: "1",
+                    expected_lock_version: "1",
+                    expected_parent_lock_version:
+                        item.fields.expected_parent_lock_version!,
+                    idempotency_key: command(),
+                },
+            )
+        ).status,
+    ).toBe(409);
+    expect(
+        await count(
+            "reader_response_revisions WHERE status IN ('pending','approved')",
+        ),
+    ).toBe(0);
+    expect(
+        await count(
+            "reader_comments WHERE id=1 AND status='public' AND response IS NULL AND response_approved=0",
+        ),
+    ).toBe(1);
+});

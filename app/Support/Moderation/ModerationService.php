@@ -276,6 +276,9 @@ class ModerationService
                 abort_unless(ConfessionComment::query()->publicApproved()->whereKey($target->parent_comment_id)
                     ->where('confession_id', $confession->id)->exists(), 409);
             }
+            if ($type === 'response' && in_array($decision, ['approve', 'restore'], true)) {
+                abort_unless($target->comment()->publicApproved()->exists(), 409);
+            }
             $previousState = (string) $target->status;
             $eventType = null;
             if ($decision === 'approve') {
@@ -293,6 +296,10 @@ class ModerationService
                 $target->body = '';
                 $eventType = 'hide_'.$type;
                 if ($type === 'comment') {
+                    CommentResponseRevision::query()->where('status', 'pending')
+                        ->whereHas('response.comment', fn ($comment) => $comment->where('confession_id', $confessionId)
+                            ->where(fn ($thread) => $thread->whereKey($target->id)->orWhere('parent_comment_id', $target->id)))
+                        ->update(['status' => 'cancelled']);
                     $target->response()->where('status', 'public')->update([
                         'status' => 'hidden',
                         'body' => '',

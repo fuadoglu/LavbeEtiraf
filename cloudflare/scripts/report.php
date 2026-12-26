@@ -19,7 +19,7 @@ return (static function (string $locale): array {
     foreach ([
         'target_confession', 'target_comment', 'reason', 'details', 'legal_details', 'details_hint',
         'legal_separation', 'submit', 'submit_legal', 'received_title', 'received_duplicate',
-        'appeal_title', 'appeal_intro', 'appeal_details', 'appeal_submit', 'appeal_received',
+        'appeal_title', 'reply_hidden_with_parent', 'appeal_intro', 'appeal_details', 'appeal_submit', 'appeal_received',
         'received_updated', 'received_community', 'received_legal',
     ] as $name) {
         $data[$name] = $label('reports.'.$name);

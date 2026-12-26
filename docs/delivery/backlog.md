@@ -1096,3 +1096,9 @@ Laravel hesabatında aylıq yaradılma xərcini həmin işlərdən açıq qalan 
 **Issue:** [#376](https://github.com/fuadoglu/LavbeEtiraf/issues/376). **Asılılıq:** LAV-179. **Qəbul:** CF-04, LOC-06.
 
 Cihaz siyahısında müsbət tam səhifə nömrəsini yalnız bir dəfə qəbul et. Cavab səhifəsini yalnız cari yazının uyğun açıq müzakirəsinə bağla. Düzgün keçidləri saxla.
+
+## LAV-182 · Əsas rəylə birlikdə gizlənən cavablar
+
+**Issue:** [#372](https://github.com/fuadoglu/LavbeEtiraf/issues/372). **Asılılıq:** LAV-146, LAV-171. **Qəbul:** MOD-02, MOD-03, MOD-05, LOC-01.
+
+Gizlətmə zamanı gözləyən müəllif cavablarını ləğv et. Bərpadan sonra köhnə təsdiq sorğusu həmin versiyanı yayımlamamalıdır. Cavab sahibinin status səhifəsi, etiraz forması və göndərişi yalnız öz cavabına aid cari qərarı əsas götürür.

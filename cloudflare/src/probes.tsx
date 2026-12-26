@@ -30,6 +30,10 @@ operations.get("/ready", async (c) => {
         await c.env.DB.prepare(
             "SELECT s.public_revision, s.published_at, s.visibility_version, s.origin, r.subtopic_key, q.attempts, k.tick, a.id, h.site_key, d.day, d.locale, d.home, d.topic, d.subtopic, d.story FROM stories s, write_revisions r, job_queue q, job_clock k, automation_controls a, growth_inspections h, delivery_daily d LIMIT 0",
         ).all();
+        const cancellation = await c.env.DB.prepare(
+            "SELECT 1 FROM sqlite_master WHERE type='trigger' AND tbl_name='reader_comments' AND name='staff_cancel_hidden_responses'",
+        ).first();
+        if (!cancellation) return c.json({ status: "unavailable" }, 503);
         return c.json({ status: "ready" });
     } catch {
         return c.json({ status: "unavailable" }, 503);
