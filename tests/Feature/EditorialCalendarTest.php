@@ -57,6 +57,30 @@ class EditorialCalendarTest extends TestCase
         $this->assertDatabaseCount('confessions', 0);
     }
 
+    public function test_calendar_receipt_matches_only_the_successful_submission_and_is_not_replayed(): void
+    {
+        $this->login();
+        $first = $this->get(self::URL)->assertOk()->getContent();
+        $this->assertSame(1, preg_match('/name="idempotency_key" value="([^"]+)"/', $first, $key));
+        $this->assertSame(1, preg_match('/data-draft-marker="([a-f0-9]{64})"/', $first, $marker));
+        $this->assertSame(1, preg_match('/data-confession-draft="([a-f0-9]{64})"/', $first, $scope));
+        $this->get(self::URL)->assertOk()->assertDontSee($marker[1]);
+        $this->post(self::URL, ['idempotency_key' => $key[1]] + $this->payload())
+            ->assertSessionHasNoErrors()->assertRedirect(self::URL);
+        $this->get(self::URL)->assertOk()
+            ->assertSee('data-clear-confession-draft="'.$scope[1].'"', false)
+            ->assertSee('data-submission="'.$marker[1].'"', false)
+            ->assertDontSee($key[1]);
+        $this->get(self::URL)->assertOk()->assertDontSee('data-clear-confession-draft');
+        $this->post(self::URL, ['publish_at' => 'invalid'] + $this->payload())
+            ->assertSessionHasErrors('publish_at');
+        $this->get(self::URL)->assertOk()->assertDontSee('data-clear-confession-draft');
+        $this->assertDatabaseCount('editorial_calendar', 1);
+        $id = DB::table('editorial_calendar')->value('id');
+        $this->post(self::URL.'/'.$id.'/cancel')->assertRedirect(self::URL);
+        $this->get(self::URL)->assertOk()->assertDontSee('data-clear-confession-draft');
+    }
+
     public function test_due_publication_is_transactional_and_idempotent(): void
     {
         $this->login();

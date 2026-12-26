@@ -5,8 +5,8 @@ import vm from 'node:vm';
 
 const source = await readFile(new URL('../../resources/js/app.js', import.meta.url), 'utf8');
 
-function setup(initial = {}, scope = 'guest', pageLanguage = 'az') {
-    const stored = new Map(Object.entries(initial));
+function setup(initial = {}, scope = 'guest', pageLanguage = 'az', { tab = new Map(), receipt } = {}) {
+    const stored = initial instanceof Map ? initial : new Map(Object.entries(initial));
     const storage = {
         getItem: (key) => stored.get(key) ?? null,
         setItem: (key, value) => stored.set(key, value),
@@ -50,11 +50,21 @@ function setup(initial = {}, scope = 'guest', pageLanguage = 'az') {
     nodes.body.closest = () => nodes.form;
     const document = {
         documentElement: {},
-        querySelector: (selector) => ({ '[data-topic-picker]': picker, '[data-character-count-input]': nodes.body, '[data-character-count]': { dataset: { max: '6000' } }, '.language-picker': nodes.languagePicker })[selector] ?? null,
+        querySelector: selector => ({
+            '[data-clear-confession-draft]': receipt && { dataset: { clearConfessionDraft: scope, submission: receipt } },
+            '[data-topic-picker]': picker,
+            '[data-character-count-input]': nodes.body,
+            '[data-character-count]': { dataset: { max: '6000' } },
+            '.language-picker': nodes.languagePicker,
+        })[selector] ?? null,
         querySelectorAll: () => [], addEventListener() {},
     };
     vm.runInNewContext(source, { document, navigator: {}, window: {confirm: () => false}, localStorage: storage,
-        sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} }, Date,
+        sessionStorage: {
+            getItem: key => tab.get(key) ?? null,
+            setItem: (key, value) => tab.set(key, value),
+            removeItem: key => tab.delete(key),
+        }, Date,
         Event: class { constructor(type) { this.type = type; } } });
     return { nodes, stored };
 }
@@ -312,4 +322,99 @@ test('an over-limit revision keeps the last saved draft and warns until correcte
     assert.equal(nodes.body.value, 'Z'.repeat(6000));
     nodes.languagePicker.listeners.submit(leave);
     assert.equal(warnings, 2);
+});
+
+function readerPage(stored, read = key => stored.get(key) ?? null) {
+    const hooks = new Map();
+    const listen = (name, callback) => hooks.set(name, [...(hooks.get(name) ?? []), callback]);
+    const document = {
+        documentElement: {}, hidden: false,
+        querySelector: () => null, querySelectorAll: () => [],
+        addEventListener: listen,
+    };
+    const localStorage = {
+        get length() { return stored.size; },
+        key: index => [...stored.keys()][index],
+        getItem: read,
+        removeItem: key => stored.delete(key),
+    };
+    vm.runInNewContext(source, {
+        navigator: {}, document, window: {addEventListener: listen}, localStorage,
+        sessionStorage: {removeItem() {}},
+    });
+    return (name, hidden = false) => {
+        document.hidden = hidden;
+        for (const listener of hooks.get(name) ?? []) listener({persisted: true});
+    };
+}
+
+test('reader pages clean only expired Lavbe v2 drafts on load, resume, focus and visible return', () => {
+    const prefix = 'lavbe-confession-draft:';
+    const guest = prefix + 'guest';
+    const [account, staff, calendar] = ['a', 'b', 'c'].map(letter => prefix + letter.repeat(64));
+    const expired = JSON.stringify({version: 2, expiresAt: Date.now() - 1, body: 'Synthetic expired'});
+    const fresh = JSON.stringify({version: 2, expiresAt: Date.now() + 86400000, body: 'Synthetic fresh'});
+    const untouched = [
+        ['unrelated', expired], [prefix + 'guest:other', expired], [prefix + 'staff', expired],
+        [prefix + 'd'.repeat(64), '{'], [prefix + 'e'.repeat(64), '{"version":3,"expiresAt":1}'],
+        [prefix + 'f'.repeat(64), '{"version":2,"expiresAt":null}'], [calendar, fresh],
+    ];
+    const stored = new Map([...untouched, [guest, expired], [account, expired], [staff, expired]]);
+    const fire = readerPage(stored);
+    assert.deepEqual([...stored], untouched);
+    for (const event of ['pageshow', 'focus', 'visibilitychange']) {
+        stored.set(account, expired);
+        fire('visibilitychange', true);
+        assert.equal(stored.get(account), expired);
+        fire(event);
+        assert.deepEqual([...stored], untouched);
+    }
+});
+
+test('a second tab replacing an expired draft during cleanup keeps its new text', () => {
+    const key = 'lavbe-confession-draft:guest';
+    const old = JSON.stringify({version: 2, expiresAt: Date.now() - 1});
+    const next = JSON.stringify({version: 2, expiresAt: Date.now() + 60000, body: 'Synthetic replacement'});
+    const stored = new Map([[key, old]]);
+    let changed = false;
+    readerPage(stored, name => {
+        const raw = stored.get(name) ?? null;
+        if (name === key && !changed) {
+            changed = true;
+            stored.set(key, next);
+        }
+        return raw;
+    });
+    assert.equal(stored.get(key), next);
+    const denied = readerPage(stored, () => { throw new Error('Denied'); });
+    assert.doesNotThrow(() => denied('focus'));
+    assert.equal(stored.get(key), next);
+});
+
+test('calendar form and redirect share storage across two tabs but only consume their own matching success', () => {
+    const scope = 'c'.repeat(64);
+    const key = 'lavbe-confession-draft:' + scope;
+    const pending = 'lavbe-pending-confession-draft:' + scope;
+    const browser = new Map();
+    const first = new Map();
+    const second = new Map();
+    const editor = (tab, receipt) => setup(browser, scope, 'az', {tab, receipt}).nodes;
+    const send = (nodes, marker, body) => {
+        nodes.body.value = body;
+        nodes.optIn.checked = true;
+        nodes.form.dataset.draftMarker = marker;
+        nodes.form.listeners.submit();
+    };
+    send(editor(first), 'first', 'First synthetic submission');
+    assert.equal(first.get(pending), 'first');
+    const other = editor(second, 'first');
+    assert.equal(other.body.value, 'First synthetic submission');
+    send(other, 'second', 'Newer synthetic submission');
+    assert.equal(editor(first, 'first').body.value, 'Newer synthetic submission');
+    assert.equal(first.has(pending), false);
+    assert.equal(second.get(pending), 'second');
+    assert.equal(editor(second).body.value, 'Newer synthetic submission');
+    assert.equal(editor(second, 'second').body.value, '');
+    assert.equal(browser.has(key), false);
+    assert.equal(second.has(pending), false);
 });

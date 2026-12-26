@@ -188,6 +188,7 @@ return [
     'priority_urgent' => 'Urgente',
     'priority_legal' => 'Signalement juridique',
     'report_submissions' => 'Signalements de ce groupe',
+    'report_details_expired' => 'L’explication a été supprimée à la fin de la période de conservation.',
     'reason_no_violation' => 'Aucune infraction constatée',
     'dismiss_report' => 'Classer sans suite',
     'hide_reported_content' => 'Masquer et clore le signalement',

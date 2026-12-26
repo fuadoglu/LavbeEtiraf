@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { parseHTML } from "linkedom";
-import { html } from "hono/html";
 import {
     distributePairs,
     distributeLengths,
@@ -109,10 +108,9 @@ test("all localized default prompts and examples match the browser planner witho
             distributeLengths(count, config.bands),
             labels,
         );
-        // linkedom preserves HTML entities inside textarea textContent.
         expect(
             page.querySelector("[data-bulk-prompt]")?.textContent ===
-                String(html`${copy.prompt}`),
+                copy.prompt,
             l.code,
         ).toBe(true);
         expect(

@@ -1,3 +1,4 @@
+import { countrySnapshot } from "./search-snapshot";
 import { description } from "./detail-data";
 import { serviceStatus } from "./service-status";
 import { localEnabled } from "./local-counts";
@@ -869,6 +870,7 @@ type Performance = {
     clicks: number;
     impressions: number;
     position: number | null;
+    api?: number;
     limited: number;
     incomplete: number;
     delayed: number;
@@ -1051,11 +1053,15 @@ async function dashboard(ctx: Screen, q: Fields) {
         country = q.country ?? "";
     // Only daily rows contribute to daily metrics. Never add the by-country
     // subset to the corresponding full language totals.
-    const performance =
-        "SELECT locale,country,sum(clicks) clicks,sum(impressions) impressions,max(limited) limited,max(incomplete) incomplete,max(delayed) delayed," +
+    const performance = (countries: boolean) =>
+        (countries ? countrySnapshot : "") +
+        (countries ? "SELECT api," : "SELECT ") +
+        "locale,country,sum(clicks) clicks,sum(impressions) impressions,max(limited) limited,max(incomplete) incomplete,max(delayed) delayed," +
         " CASE WHEN max(position IS NULL AND impressions>0)=0 THEN sum(position*impressions)/nullif(sum(impressions),0) END position," +
-        " max(updated_at) updated_at,count(*) days,count(*) OVER() total FROM growth_performance WHERE site_key=? AND period BETWEEN ? AND ? AND period<=?" +
-        " AND updated_at<=? AND (?='' OR locale=?) AND ?=0 AND ";
+        " max(updated_at) updated_at,count(*) days,count(*) OVER() total FROM " +
+        (countries ? "countries" : "growth_performance") +
+        " WHERE site_key=?1 AND period BETWEEN ?2 AND ?3 AND period<=?4" +
+        " AND updated_at<=?5 AND (?6='' OR locale=?7) AND ?8=0 AND ";
     const bounds = [
         site,
         period + "-01",
@@ -1120,12 +1126,12 @@ async function dashboard(ctx: Screen, q: Fields) {
             )
             .bind(period, language, language, Number(!!q.category)),
         db
-            .prepare(performance + "country='' GROUP BY locale,country")
+            .prepare(performance(false) + "country='' GROUP BY locale,country")
             .bind(...bounds),
         db
             .prepare(
-                performance +
-                    "country<>'' AND (?='' OR country=?) GROUP BY locale,country ORDER BY clicks DESC,impressions DESC,country,locale LIMIT ? OFFSET ?",
+                performance(true) +
+                    "country<>'' AND (?='' OR country=?) GROUP BY locale,country,api ORDER BY clicks DESC,impressions DESC,country,locale,api LIMIT ? OFFSET ?",
             )
             .bind(
                 ...bounds,
@@ -1136,18 +1142,11 @@ async function dashboard(ctx: Screen, q: Fields) {
             ),
         db
             .prepare(
-                "SELECT DISTINCT country FROM growth_performance WHERE site_key=? AND period BETWEEN ? AND ? AND country GLOB '[A-Z][A-Z][A-Z]'" +
-                    " AND updated_at<=? AND (?='' OR locale=?) AND ?=0 ORDER BY country LIMIT 300",
+                countrySnapshot +
+                    "SELECT DISTINCT country FROM countries WHERE period<=?4 AND country GLOB '[A-Z][A-Z][A-Z]'" +
+                    " AND updated_at<=?5 AND (?6='' OR locale=?7) AND ?8=0 ORDER BY country LIMIT 300",
             )
-            .bind(
-                site,
-                period + "-01",
-                period + "-31",
-                now,
-                language,
-                language,
-                Number(!!q.category),
-            ),
+            .bind(...bounds),
         db
             .prepare(
                 "SELECT surface,sum(responses) responses,sum(slot_responses) slot_responses FROM public_traffic_months WHERE month=? AND (?='' OR locale=?) AND ?=0 GROUP BY surface",
@@ -1270,6 +1269,11 @@ function PerformancePanel({ l, row }: { l: Language; row: Performance }) {
             <header>
                 <strong>{row.country || e.daily}</strong> ·{" "}
                 {locale(row.locale)?.native}
+                {row.country && (
+                    <small>
+                        {e.source} · {row.api ? "Search Console API" : "—"}
+                    </small>
+                )}
                 <small>
                     {g.updated} · {row.updated_at} UTC
                 </small>

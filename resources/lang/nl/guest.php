@@ -31,7 +31,7 @@ return [
     'write_advice' => 'Advies krijgen',
     'write_age' => 'Ik bevestig dat ik minstens 18 jaar ben en de :rules heb gelezen.',
     'draft_save_label' => 'Dit concept 7 dagen op dit apparaat bewaren',
-    'draft_storage_note' => 'Kies dit niet op een gedeeld apparaat. Je kunt het concept altijd wissen.',
+    'draft_storage_note' => 'Kies dit niet op een gedeeld apparaat. Je kunt het concept altijd wissen. Na 7 dagen wordt het concept verwijderd zodra je Lavbe weer opent of terugkeert naar de pagina.',
     'draft_clear' => 'Tekst en opgeslagen concept wissen',
     'draft_clear_short' => 'Concept wissen',
     'draft_restore_legacy' => 'Een eerder concept herstellen',

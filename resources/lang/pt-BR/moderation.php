@@ -188,6 +188,7 @@ return [
     'priority_urgent' => 'Urgente',
     'priority_legal' => 'Notificação jurídica',
     'report_submissions' => 'Denúncias deste grupo',
+    'report_details_expired' => 'A explicação foi excluída ao fim do prazo de retenção.',
     'reason_no_violation' => 'Nenhuma violação identificada',
     'dismiss_report' => 'Arquivar denúncia',
     'hide_reported_content' => 'Ocultar conteúdo e concluir análise',

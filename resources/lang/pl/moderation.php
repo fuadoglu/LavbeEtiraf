@@ -188,6 +188,7 @@ return [
     'priority_urgent' => 'Pilny',
     'priority_legal' => 'Zgłoszenie prawne',
     'report_submissions' => 'Zgłoszenia w tej grupie',
+    'report_details_expired' => 'Wyjaśnienie usunięto po upływie okresu przechowywania.',
     'reason_no_violation' => 'Nie stwierdzono naruszenia',
     'dismiss_report' => 'Oddal zgłoszenie',
     'hide_reported_content' => 'Ukryj treść i zamknij zgłoszenie',

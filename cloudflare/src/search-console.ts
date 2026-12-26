@@ -436,8 +436,11 @@ export async function daily(
             .bind(now, JSON.stringify(metrics), now),
     );
     const key = await digest(origin);
+    // Country panels read these device snapshots directly. The legacy
+    // country keys are shared with manual imports and cannot prove origin.
+    const detailDays = new Set(devices.map((r) => r.day));
     if (devices.length) {
-        const days = JSON.stringify([...new Set(devices.map((r) => r.day))]);
+        const days = JSON.stringify([...detailDays]);
         statements.push(
             db
                 .prepare(
@@ -468,17 +471,6 @@ export async function daily(
                     .bind(code.code, now, json, now),
             );
         }
-        // The original dashboard and CSV reader share a unique day/language/country key.
-        // Keep CSV input intact. Country breakdowns are limited, never summed as property totals.
-        statements.push(
-            db
-                .prepare(
-                    "INSERT INTO growth_performance SELECT ?,day,locale,country,sum(clicks),sum(impressions),sum(position*impressions)/nullif(sum(impressions),0),1,0,0,? FROM search_devices WHERE locale=? AND day IN(SELECT value FROM json_each(?)) AND " +
-                        owner +
-                        " GROUP BY day,locale,country ON CONFLICT(site_key,period,locale,country) DO UPDATE SET clicks=excluded.clicks,impressions=excluded.impressions,position=excluded.position,limited=1,incomplete=0,delayed=0,updated_at=excluded.updated_at WHERE updated_at<=excluded.updated_at",
-                )
-                .bind(key, now, code.code, days, now),
-        );
     }
     if (totals.length)
         statements.push(
@@ -505,7 +497,7 @@ export async function daily(
         overall.length === 28 &&
             !!main.length &&
             !!totals.length &&
-            !!devices.length,
+            totals.every((r) => detailDays.has(r.keys[0]!)),
     );
 }
 

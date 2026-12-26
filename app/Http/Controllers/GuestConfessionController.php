@@ -284,7 +284,9 @@ class GuestConfessionController extends Controller
                 $this->keyedHash($fingerprint.'|'.$data['publish_at']),
             );
 
-            return redirect()->route('moderation.calendar', ['locale' => $locale])->with('calendar_status', 'scheduled');
+            return redirect()->route('moderation.calendar', ['locale' => $locale])
+                ->with('calendar_status', 'scheduled')
+                ->with('calendar_submission', $idempotencyHash);
         }
 
         for ($aliasAttempt = 0; $aliasAttempt < 5; $aliasAttempt++) {

@@ -1,4 +1,14 @@
 import catalog from "../.generated/catalog.json";
+export const legalPages = [
+    "terms",
+    "community",
+    "privacy",
+    "cookies",
+    "illegal_content",
+    "data_request",
+    "operator",
+] as const;
+
 export type Topic = { label: string; title: string; description: string };
 export type Language = Omit<
     (typeof catalog.languages)[number],

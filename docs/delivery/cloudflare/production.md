@@ -44,6 +44,15 @@
 - GA4 üçün `www` üzərində yalnız dilə uyğun, ayrıca `credentialless` çərçivə ünvanı açılır. Birbaşa keçid, HTTP, kuki və əlavə parametr rədd edilir. `www` üzərində ayrıca tətbiq yerləşdirmə. Bu seçim Google sayt sahibliyi vermir. DNS dəyişmir. [Ölçmə qaydasını](measurement-search.md) yoxla.
 - Canlı Google Analytics qəbulu, reklam təsdiqi və axtarış indeksinin faktiki vəziyyəti ayrı-ayrı provayder yoxlamalarıdır.
 
+### IndexNow göndərişinin bərpası · LAV-174
+
+[İş #357](https://github.com/fuadoglu/LavbeEtiraf/issues/357) · SEO-12. [IndexNow](https://www.indexnow.org/faq) HTTP 429 zamanı göndərişi saxlamağı, `Retry-After` müddətini gözləməyi və yükü azaltmağı tövsiyə edir. Dəqiq gündəlik hədd açıqlanmır.
+
+- Worker eyni hostdan ardıcıl 429 cavabları aldıqda ən azı 1, 2, 4, 8, 16 və sonra 24 saat gözləyir. Sətir üzrə daha uzun fasilə saxlanır. 429 və 503 üçün daha uzun `Retry-After` cavabın alındığı andan saniyə ilə və ya HTTP tarixi ilə hesablanır.
+- İkinci ardıcıl 429-dan sonra ilk uyğun vaxtda yalnız bir URL göndərilir. Çıxarılmalar üstünlük alır. Digər ünvanların cəhdləri xərclənmir. Əlavə sorğu yoxdur. 200 və 202 normal paketi bərpa edir. Qəbul cavabı indekslənməyə zəmanət vermir.
+- Yalnız `discovery_tasks` cədvəlinin `indexnow` sətrində `cursor` ardıcıl 429 sayını altıya qədər saxlayır. Əvvəlki versiyanın `quota` qeydi bir cavab sayılır. `next_attempt_at` vaxtını qabağa çəkmə. `failed` və `delivered` qeydlərini yenidən göndərmə.
+- `tests/production-indexnow.test.ts` sintetik cavablarla fasiləni, paralel icranı, çıxarılmanı və bərpanı yoxlayır. Dayandırmaq üçün `INDEXNOW_ENABLED` keçidini söndür. Əvvəlki Worker paketinə qayıdış D1 miqrasiyası tələb etmir.
+
 ## Heyət paneli · LAV-159
 
 [İş #328](https://github.com/fuadoglu/LavbeEtiraf/issues/328) gündəlik naviqasiyanı və mövcud məlumatların təqdimatını əhatə edir. Server administratora 14, moderatora 8 bölmə verir. Menyu axtarışı yalnız həmin keçidlərin və qrupların adlarını brauzerdə süzür. Sorğu şəbəkəyə göndərilmir və saxlanmır. Enter ilk uyğun keçidi açır. Escape əvvəl süzgəci təmizləyir, sonra mobil menyunu bağlayır. Tab ilə menyudan çıxanda fokus yeni elementdə qalır və mobil menyu bağlanır. JavaScript söndürüləndə bütün icazəli keçidlər açıq menyuda qalır.
@@ -85,7 +94,9 @@ Bu buraxılışdan əvvəl `0031_observability.sql` miqrasiyasını mövcud baza
 1. Operatorun konkret resurs üzrə icazəsi ilə Google Analytics Data API-ni aktiv et. GA4-də Property access management vasitəsilə yalnız həmin resursda Viewer seç. Xərc və gəlir göstəricilərini məhdudlaşdır. Hesab səviyyəsində rol vermə.
 2. İctimai veb axınının resursunu, axın nömrəsini və ölçmə kodunu panel ayarı ilə tutuşdur. Xidmət hesabından yalnız `analytics.readonly` ilə [Realtime sorğusunu](https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/properties/runRealtimeReport) yoxla. Operator Viewer üçün icazə veribsə və axının bütün dəyərləri eynidirsə `GA4_REPORT` adlı Worker sirrində `property`, `stream` və `measurement` mətn sahələri olan JSON saxla. Bu konfiqurasiyada açar və endpoint olmur. Google ünvanı hələ tanımırsa və Data API 403 qaytarırsa, eyni təsdiqlənmiş axın gözləmə rejimində qala bilər. Panel girişin olmadığını göstərir. Worker icazə vermir, başqa resurs seçmir və məlumat uydurmur. Kvota ilə bağlı olmayan 403 cavabından sonra 6, 12 və daha sonra ən azı 24 saat fasilə saxlanır. Viewer verildikdən sonra növbəti uğurlu cavabı yoxla.
 3. Planlayıcı yalnız aktiv ölçmə kodu uyğun gələndə hər beş dəqiqədə bir dəfə sorğu verir. Günə maksimum 288 cəhd var. D1-də `search_sync` cədvəlinin `ga4` sətrini və paneldə ölçmə mənbələrini yoxla. Axın dəyişirsə əvvəlcə sirri sil, ayarın versiyasını yenilə, yeni axını yoxla və konfiqurasiyanı yenidən yerləşdir.
-4. Hesabatı dayandırmaq üçün yalnız `GA4_REPORT` sirrini sil və resursda Viewer rolunu geri götür. Search Console hesabı və təsdiq faylı ayrıca idarə olunur. Hər iki giriş ləğv edilirsə əvvəlcə bu addımı tamamla.
+4. Yalnız Realtime sorğusunda ardıcıl HTTP 429 cavabları üçün 1, 2, 4, 8, 16 və sonra 24 saat gözlə. Daha uzun `Retry-After` müddəti cavabın alındığı andan hesablanır. HTTP tarixi veriləndə həmin vaxt əsas götürülür. `next_at` bu hədlərdən sonrakı ilk uyğun beşdəqiqəlik icranı göstərir. Əvvəldən yazılmış vaxtı dəyişmə. Uğurlu, hətta boş hesabat adi cədvəli bərpa edir. OAuth və Search Console üçün əvvəlki qayda qalır.
+5. [Google kvotaları](https://developers.google.com/analytics/devguides/reporting/data/v1/quotas) üzrə saatlıq və günlük hədlər ayrıdır. HTTP 429 təkbaşına hansı həddin dolduğunu göstərmir. `search_sync.evidence.quota` yalnız son uğurlu hesabatda (`last_success`, UTC) qaytarılmış [kvota göstəricilərini](https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/PropertyQuota) saxlayır. Saatlıq, günlük və layihə üzrə saatlıq tokenlər, paralel sorğular və layihə üzrə saatlıq server xətaları üçün yalnız `consumed` və `remaining` tam ədədlərini yoxla. Bu müşahidə əlavə sorğu tələb etmir. Paneldəki kvota xətası brauzerdən hadisə göndərilməsini qiymətləndirmir.
+6. Hesabatı dayandırmaq üçün yalnız `GA4_REPORT` sirrini sil və resursda Viewer rolunu geri götür. Search Console hesabı və təsdiq faylı ayrıca idarə olunur. Hər iki giriş ləğv edilirsə əvvəlcə bu addımı tamamla.
 
 ### Search Console üçün təhlükəsiz qoşulma
 
@@ -165,3 +176,18 @@ Unikal oxu, könüllü daxili sayım, GA4, reklam və tövsiyə tarixçəsi ayr�
 2. Dövrün proqnozu üçün indiki sərfin üzərinə son tam günlərin orta sərfini qalan günlərin sayına vurub əlavə et. Ən sıx günlə ikinci proqnoz qur. Buraxılışdan əvvəl və sonra bərabər müddət, mümkün qədər oxşar trafik və hər min sorğuya düşən sətir sayı üzrə müqayisə apar.
 3. Proqnoz hər hansı daxil edilmiş həcmin 70 faizinə çatırsa ən çox sərf edən sorğu qruplarını ayır. 90 faizdə qeyri-təcili diaqnostika və idxalı təxirə sal, avtomatlaşdırılmış trafik və bahalı filtr sorğularını yoxla. Geri çəkilmə, moderasiya, bərpa və giriş nəzarətini saxlamaq vacibdir. Bu rəqəmlər əməliyyat tövsiyəsidir. Avtomatik dayandırma aktivləşdirilmir.
 4. [Workers xərc məhdudiyyəti](https://developers.cloudflare.com/workers/platform/spend-management/) xidmətin əlçatanlığına təsir edə bilər və D1 üçün ayrıca sərt hədd vermir. Tarif dəyişməsi, ödənişli əlavə və avtomatik dayandırma ayrıca sahib qərarı tələb edir.
+
+## LAV-179 · Birgə buraxılış və geri dönüş
+
+[İş #368](https://github.com/fuadoglu/LavbeEtiraf/issues/368) üzrə LAV-170–178 dəyişiklikləri LAV-169 sxeminə əsaslanır. Yeni miqrasiya, aktivləşdirmə və ya səlahiyyət lazım deyil. D1 bərpa nöqtəsini, aktiv versiyanı, bağlı xidmətləri, planlayıcını və statik faylları əvvəlki buraxılış qaydası ilə yoxla. Təsdiqlənmiş ölçmə və reklam əhatəsini dəyişmə.
+
+Geri dönüşdən dərhal əvvəl D1-də yalnız aşağıdakı cəmi oxu. Avtomatik təmizləmə ilə eyni vaxtda kodu dəyişmə.
+
+```sql
+SELECT count(*) AS markers FROM reader_report_submissions
+WHERE typeof(encrypted_details)='text' AND encrypted_details LIKE 'expired:v1:%';
+```
+
+- Say sıfırdırsa və təmizləmə başlamayıbsa, əvvəlki Worker koduna və onun statik fayllarına qayıtmaq olar.
+- İşarə varsa, sayı yoxlamaq mümkün deyilsə və ya təmizləmə gedirsə, LAV-172-dən əvvəlki oxunuş və silmə koduna qayıtma. Köhnə oxucu tarixçəni aça bilmir, köhnə təmizləmə işarəni silə bilər. [#358](https://github.com/fuadoglu/LavbeEtiraf/pull/358) ilə uyğun oxucu, saxlanma və işarə yoxlamasını, eyni tətbiq açarını və uyğun statik faylları qoruyan düzəliş yığ. İzahı olmayan köhnə qeydi özbaşına təsdiqlənmiş silinmə sayma.
+- Geri dönüş zamanı D1-i əvvəlki nüsxə ilə əvəz etmə. Saxlanma müddəti bitdiyi üçün silinmiş məlumat kod dəyişikliyi ilə bərpa olunmur. Google və IndexNow üçün mövcud gözləmələri sıfırlama.

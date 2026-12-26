@@ -31,7 +31,7 @@ return [
     'write_advice' => 'Recevoir des conseils',
     'write_age' => 'Je confirme avoir au moins 18 ans et avoir lu les :rules.',
     'draft_save_label' => 'Enregistrer ce brouillon sur cet appareil pendant 7 jours',
-    'draft_storage_note' => 'Ne choisis pas cette option sur un appareil partagé. Tu peux effacer le brouillon à tout moment.',
+    'draft_storage_note' => 'Ne choisis pas cette option sur un appareil partagé. Tu peux effacer le brouillon à tout moment. Après 7 jours, le brouillon sera supprimé dès que tu ouvriras à nouveau Lavbe ou reviendras sur la page.',
     'draft_clear' => 'Effacer le texte et le brouillon enregistré',
     'draft_clear_short' => 'Supprimer le brouillon',
     'draft_restore_legacy' => 'Restaurer un ancien brouillon',

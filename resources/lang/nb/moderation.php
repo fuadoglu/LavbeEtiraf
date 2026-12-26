@@ -188,6 +188,7 @@ return [
     'priority_urgent' => 'Haster',
     'priority_legal' => 'Juridisk varsel',
     'report_submissions' => 'Rapporter i gruppen',
+    'report_details_expired' => 'Forklaringen ble slettet da lagringstiden utløp.',
     'reason_no_violation' => 'Ingen regelbrudd funnet',
     'dismiss_report' => 'Avvis rapporten',
     'hide_reported_content' => 'Skjul innholdet og avslutt saken',

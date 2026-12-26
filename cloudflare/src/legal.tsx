@@ -1,7 +1,7 @@
 import { withdrawalScript } from "./public-analytics";
 import { Hono } from "hono";
 import catalog from "../.generated/catalog.json";
-import { isProduction, lang, type Bindings } from "./data";
+import { isProduction, lang, legalPages, type Bindings } from "./data";
 import { csrfToken } from "./session";
 import { Page } from "./view";
 import { ConsentControls } from "./consent";
@@ -10,21 +10,11 @@ export const legal = new Hono<{
     Bindings: Bindings;
     Variables: { now: string };
 }>();
-const names = [
-    "terms",
-    "community",
-    "privacy",
-    "cookies",
-    "illegal_content",
-    "data_request",
-    "operator",
-] as const;
-
 legal.get("/:locale/legal/:page", (c) => {
     c.header("Cache-Control", "private, no-store, max-age=0");
     c.header("X-Robots-Tag", "noindex, nofollow, noarchive");
     const language = lang(c.req.param("locale"));
-    const name = names.find((k) => k === c.req.param("page"));
+    const name = legalPages.find((k) => k === c.req.param("page"));
     if (!language || !name) return c.notFound();
 
     const t = language.legal;

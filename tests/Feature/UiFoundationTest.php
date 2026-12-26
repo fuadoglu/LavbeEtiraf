@@ -526,6 +526,22 @@ class UiFoundationTest extends TestCase
             ->assertRedirect('/en/');
     }
 
+    public function test_language_switch_retains_only_defined_legal_documents_in_every_locale(): void
+    {
+        foreach (app(LocaleRegistry::class)->all() as $language) {
+            $from = $language['segment'];
+            $to = $from === 'en' ? 'az' : 'en';
+            foreach (['terms', 'community', 'privacy', 'cookies', 'illegal_content', 'data_request', 'operator'] as $page) {
+                $this->post("/$from/language", ['locale' => $to, 'return_to' => "/$from/legal/$page?ignore=1"])
+                    ->assertStatus(303)
+                    ->assertRedirect("/$to/legal/$page");
+            }
+        }
+        foreach (['/az/legal/rights', '/az/legal/unknown_page', '/az/legal/data_request/extra', '//outside.example/az/legal/data_request', '/en/legal/data_request'] as $path) {
+            $this->post('/az/language', ['locale' => 'en', 'return_to' => $path])->assertRedirect('/en');
+        }
+    }
+
     public function test_language_switch_preserves_the_screen_and_only_valid_feed_filters(): void
     {
         foreach ([

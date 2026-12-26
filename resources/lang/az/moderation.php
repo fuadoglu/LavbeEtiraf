@@ -188,6 +188,7 @@ return [
     'priority_urgent' => 'Təcili',
     'priority_legal' => 'Hüquqi bildiriş',
     'report_submissions' => 'Bu qrupdakı şikayətlər',
+    'report_details_expired' => 'Saxlanma müddəti bitdiyi üçün izah silinib.',
     'reason_no_violation' => 'Qayda pozuntusu aşkarlanmadı',
     'dismiss_report' => 'Şikayəti rədd et',
     'hide_reported_content' => 'Məzmunu gizlət və şikayəti bağla',

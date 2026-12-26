@@ -538,6 +538,70 @@ test("cutover read-only mode suppresses write requests, state cookies, schedulin
     }
 });
 
+test.each(["disabled", "enabled", "read-only"])(
+    "ADV-11/CF-12: daily counter retention with collection %s",
+    async (mode) => {
+        const readonly = mode === "read-only";
+        const { session, storage } = await sandbox(
+            readonly,
+            false,
+            mode === "disabled"
+                ? {}
+                : {
+                      APPROVED_LOCAL_COUNTS: "v1",
+                      APPROVED_DELIVERY_COUNTS: "v1",
+                  },
+        );
+        try {
+            // Ages at 00:01 UTC on April 1 are 91, 90, 89 and 0 days.
+            const rows = [
+                ["2025-12-31", 1],
+                ["2026-01-01", 2],
+                ["2026-01-02", 3],
+                ["2026-04-01", 4],
+            ] as const;
+            await storage.batch(
+                rows.flatMap(([day, n]) => [
+                    storage
+                        .prepare(
+                            "INSERT INTO reader_daily(day,locale,surface,responses) VALUES(?,'az','home',?)",
+                        )
+                        .bind(day, n),
+                    storage
+                        .prepare(
+                            "INSERT INTO delivery_daily(day,locale,home) VALUES(?,'az',?)",
+                        )
+                        .bind(day, n),
+                ]),
+            );
+            const worker = await session.getWorker();
+            const expected = readonly ? rows : rows.slice(2);
+            for (let pass = 0; pass < 2; pass++) {
+                await worker.scheduled({
+                    scheduledTime: new Date("2026-04-01T00:01:00Z"),
+                    cron: "* * * * *",
+                });
+                expect(
+                    await storage
+                        .prepare(
+                            "SELECT day,responses FROM reader_daily ORDER BY day",
+                        )
+                        .raw(),
+                ).toEqual(expected);
+                expect(
+                    await storage
+                        .prepare(
+                            "SELECT day,home FROM delivery_daily ORDER BY day",
+                        )
+                        .raw(),
+                ).toEqual(expected);
+            }
+        } finally {
+            await session.dispose();
+        }
+    },
+);
+
 test("retention at 03:17 UTC applies 30/90/30 days, respects holds and skips unresolved cases", async () => {
     const { session, storage } = await sandbox();
     try {
@@ -658,12 +722,12 @@ test("retention at 03:17 UTC applies 30/90/30 days, respects holds and skips unr
         ).toBe(3);
         expect(
             await count(
-                "SELECT COUNT(*) n FROM reader_report_submissions WHERE encrypted_details IS NULL",
+                "SELECT COUNT(*) n FROM reader_report_submissions WHERE typeof(encrypted_details)='text' AND encrypted_details LIKE 'expired:v1:%'",
             ),
         ).toBe(1);
         expect(
             await count(
-                "SELECT COUNT(*) n FROM reader_report_submissions WHERE story=14 AND encrypted_details IS NULL",
+                "SELECT COUNT(*) n FROM reader_report_submissions WHERE story=14 AND typeof(encrypted_details)='text' AND encrypted_details LIKE 'expired:v1:%'",
             ),
         ).toBe(1);
         expect(

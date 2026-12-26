@@ -273,11 +273,8 @@ test("validation data stays encrypted, scoped, escaped, one-use and outside the 
     ).toBe("");
     const d = await restore(combined);
     expect(d.querySelector("#attack")).toBeNull();
-    // Linkedom keeps entities encoded in textarea text, unlike Chromium.
-    const restored = parseHTML(
-        "<p>" + d.querySelector("#body")?.textContent + "</p>",
-    ).document;
-    expect(restored.querySelector("p")?.textContent === body).toBe(true);
+    // The parser now returns the decoded textarea value, as a browser does.
+    expect(d.querySelector("#body")?.textContent === body).toBe(true);
     for (const id of [
         "title",
         "body",
@@ -647,4 +644,77 @@ test("legacy public revisions preserve approved text, inherited metadata and an 
         .run();
     expect((await post(data, edit)).status).toBe(302);
     expect(await count("write_revisions")).toBe(2);
+});
+
+test("general pages expire local drafts across tabs without losing live editor text", async () => {
+    const chrome =
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+    const browser = await chromium.launch({
+        executablePath: existsSync(chrome) ? chrome : undefined,
+    });
+    try {
+        const base = (await env.mf.ready).origin;
+        const context = await browser.newContext({ serviceWorkers: "block" });
+        await context.route("**/*", (route) =>
+            route
+                .request()
+                .url()
+                .startsWith(base + "/")
+                ? route.continue()
+                : route.abort(),
+        );
+        const reader = await context.newPage();
+        const editor = await context.newPage();
+        const guest = "lavbe-confession-draft:guest";
+        const other = "lavbe-confession-draft:" + "a".repeat(64);
+        const stored = (name: string) =>
+            reader.evaluate((key) => localStorage.getItem(key), name);
+        await editor.goto(base + "/az/write");
+        const expired = JSON.stringify({
+            version: 2,
+            expiresAt: Date.now() - 60000,
+            body: "Synthetic expired",
+        });
+        const fresh = JSON.stringify({
+            version: 2,
+            expiresAt: Date.now() + 7 * 86400000,
+            body: "Synthetic account",
+        });
+        await editor.evaluate(
+            ({ guest, other, expired, fresh }) => {
+                localStorage.setItem(guest, expired);
+                localStorage.setItem(other, fresh);
+                localStorage.setItem("unrelated", expired);
+            },
+            { guest, other, expired, fresh },
+        );
+        await reader.goto(base + "/az/search");
+        expect(await stored(guest)).toBeNull();
+        expect(await stored(other)).toBe(fresh);
+        expect(await stored("unrelated")).toBe(expired);
+        await editor.check("[data-draft-opt-in]");
+        await editor.fill("#body", "Synthetic text");
+        await reader.goto(base + "/az/");
+        await editor.fill("#body", "Synthetic newer text");
+        await reader.evaluate(() => window.dispatchEvent(new Event("focus")));
+        expect(JSON.parse((await stored(guest))!).body).toBe(
+            "Synthetic newer text",
+        );
+        await editor.clock.setFixedTime(new Date(Date.now() + 8 * 86400000));
+        await editor.evaluate(() =>
+            window.dispatchEvent(
+                new PageTransitionEvent("pageshow", { persisted: true }),
+            ),
+        );
+        expect(await stored(guest)).toBeNull();
+        expect(await stored(other)).toBeNull();
+        expect(await stored("unrelated")).toBe(expired);
+        expect(await editor.inputValue("#body")).toBe("Synthetic newer text");
+        await editor.fill("#body", "Synthetic after expiry");
+        expect(JSON.parse((await stored(guest))!).body).toBe(
+            "Synthetic after expiry",
+        );
+    } finally {
+        await browser.close();
+    }
 });

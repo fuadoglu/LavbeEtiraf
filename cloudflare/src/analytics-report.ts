@@ -48,6 +48,7 @@ function config(raw: string) {
     }
 }
 type Report = {
+    propertyQuota?: Record<string, { consumed: number; remaining: number }>;
     dimensionHeaders?: { name: string }[];
     metricHeaders?: { name: string }[];
     rowCount?: number;
@@ -56,6 +57,33 @@ type Report = {
         metricValues: { value: string }[];
     }[];
 };
+// Keep only quota counters from the same successful sample as last_success.
+function quotaSnapshot(report: Report) {
+    const quota: NonNullable<Report["propertyQuota"]> = {};
+    for (const key of [
+        "tokensPerHour",
+        "tokensPerDay",
+        "tokensPerProjectPerHour",
+        "concurrentRequests",
+        "serverErrorsPerProjectPerHour",
+    ]) {
+        const item = report.propertyQuota?.[key];
+        if (!item) continue;
+        const { consumed, remaining } = item;
+        if (
+            [consumed, remaining].every(
+                (n) => Number.isSafeInteger(n) && n >= 0,
+            )
+        )
+            quota[key] = { consumed, remaining };
+    }
+    return Object.keys(quota).length ? quota : undefined;
+}
+function quotaRetry(ms: number, failures: number, retryAt: number) {
+    const hours = Math.min(24, 2 ** Math.min(failures, 5));
+    const delay = Math.max(hours * 3600000, retryAt - ms);
+    return sqlTime(ms + Math.ceil(delay / interval) * interval);
+}
 function totals(report: Report) {
     const rows = report.rows === undefined ? [] : report.rows;
     if (
@@ -121,7 +149,8 @@ export async function scheduledAnalytics(
                 "last_success=CASE WHEN json_extract(evidence,'$.version')=json_extract(excluded.evidence,'$.version') THEN last_success END," +
                 "evidence=CASE WHEN json_extract(evidence,'$.version')=json_extract(excluded.evidence,'$.version') THEN json_remove(evidence,'$.diagnostic') ELSE excluded.evidence END " +
                 "WHERE next_at<=excluded.attempted_at AND (day!=excluded.day OR attempts<?) " +
-                "RETURNING coalesce(json_extract(evidence,'$.failures'),0) failures,json_extract(evidence,'$.version') version,json_extract(evidence,'$.positive') positive",
+                "RETURNING coalesce(json_extract(evidence,'$.failures'),0) failures,coalesce(json_extract(evidence,'$.quotaFailures'),0) quotaFailures," +
+                "json_extract(evidence,'$.version') version,json_extract(evidence,'$.positive') positive",
         )
         .bind(
             now,
@@ -132,6 +161,7 @@ export async function scheduledAnalytics(
         )
         .first<{
             failures: number;
+            quotaFailures: number;
             version: number;
             positive: string | null;
         }>();
@@ -152,6 +182,7 @@ export async function scheduledAnalytics(
                     "Content-Type": "application/json",
                 },
                 body: JSON.stringify({
+                    returnPropertyQuota: true,
                     dimensions: [{ name: "eventName" }],
                     metrics: [{ name: "eventCount" }],
                     minuteRanges: [
@@ -198,6 +229,7 @@ export async function scheduledAnalytics(
                 JSON.stringify({
                     version: lease.version,
                     positive: seen ? now : lease.positive,
+                    quota: quotaSnapshot(report),
                     counts,
                 }),
                 now,
@@ -207,15 +239,19 @@ export async function scheduledAnalytics(
             .run();
     } catch (e) {
         const err = failure(e);
+        const limited = stage === "realtime" && err.http === 429;
         await db
             .prepare(
-                "UPDATE search_sync SET state=?,next_at=?,evidence=json_set(evidence,'$.failures',?,'$.diagnostic',json(?)) WHERE service='ga4' AND attempted_at=? AND EXISTS " +
+                "UPDATE search_sync SET state=?,next_at=?,evidence=json_set(evidence,'$.failures',?,'$.quotaFailures',?,'$.diagnostic',json(?)) WHERE service='ga4' AND attempted_at=? AND EXISTS " +
                     "(SELECT 1 FROM staff_settings WHERE id=1 AND ga4_enabled=1 AND lock_version=? AND ga4_measurement_id=?)",
             )
             .bind(
                 err.state,
-                retry(now, err, lease.failures),
+                limited
+                    ? quotaRetry(ms, lease.quotaFailures, err.retryAt)
+                    : retry(now, err, lease.failures),
                 lease.failures + 1,
+                limited ? lease.quotaFailures + 1 : 0,
                 JSON.stringify(analyticsDiagnostic(stage, err.http, err.code)),
                 now,
                 lease.version,

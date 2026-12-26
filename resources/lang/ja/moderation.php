@@ -188,6 +188,7 @@ return [
     'priority_urgent' => '緊急',
     'priority_legal' => '法的な通知',
     'report_submissions' => 'このグループの報告',
+    'report_details_expired' => '保存期間が終了したため、説明文は削除されました。',
     'reason_no_violation' => '違反なし',
     'dismiss_report' => '報告を退ける',
     'hide_reported_content' => '非表示にして対応を完了',

@@ -5,7 +5,7 @@ import {
 import { readSettings } from "../src/ads-check";
 import { serviceStatus } from "../src/service-status";
 import type { ReaderApp } from "../src/grants";
-import { describe, test, expect, afterEach } from "vitest";
+import { describe, test, expect, afterEach, vi } from "vitest";
 import { randomUUID, generateKeyPairSync } from "node:crypto";
 import { lab } from "./lab";
 import {
@@ -210,9 +210,16 @@ describe("read-only provider bridge", () => {
         ).toBe("partial");
         expect(
             await site.db
-                .prepare("SELECT count(*) n FROM growth_performance")
+                .prepare(
+                    "SELECT count(*) n FROM growth_performance WHERE country=''",
+                )
                 .first("n"),
-        ).toBe(2);
+        ).toBe(1);
+        expect(
+            await site.db
+                .prepare("SELECT country,clicks FROM search_devices")
+                .first(),
+        ).toEqual({ country: "AZE", clicks: 5 });
         expect(
             await site.db
                 .prepare("SELECT window_hours FROM search_samples")
@@ -231,9 +238,11 @@ describe("read-only provider bridge", () => {
         await scheduledSearch(runtime(30), secret, send);
         expect(
             await site.db
-                .prepare("SELECT state FROM search_sync WHERE service='google'")
-                .first("state"),
-        ).toBe("quota");
+                .prepare(
+                    "SELECT state,next_at FROM search_sync WHERE service='google'",
+                )
+                .first(),
+        ).toEqual({ state: "quota", next_at: runtime(24 * 60 + 15).CLOCK });
         await scheduledSearch(
             runtime(24 * 60 + 15),
             secret,
@@ -803,6 +812,73 @@ describe("GA4 Realtime aggregate delivery", () => {
             ),
         ]);
     }
+    const attempt = async (n: number, response: Response, oauth = false) =>
+        scheduledAnalytics(ga(n), secret, config, async (input) =>
+            String(input).endsWith("/token") && !oauth
+                ? Response.json({ access_token: "private-token" })
+                : response,
+        );
+    const quota = (after?: string) =>
+        new Response("PRIVATE", {
+            status: 429,
+            headers: after ? { "Retry-After": after } : {},
+        });
+    test("ADV-02: only consecutive Realtime 429s back off hourly, then a valid window restores the normal lease", async () => {
+        await start();
+        let n = 2;
+        for (const hours of [1, 2, 4, 8, 16, 24, 24]) {
+            const next = n + hours * 60;
+            await Promise.all([attempt(n, quota()), attempt(n, quota())]);
+            await attempt(next - 5, Response.json(headers));
+            expect(await read()).toMatchObject({
+                state: "quota",
+                last_success: null,
+                next_at: ga(next).CLOCK,
+            });
+            n = next;
+        }
+        await attempt(n, Response.json(headers));
+        const restored = (await read())!;
+        expect(restored).toMatchObject({
+            state: "empty",
+            last_success: ga(n).CLOCK,
+            next_at: ga(n + 5).CLOCK,
+        });
+        expect(restored.evidence).not.toMatch(/failures|diagnostic/i);
+        n += 5;
+        await attempt(n, quota());
+        expect((await read())?.next_at).toBe(ga(n + 60).CLOCK);
+
+        n += 60;
+        await attempt(n, quota(), true);
+        expect((await read())?.next_at).toBe(ga(n + 1440).CLOCK);
+        n += 1440;
+        await attempt(n, quota());
+        expect((await read())?.next_at).toBe(ga(n + 60).CLOCK);
+    });
+    test("ADV-02: Retry-After seconds and HTTP dates respect receipt time and the next eligible slot", async () => {
+        await start();
+        const clock = vi.spyOn(Date, "now");
+        try {
+            let n = 2;
+            clock.mockReturnValue(base + n * 60_000 + 1000);
+            await attempt(n, quota(String(25 * 3600)));
+            n += 25 * 60 + 5;
+            expect((await read())?.next_at).toBe(ga(n).CLOCK);
+
+            clock.mockReturnValue(base + n * 60_000);
+            const due = new Date(base + (n + 121) * 60_000).toUTCString();
+            await attempt(n, quota(due));
+            n += 125;
+            expect((await read())?.next_at).toBe(ga(n).CLOCK);
+
+            clock.mockReturnValue(base + n * 60_000);
+            await attempt(n, quota("300"));
+            expect((await read())?.next_at).toBe(ga(n + 240).CLOCK);
+        } finally {
+            clock.mockRestore();
+        }
+    });
     test("GA4 separates OAuth from report failures and exposes only approved diagnostics for the same settings", async () => {
         await start();
         const app = new Hono<ReaderApp>();
@@ -843,12 +919,6 @@ describe("GA4 Realtime aggregate delivery", () => {
                     },
                 },
                 { status: 403 },
-            );
-        const attempt = async (n: number, response: Response, oauth = false) =>
-            scheduledAnalytics(ga(n), secret, config, async (input) =>
-                String(input).endsWith("/token") && !oauth
-                    ? Response.json({ access_token: "private-token" })
-                    : response,
             );
         const diagnostic = async () => {
             const { evidence } = (await read())!;
@@ -904,9 +974,21 @@ describe("GA4 Realtime aggregate delivery", () => {
         expect((await read())?.state).toBe("empty");
         expect(await diagnostic()).toBeUndefined();
         expect(await panel(362)).not.toContain("runRealtimeReport");
-        await attempt(367, denied("SERVICE_DISABLED"));
+        await attempt(367, quota());
+        const limited = await panel(367);
+        expect(limited).toContain(
+            "Analytics Data API · runRealtimeReport · HTTP 429",
+        );
+        expect(limited).not.toContain("page_view ·");
+        expect(limited).toContain(ga(427).CLOCK);
+        expect(await diagnostic()).toEqual({
+            stage: "realtime",
+            http: 429,
+            code: null,
+        });
+        await attempt(427, denied("SERVICE_DISABLED"));
         await site.db.prepare("UPDATE staff_settings SET lock_version=8").run();
-        expect(await panel(367)).not.toContain("SERVICE_DISABLED");
+        expect(await panel(427)).not.toContain("SERVICE_DISABLED");
     });
     test("only the approved stream and events use a separate read scope, with atomic retries and empty windows", async () => {
         await start();
@@ -914,6 +996,16 @@ describe("GA4 Realtime aggregate delivery", () => {
             ...headers,
             rowCount: 2,
             rows: [row(), row("story_end_visible", "1")],
+            propertyQuota: {
+                tokensPerHour: {
+                    consumed: 4,
+                    remaining: 123,
+                    private: "PRIVATE",
+                },
+                tokensPerDay: { consumed: 5, remaining: "PRIVATE" },
+                tokensPerProjectPerHour: { consumed: -1, remaining: 50 },
+                other: { consumed: 1, remaining: 4 },
+            },
             private: "ignored",
         });
         const calls: string[] = [],
@@ -974,6 +1066,7 @@ describe("GA4 Realtime aggregate delivery", () => {
         ]);
         expect(bodies).toEqual([
             {
+                returnPropertyQuota: true,
                 dimensions: [{ name: "eventName" }],
                 metrics: [{ name: "eventCount" }],
                 minuteRanges: [{ startMinutesAgo: 29, endMinutesAgo: 0 }],
@@ -1018,6 +1111,7 @@ describe("GA4 Realtime aggregate delivery", () => {
         expect(JSON.parse(first.evidence)).toEqual({
             version: 7,
             positive: ga(2).CLOCK,
+            quota: { tokensPerHour: { consumed: 4, remaining: 123 } },
             counts: {
                 page_view: 7,
                 active_read_15s: 0,
@@ -1033,6 +1127,7 @@ describe("GA4 Realtime aggregate delivery", () => {
             state: "empty",
             last_success: ga(7).CLOCK,
         });
+        expect(JSON.parse(empty.evidence).quota).toBeUndefined();
         expect(JSON.parse(empty.evidence)).toMatchObject({
             positive: ga(2).CLOCK,
             counts: { page_view: 0, story_end_visible: 0 },
@@ -1046,6 +1141,10 @@ describe("GA4 Realtime aggregate delivery", () => {
             attempts: 3,
             next_at: ga(372).CLOCK,
         });
+        await site.db
+            .prepare("UPDATE search_sync SET attempts=288 WHERE service='ga4'")
+            .run();
+        await run(372);
         expect(calls).toHaveLength(6);
         expect(JSON.stringify(await read())).not.toContain("private");
     });

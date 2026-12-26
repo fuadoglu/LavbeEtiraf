@@ -188,6 +188,7 @@ return [
     'priority_urgent' => 'Urgente',
     'priority_legal' => 'Notificación legal',
     'report_submissions' => 'Denuncias de este grupo',
+    'report_details_expired' => 'La explicación se eliminó al vencer el plazo de conservación.',
     'reason_no_violation' => 'No se encontró ninguna infracción',
     'dismiss_report' => 'Desestimar denuncia',
     'hide_reported_content' => 'Ocultar el contenido y cerrar la denuncia',

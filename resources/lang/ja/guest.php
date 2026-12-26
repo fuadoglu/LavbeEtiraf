@@ -31,7 +31,7 @@ return [
     'write_advice' => 'アドバイスをもらう',
     'write_age' => '18歳以上であり、:rulesを読んだことを確認します。',
     'draft_save_label' => 'この端末に下書きを7日間保存する',
-    'draft_storage_note' => '共用端末では選択しないでください。下書きはいつでも削除できます。',
+    'draft_storage_note' => '共用端末では選択しないでください。下書きはいつでも削除できます。 7日が経過した後、次にLavbeを開くかページに戻ったときに下書きが削除されます。',
     'draft_clear' => '文章と保存済みの下書きを削除',
     'draft_clear_short' => '下書きを削除',
     'draft_restore_legacy' => '以前の下書きを復元',

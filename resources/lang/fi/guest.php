@@ -31,7 +31,7 @@ return [
     'write_advice' => 'Saada neuvoja',
     'write_age' => 'Vahvistan olevani vähintään 18-vuotias ja lukeneeni :rules.',
     'draft_save_label' => 'Tallenna luonnos tälle laitteelle 7 päiväksi',
-    'draft_storage_note' => 'Älä valitse tätä yhteiskäyttöisellä laitteella. Voit poistaa luonnoksen milloin tahansa.',
+    'draft_storage_note' => 'Älä valitse tätä yhteiskäyttöisellä laitteella. Voit poistaa luonnoksen milloin tahansa. Kun 7 päivää on kulunut, luonnos poistetaan seuraavan kerran, kun avaat Lavben tai palaat sivulle.',
     'draft_clear' => 'Poista teksti ja tallennettu luonnos',
     'draft_clear_short' => 'Poista luonnos',
     'draft_restore_legacy' => 'Palauta aiempi luonnos',

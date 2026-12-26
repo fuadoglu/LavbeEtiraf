@@ -188,6 +188,7 @@ return [
     'priority_urgent' => 'Kiireellinen',
     'priority_legal' => 'Oikeudellinen ilmoitus',
     'report_submissions' => 'Ryhmän ilmoitukset',
+    'report_details_expired' => 'Selitys poistettiin säilytysajan päätyttyä.',
     'reason_no_violation' => 'Ei havaittua rikkomusta',
     'dismiss_report' => 'Hylkää ilmoitus',
     'hide_reported_content' => 'Piilota sisältö ja päätä käsittely',
