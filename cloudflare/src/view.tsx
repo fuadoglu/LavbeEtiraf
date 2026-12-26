@@ -328,6 +328,8 @@ type Props = Context & {
     search?: string;
     sort?: string;
     available?: string[];
+    topicCounts?: ReadonlyMap<string, number>;
+    topicTotal?: number;
     page?: number;
     lastPage?: number;
     meta?: Metadata;
@@ -349,6 +351,8 @@ export function Page({
     iconName,
     sort,
     available = [],
+    topicCounts,
+    topicTotal,
     page = 1,
     lastPage = 1,
 }: Props) {
@@ -494,6 +498,8 @@ export function Page({
                                             />
                                         }
                                         available={available}
+                                        topicCounts={topicCounts}
+                                        topicTotal={topicTotal}
                                         heading={heading}
                                     >
                                         {content}

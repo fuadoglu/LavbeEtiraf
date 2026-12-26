@@ -43,9 +43,11 @@ final class FeedController extends Controller
 
         $pageSize = (int) config('feed.page_size');
         abort_if((int) $request->query('page', 1) > intdiv(PHP_INT_MAX, $pageSize), 404);
+        $homeCounts = $category === null ? $feed->countsByCategory($language, $sort) : null;
         // Ranking changes order, not membership. Only weekly narrows the
         // distinct, currently visible story count already read for a subtopic.
         $total = match (true) {
+            $homeCounts !== null => array_sum($homeCounts),
             $subtopic !== null && $sort !== 'weekly' => $available[$subtopic],
             $sort === 'popular' => $feed->countPublished($language, $category),
             default => null,
@@ -89,7 +91,12 @@ final class FeedController extends Controller
             'sort' => $sort,
             'locale' => $request->attributes->get('lavbe.locale'),
             'categories' => collect($locales->catalog()['categories'])
-                ->map(fn (array $item): array => ['key' => $item['key'], 'label' => $item['labels'][$language] ?? $item['labels']['en'], 'icon' => $item['icon']])
+                ->map(fn (array $item): array => [
+                    'key' => $item['key'],
+                    'label' => $item['labels'][$language] ?? $item['labels']['en'],
+                    'icon' => $item['icon'],
+                    'story_count' => $homeCounts === null ? null : ($homeCounts[$item['key']] ?? 0),
+                ])
                 ->all(),
             'confessions' => $confessions,
             'canonical' => $canonical,

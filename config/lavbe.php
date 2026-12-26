@@ -10,6 +10,15 @@ return [
         'editorial-policy' => 'editorial',
     ],
 
+    // Folded input only. These public words are optional retries, never search expansions.
+    'search_retries' => [
+        'az' => [
+            'dostluq' => 'dost',
+            'aile' => 'ailə',
+            'aıle' => 'ailə', // ASCII AILE folds to a dotless ı in Azerbaijani.
+        ],
+    ],
+
     // Stable product limits live here so validators and UI fields share one source.
     'limits' => [
         'confession_title' => 120,

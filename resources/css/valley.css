@@ -117,6 +117,27 @@
 }
 
 .feed-introduction { margin-inline: auto; max-inline-size: 40rem; }
+.topic-volume {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    margin-block-start: .55rem;
+    font-size: .95rem;
+    color: var(--muted);
+}
+.topic-volume strong { margin-inline-start: .2rem; color: var(--text); font-variant-numeric: tabular-nums; }
+.topic-volume a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    color: var(--action);
+    font-weight: 650;
+    text-underline-offset: .22em;
+}
 .category-title .icon {
     color: var(--topic-ink);
     vertical-align: -.03em;
@@ -350,6 +371,18 @@
 .feed-layout .topic-chip:hover { --tape: var(--gold); }
 
 .feed-layout .topic-chip-icon { width: 1.43rem; height: 1.43rem; flex-basis: 1.43rem; }
+.feed-layout .topic-chip-label { min-inline-size: 0; overflow-wrap: anywhere; }
+.feed-layout .topic-chip-count {
+    margin-inline-start: auto;
+    padding: .1rem .38rem;
+    flex: 0 0 auto;
+    border-radius: .48rem;
+    background: color-mix(in srgb, var(--topic-ink) 10%, var(--surface));
+    color: var(--text);
+    font-size: .82rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
 
 @media (min-width: 761px) {
     .feed-layout {
@@ -537,8 +570,9 @@
     .feed-controls .sort-link .icon { flex-basis: 1rem; height: 1rem; width: 1rem; }
     .feed-topic-trigger { min-height: 2.75rem; padding: .45rem .4rem; border: 0; border-radius: 0; background: transparent; font: 670 1.32rem/1.16 var(--script); }
     .feed-controls .topic-panel { padding: .3rem; grid-template-columns: repeat(2, minmax(0, 1fr)); background: var(--surface); border-radius: var(--control-radius); }
-    .feed-controls .topic-chip { gap: .45rem; padding: .4rem; font-size: .87rem; }
+    .feed-controls .topic-chip { min-block-size: 2.75rem; gap: .45rem; padding: .4rem; font-size: .87rem; }
     .feed-controls .topic-chip-icon { flex-basis: 1rem; width: 1rem; height: 1rem; }
+    .feed-controls .topic-chip-count { padding-inline: .25rem; }
     .confession-feed { gap: 1.55rem; }
     .confession-feed .story-excerpt { font-size: 1.045rem; line-height: 1.56; }
     .confession-feed .story-meta { display: grid; grid-template-columns: auto fit-content(48%); }
@@ -553,6 +587,7 @@
 }
 
 @media (max-width: 480px) {
+    .feed-controls .topic-panel:has(.topic-chip-count) { grid-template-columns: minmax(0, 1fr); }
     .subtopic-links:has(a:nth-child(4)) a {
         flex: 1 1 calc(50% - .25rem);
         min-inline-size: min-content;

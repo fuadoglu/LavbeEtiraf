@@ -67,6 +67,14 @@
                 @endif
                 <h1 id="feed-title" @if($topic) class="category-title" data-topic="{{ $category }}" @endif>@if($topic)<x-icon :name="$topic['icon']" />@endif{{ $heading }}</h1>
                 <p>{{ $topic ? $description : __('lavbe.feed_subtitle') }}</p>
+                @if($topic && $subtopic === null)
+                    <div class="topic-volume">
+                        <span>{{ __('lavbe.topic_count') }} <strong>{{ $confessions->total() }}</strong></span>
+                        @if($confessions->total() > 0 && $confessions->total() < 5)
+                            <a href="{{ route('home', ['locale' => $lavbeLocale['segment']]) }}">{{ __('lavbe.all_confessions') }}</a>
+                        @endif
+                    </div>
+                @endif
             </div>
             @if($subtopicLinks)
                 <nav class="subtopic-links" aria-label="{{ __('topics.browse') }}">

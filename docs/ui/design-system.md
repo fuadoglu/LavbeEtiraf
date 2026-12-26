@@ -123,6 +123,8 @@ Saytın vahid görünüşü başlıq, mətn, forma, kart və düymələr üçün
 
 Mobil lentdə kateqoriyalar ayrıca “Mövzular” seçicisindədir. Masaüstündə kateqoriyalar sol sütundadır. Etirafın başlığı və ox işarəsi bir keçiddir. Klaviatura fokusu kartın ətrafında görünür. Tam oxu səhifəsində rəy statistikası birbaşa müzakirə bölməsini açır.
 
+Əsas lentdə hər mövzu keçidinin sonunda say var. Keçidin əlçatan adı mövzunu və etiraf sayını birlikdə bildirir. Uzun ad yeni sətrə keçir. Kateqoriyada ümumi say giriş mətninin altındadır. 1–4 etiraf olduqda eyni hissədə geniş lentə keçid görünür. Nəticəsiz axtarışda uyğun mövzu keçidi və varsa alternativ sözü sınamaq üçün düymə ümumi mövzu siyahısından əvvəldir. Dar ekranda bu seçimlər alt-alta düzülür və JavaScript olmadan işləyir.
+
 Feed sıralaması üç bərabər sütunlu tabdır: Yeni üçün sparkles, Bu həftə üçün calendar, Məşhur etiraflar üçün flame ikonu. İkonlar dekorativdir; tabın tərcümə olunmuş mətn etiketi və `aria-current` semantikası əsasdır.
 
 

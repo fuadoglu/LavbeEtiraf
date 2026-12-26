@@ -1,8 +1,10 @@
 import { existsSync } from "node:fs";
 import { chromium } from "@playwright/test";
 import { parseHTML } from "linkedom";
-import { describe, expect, test, beforeAll, afterAll } from "vitest";
+import { describe, expect, test, beforeEach, afterEach } from "vitest";
 import { lab, origin } from "./lab";
+import { languages } from "../src/data";
+import { searchSuggestion } from "../src/search-suggestions";
 import { preview, searchQuery } from "../src/search";
 import catalog from "../.generated/catalog.json";
 
@@ -24,8 +26,15 @@ const ranked = {
     body: "No term in body",
     published_at: "2026-11-10 00:00:00",
 };
+const retryStory = {
+    ...row(-9),
+    category_key: "friends",
+    subtopic: "betrayal",
+    body: "Dostum mənə kitab verdi.",
+};
 const rows = [
     ranked,
+    retryStory,
     ...Array.from({ length: size * 5 }, (_, i) => row(i + 1)),
     { ...row(-1), locale: "en" },
     { ...row(-2), category_key: "money", subtopic: "salary" },
@@ -38,10 +47,24 @@ const rows = [
 ];
 
 const url = origin + "/az/search";
+test("each complete label resolves to its own category in every locale", () => {
+    for (const language of languages) {
+        for (const [key, topic] of Object.entries(language.categories)) {
+            for (const { label } of [topic, ...Object.values(topic.subtopics)]) {
+                expect(
+                    searchSuggestion(language, label)?.key,
+                    language.code + " " + label,
+                ).toBe(key);
+            }
+        }
+    }
+});
+
 describe("Private reader search", () => {
     let env: Awaited<ReturnType<typeof lab>>;
     let csrf: string;
-    beforeAll(async () => {
+    // Each scenario has its own reader, search quota and fixture revisions.
+    beforeEach(async () => {
         env = await lab(rows);
         const r = await env.mf.dispatchFetch(url);
         const form = parseHTML(await r.text()).document.querySelector(
@@ -52,7 +75,7 @@ describe("Private reader search", () => {
             "";
         expect(csrf.length).toBeGreaterThan(0);
     });
-    afterAll(async () => {
+    afterEach(async () => {
         await env?.mf.dispose();
     });
 
@@ -115,6 +138,7 @@ describe("Private reader search", () => {
             );
             expect(d.querySelector(".search-form input[name=page]")).toBeNull();
             expect(d.querySelector("article")).toBeNull();
+            expect(d.querySelector(".search-suggestions")).toBeNull();
         }
     });
 
@@ -148,6 +172,7 @@ describe("Private reader search", () => {
                 ?.getAttribute("value"),
         ).toBe("mother");
         expect(d.querySelector(".search-topics")).toBeNull();
+        expect(d.querySelector(".search-suggestions")).toBeNull();
         expect(d.querySelector(".pagination a")).toBeNull();
         expect(
             d.querySelector(
@@ -183,6 +208,89 @@ describe("Private reader search", () => {
             end.querySelector(".pagination [aria-current]")?.textContent,
         ).toBe("6");
         expect((await post({ ...request, page: "7" })).status).toBe(404);
+    });
+
+    test("a miss offers a public parent and a private, filtered retry without a redirect", async () => {
+        const filters = { category: "friends", subtopic: "betrayal" };
+        const { document: d } = await post({ q: "DÓSTLUQ", ...filters });
+        expect(d.querySelector("article")).toBeNull();
+        expect(d.querySelector("#feed-search")?.getAttribute("value")).toBe(
+            "DÓSTLUQ",
+        );
+        const box = d.querySelector(".search-empty .search-suggestions")!;
+        expect(
+            box
+                .querySelector("a.search-suggestion-topic")
+                ?.getAttribute("href"),
+        ).toBe(origin + "/az/topics/friends");
+        expect(box.querySelector("a strong")?.textContent).toBe(
+            "Dostluq və etibar",
+        );
+        expect(d.querySelectorAll(".search-topics a.topic-chip").length).toBe(
+            12,
+        );
+        const form = box.querySelector("form")!;
+        expect(form.getAttribute("method")).toBe("post");
+        expect(form.getAttribute("action")).toBe(url);
+        expect(
+            form.querySelector(".search-suggestion-retry strong")?.textContent,
+        ).toBe("dost");
+        const fields = Object.fromEntries(
+            [...form.querySelectorAll("input")].map((input) => [
+                input.getAttribute("name")!,
+                input.getAttribute("value")!,
+            ]),
+        );
+        expect(fields).toEqual({ _token: csrf, q: "dost", ...filters });
+        const { document: retried } = await post(fields);
+        expect(retried.querySelector("article h2")?.textContent.trim()).toBe(
+            retryStory.title,
+        );
+        expect(retried.querySelector(".search-suggestions")).toBeNull();
+    });
+
+    test("only localized label matches suggest a parent, even without a subtopic archive", async () => {
+        for (const [locale, q, parent, retry] of [
+            ["az", "aile", "family", "ailə"],
+            ["az", "AILE", "family", "ailə"],
+            ["az", "Birtərəfli dostluq", "friends", null],
+            ["en", "Mental health", "wellbeing", null],
+            ["de", "Korper", "wellbeing", null],
+            ["ja", "友情", "friends", null],
+            ["ja", "罪悪感", "values", null], // Exact, despite 親としての罪悪感 under parenthood.
+            ["ko", "질투", "relationships", null],
+        ] as const) {
+            const { document: d } = await post(
+                { q },
+                origin + "/" + locale + "/search",
+            );
+            expect(
+                d
+                    .querySelector(".search-suggestion-topic")
+                    ?.getAttribute("href"),
+            ).toBe(origin + "/" + locale + "/topics/" + parent);
+            expect(
+                d
+                    .querySelector(".search-suggestions [name=q]")
+                    ?.getAttribute("value") ?? null,
+            ).toBe(retry);
+        }
+        for (const q of [
+            "",
+            "constructor",
+            "__proto__",
+            "dostluq <private-input>",
+        ]) {
+            const { document: d } = await post({ q });
+            expect(d.querySelector(".search-suggestions")).toBeNull();
+            expect(d.querySelector("private-input")).toBeNull();
+        }
+        const wrongLocale = await post({ q: "dostluq" }, origin + "/en/search");
+        expect(
+            wrongLocale.document.querySelector(".search-suggestions"),
+        ).toBeNull();
+        const tied = await post({ q: "秘密" }, origin + "/ja/search");
+        expect(tied.document.querySelector(".search-suggestions")).toBeNull();
     });
 
     test("empty results, category-only, child-only, CJK and immediate withdrawal", async () => {
@@ -246,6 +354,7 @@ test("mobile topic narrowing, focus and POST pagination with and without JavaScr
     });
     const { mf } = await lab([
         ranked,
+        retryStory,
         ...Array.from({ length: size }, (_, i) => row(i + 1)),
     ]);
     try {
@@ -318,6 +427,19 @@ test("mobile topic narrowing, focus and POST pagination with and without JavaScr
         expect(await native.page.inputValue("#feed-search")).toBe(term);
         expect(native.page.url()).toBe(url);
         expect(native.requests).toEqual([url, url]);
+
+        for (const browser of [{ page, submit, requests }, native]) {
+            await browser.page.goto(url);
+            await browser.page.fill("#feed-search", "dostluq");
+            await browser.submit(".search-form button");
+            await browser.page.waitForSelector(".search-suggestion-retry");
+            await browser.submit(".search-suggestion-retry");
+            await browser.page.waitForSelector("#search-results-summary");
+            expect(await browser.page.inputValue("#feed-search")).toBe("dost");
+            expect(await browser.page.locator("article").count()).toBe(1);
+            expect(browser.page.url()).toBe(url);
+            expect(browser.requests.slice(-2)).toEqual([url, url]);
+        }
     } finally {
         await browser.close();
         await mf.dispose();

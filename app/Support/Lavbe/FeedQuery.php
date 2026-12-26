@@ -10,10 +10,30 @@ use Illuminate\Support\Facades\DB;
 class FeedQuery
 {
     /** @return Builder<Confession> */
-    private function collection(string $locale, ?string $category): Builder
+    private function collection(string $locale, ?string $category, string $order = 'new', ?string $subtopic = null): Builder
     {
-        return Confession::query()->public()->where('confessions.locale', $locale)
-            ->when($category !== null, fn ($query) => $query->where('confessions.category_key', $category));
+        $query = $subtopic === null
+            ? Confession::query()->public()->where('confessions.locale', $locale)
+                ->when($category !== null, fn ($query) => $query->where('confessions.category_key', $category))
+            : app(Subtopics::class)->stories($locale, $category, $subtopic);
+        if ($order === 'weekly') {
+            $now = now();
+            $weekStart = $now->copy()->setTimezone(config('feed.week_timezone'))
+                ->startOfWeek(CarbonInterface::MONDAY)->setTimezone($now->timezone);
+            $query->whereBetween('confessions.published_at', [$weekStart, $now]);
+        }
+
+        return $query;
+    }
+
+    /** @return array<string, int> Story counts, including uncategorized rows for home pagination. */
+    public function countsByCategory(string $locale, string $order): array
+    {
+        return $this->collection($locale, null, $order)
+            ->select('confessions.category_key')->selectRaw('COUNT(*) AS story_count')
+            ->groupBy('confessions.category_key')->toBase()->get()
+            ->mapWithKeys(static fn ($row): array => [(string) $row->category_key => (int) $row->story_count])
+            ->all();
     }
 
     public function countPublished(string $locale, ?string $category): int
@@ -24,16 +44,10 @@ class FeedQuery
     /** @return Builder<Confession> */
     public function build(string $locale, ?string $category, string $order, ?string $subtopic = null): Builder
     {
-        $query = $subtopic === null ? $this->collection($locale, $category)
-            : app(Subtopics::class)->stories($locale, $category, $subtopic);
+        $query = $this->collection($locale, $category, $order, $subtopic);
         $query->select('confessions.*')->withPublicActivity();
 
-        if ($order === 'weekly') {
-            $now = now();
-            $weekStart = $now->copy()->setTimezone(config('feed.week_timezone'))
-                ->startOfWeek(CarbonInterface::MONDAY)->setTimezone($now->timezone);
-            $query->whereBetween('confessions.published_at', [$weekStart, $now]);
-        } elseif ($order === 'popular') {
+        if ($order === 'popular') {
             $eligible = DB::table('confessions as ranked_confessions')
                 ->join('confession_revisions as ranked_revisions', function ($join): void {
                     $join->on('ranked_revisions.id', '=', 'ranked_confessions.public_revision_id')

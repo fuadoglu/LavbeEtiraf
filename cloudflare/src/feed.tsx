@@ -237,6 +237,7 @@ type Scope = {
     cat?: string;
     sub?: string;
     sort: string;
+    topicCounts?: ReadonlyMap<string, number>;
 };
 export function Topics({
     l,
@@ -244,6 +245,7 @@ export function Topics({
     cat,
     sub,
     sort,
+    topicCounts,
     showAll = true,
 }: Scope & { showAll?: boolean }) {
     const suffix = query(sort, 1);
@@ -259,19 +261,39 @@ export function Topics({
                     <span class="topic-chip-all">{l.ui.all_categories}</span>
                 </a>
             )}
-            {Object.entries(l.categories).map(([key, topic]) => (
-                <a
-                    class="topic-chip"
-                    data-topic={key}
-                    href={base + "/topics/" + key + suffix}
-                    aria-current={
-                        key === cat ? (sub ? "location" : "page") : undefined
-                    }
-                >
-                    <Icon name={topic.icon} cls="icon-small topic-chip-icon" />
-                    <span class="topic-chip-label">{topic.label}</span>
-                </a>
-            ))}
+            {Object.entries(l.categories).map(([key, topic]) => {
+                const count = topicCounts
+                    ? (topicCounts.get(key) ?? 0)
+                    : undefined;
+                return (
+                    <a
+                        class="topic-chip"
+                        data-topic={key}
+                        href={base + "/topics/" + key + suffix}
+                        aria-current={
+                            key === cat
+                                ? sub
+                                    ? "location"
+                                    : "page"
+                                : undefined
+                        }
+                        aria-label={
+                            count === undefined
+                                ? undefined
+                                : `${topic.label}, ${l.ui.topic_count} ${count}`
+                        }
+                    >
+                        <Icon
+                            name={topic.icon}
+                            cls="icon-small topic-chip-icon"
+                        />
+                        <span class="topic-chip-label">{topic.label}</span>
+                        {count !== undefined && (
+                            <span class="topic-chip-count">{count}</span>
+                        )}
+                    </a>
+                );
+            })}
         </nav>
     );
 }
@@ -279,6 +301,7 @@ export function Feed(
     props: Scope & {
         heading: string;
         description: string;
+        topicTotal?: number;
         available: string[];
         populated: boolean;
         pagination?: Child;
@@ -294,6 +317,7 @@ export function Feed(
         sort,
         heading,
         description,
+        topicTotal,
         available,
         populated,
         children,
@@ -354,6 +378,16 @@ export function Feed(
                         {heading}
                     </h1>
                     <p>{topic ? description : l.ui.feed_subtitle}</p>
+                    {topicTotal !== undefined && (
+                        <div class="topic-volume">
+                            <span>
+                                {l.ui.topic_count} <strong>{topicTotal}</strong>
+                            </span>
+                            {topicTotal > 0 && topicTotal < 5 && (
+                                <a href={base}>{l.ui.all_confessions}</a>
+                            )}
+                        </div>
+                    )}
                 </div>
                 {labels.length > 0 && (
                     <nav class="subtopic-links" aria-label={l.ui.browse}>

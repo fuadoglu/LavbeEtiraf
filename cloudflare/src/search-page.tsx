@@ -10,6 +10,7 @@ import {
 } from "./data";
 import { Icon, Topics } from "./feed";
 import { searchQuery, type SearchFields } from "./search";
+import { searchSuggestion } from "./search-suggestions";
 import { csrfToken } from "./session";
 import { Cards, Page } from "./view";
 import { searchConsent } from "./consent";
@@ -232,6 +233,8 @@ function Search({
     const { q, category, subtopic, page } = fields;
     const labels = l.searchPage;
     const total = rows?.[0]?.search_total ?? 0;
+    const suggestion =
+        q && rows?.length === 0 ? searchSuggestion(l, q) : undefined;
     return (
         <section
             class="search-page"
@@ -290,6 +293,49 @@ function Search({
                             {labels.search_empty}
                         </h2>
                         <p>{labels.search_retry_hint}</p>
+                        {suggestion && (
+                            <div class="search-suggestions">
+                                <a
+                                    class="search-suggestion-topic"
+                                    href={base + "/topics/" + suggestion.key}
+                                >
+                                    <span>{labels.suggested_topic}</span>{" "}
+                                    <strong>{suggestion.label}</strong>
+                                </a>
+                                {suggestion.retry && (
+                                    <form method="post" action={action}>
+                                        <input
+                                            type="hidden"
+                                            name="_token"
+                                            value={csrf}
+                                            autocomplete="off"
+                                        />
+                                        <input
+                                            type="hidden"
+                                            name="q"
+                                            value={suggestion.retry}
+                                        />
+                                        <input
+                                            type="hidden"
+                                            name="category"
+                                            value={category}
+                                        />
+                                        <input
+                                            type="hidden"
+                                            name="subtopic"
+                                            value={subtopic}
+                                        />
+                                        <button
+                                            class="search-suggestion-retry"
+                                            type="submit"
+                                        >
+                                            <span>{labels.try_search}</span>{" "}
+                                            <strong>{suggestion.retry}</strong>
+                                        </button>
+                                    </form>
+                                )}
+                            </div>
+                        )}
                     </section>
                 ) : (
                     <>

@@ -6,6 +6,7 @@ use App\Support\Analytics\ConsentChoice;
 use App\Support\Http\ResponseHeaders;
 use App\Support\Lavbe\ConfessionSearch;
 use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Lavbe\SearchSuggestions;
 use App\Support\Lavbe\Subtopics;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -65,9 +66,12 @@ final class SearchController extends Controller
             'label' => $topic['labels'][$language],
             'icon' => $topic['icon'],
         ], $locales->catalog()['categories']);
+        $suggestion = $query !== '' && $results?->isEmpty()
+            ? SearchSuggestions::find($query, $language, $categories, $topics)
+            : null;
         $readerConsentOverride = $choice?->status();
         $response = response()->view('search', compact(
-            'query', 'results', 'categories', 'category', 'subtopic', 'readerConsentOverride',
+            'query', 'results', 'categories', 'category', 'subtopic', 'suggestion', 'readerConsentOverride',
         ), 200, self::HEADERS);
         $choice?->applyReaderPreferences($request, $response);
 
