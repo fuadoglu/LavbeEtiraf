@@ -1,6 +1,6 @@
 # Səthlər, razılıq, reklam və keş müqaviləsi
 
-**İctimai Cloudflare Worker üçün [LAV-169 qaydası](../delivery/cloudflare/measurement-search.md) aşağıdakı ilkin rejimdən üstündür.** Server uğurlu ictimai səhifə cavablarını ayrıca, identifikatorsuz saya bilər. Könüllü oxu statistikası ayrıca qalır. Təsdiqlənmiş Advanced rejimində seçimədək Google kukisiz ümumi səhifə siqnalı ala bilər. İmtina bunu dayandırır. Razılıqsız yaddaş, oxu hadisələri və reklam bağlıdır.
+**İctimai Cloudflare Worker üçün [LAV-169 qaydası](../delivery/cloudflare/measurement-search.md) aşağıdakı ilkin rejimdən üstündür.** Server uğurlu ictimai səhifə cavablarını ayrıca, identifikatorsuz saya bilər. Oxucu bu sayğacı ayrıca söndürə və yenidən aça bilər. Könüllü oxu statistikası ayrıca qalır. Təsdiqlənmiş Advanced rejimində seçimədək Google kukisiz ümumi səhifə siqnalı ala bilər. İmtina bunu dayandırır. Operator server sayğacını, məhdud GA4 rejimini və reklamı ölkə üzrə ayrıca məhdudlaşdıra bilər. Razılıqsız analitika yaddaşı, oxu hadisələri və reklam bağlıdır.
 
 [SEO və monetizasiya qərarları](../seo-ads-analytics.md) ayrıca izah olunur. Bu cədvəl HTTP səviyyəsində tətbiqin istinadıdır. Analitika və reklam üçün ayrı razılıq tələb olunur. Hər xidmətin istehsal ayarları ayrıca yoxlanır.
 

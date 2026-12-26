@@ -11,8 +11,13 @@ import {
 import type { ReaderContext } from "./grants";
 import { languages, visibleAs, type Language } from "./data";
 import type { Settings } from "./ads-check";
+import type { ApprovalScope } from "./measurement-regions";
 import { publisher, analyticsBlock } from "./ads-check";
-import { deliveryEnabled, localEnabled, responseLimit } from "./local-counts";
+import {
+    deliveryReportEnabled,
+    localEnabled,
+    responseLimit,
+} from "./local-counts";
 
 export async function serviceStatus(
     c: ReaderContext,
@@ -96,7 +101,7 @@ export async function serviceStatus(
                     " FROM search_sync WHERE service='ga4' AND json_extract(evidence,'$.version')=?",
             )
             .bind(settings.lock_version),
-        deliveryEnabled(c)
+        deliveryReportEnabled(c)
             ? db
                   .prepare(
                       "SELECT day,sum(home+topic+subtopic+story) total," +
@@ -114,6 +119,10 @@ export async function serviceStatus(
         live = c.env.SERVICES,
         search = searchHealth(sync!.results, l, now, !!live?.gsc);
     const value = (x: unknown) => (x == null ? g.unknown : String(x));
+    const coverage = (scope: ApprovalScope) =>
+        scope === "all"
+            ? g.all_countries
+            : (scope?.join(", ") ?? l.moderation.workspace_disabled);
     const size = catalog.staff.pageSize;
     const last = Math.ceil(legacy.length / size);
     const current = Math.min(last, Number(q.legacy_page || 1));
@@ -188,6 +197,22 @@ export async function serviceStatus(
         >
             <h2>{t.sources} · UTC</h2>
             <dl class="growth-stats">
+                {live?.scopes && (
+                    <>
+                        {row(
+                            t.delivery + " · " + g.country,
+                            coverage(live.scopes.delivery),
+                        )}
+                        {row(
+                            "GA4 Advanced · " + g.country,
+                            coverage(live.scopes.advanced),
+                        )}
+                        {row(
+                            "AdSense · " + g.country,
+                            coverage(live.scopes.ads),
+                        )}
+                    </>
+                )}
                 {row(g.search_console, search.status)}
                 {row(
                     l.panel.last_success + " · sites.list",
@@ -264,7 +289,7 @@ export async function serviceStatus(
                 )}
                 {row(
                     "AdSense · " + t.ad,
-                    !live?.ads
+                    !live?.ads && !live?.scopes?.ads
                         ? t.disconnected
                         : settings.ads_enabled
                           ? t.partial
@@ -307,7 +332,7 @@ export async function serviceStatus(
                     Google Analytics · Realtime
                 </a>
             </details>
-            {deliveryEnabled(c) && (
+            {deliveryReportEnabled(c) && (
                 <section data-delivery-report="">
                     <h3>
                         {t.delivery} · {period} {locale}

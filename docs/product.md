@@ -1,6 +1,6 @@
 # Məhsul spesifikasiyası
 
-**İctimai Cloudflare Worker üçün [LAV-169 qaydası](delivery/cloudflare/measurement-search.md) aşağıdakı ilkin rejimdən üstündür.** Server uğurlu ictimai səhifə cavablarını ayrıca, identifikatorsuz saya bilər. Könüllü oxu statistikası ayrıca qalır. Təsdiqlənmiş Advanced rejimində seçimədək Google kukisiz ümumi səhifə siqnalı ala bilər. İmtina bunu dayandırır. Razılıqsız yaddaş, oxu hadisələri və reklam bağlıdır.
+**İctimai Cloudflare Worker üçün [LAV-169 qaydası](delivery/cloudflare/measurement-search.md) aşağıdakı ilkin rejimdən üstündür.** Server uğurlu ictimai səhifə cavablarını ayrıca, identifikatorsuz saya bilər. Oxucu bu sayğacı ayrıca söndürə və yenidən aça bilər. Könüllü oxu statistikası ayrıca qalır. Təsdiqlənmiş Advanced rejimində seçimədək Google kukisiz ümumi səhifə siqnalı ala bilər. İmtina bunu dayandırır. Operator server sayğacını, məhdud GA4 rejimini və reklamı ölkə üzrə ayrıca məhdudlaşdıra bilər. Razılıqsız analitika yaddaşı, oxu hadisələri və reklam bağlıdır.
 
 ## Məqsəd və sərhəd
 

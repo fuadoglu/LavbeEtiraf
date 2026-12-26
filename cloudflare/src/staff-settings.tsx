@@ -14,7 +14,7 @@ import {
 import { StaffPage } from "./staff-shell";
 import { audit } from "./staff-effects";
 import {
-    adBlock,
+    adSettingsBlock,
     analyticsBlock,
     clientId,
     gaId,
@@ -313,7 +313,7 @@ function render(
                     </section>
                 </div>
                 {surfaces.map((surface) => {
-                    const reason = adBlock(c, current, surface),
+                    const reason = adSettingsBlock(c, current, surface),
                         story = surface === "story";
                     return (
                         <section

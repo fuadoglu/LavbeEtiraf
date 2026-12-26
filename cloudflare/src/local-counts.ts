@@ -15,6 +15,18 @@ export const localEnabled = (c: ReaderContext) =>
 export const deliveryEnabled = (c: ReaderContext) =>
     !!c.env.SERVICES?.delivery &&
     publicRequest(c.env, new URL(c.req.url).origin);
+export const deliveryReportEnabled = (c: ReaderContext) =>
+    !!(c.env.SERVICES?.scopes?.delivery || c.env.SERVICES?.delivery) &&
+    publicRequest(c.env, new URL(c.req.url).origin);
+export const deliveryCookie = "__Host-lavbe-delivery";
+export function deliveryPreference(c: ReaderContext) {
+    const saved = getCookie(c, deliveryCookie);
+    if (saved !== undefined)
+        return saved === "accepted" ? "accepted" : "declined";
+    // Before the separate switch, declining traffic also opted out of delivery.
+    const legacy = getCookie(c, catalog.languages[0]!.consent.cookies.traffic);
+    return legacy === undefined || legacy === "accepted" ? "unset" : "declined";
+}
 export const privateSignal = (c: ReaderContext) =>
     c.req.header("Sec-GPC") === "1" ||
     c.req.header("DNT") === "1" ||
@@ -26,9 +38,7 @@ export function markVisit(c: ReaderContext, l: Language, surface: Surface) {
         catalog.languages[0]!.consent.cookies.traffic,
     );
     const volunteer = localEnabled(c) && preference === "accepted";
-    const delivery =
-        deliveryEnabled(c) &&
-        (preference === undefined || preference === "accepted");
+    const delivery = deliveryEnabled(c) && deliveryPreference(c) !== "declined";
     if (
         (!volunteer && !delivery) ||
         privateSignal(c) ||

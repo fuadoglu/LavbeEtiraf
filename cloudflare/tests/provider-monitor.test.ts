@@ -365,6 +365,23 @@ describe("read-only provider bridge", () => {
         expect(report).toContain("<dd>13</dd>");
         expect(report).toContain(languages[0]!.evidence.limited);
         expect(report).not.toContain("2026-11");
+        // The viewing admin may be outside the region approved for collection.
+        env.SERVICES!.delivery = false;
+        env.SERVICES!.scopes = {
+            delivery: ["JP", "TR"],
+            advanced: "all",
+            ads: null,
+        };
+        const configured = await (
+            await app.fetch(new Request(host), env)
+        ).text();
+        expect(configured).toContain("data-delivery-report");
+        expect(configured).toContain("JP, TR");
+        expect(configured).toContain(languages[0]!.growth.all_countries);
+        env.SERVICES!.scopes.delivery = null;
+        expect(
+            await (await app.fetch(new Request(host), env)).text(),
+        ).not.toContain("data-delivery-report");
     });
     test("anonymous daily totals require explicit consent and a successful document, with no identity", async () => {
         await prepare();

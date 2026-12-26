@@ -1005,4 +1005,4 @@ Sitemap, lent, tövsiyələr, moderasiya, Search Console və IndexNow üçün t�
 
 **Issue:** [#348](https://github.com/fuadoglu/LavbeEtiraf/issues/348). **Asılılıq:** LAV-168. **Qəbul:** ADV-11, ADV-09, ADV-10, LOC-01.
 
-Yalnız açıq HTML cavablarını şəxsiyyətsiz say. Könüllü sayımı, unikal oxunuşu və Google hesabatını ayrıca göstər. [Ölçmə müqaviləsi](cloudflare/measurement-search.md) seçimdən əvvəl kukisiz rejimi, imtinanı, büdcəni və geri dönüşü müəyyən edir.
+Yalnız açıq HTML cavablarını şəxsiyyətsiz say. Könüllü sayımı, unikal oxunuşu və Google hesabatını ayrıca göstər. Oxucu ayrıca sayğacı söndürüb aça bilsin. Operator xidmətlərin ölkə üzrə əhatəsini müstəqil idarə etsin. [Ölçmə müqaviləsi](cloudflare/measurement-search.md) seçimdən əvvəl kukisiz rejimi, imtinanı, büdcəni və geri dönüşü müəyyən edir.

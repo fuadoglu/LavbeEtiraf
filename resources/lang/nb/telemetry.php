@@ -3,6 +3,10 @@
 return [
     'delivery' => 'Svar for offentlige sider',
     'delivery_note' => 'Lavbe teller vellykkede svar for offentlige sider uten informasjonskapsler. Bare dagssummer per språk og sidetype lagres i 90 dager. Dette er ikke unike lesere. Den frivillige tellingen vises separat og skal ikke legges til.',
+    'delivery_short' => 'Lavbe teller hvor ofte offentlige sider sendes, uten å identifisere deg. Du kan slå av tellingen i innstillingene.',
+    'delivery_default' => 'På som standard',
+    'delivery_off' => 'Av',
+    'delivery_on' => 'På',
     'advanced' => 'Før du velger kan Google motta et sidesignal uten informasjonskapsler. Avslag stopper signalene. Unike lesninger og annonser krever samtykke.',
     'advanced_note' => 'Google ser IP-adressen din ved forespørselen. Vi oppgir språk og sidetype uten å dele tekst, tittel eller nøyaktig adresse til historien.',
     'title' => 'Anonyme betroelser og personlige historier',

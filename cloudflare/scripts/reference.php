@@ -126,6 +126,7 @@ if (($argv[1] ?? '') === 'catalog') {
         ];
     }
     echo json_encode(['languages' => $languages, 'site' => config('app.name'), 'fallback' => $registry->fallback()['code'],
+        'measurementRegions' => array_values(config('adsense.regions')),
         'excerpt' => config('lavbe.seo_description_excerpt'),
         'size' => config('feed.page_size'), 'image' => config('seo.share_image'),
         'categoryMin' => config('seo.category_min_public_items'), 'subMin' => config('seo.subtopic_min_public_items'),

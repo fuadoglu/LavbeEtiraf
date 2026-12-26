@@ -62,7 +62,7 @@ export function measurementPolicy(c: C) {
 }
 
 // This first-party script contains no provider ID, receives no visitor data,
-// and is present only on the page that handles consent withdrawal.
+// and is present only where a visitor can withdraw consent.
 const withdraw = String.raw`
 (() => {
     const channel = 'lavbe-consent-revoked';
@@ -189,8 +189,13 @@ const measure = String.raw`
     active = false;
     clearTimeout(recheck);
     if (started) port.postMessage({ kind: 'pause' });
-    if (started && limited && !stopped) revoke('analytics');
     clearTimeout(timer);
+  }
+  function suspend() {
+    if (stopped) return;
+    // A limited frame has already sent its single permitted page view.
+    if (limited && started) revoke('analytics');
+    else pause();
   }
   document.addEventListener('submit', event => {
     if (event.submitter?.value === 'decline_all') revoke('analytics');
@@ -281,13 +286,13 @@ const measure = String.raw`
   window.addEventListener('storage', (event) => {
     if (event.key === channel) revoke(event.newValue);
   });
-  window.addEventListener('offline', pause);
+  window.addEventListener('offline', suspend);
   window.addEventListener('online', refresh);
-  window.addEventListener('pagehide', pause);
+  window.addEventListener('pagehide', suspend);
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) refresh();
   });
-  document.addEventListener('visibilitychange', refresh);
+  document.addEventListener('visibilitychange', () => visible() ? refresh() : suspend());
   document.addEventListener(
     'DOMContentLoaded',
     () => {
@@ -379,6 +384,7 @@ const adSource = String.raw`
   const active = () =>
     !closed &&
     !document.hidden &&
+    navigator.onLine !== false &&
     !navigator.globalPrivacyControl &&
     navigator.doNotTrack !== '1';
   const pending = new AbortController(),
@@ -435,15 +441,13 @@ const adSource = String.raw`
   window.addEventListener('storage', (e) => {
     if (e.key === bus) revoke(e.newValue);
   });
-  window.addEventListener(
-    'pagehide',
-    () => {
-      stop();
-      confirmation?.abort();
-      clearTimeout(retry);
-    },
-    { once: true },
-  );
+  function shutdown() {
+    stop();
+    confirmation?.abort();
+    clearTimeout(retry);
+  }
+  window.addEventListener('offline', shutdown, { once: true });
+  window.addEventListener('pagehide', shutdown, { once: true });
   async function allowed() {
     if (!active()) return false;
     try {

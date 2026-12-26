@@ -28,7 +28,7 @@ operations.get("/ready", async (c) => {
     try {
         // Preparation checks detect incomplete schema even before the first staff login.
         await c.env.DB.prepare(
-            "SELECT s.public_revision, s.published_at, s.visibility_version, s.origin, r.subtopic_key, q.attempts, k.tick, a.id, h.site_key FROM stories s, write_revisions r, job_queue q, job_clock k, automation_controls a, growth_inspections h LIMIT 0",
+            "SELECT s.public_revision, s.published_at, s.visibility_version, s.origin, r.subtopic_key, q.attempts, k.tick, a.id, h.site_key, d.day, d.locale, d.home, d.topic, d.subtopic, d.story FROM stories s, write_revisions r, job_queue q, job_clock k, automation_controls a, growth_inspections h, delivery_daily d LIMIT 0",
         ).all();
         return c.json({ status: "ready" });
     } catch {

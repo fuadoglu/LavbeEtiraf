@@ -110,6 +110,17 @@ export function analyticsBlock(c: C, s: Settings) {
 }
 export function adBlock(c: C, s: Settings, surface: Surface = "story") {
     if (!cmp(c) || (liveAds(c) && surface === "story")) return "environment";
+    return adConfigurationBlock(s, surface);
+}
+// The operator may be outside the approved region. This helper is for
+// settings labels only. Public delivery always goes through adBlock.
+export function adSettingsBlock(c: C, s: Settings, surface: Surface) {
+    if (!publicAnalytics(c) || !c.env.SERVICES?.scopes?.ads)
+        return adBlock(c, s, surface);
+    if (surface === "story") return "environment";
+    return adConfigurationBlock(s, surface);
+}
+function adConfigurationBlock(s: Settings, surface: Surface) {
     if (!s.ads_enabled) return "ads";
     if (!s[`${surface}_slot_enabled`]) return "slot";
     const mobile = s[`mobile_${surface}_slot_id`];

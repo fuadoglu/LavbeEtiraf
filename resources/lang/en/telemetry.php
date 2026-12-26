@@ -3,6 +3,10 @@
 return [
     'delivery' => 'Public page responses',
     'delivery_note' => 'Lavbe counts successful public page responses without cookies. Only daily totals by language and page type are kept for 90 days. These are not unique readers. The optional count is shown separately and must not be added.',
+    'delivery_short' => 'Lavbe counts public page responses without identifying you. You can turn this off in settings.',
+    'delivery_default' => 'On by default',
+    'delivery_off' => 'Off',
+    'delivery_on' => 'On',
     'advanced' => 'Until you choose, Google may receive a cookieless page signal. Declining stops these signals. Unique reads and ads require permission.',
     'advanced_note' => 'Google sees your IP address during the request. We report the language and page type without sharing the story text, title or specific URL.',
     'title' => 'Anonymous confessions and personal stories',

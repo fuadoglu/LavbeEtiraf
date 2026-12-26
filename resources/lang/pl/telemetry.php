@@ -3,6 +3,10 @@
 return [
     'delivery' => 'Odpowiedzi stron publicznych',
     'delivery_note' => 'Lavbe liczy udane odpowiedzi stron publicznych bez plików cookie. Przez 90 dni przechowuje tylko dzienne sumy według języka i typu strony. To nie są unikalni czytelnicy. Dobrowolny pomiar jest pokazany osobno i nie należy go dodawać.',
+    'delivery_short' => 'Lavbe zlicza wysłane strony publiczne bez ustalania Twojej tożsamości. Możesz wyłączyć zliczanie w ustawieniach.',
+    'delivery_default' => 'Domyślnie włączone',
+    'delivery_off' => 'Wyłączone',
+    'delivery_on' => 'Włączone',
     'advanced' => 'Przed wyborem Google może otrzymać sygnał strony bez plików cookie. Odmowa zatrzymuje sygnały. Unikalne odczyty i reklamy wymagają zgody.',
     'advanced_note' => 'Google widzi Twój adres IP podczas żądania. Podajemy język i typ strony bez udostępniania treści, tytułu ani dokładnego adresu wpisu.',
     'title' => 'Anonimowe wyznania i osobiste historie',

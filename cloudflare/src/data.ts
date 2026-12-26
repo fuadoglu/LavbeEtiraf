@@ -74,6 +74,10 @@ export type Bindings = {
         indexnow: boolean;
         local: boolean;
         delivery?: boolean;
+        scopes?: Record<
+            "advanced" | "delivery" | "ads",
+            import("./measurement-regions").ApprovalScope
+        >;
         advanced?: boolean;
         ads: boolean;
     };

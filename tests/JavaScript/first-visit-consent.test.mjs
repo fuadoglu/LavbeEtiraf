@@ -6,7 +6,7 @@ import vm from 'node:vm';
 const app = readFileSync(new URL('../../resources/js/app.js', import.meta.url), 'utf8');
 const key = 'lavbe-cookie-notice-until';
 
-function visit(storage, visibilityState = 'visible') {
+function visit(storage, visibilityState = 'visible', noticeScope) {
     const events = new Map();
     const listen = (name, callback) => {
         const previous = events.get(name);
@@ -16,7 +16,7 @@ function visit(storage, visibilityState = 'visible') {
         });
     };
     const notice = {
-        dataset: { cookieNotice: '365' },
+        dataset: { cookieNotice: '365', noticeScope },
         addEventListener: listen,
         get visible() { return this.dataset.ready === '' && !this.removed; },
         remove() { this.removed = true; },
@@ -67,4 +67,13 @@ test('blocked storage leaves a usable, dismissible form', () => {
     assert.equal(notice.visible, true);
     events.get('keydown')({ key: 'Escape' });
     assert.equal(notice.visible, false);
+});
+
+test('a previously dismissed notice cannot hide a newly enabled measurement mode', () => {
+    const storage = new Map();
+    for (const mode of [undefined, 'delivery', 'ga4', 'ga4-delivery']) {
+        assert.equal(visit(storage, 'visible', mode).notice.visible, true);
+        assert.equal(visit(storage, 'visible', mode).notice.visible, false);
+    }
+    assert.equal(storage.size, 4);
 });

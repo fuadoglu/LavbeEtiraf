@@ -3,6 +3,10 @@
 return [
     'delivery' => 'Julkisten sivujen vastaukset',
     'delivery_note' => 'Lavbe laskee julkisten sivujen onnistuneet vastaukset ilman evästeitä. Vain päiväsummat kielen ja sivutyypin mukaan säilytetään 90 päivää. Ne eivät ole yksittäisiä lukijoita. Vapaaehtoinen laskenta näytetään erikseen eikä sitä lisätä summaan.',
+    'delivery_short' => 'Lavbe laskee julkisten sivujen latauskerrat tunnistamatta sinua. Voit poistaa laskennan käytöstä asetuksissa.',
+    'delivery_default' => 'Oletuksena käytössä',
+    'delivery_off' => 'Pois käytöstä',
+    'delivery_on' => 'Käytössä',
     'advanced' => 'Ennen valintaasi Google voi saada sivusignaalin ilman evästeitä. Kieltäytyminen lopettaa signaalit. Yksilölliset lukukerrat ja mainokset edellyttävät suostumusta.',
     'advanced_note' => 'Google näkee IP-osoitteesi pyynnön aikana. Ilmoitamme kielen ja sivutyypin jakamatta tarinan tekstiä, otsikkoa tai tarkkaa osoitetta.',
     'title' => 'Nimettömiä tunnustuksia ja elämäntarinoita',

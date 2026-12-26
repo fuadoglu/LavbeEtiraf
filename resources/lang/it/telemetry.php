@@ -3,6 +3,10 @@
 return [
     'delivery' => 'Risposte delle pagine pubbliche',
     'delivery_note' => 'Lavbe conta senza cookie le risposte riuscite delle pagine pubbliche. Conserva per 90 giorni solo i totali giornalieri per lingua e tipo di pagina. Non sono lettori unici. Il conteggio facoltativo è separato e non va sommato.',
+    'delivery_short' => 'Lavbe conta quante volte vengono inviate le pagine pubbliche senza identificarti. Puoi disattivare il conteggio nelle impostazioni.',
+    'delivery_default' => 'Attivo per impostazione predefinita',
+    'delivery_off' => 'Disattivato',
+    'delivery_on' => 'Attivato',
     'advanced' => 'Prima della scelta Google può ricevere un segnale di pagina senza cookie. Il rifiuto interrompe i segnali. Le letture uniche e gli annunci richiedono il consenso.',
     'advanced_note' => 'Google vede il tuo indirizzo IP durante la richiesta. Indichiamo lingua e tipo di pagina senza condividere testo, titolo o URL specifico del racconto.',
     'title' => 'Confessioni anonime e storie di vita',
