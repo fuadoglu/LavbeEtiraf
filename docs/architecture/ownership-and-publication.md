@@ -52,6 +52,7 @@ Rəy və davam öz canlı versiya göstəricisinə malikdir. Valideyn etiraf aç
 4. IndexNow hadisələri ayrıca təkrar icra edilə bilən outbox işləridir. Yalnız cari görünürlüyə uyğun hadisə işlənir. Oxucuya e-poçt və Web Push göndərişi yoxdur.
 5. Geri çəkmə ilə təsdiq yarışında təsdiq birinci bitərsə sahibin monotonic geriçəkməsi köhnə lock version-la da son vəziyyəti bağlayır. Geri çəkmə birinci bitərsə köhnə moderator təsdiqi `409` alır. Başqa moderator qərarlarında köhnə lock version həmişə `409` alır. Rəy təsdiqi ilə etirafın gizlədilməsi yarışında açıq rəy görünmür.
 6. Daimi silmənin bərpa izi mətnsiz opaque ID və zaman saxlayır. Ehtiyat nüsxədən ayrı qorunur. İctimai trafik açılmadan gizlətmə və silmə jurnalı tətbiq edilir. İz tamlığı yoxlanmayıbsa bərpa mühiti qapalı qalır.
+7. Laravel-də [görünürlük jurnalı](../delivery/operations.md) etirafı, rəyi, birbaşa cavabı, müəllif cavabını və davamı ayrı hədəflər kimi yoxlayır. Müəllif cavabı aid olduğu rəyin sabit identifikatoru ilə tanınır. Hər hədəfin öz görünürlük versiyası əsasdır. Eyni və ya daha yeni qərar qorunur. Əsas rəyin bərpası gizli cavabı açmır.
 
 Müəllif yeni versiyanı yalnız özəl sahiblik təsdiqindən sonra yaradır. Moderasiya səbəbi status ekranında sahibə göstərilir. Etiraf açıqdırsa köhnə təsdiqlənmiş mətn yeni qəraradək qalır. Moderator təsdiq zamanı mövzu dəyişərsə əvvəlki revision mətninə toxunmadan yeni təsdiqlənmiş revision yaranır. İlk yayım tarixi yeni versiya ilə dəyişmir. İlkin dərcə çıxmış geri çəkilən etiraf üçün sahibin yeni sorğusu yenidən baxış növbəsinə daxil olur.
 

@@ -1006,3 +1006,9 @@ Sitemap, lent, tövsiyələr, moderasiya, Search Console və IndexNow üçün t�
 **Issue:** [#348](https://github.com/fuadoglu/LavbeEtiraf/issues/348). **Asılılıq:** LAV-168. **Qəbul:** ADV-11, ADV-09, ADV-10, LOC-01.
 
 Yalnız açıq HTML cavablarını şəxsiyyətsiz say. Könüllü sayımı, unikal oxunuşu və Google hesabatını ayrıca göstər. Oxucu ayrıca sayğacı söndürüb aça bilsin. Operator xidmətlərin ölkə üzrə əhatəsini müstəqil idarə etsin. [Ölçmə müqaviləsi](cloudflare/measurement-search.md) seçimdən əvvəl kukisiz rejimi, imtinanı, büdcəni və geri dönüşü müəyyən edir.
+
+## LAV-171 · Laravel-də iştirak məhdudiyyətlərinin bərpası
+
+**Issue:** [#351](https://github.com/fuadoglu/LavbeEtiraf/issues/351). **Asılılıq:** LAV-106, LAV-120. **Qəbul:** OPS-02, OPS-06, OPS-09, MOD-03, MOD-05.
+
+Etiraf açıq qaldıqda rəy, birbaşa cavab, müəllif cavabı və davamın məhdudiyyətlərini mətnsiz jurnaldan ayrıca bərpa et. [İzolə olunmuş bərpa məşqində](operations.md) köhnə nüsxəni, təkrar icranı, daha yeni qərarı və icazəli məzmunun görünməsini yoxla.
