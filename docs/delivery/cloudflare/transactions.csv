@@ -91,16 +91,17 @@ app/Support/Lavbe/SubtopicIndex.php,36,sync,DB::transaction,"Aktiv rəyçi, cari
 app/Support/Lavbe/SubtopicIndex.php,38,sync,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
 app/Support/Lavbe/SubtopicIndex.php,48,sync,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
 app/Support/Lavbe/SubtopicIndex.php,59,sync,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
-app/Support/Moderation/AppealService.php,33,submit,DB::transaction,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
-app/Support/Moderation/AppealService.php,34,submit,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
-app/Support/Moderation/AppealService.php,36,submit,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
-app/Support/Moderation/AppealService.php,41,submit,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
-app/Support/Moderation/AppealService.php,56,submit,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
-app/Support/Moderation/AppealService.php,123,resolve,DB::transaction,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
-app/Support/Moderation/AppealService.php,124,resolve,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
-app/Support/Moderation/AppealService.php,125,resolve,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
-app/Support/Moderation/AppealService.php,132,resolve,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
-app/Support/Moderation/AppealService.php,139,resolve,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
+app/Support/Moderation/AppealService.php,44,currentCommentHide,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
+app/Support/Moderation/AppealService.php,71,submit,DB::transaction,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
+app/Support/Moderation/AppealService.php,72,submit,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
+app/Support/Moderation/AppealService.php,74,submit,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
+app/Support/Moderation/AppealService.php,79,submit,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
+app/Support/Moderation/AppealService.php,98,submit,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
+app/Support/Moderation/AppealService.php,166,resolve,DB::transaction,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
+app/Support/Moderation/AppealService.php,167,resolve,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
+app/Support/Moderation/AppealService.php,168,resolve,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
+app/Support/Moderation/AppealService.php,175,resolve,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
+app/Support/Moderation/AppealService.php,182,resolve,lockForUpdate,"Açıq status və səlahiyyət şərti. Qərar, audit və görünmə hadisəsi atomik",NOT RUN
 app/Support/Moderation/BulkImportHistory.php,30,duplicates,lockForUpdate,"UNIQUE(batch,sətir), vaxt, qüvvədə olan dil icazəsi və statusla şərtli dərc. Outbox eyni batch",NOT RUN
 app/Support/Moderation/EditorialCalendar.php,17,schedule,DB::transaction,"UNIQUE(batch,sətir), vaxt, qüvvədə olan dil icazəsi və statusla şərtli dərc. Outbox eyni batch",NOT RUN
 app/Support/Moderation/EditorialCalendar.php,18,schedule,lockForUpdate,"UNIQUE(batch,sətir), vaxt, qüvvədə olan dil icazəsi və statusla şərtli dərc. Outbox eyni batch",NOT RUN
@@ -126,14 +127,14 @@ app/Support/Moderation/ModerationService.php,100,decide,lockForUpdate,"Aktiv rə
 app/Support/Moderation/ModerationService.php,261,decideParticipation,DB::transaction,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
 app/Support/Moderation/ModerationService.php,268,decideParticipation,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
 app/Support/Moderation/ModerationService.php,269,decideParticipation,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
-app/Support/Moderation/ModerationService.php,408,approveReviewed,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
-app/Support/Moderation/ModerationService.php,414,approveReviewed,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
-app/Support/Moderation/ModerationService.php,488,lockParticipationTarget,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
-app/Support/Moderation/ModerationService.php,489,lockParticipationTarget,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
-app/Support/Moderation/ModerationService.php,491,lockParticipationTarget,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
-app/Support/Moderation/ModerationService.php,492,lockParticipationTarget,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
-app/Support/Moderation/ModerationService.php,494,lockParticipationTarget,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Support/Moderation/ModerationService.php,415,approveReviewed,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Support/Moderation/ModerationService.php,421,approveReviewed,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
 app/Support/Moderation/ModerationService.php,495,lockParticipationTarget,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Support/Moderation/ModerationService.php,496,lockParticipationTarget,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Support/Moderation/ModerationService.php,498,lockParticipationTarget,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Support/Moderation/ModerationService.php,499,lockParticipationTarget,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Support/Moderation/ModerationService.php,501,lockParticipationTarget,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
+app/Support/Moderation/ModerationService.php,502,lockParticipationTarget,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
 app/Support/Moderation/ModeratorMfaService.php,130,confirmEnrollment,DB::transaction,Aktiv hesab üzrə counter yalnız artır. Birdəfəlik uğur və audit bir batch,NOT RUN
 app/Support/Moderation/ModeratorMfaService.php,131,confirmEnrollment,lockForUpdate,Aktiv hesab üzrə counter yalnız artır. Birdəfəlik uğur və audit bir batch,NOT RUN
 app/Support/Moderation/ModeratorMfaService.php,165,verify,DB::transaction,Aktiv hesab üzrə counter yalnız artır. Birdəfəlik uğur və audit bir batch,NOT RUN
