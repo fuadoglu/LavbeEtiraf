@@ -22,6 +22,7 @@ EXPECTED_WORK_IDS = {
 EXPECTED_WORK_IDS.add("LAV-181")
 EXPECTED_WORK_IDS.add("LAV-183")
 EXPECTED_WORK_IDS.add("LAV-184")
+EXPECTED_WORK_IDS.add("LAV-185")
 LINK = re.compile(r"!?\[[^\]\n]+\]\(([^)\s]+)\)")
 HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*#*\s*$", re.MULTILINE)
 ACCEPTANCE_ID = re.compile(r"\b(?:CF|DOC|BAS|UI|LOC|OWN|ACC|MOD|AI|SEO|ADV|PWA|OPS|CFG|DISC|PAG|FEED|SEARCH|DEMO|BRAND|TAX|CAT|READ|FAV|SHARE)-\d{2}\b")

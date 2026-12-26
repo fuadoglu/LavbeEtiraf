@@ -42,6 +42,11 @@ export function pages(params: URLSearchParams): DiscussionPage | undefined {
     const thread = params.get("thread");
     if (thread && uuid.test(thread) && params.getAll("thread").length === 1)
         page.thread = thread;
+    if (
+        params.has("reply_page") &&
+        (!page.thread || [...params.keys()].some((key) => key.startsWith("thread[")))
+    )
+        return;
     return page;
 }
 export type Comment = {

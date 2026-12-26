@@ -1090,3 +1090,9 @@ Laravel-də bir cihazın bütün girişlərini ləğv et. Sorğuda olmayan hər 
 **Issue:** [#375](https://github.com/fuadoglu/LavbeEtiraf/issues/375). **Asılılıq:** LAV-179. **Qəbul:** AI-12.
 
 Laravel hesabatında aylıq yaradılma xərcini həmin işlərdən açıq qalan unikal AI etiraflarının sayına böl. Gizlətmə, bərpa və silinmə zamanı tarixçəni və xərc cəmlərini qoru.
+
+## LAV-185 · Şəxsi siyahı və müzakirə səhifələri
+
+**Issue:** [#376](https://github.com/fuadoglu/LavbeEtiraf/issues/376). **Asılılıq:** LAV-179. **Qəbul:** CF-04, LOC-06.
+
+Cihaz siyahısında müsbət tam səhifə nömrəsini yalnız bir dəfə qəbul et. Cavab səhifəsini yalnız cari yazının uyğun açıq müzakirəsinə bağla. Düzgün keçidləri saxla.
