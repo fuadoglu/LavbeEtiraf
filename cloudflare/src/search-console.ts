@@ -1,5 +1,6 @@
 import {
     request,
+    inspectURL,
     ProviderError,
     failure,
     retry,
@@ -13,8 +14,6 @@ import { productionOrigin as origin, publicRequest } from "./workspace-runtime";
 import { epoch, sqlTime } from "./staff-calendar";
 
 const webmasters = "https://www.googleapis.com/webmasters/v3/sites";
-const inspectURL =
-    "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect";
 const domain = "sc-domain:" + new URL(origin).hostname;
 const policy = catalog.discoveryJobs;
 // The minute cron runs Search Console at :05, :20, :35 and :50 UTC.
