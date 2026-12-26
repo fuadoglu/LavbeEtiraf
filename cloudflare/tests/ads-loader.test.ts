@@ -31,7 +31,7 @@ const tcf = {
     },
 };
 
-function reader(hidden = false, onLine = true) {
+function reader(hidden = false, onLine = true, hash = "") {
     vi.useFakeTimers();
     const env = {
         PRODUCTION: true,
@@ -66,6 +66,7 @@ function reader(hidden = false, onLine = true) {
         status: 204,
     }));
     const reload = vi.fn();
+    const location = { hash, search: "", reload };
     const ads: unknown[] = [];
     let consent: (data: unknown, ok: unknown) => void;
     const api = vi.fn(
@@ -98,7 +99,7 @@ function reader(hidden = false, onLine = true) {
         IntersectionObserver,
         MutationObserver,
         fetch,
-        location: { reload },
+        location,
         matchMedia: () => ({ matches: true }),
     });
     document.dispatchEvent(new Event("DOMContentLoaded"));
@@ -128,6 +129,11 @@ function reader(hidden = false, onLine = true) {
         api,
         fetch,
         reload,
+        location,
+        fragment: () => {
+            location.hash = "#synthetic";
+            events.get("hashchange")?.();
+        },
         slot: () => document.querySelector(".reader-ad"),
         show: () => {
             Object.assign(document, { hidden: false });
@@ -374,7 +380,14 @@ test("going offline removes a shown ad and ignores stale CMP approval after reco
     expect(page.reload).not.toHaveBeenCalled();
 });
 
-test.each(["revoke", "leave", "offline", "cmp", "pending"] as const)(
+test.each([
+    "revoke",
+    "leave",
+    "offline",
+    "cmp",
+    "pending",
+    "fragment",
+] as const)(
     "%s during the final server check invalidates even a late 204",
     async (action) => {
         const page = reader();
@@ -423,5 +436,68 @@ test.each(["blocked", "denied", "unfilled", "timeout"])(
         await page.tick();
         expect(page.slot()).toBeNull();
         expect(page.ads).toHaveLength(failure === "unfilled" ? 1 : 0);
+    },
+);
+
+test("a fragment on the initial feed prevents even the local slot check", async () => {
+    const page = reader(false, true, "#synthetic");
+    await page.tick();
+    expect(page.fetch).not.toHaveBeenCalled();
+    expect(page.external()).toHaveLength(0);
+    expect(page.slot()).toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
+});
+
+test("a changed fragment between checks blocks provider loading before hashchange fires", async () => {
+    const page = reader();
+    await page.listen();
+    page.location.hash = "#synthetic";
+    page.choice(true);
+    await page.tick();
+    expect(page.fetch).toHaveBeenCalledOnce();
+    expect(page.external()).toHaveLength(0);
+    expect(page.slot()).toBeNull();
+    expect(page.ads).toHaveLength(0);
+});
+
+test("a no-op provider leaves no empty slot after the independent render deadline", async () => {
+    const page = reader();
+    await page.permit();
+    await page.tick(59000);
+    page.external()[1]!.dispatchEvent(new Event("load"));
+    await page.tick(59999);
+    expect(page.slot()).not.toBeNull();
+    expect(page.ads).toHaveLength(1);
+    await page.tick(1);
+    expect(page.slot()).toBeNull();
+    expect(page.external()).toHaveLength(0);
+    page.choice(true);
+    await page.tick(125000);
+    expect(page.ads).toHaveLength(1);
+    expect(page.slot()).toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
+});
+
+test.each(["filled", "unfill-optimized", "content", "sibling"])(
+    "%s is left alone after the render deadline, withdrawal still works",
+    async (result) => {
+        const page = reader();
+        await page.permit();
+        page.external()[1]!.dispatchEvent(new Event("load"));
+        await page.tick();
+        const unit = page.slot()!.querySelector("ins")!;
+        if (result === "content")
+            unit.append(unit.ownerDocument.createElement("iframe"));
+        else if (result === "sibling")
+            unit.after(unit.ownerDocument.createElement("iframe"));
+        else unit.setAttribute("data-ad-status", result);
+        await page.tick();
+        page.fragment();
+        await page.tick(125000);
+        expect(page.slot()?.querySelector("ins")).toBe(unit);
+        expect(page.ads).toHaveLength(1);
+        expect(vi.getTimerCount()).toBe(0);
+        page.revoke();
+        expect(page.slot()).toBeNull();
     },
 );

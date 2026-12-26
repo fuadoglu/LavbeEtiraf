@@ -1001,6 +1001,12 @@ Sitemap, lent, tövsiyələr, moderasiya, Search Console və IndexNow üçün t�
 
 İlk girişdə 17 dildə qısa məlumat göstər. Könüllü seçimi, yarımçıq mətni və imtinanı qoru. GA4 hesabatının girişini, reklam xidmətini və hər Search Console işini [ayrıca yoxla](cloudflare/measurement-search.md). Hesab səlahiyyəti ilə oxucunun seçimini ayrı saxla.
 
+## LAV-189 · Reklam yüklənərkən lentin ünvanı və boş yer
+
+**Issue:** [#388](https://github.com/fuadoglu/LavbeEtiraf/issues/388). **Asılılıq:** LAV-168. **Qəbul:** ADV-07, ADV-08, ADV-09.
+
+URL fraqmenti olduqda Worker lentində reklam xidmətini yükləmə. Sorğudan sonra cavab və məzmun gəlməyən yeri yığışdır. Yüklənmiş və optimallaşdırılmış reklam yerini qoru. Reklam icazəsinin geri götürülməsini sintetik sınaqda yoxla.
+
 ## LAV-169 · Müstəqil server statistikası və Google Consent Mode v2
 
 **Issue:** [#348](https://github.com/fuadoglu/LavbeEtiraf/issues/348). **Asılılıq:** LAV-168. **Qəbul:** ADV-11, ADV-09, ADV-10, LOC-01.
