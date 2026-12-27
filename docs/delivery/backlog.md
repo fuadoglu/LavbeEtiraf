@@ -1186,3 +1186,9 @@ Qonaq alt menyuda Haqqımızda, Əlaqə və Redaksiya siyasətini 17 dildə tapa
 **Issue:** [#411](https://github.com/fuadoglu/LavbeEtiraf/issues/411). **Asılılıq:** LAV-199. **Qəbul:** UI-47, UI-10, UI-27, CF-04.
 
 17 dildə rəy və cavab sahələrinin yanında 18 yaş həddini göstər. İstifadə şərtlərinə və icma qaydalarına keçidlər yazılmış mətni qoruyur. Bildiriş ilkin HTML-də gəlir və xəta zamanı sahə ilə əlaqəsini saxlayır. Açıq oxu, könüllü cihaz yaddaşı, moderasiya və məlumatların saxlanması dəyişmir.
+
+## LAV-201 · Google Discover hesabatı
+
+**Issue:** [#413](https://github.com/fuadoglu/LavbeEtiraf/issues/413). **Asılılıq:** LAV-194. **Qəbul:** SEO-23, SEO-10.
+
+Səlahiyyətli Search Console resursunda Google Discover üçün ayrıca 28 günlük hesabat göstər. Yalnız yekun tarix, klik və göstərim məlumatlarını qəbul et. Çatışmayan günləri sıfırla doldurma. Adi axtarış, URL Inspection, GA4 və digər hesabatların məzmununu dəyişmə.

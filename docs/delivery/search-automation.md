@@ -82,3 +82,11 @@ Sorğu mətnləri cavab ölçülərinə daxil edilmir. URL yalnız yaddaşda car
 ## Digər axtarış sistemləri və gündəlik nəticələr
 
 [Provayderlərin yoxlanması və təhlükəsiz CSV](search-providers.md) sənədində mənbələr, məhdudiyyətlər, quraşdırma və geri dönüş addımları var. Əlavə gündəlik Search Console ölçməsi üçün `SEARCH_CONSOLE_DAILY` standart halda bağlıdır. Mövcud hesabat əmri ilə işləyir. İkinci cron və ya ayrıca Google tokeni tələb olunmur.
+
+### Google Discover
+
+[Google Discover hesabatı](https://support.google.com/webmasters/answer/9216516?hl=en) adi axtarışdan ayrıdır. [Search Analytics API](https://developers.google.com/webmaster-tools/v1/searchanalytics/query) üçün `type=discover`, `dimensions=["date"]` və `dataState=final` seçilir. Aralıq Sakit okean vaxtı ilə dünən bitən 28 təqvim günüdür. Səhifə, ölkə, dil, cihaz və axtarış sözü istənilmir. Resurs bütünlüklə seçilir. Discover-də Google nəticələri səhifə əsasında hesablayır. `byProperty` aqreqasiyası və mövqe istifadə edilmir.
+
+Yalnız son uğurlu yoxlamanın qaytardığı günlər toplanır. CTR kliklərin göstərimlərə nisbətidir. Göstərim yoxdursa CTR məlum deyil. Google-un göstərim həddi və məlumatın gecikməsi səbəbindən gündəlik nəticələrin cəmi provayderin dövr üzrə ümumi rəqəmindən fərqlənə bilər. Bildirilməmiş günü sıfır saymayın. Xəta zamanı eyni resurs üzrə əvvəlki nəticə köhnə kimi göstərilə bilər. Boş uğurlu cavab saxlanmış günləri silmir və paneldə trafik haqqında iddia yaratmır. Əvvəlki resursun göstəriciləri yeni resurs üçün sübut deyil. Bu məlumat GA4, URL Inspection, reklam və ya məzmun tələbi hesabına qatılmır.
+
+Laravel-də mövcud `SEARCH_CONSOLE_AUTOMATION` və `SEARCH_CONSOLE_DAILY` açıqdırsa, `lavbe:search-automation discover` hər saatın 17-ci dəqiqəsində gündəlik icazəni yoxlayır. Sakit okean günü üzrə eyni resurs üçün bir cəhd ayrılır. Laravel miqrasiyasını tətbiq etdikdən sonra səlahiyyətli admin `/{locale}/moderation/growth` səhifəsində nəticəyə baxır. [Worker işi](cloudflare/production.md#google-discover) ayrıca hazırkı Search Console planında işləyir. İkinci hesab, ikinci icra mühiti və yeni yazma icazəsi lazım deyil.

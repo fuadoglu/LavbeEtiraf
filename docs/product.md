@@ -97,3 +97,5 @@ Oxucu analitika və reklam üçün ayrı seçim edir. Google rejimində server a
 Worker ictimai etirafın oxunmasını rəy yazmaqdan və reklamdan ayrı qiymətləndirir. Rəyin sayı və ya açıq rəy forması özlüyündə oxunu istisna etmir. İcazəli ölçmə yalnız valideyn səhifəni oxuya bilməyən təcrid olunmuş çərçivədə işləyir. Etirafın mətni, başlığı, formalar, adlar, konkret URL və parametrlər ölçmə xidmətinə ötürülmür. Oxucunun şəxsi ekranları və heyət cihazları istisnadır. Tarixçə, reklam, GA4 və yerli sayım ayrı seçimlərdir.
 
 Axtarış klikinin mənbəyi Search Console-dur. GA4 ziyarətləri, könüllü yerli HTML cavabları və oxu siqnalları müstəqil göstəricilərdir. Panel indeks nəticəsini yalnız yoxlanmış cari versiyalar üçün göstərir. [Qəbul və geri dönüş qaydaları](delivery/cloudflare/measurement-search.md) məlumatın əhatəsini müəyyən edir.
+
+[Google Discover](delivery/search-automation.md#google-discover) ayrıca mənbədir. Admin təsdiqli resursun son 28 günlük yekun məlumatı olan günlərini, kliklərini, göstərimlərini və klik nisbətini görür. Nəticə olmayan günlər məlum deyil. Adi axtarış, indekslənmə və reklam uyğunluğu ayrıca qiymətləndirilir.

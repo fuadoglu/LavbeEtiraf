@@ -2,7 +2,7 @@ import { currentDevices } from "./search-snapshot";
 import { languages, visibleAs, type Language } from "./data";
 import { productionOrigin } from "./workspace-runtime";
 import type { ReaderContext } from "./grants";
-import { inspectionLimit } from "./search-console";
+import { discoverScope, inspectionLimit } from "./search-console";
 
 type Row = Record<string, string | number | null>;
 type Filters = {
@@ -25,8 +25,8 @@ export const searchJobsSql = `SELECT service,state,attempted_at,last_success,nex
     json_extract(evidence,'$.warnings') warnings,
     json_extract(evidence,'$.submitted') submitted,json_extract(evidence,'$.pending') pending,
     json_extract(evidence,'$.downloaded') downloaded,json_extract(evidence,'$.errors') errors,
-    json_extract(evidence,'$.sampled') sampled
-    FROM search_sync WHERE service IN('google','sitemap','performance','inspection')`;
+    json_extract(evidence,'$.sampled') sampled, json_extract(evidence,'$.from') first_day
+    FROM search_sync WHERE service IN('google','sitemap','performance','inspection','discover')`;
 
 export function searchHealth(
     rows: Row[],
@@ -82,11 +82,13 @@ export function searchHealth(
     const performance = report("performance", "Search Analytics");
     const inspection = report("inspection", "URL Inspection");
     const reports = [sitemap, performance, inspection];
+    // Discover is optional, with a separate schedule and disclosure threshold.
+    const discover = report("discover", "Google Discover");
     const status =
         google.healthy && reports.some((r) => !r.healthy)
             ? t.partial
             : google.status;
-    return { google, sitemap, reports, scope, status };
+    return { google, sitemap, reports, discover, scope, status };
 }
 
 export function flag(l: Language, value: unknown) {
@@ -169,7 +171,34 @@ export async function searchReport(
             .bind(now, now, ...(language ? [language] : [])),
     ]);
     const count = coverage!.results[0]!;
-    const { google, scope, reports } = health;
+    const { google, scope, reports, discover } = health;
+    const snapshot =
+        google.healthy &&
+        scope &&
+        discover.job?.scope === scope &&
+        discover.job.last_success &&
+        String(discover.job.last_success) <= now
+            ? discover.job
+            : undefined;
+    const points =
+        snapshot && scope && snapshot.days
+            ? (
+                  await db
+                      .prepare(
+                          "SELECT day,clicks,impressions FROM search_daily WHERE scope=? AND day BETWEEN ? AND ? AND updated_at=? ORDER BY day DESC LIMIT 28",
+                      )
+                      .bind(
+                          discoverScope(scope),
+                          snapshot.first_day,
+                          snapshot.last,
+                          snapshot.last_success,
+                      )
+                      .all<Row>()
+              ).results
+            : [];
+    const intact = snapshot && points.length === snapshot.days;
+    const clicks = points.reduce((n, r) => n + Number(r.clicks), 0);
+    const impressions = points.reduce((n, r) => n + Number(r.impressions), 0);
     const field = (label: string, value: unknown) => (
         <div>
             <dt>{label}</dt>
@@ -326,6 +355,66 @@ export async function searchReport(
                     },
                 )}
             </details>
+            <article data-discover-report="">
+                <h4>Google Discover</h4>
+                <p>{g.discover_scope}</p>
+                {!discover.job ? (
+                    <p>{g.discover_off}</p>
+                ) : (
+                    (!discover.current || !intact) && (
+                        <p>
+                            {g.discover_unavailable} ·{" "}
+                            {google.healthy ? discover.status : google.status}
+                        </p>
+                    )
+                )}
+                {snapshot && (
+                    <dl class="growth-stats">
+                        {field(
+                            g.discover_period,
+                            snapshot.first_day + " – " + snapshot.last + " PT",
+                        )}
+                        {field(g.discover_last, snapshot.last_success + " UTC")}
+                        {intact && field(g.discover_days, days(points.length))}
+                    </dl>
+                )}
+                {intact &&
+                    (!points.length ? (
+                        <p>{g.discover_empty}</p>
+                    ) : (
+                        <>
+                            {points.length < 28 && <p>{g.discover_partial}</p>}
+                            <dl class="growth-stats">
+                                {field(g.clicks, clicks)}
+                                {field(g.impressions, impressions)}
+                                {field(
+                                    "CTR",
+                                    impressions
+                                        ? (
+                                              (100 * clicks) /
+                                              impressions
+                                          ).toFixed(2) + "%"
+                                        : null,
+                                )}
+                            </dl>
+                            <details>
+                                <summary>{e.daily} · PT</summary>
+                                {points.map((r) => (
+                                    <p>
+                                        {r.day} · {g.clicks} {r.clicks} ·{" "}
+                                        {g.impressions} {r.impressions} · CTR{" "}
+                                        {r.impressions
+                                            ? (
+                                                  (100 * Number(r.clicks)) /
+                                                  Number(r.impressions)
+                                              ).toFixed(2) + "%"
+                                            : g.unknown}
+                                    </p>
+                                ))}
+                            </details>
+                        </>
+                    ))}
+            </article>
             {scope &&
                 series(
                     scope + " · web",

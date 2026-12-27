@@ -68,6 +68,7 @@
                 </dl>
             </details>
         </section>
+        @include('moderation._discover')
         <section class="moderation-panel growth-panel">
             <header class="moderation-panel-heading"><h2>Search Console · AdSense</h2></header>
             <x-moderation-filters :action="route('moderation.growth', $params)">

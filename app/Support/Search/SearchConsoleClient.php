@@ -7,6 +7,7 @@ use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Lavbe\RoutePatterns;
 use App\Support\Operations\ReleaseChecks;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
@@ -58,6 +59,7 @@ final class SearchConsoleClient
             && config('services.search_console.automation')
             && match ($job) {
                 'search_console' => true,
+                'search_discover' => (bool) config('services.search_console.daily'),
                 'search_inspect' => (int) config('services.search_console.inspection_limit') > 0,
                 'search_sitemap' => (bool) config('services.search_console.submit_sitemap'),
                 default => false,
@@ -125,13 +127,43 @@ final class SearchConsoleClient
 
     public function analytics(array $payload, #[\SensitiveParameter] string $token): array
     {
-        $url = config('services.search_console.analytics_url').rawurlencode($this->property()).'/searchAnalytics/query';
-        $response = $this->request()->withToken($token)->post($url, $payload);
-        if (! $response->ok() || ! is_array($response->json())) {
+        $report = $this->analyticsResponse($payload, $token)->json();
+        if (! is_array($report)) {
             throw new RuntimeException('Search Console analytics unavailable.');
         }
 
-        return $response->json();
+        return $report;
+    }
+
+    /** @return list<object> */
+    public function discoverDays(string $from, string $to): array
+    {
+        if (! self::enabled('search_discover')) {
+            throw new RuntimeException('Discover reporting is disabled.');
+        }
+        // Date is the only dimension. Never request or filter on a page or query.
+        $report = $this->analyticsResponse([
+            'type' => 'discover', 'dimensions' => ['date'], 'dataState' => 'final',
+            'startDate' => $from, 'endDate' => $to, 'rowLimit' => 28,
+        ], $this->accessToken())->object();
+        // Preserve the difference between an empty JSON object and a malformed list.
+        if (! is_object($report) || property_exists($report, 'error')
+            || (property_exists($report, 'rows') && (! is_array($report->rows) || count($report->rows) > 28))) {
+            throw new RuntimeException('Invalid Discover report.');
+        }
+
+        return $report->rows ?? [];
+    }
+
+    private function analyticsResponse(array $payload, #[\SensitiveParameter] string $token): Response
+    {
+        $url = config('services.search_console.analytics_url').rawurlencode($this->property()).'/searchAnalytics/query';
+        $response = $this->request()->withToken($token)->post($url, $payload);
+        if (! $response->ok()) {
+            throw new RuntimeException('Search Console analytics unavailable.');
+        }
+
+        return $response;
     }
 
     /** @return array{impressions: int, clicks: int} */

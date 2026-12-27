@@ -297,6 +297,80 @@ const ok = (facts: Record<string, unknown>, complete = true): Summary => ({
     state: complete ? "data" : "partial",
     facts,
 });
+// A Discover row is a property-wide date, never a Web position, query or URL.
+// The namespace cannot overlap a locale, host, or a verified Web property.
+export const discoverScope = (property: string) => "discover:" + property;
+
+async function discover(
+    db: D1Database,
+    now: string,
+    site: string,
+    property: string,
+    call: Call,
+) {
+    const last = offset(pacificDate(now), -1);
+    const from = offset(last, -27);
+    const data = await call<{ rows?: Omit<Metric, "position">[] }>(
+        site + "/searchAnalytics/query",
+        {
+            startDate: from,
+            endDate: last,
+            type: "discover",
+            dimensions: ["date"],
+            dataState: "final",
+            rowLimit: 28,
+        },
+    );
+    if (
+        !data ||
+        typeof data !== "object" ||
+        Array.isArray(data) ||
+        "error" in data
+    )
+        throw new ProviderError("partial");
+    const rows = data.rows === undefined ? [] : data.rows;
+    if (!Array.isArray(rows) || rows.length > 28)
+        throw new ProviderError("partial");
+    const days = new Set<string>();
+    let total = 0;
+    const points = rows.map((row) => {
+        const day = row?.keys?.[0];
+        if (
+            !Array.isArray(row?.keys) ||
+            row.keys.length !== 1 ||
+            typeof day !== "string" ||
+            !/^\d{4}-\d\d-\d\d$/.test(day) ||
+            day < from ||
+            day > last ||
+            days.has(day) ||
+            !Number.isFinite(Date.parse(day)) ||
+            offset(day, 0) !== day ||
+            !Number.isSafeInteger(row.clicks) ||
+            row.clicks < 0 ||
+            !Number.isSafeInteger(row.impressions) ||
+            row.impressions < row.clicks ||
+            !Number.isSafeInteger(total + row.impressions)
+        )
+            throw new ProviderError("partial");
+        days.add(day);
+        total += row.impressions;
+        return [day, row.clicks, row.impressions];
+    });
+    // Same batch and Google lease as the job marker. Empty responses do
+    // not delete stored days or invent a zero for a suppressed date.
+    const write = points.length
+        ? db
+              .prepare(
+                  "INSERT INTO search_daily(scope,day,clicks,impressions,updated_at) " +
+                      "SELECT ?,value->>0,value->>1,value->>2,? FROM json_each(?) WHERE " +
+                      owner +
+                      " ON CONFLICT(scope,day) DO UPDATE SET clicks=excluded.clicks,impressions=excluded.impressions,updated_at=excluded.updated_at WHERE updated_at<=excluded.updated_at",
+              )
+              .bind(discoverScope(property), now, JSON.stringify(points), now)
+        : null;
+    return { ...ok({ from, last, days: points.length }), write };
+}
+
 export async function daily(
     db: D1Database,
     now: string,
@@ -561,14 +635,18 @@ async function sync(
     const prev = (
         await db
             .prepare(
-                "SELECT service,attempts,next_at,state FROM search_sync WHERE service IN ('sitemap','performance','inspection')",
+                "SELECT service,attempts,next_at,state FROM search_sync WHERE service IN ('sitemap','performance','inspection','discover')",
             )
             .all<Job>()
     ).results;
-    const jobs: [string, () => Promise<Summary>][] = [
+    const jobs: [
+        string,
+        () => Promise<Summary & { write?: D1PreparedStatement | null }>,
+    ][] = [
         ["sitemap", () => sitemap(site, call)],
         ["performance", () => daily(db, now, site, call)],
         ["inspection", async () => ok(await inspect(db, now, siteUrl, call))],
+        ["discover", () => discover(db, now, site, siteUrl, call)],
     ];
     const pending: D1PreparedStatement[] = [];
     for (const [service, work] of jobs) {
@@ -580,6 +658,7 @@ async function sync(
         let attempts = 0;
         try {
             const report = await work();
+            if (report.write) pending.push(report.write);
             state = report.state;
             evidence = JSON.stringify({ ...report.facts, scope: siteUrl });
         } catch (e) {
@@ -587,6 +666,11 @@ async function sync(
             state = err.state;
             attempts = (prior?.attempts || 0) + 1;
             next = retry(now, err, attempts - 1);
+        }
+        if (service === "discover") {
+            // 08:05 UTC is on the next Pacific date in both PST and PDT.
+            const tomorrow = offset(pacificDate(now), 1) + " 08:05:00";
+            if (next < tomorrow) next = tomorrow;
         }
         pending.push(
             db

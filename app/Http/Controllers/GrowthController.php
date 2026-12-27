@@ -9,6 +9,7 @@ use App\Support\Analytics\JobStatus;
 use App\Support\Analytics\MonthlyReports;
 use App\Support\Lavbe\LocaleRegistry;
 use App\Support\Lavbe\Subtopics;
+use App\Support\Search\DiscoverReport;
 use App\Support\Search\DiscoveryHealth;
 use App\Support\Search\EvidenceReport;
 use App\Support\Search\IndexNowDispatcher;
@@ -70,6 +71,7 @@ final class GrowthController extends Controller
         }
 
         $insightLocale = $countryReport['language'] ?? app()->getLocale();
+        $discover = app(DiscoverReport::class)->summary();
         $searchInsights = app(SearchInsights::class)->report($insightLocale, $month, $countryReport['country'], $coverage[$insightLocale]['distinctTopics']);
         $indexNowReady = $dispatcher->configurationIsValid();
         $delivery = $dispatcher->reportingEvents()
@@ -110,7 +112,7 @@ final class GrowthController extends Controller
         }
 
         return view('moderation.growth', compact(
-            'observations', 'health', 'filters',
+            'observations', 'health', 'filters', 'discover',
             'month', 'coverage', 'categories', 'delivery', 'jobs', 'adBlock', 'analyticsBlock', 'settings', 'countryReport', 'issues', 'searchInsights', 'providerCost',
         ));
     }

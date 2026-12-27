@@ -50,6 +50,8 @@ final class GrowthTest extends TestCase
             $response = $this->get('/'.$language['segment'].'/moderation/growth')
                 ->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')
                 ->assertSee(__('growth.title', [], $language['code']))
+                ->assertSee('Google Discover')->assertSee(__('growth.discover_off', [], $language['code']))
+                ->assertSee(__('growth.discover_scope', [], $language['code']))
                 ->assertSee(__('insights.within', ['n' => 72], $language['code']))
                 ->assertSee(__('insights.unmeasured', [], $language['code']))
                 ->assertDontSee('insights.')
