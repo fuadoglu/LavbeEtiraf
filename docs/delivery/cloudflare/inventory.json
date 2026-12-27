@@ -2113,7 +2113,8 @@
       "database/migrations/2026_12_25_000002_store_search_evidence.php",
       "database/migrations/2026_12_25_000003_add_search_performance.php",
       "database/migrations/2026_12_25_000004_extend_seo_audit.php",
-      "database/migrations/2026_12_25_000005_bind_indexnow_receipts_to_origin.php"
+      "database/migrations/2026_12_25_000005_bind_indexnow_receipts_to_origin.php",
+      "database/migrations/2026_12_27_000001_create_growth_discover_daily.php"
     ],
     "app/Http/**/*.php": [
       "app/Http/Controllers/AppealController.php",
@@ -2229,6 +2230,7 @@
       "resources/views/moderation/_bulk-pair-table.blade.php",
       "resources/views/moderation/_case-content.blade.php",
       "resources/views/moderation/_decision-reason.blade.php",
+      "resources/views/moderation/_discover.blade.php",
       "resources/views/moderation/_evidence.blade.php",
       "resources/views/moderation/_inspection-state.blade.php",
       "resources/views/moderation/_language.blade.php",
