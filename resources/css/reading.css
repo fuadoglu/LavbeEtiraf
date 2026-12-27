@@ -381,6 +381,32 @@
     cursor: pointer;
 }
 
+.comment-age-notice {
+    grid-column: 1 / -1;
+    min-inline-size: 0;
+    padding-inline-start: .85rem;
+    border-inline-start: .18rem solid var(--line);
+    font-size: .925rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+.comment-age-notice p { margin: 0; color: var(--text); }
+.comment-age-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 1.25rem;
+}
+.comment-age-links a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    color: var(--action);
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}
+.comment-age-links a:is(:hover, :focus-visible) { text-decoration-thickness: .13em; }
+
 @media (min-width: 36rem) {
     .confession-detail .comment-composer {
         grid-template-columns: minmax(0, 1fr) fit-content(52%);

@@ -7,6 +7,7 @@ return [
     'comments_empty' => 'Ainda não há comentários. Se quiser, você pode começar a conversa.',
     'comments_closed' => 'Quem escreveu este desabafo encerrou os comentários.',
     'comment_label' => 'Escrever um comentário',
+    'comment_age_notice' => 'Você precisa ter pelo menos 18 anos para enviar um comentário ou uma resposta.',
     'comment_reply' => 'Responder diretamente',
     'comment_reaction' => 'Curtir',
     'comment_reaction_remove' => 'Descurtir',

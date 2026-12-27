@@ -7,6 +7,7 @@ return [
     'comments_empty' => 'Non ci sono ancora risposte. Se vuoi, puoi aprire tu la conversazione.',
     'comments_closed' => 'Chi ha scritto la storia ha chiuso le risposte.',
     'comment_label' => 'Scrivi una risposta',
+    'comment_age_notice' => 'Per inviare un commento o una risposta devi avere almeno 18 anni.',
     'comment_reply' => 'Rispondi direttamente',
     'comment_reaction' => 'Mi piace',
     'comment_reaction_remove' => 'Rimuovi il Mi piace',

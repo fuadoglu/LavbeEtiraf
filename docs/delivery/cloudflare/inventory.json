@@ -2161,6 +2161,7 @@
       "resources/views/appeals/create.blade.php",
       "resources/views/appeals/submitted.blade.php",
       "resources/views/components/category-art.blade.php",
+      "resources/views/components/comment-field.blade.php",
       "resources/views/components/consent-actions.blade.php",
       "resources/views/components/content-language-select.blade.php",
       "resources/views/components/dialog.blade.php",

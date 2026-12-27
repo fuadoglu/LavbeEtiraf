@@ -7,6 +7,7 @@ return [
     'comments_empty' => 'Personne n’a encore répondu. Si vous le souhaitez, vous pouvez ouvrir la discussion.',
     'comments_closed' => 'L’auteur n’accepte plus de réponses.',
     'comment_label' => 'Écrire une réponse',
+    'comment_age_notice' => 'Vous devez avoir au moins 18 ans pour envoyer un commentaire ou une réponse.',
     'comment_reply' => 'Répondre directement',
     'comment_reaction' => 'J’aime',
     'comment_reaction_remove' => 'Retirer le J’aime',

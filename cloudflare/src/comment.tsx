@@ -104,6 +104,24 @@ function Remember({ l, checked = false }: { l: Language; checked?: boolean }) {
         </label>
     );
 }
+function CommentAgeNotice({ l, field }: { l: Language; field: string }) {
+    return (
+        <div class="comment-age-notice" data-nosnippet="">
+            <p id={field + "-age"}>{l.detail.comment_age_notice}</p>
+            <div class="comment-age-links">
+                {(["terms", "community"] as const).map((key) => (
+                    <a
+                        href={"/" + l.segment + "/legal/" + key}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        {l.legal[key].title}
+                    </a>
+                ))}
+            </div>
+        </div>
+    );
+}
 function Composer({
     l,
     csrf,
@@ -139,10 +157,12 @@ function Composer({
                     name="body"
                     data-codepoint-limit={d.commentLength}
                     data-over={l.write.excess}
+                    aria-describedby={id + "-age"}
                     aria-invalid="false"
                     required
                 ></textarea>
             </div>
+            <CommentAgeNotice l={l} field={id} />
             <Remember l={l} />
             <button
                 class={
@@ -476,11 +496,16 @@ function correction(
                     data-over={l.write.excess}
                     autofocus={!confirm}
                     aria-invalid={confirm ? "false" : "true"}
-                    aria-describedby="discussion-error"
+                    aria-describedby={
+                        continuation
+                            ? "discussion-error"
+                            : "discussion-error correct-body-age"
+                    }
                 >
                     {form.body ?? ""}
                 </textarea>
             </div>
+            {!continuation && <CommentAgeNotice l={l} field="correct-body" />}
             {kind === "comment" && (
                 <Remember l={l} checked={form.remember_device === "1"} />
             )}
@@ -1123,12 +1148,14 @@ function AuthorComposer({
                             name="body"
                             data-codepoint-limit={d.responseLength}
                             data-over={l.write.excess}
+                            aria-describedby={field + "-age"}
                             aria-invalid="false"
                             required
                         >
                             {reply.body ?? ""}
                         </textarea>
                     </div>
+                    <CommentAgeNotice l={l} field={field} />
                     <button class="button button-secondary" type="submit">
                         {d.comment_submit}
                     </button>

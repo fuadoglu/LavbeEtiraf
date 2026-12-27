@@ -7,6 +7,7 @@ return [
     'comments_empty' => 'Noch hat niemand geantwortet. Wenn du magst, mach den Anfang.',
     'comments_closed' => 'Derzeit sind keine neuen Antworten möglich.',
     'comment_label' => 'Antwort schreiben',
+    'comment_age_notice' => 'Du musst mindestens 18 Jahre alt sein, um einen Kommentar oder eine Antwort zu schreiben.',
     'comment_reply' => 'Direkt antworten',
     'comment_reaction' => 'Gefällt mir',
     'comment_reaction_remove' => 'Gefällt mir nicht mehr',

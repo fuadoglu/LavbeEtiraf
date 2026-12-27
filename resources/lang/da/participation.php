@@ -7,6 +7,7 @@ return [
     'comments_empty' => 'Ingen har svaret endnu. Du er velkommen til at lægge ud.',
     'comments_closed' => 'Den, der skrev fortællingen, har lukket for nye svar.',
     'comment_label' => 'Skriv et svar',
+    'comment_age_notice' => 'Du skal være fyldt 18 år for at skrive en kommentar eller et svar.',
     'comment_reply' => 'Svar direkte',
     'comment_reaction' => 'Synes godt om',
     'comment_reaction_remove' => 'Fjern Synes godt om',
