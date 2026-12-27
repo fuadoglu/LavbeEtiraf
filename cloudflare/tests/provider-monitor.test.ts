@@ -586,6 +586,8 @@ test("SC-02: isolate partial scope coverage and preserve the last import on malf
                 ],
             });
         if (!url.endsWith("/searchAnalytics/query")) return Response.json({});
+        if (JSON.parse(String(init?.body)).type === "discover")
+            return Response.json({});
         const stage = ++calls;
         const dims = JSON.parse(String(init?.body)).dimensions;
         if (stage === 4) {
@@ -800,6 +802,7 @@ test("SC-02: final 28-day scope, paginated data, weighted metrics, lease and par
         }
         const q = JSON.parse(String(init?.body)),
             page = q.dimensionFilterGroups?.[0]?.filters[0].expression;
+        if (q.type === "discover") return Response.json({});
         expect(q.type).toBe("web");
         expect(q.dataState).toBe("final");
         const day = "2026-12-17";
@@ -951,7 +954,8 @@ test("SC-02: a late final date still gives the prefix its entire four-week windo
             if (!url.endsWith("/searchAnalytics/query"))
                 return Response.json({});
             const q = JSON.parse(String(init?.body));
-            if (q.dimensionFilterGroups) return Response.json({});
+            if (q.type === "discover" || q.dimensionFilterGroups)
+                return Response.json({});
             unfiltered.push([q.startDate, q.endDate]);
             const rows = Array.from({ length: 28 }, (_, i) => ({
                 keys: [sqlTime(Date.UTC(2026, 10, 9 + i)).slice(0, 10)],
@@ -1940,4 +1944,163 @@ test("SC-03: only the URL Inspection POST has a longer deadline and a timeout ne
     } finally {
         spy.mockRestore();
     }
+});
+
+test("SEO-23: independent Pacific Discover window, daily lease, empty and suppressed days, privacy and quotas", async () => {
+    await prepare();
+    const first = {
+        keys: ["2026-12-18"],
+        clicks: 1,
+        impressions: 2,
+        extra: "PRIVATE",
+    };
+    const second = { keys: ["2026-12-19"], clicks: 2, impressions: 10 };
+    let payload: unknown = { rows: [first, second] };
+    let scope = host + "/";
+    const seen: unknown[] = [];
+    const send: typeof fetch = async (input, init) => {
+        const url = String(input);
+        if (url.endsWith("/token"))
+            return Response.json({ access_token: "fixture" });
+        if (url.endsWith("/sites"))
+            return Response.json({
+                siteEntry: [{ siteUrl: scope, permissionLevel: "siteOwner" }],
+            });
+        if (!url.endsWith("/searchAnalytics/query")) return Response.json({});
+        const q = JSON.parse(String(init?.body));
+        if (q.type === "web") return Response.json({});
+        seen.push(q);
+        if (payload === "quota")
+            return new Response("PRIVATE", {
+                status: 429,
+                headers: { "retry-after": "86400" },
+            });
+        return Response.json(payload);
+    };
+    const jobs = async () =>
+        (
+            await site.db
+                .prepare(searchJobsSql)
+                .all<Record<string, string | number | null>>()
+        ).results;
+    const panel = async (n: number, l = languages[0]!, connected = true) => {
+        const env = runtime(n);
+        const app = new Hono<ReaderApp>();
+        app.get("/", async (c) => {
+            c.set("now", env.CLOCK!);
+            return c.html(
+                await searchReport(
+                    c,
+                    l,
+                    "2025-01",
+                    { language: "de", device: "MOBILE", country: "DEU" },
+                    searchHealth(await jobs(), l, env.CLOCK!, connected),
+                ),
+            );
+        });
+        const html = await (await app.fetch(new Request(host), env)).text();
+        const doc = parseHTML(html).document;
+        expect(
+            doc.querySelector("[data-search-series]")?.textContent,
+        ).not.toContain("25.00%");
+        return doc.querySelector("[data-discover-report]")!.textContent!;
+    };
+    const run = (n: number) => scheduledSearch(runtime(n), secret, send);
+    const saved = async () =>
+        (await site.db.prepare("SELECT * FROM search_daily ORDER BY day").all())
+            .results;
+    const g = languages[0]!.growth;
+    expect(await panel(0)).toContain(g.discover_off);
+    await Promise.all([run(0), run(0)]);
+    await run(15);
+    expect(seen).toEqual([
+        {
+            startDate: "2026-11-22",
+            endDate: "2026-12-19",
+            type: "discover",
+            dimensions: ["date"],
+            dataState: "final",
+            rowLimit: 28,
+        },
+    ]);
+    expect(await saved()).toMatchObject([
+        { day: first.keys[0], scope: "discover:" + scope, position: null },
+        { day: second.keys[0], scope: "discover:" + scope, position: null },
+    ]);
+    for (const l of languages) {
+        const text = await panel(15, l);
+        for (const token of [
+            l.growth.discover_scope,
+            l.growth.discover_partial,
+            "2 / 28",
+            "25.00%",
+            "50.00%",
+            "20.00%",
+            "2026-11-22",
+            "2026-12-19",
+        ])
+            expect(text).toContain(token);
+        expect(text).not.toContain(l.evidence.position);
+        expect(text).not.toContain("PRIVATE");
+    }
+    expect(await panel(15, languages[0], false)).not.toContain("25.00%");
+    const before = await saved();
+    payload = "quota";
+    await run(60);
+    expect((await jobs()).find((r) => r.service === "discover")).toMatchObject({
+        state: "quota",
+        last_success: runtime().CLOCK,
+    });
+    expect((await jobs()).find((r) => r.service === "google")?.state).toBe(
+        "data",
+    );
+    expect(await panel(60)).toContain(g.discover_unavailable);
+    expect(await panel(60)).toContain("25.00%");
+    await run(75);
+    expect(seen).toHaveLength(2);
+    const day = 1440;
+    for (const [i, bad] of [
+        null,
+        [],
+        { error: { message: "PRIVATE" } },
+        { rows: null },
+        { rows: [first, first] },
+        { rows: [{ ...first, keys: ["2026-11-31"] }] },
+        { rows: [{ ...first, keys: ["2026-12-18", "PRIVATE"] }] },
+        { rows: [{ ...first, clicks: -1 }] },
+        { rows: [{ ...first, impressions: 1.5 }] },
+    ].entries()) {
+        const at = 60 + (i + 1) * day;
+        payload = bad;
+        await run(at);
+        const job = (await jobs()).find((r) => r.service === "discover");
+        expect(job).toMatchObject({
+            state: "partial",
+            attempted_at: runtime(at).CLOCK,
+            last_success: runtime().CLOCK,
+        });
+        expect(await saved()).toEqual(before);
+    }
+    const at = 60 + 10 * day;
+    payload = {};
+    await run(at);
+    expect(await saved()).toEqual(before);
+    expect(await panel(at)).toContain(g.discover_empty);
+    expect(await panel(at)).not.toContain("25.00%");
+    payload = { rows: [{ ...first, clicks: 0, impressions: 0 }] };
+    await run(at + day);
+    const zero = await panel(at + day);
+    expect(zero).toContain("1 / 28");
+    expect(zero).toContain(g.unknown);
+    expect(zero).not.toContain("0.00%");
+    expect(zero).not.toContain(second.keys[0]);
+    scope = "sc-domain:lavbe.com";
+    await run(at + day + 15);
+    expect(await panel(at + day + 15)).not.toContain(first.keys[0]);
+    expect(await panel(at + day + 15)).toContain(g.discover_unavailable);
+    expect(
+        await site.db
+            .prepare("SELECT count(*) n FROM growth_performance")
+            .first("n"),
+    ).toBe(0);
 });

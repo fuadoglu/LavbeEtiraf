@@ -202,3 +202,9 @@ WHERE typeof(encrypted_details)='text' AND encrypted_details LIKE 'expired:v1:%'
 - Say sıfırdırsa və təmizləmə başlamayıbsa, əvvəlki Worker koduna və onun statik fayllarına qayıtmaq olar.
 - İşarə varsa, sayı yoxlamaq mümkün deyilsə və ya təmizləmə gedirsə, LAV-172-dən əvvəlki oxunuş və silmə koduna qayıtma. Köhnə oxucu tarixçəni aça bilmir, köhnə təmizləmə işarəni silə bilər. [#358](https://github.com/fuadoglu/LavbeEtiraf/pull/358) ilə uyğun oxucu, saxlanma və işarə yoxlamasını, eyni tətbiq açarını və uyğun statik faylları qoruyan düzəliş yığ. İzahı olmayan köhnə qeydi özbaşına təsdiqlənmiş silinmə sayma.
 - Geri dönüş zamanı D1-i əvvəlki nüsxə ilə əvəz etmə. Saxlanma müddəti bitdiyi üçün silinmiş məlumat kod dəyişikliyi ilə bərpa olunmur. Google və IndexNow üçün mövcud gözləmələri sıfırlama.
+
+### Google Discover
+
+LAV-201 mövcud Search Console bağlantısından istifadə edir. İctimai Worker-də əvvəlki resurs və yalnız oxu icazəsi qalır. Əlavə açar, Cloudflare trigger-i və D1 miqrasiyası tələb olunmur. İlk uyğun planlı icrada, sonra növbəti Sakit okean günündə 08:05 UTC-dən etibarən bir sorğu edilir. Kvota və daha gec təkrar cəhd vaxtı qorunur. `search_sync` daxilində `discover` işi ayrıca saxlanılır. `search_daily` cədvəlində `discover:` ilə başlayan resurs açarı yalnız bu hesabat üçündür. Sətirlər markerlə eyni D1 paketində və cari icra icazəsi ilə yazılır.
+
+Yayımdan sonra administrator panelində [Discover göstəricilərini](../search-automation.md#google-discover) seçilmiş Search Console resursu və tarixlərlə tutuşdurun. Google hesabat verməyibsə bunu sıfır trafik kimi qeydə almayın. Geri dönüş əvvəlki Worker versiyası ilə mümkündür. Əvvəlki versiya ayrıca açarları oxumur.

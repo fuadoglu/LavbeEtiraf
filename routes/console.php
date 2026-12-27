@@ -20,6 +20,8 @@ Schedule::command('lavbe:search-automation sitemap')->hourlyAt(2)
     ->when(fn (): bool => SearchConsoleClient::enabled('search_sitemap'))->withoutOverlapping(10);
 Schedule::command('lavbe:search-automation reports')->everyFiveMinutes()
     ->when(fn (): bool => SearchConsoleClient::enabled('search_console'))->withoutOverlapping(10);
+Schedule::command('lavbe:search-automation discover')->hourlyAt(17)
+    ->when(fn (): bool => SearchConsoleClient::enabled('search_discover'))->withoutOverlapping(10);
 Schedule::command('lavbe:search-automation inspect')->cron('3-59/5 * * * *')
     ->when(fn (): bool => SearchConsoleClient::enabled('search_inspect'))->withoutOverlapping(10);
 
