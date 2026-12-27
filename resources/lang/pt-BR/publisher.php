@@ -45,6 +45,10 @@ return [
                 'heading' => 'Como corrigir ou retirar um relato',
                 'text' => 'Na página de gerenciamento do seu desabafo, você pode enviar uma correção para análise ou retirar o relato. Enquanto analisamos as alterações, a versão aprovada anteriormente pode continuar visível. Para avisar a equipe sobre um problema em outro texto, escolha “Denunciar” no menu da própria publicação.',
             ],
+            [
+                'heading' => 'O que indica a etiqueta de origem',
+                'text' => 'A etiqueta mostra como o relato chegou ao Lavbe. A publicação por meio da redação não confirma quem escreveu o texto. Se publicarmos uma história de ficção gerada por IA, ela receberá uma etiqueta própria. Quando não conseguimos verificar a fonte, indicamos que ela não foi confirmada.',
+            ],
         ],
     ],
 ];

@@ -210,8 +210,12 @@ app.on(
         // Reciprocal hreflang exists only on canonical first pages.
         // Subtopic admission always checks the current locale, even for
         // a weekly feed without any publications during the current week.
+        // On a subsequent home page the public rows themselves prove the
+        // one-story threshold. The grouped badge count already gives the
+        // total, so do not load metadata for a thirteenth, invisible card.
+        const pagedHome = !cat && page > 1;
         const stats =
-            sub || (!redirect && sort === "new")
+            sub || (!redirect && sort === "new" && !pagedHome)
                 ? await eligible(
                       c.env.DB,
                       now,
@@ -254,7 +258,7 @@ app.on(
                     ...(sort === "popular"
                         ? [catalog.weights.support, catalog.weights.commenter]
                         : []),
-                    catalog.size + 1,
+                    pagedHome ? catalog.size : catalog.size + 1,
                     (page - 1) * catalog.size,
                 )
                 .all<Story>()
@@ -268,7 +272,7 @@ app.on(
                   (row) => row.key,
               )
             : [];
-        const more = rows.length > catalog.size;
+        let more = rows.length > catalog.size;
         if (more) rows.pop();
         // A complete first page already contains every category. For longer
         // home feeds group the pagination count, including on the last page.
@@ -298,6 +302,7 @@ app.on(
                     topicCounts.set(group.category_key, group.total);
                     total += group.total;
                 }
+                if (pagedHome) more = total > page * catalog.size;
             }
         } else if (more) {
             total =
@@ -319,7 +324,7 @@ app.on(
             (page > 1
                 ? " · " + language.page.replace("{n}", String(page))
                 : "");
-        const index = sort === "new" && (current?.indexable ?? false);
+        const index = sort === "new" && (pagedHome || !!current?.indexable);
         const meta = {
             language,
             origin,

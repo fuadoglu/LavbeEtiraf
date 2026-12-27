@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'submission_staff' => 'Über die Redaktion veröffentlicht',
+    'submission_guest' => 'Von Lesern eingesandt',
+    'submission_ai' => 'Mit KI erstellte Fiktion',
+    'submission_unknown' => 'Quelle unbestätigt',
     'story_label' => 'Fiktive Geschichte',
     'question_label' => 'Diskussionsfrage',
     'writer' => 'Modell zum Schreiben',

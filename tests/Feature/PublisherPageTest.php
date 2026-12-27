@@ -20,7 +20,7 @@ class PublisherPageTest extends TestCase
             $this->get($base)->assertOk()->assertSeeInOrder($footer);
             foreach ($slugs as $slug => $key) {
                 $copy = trans('publisher.'.$key, [], $locale['code']);
-                $this->assertCount($key === 'editorial' ? 3 : 2, $copy['sections']);
+                $this->assertCount($key === 'editorial' ? 4 : 2, $copy['sections']);
                 $response = $this->get($base.$slug)->assertOk()
                     ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')
                     ->assertSee('<meta name="robots" content="noindex,nofollow">', false)

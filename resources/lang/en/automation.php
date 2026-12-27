@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'submission_staff' => 'Published via the editorial team',
+    'submission_guest' => 'Submitted by a reader',
+    'submission_ai' => 'AI-generated fiction',
+    'submission_unknown' => 'Source unconfirmed',
     'story_label' => 'Fiction',
     'question_label' => 'Discussion question',
     'writer' => 'Story writing model',

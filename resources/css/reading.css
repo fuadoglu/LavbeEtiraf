@@ -191,6 +191,17 @@
 .confession-author-meta bdi,
 .comment-card-header bdi { color: var(--text); font-weight: 650; }
 
+.confession-author-meta > div { min-width: 0; }
+.confession-author-meta .story-submission {
+    display: inline-block;
+    margin-top: .2rem;
+    font-size: var(--font-meta-size);
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: .2em;
+    overflow-wrap: anywhere;
+}
+
 .confession-author-meta time {
     display: block;
     color: var(--muted);

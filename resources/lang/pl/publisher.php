@@ -45,6 +45,10 @@ return [
                 'heading' => 'Zmiany po publikacji',
                 'text' => 'Na stronie zarządzania wyznaniem możesz przesłać poprawki do sprawdzenia lub wycofać wpis. W trakcie sprawdzania poprawek wcześniej zatwierdzona wersja może być nadal widoczna. Jeśli w cudzym tekście zauważysz błąd lub naruszenie prywatności, zgłoś konkretny fragment.',
             ],
+            [
+                'heading' => 'Co oznacza informacja o źródle?',
+                'text' => 'Oznaczenie wskazuje, jak tekst trafił do Lavbe. Publikacja za pośrednictwem redakcji nie przesądza o tym, kto go napisał. Jeśli publikujemy fikcję wygenerowaną przez AI, oznaczamy ją osobno. Gdy nie możemy zweryfikować źródła, oznaczamy je jako niepotwierdzone.',
+            ],
         ],
     ],
 ];

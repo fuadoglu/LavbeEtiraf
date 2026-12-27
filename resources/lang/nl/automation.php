@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'submission_staff' => 'Gepubliceerd via de redactie',
+    'submission_guest' => 'Ingestuurd door een lezer',
+    'submission_ai' => 'Met AI gemaakte fictie',
+    'submission_unknown' => 'Bron niet bevestigd',
     'story_label' => 'Fictief verhaal',
     'question_label' => 'Discussievraag',
     'writer' => 'Schrijfmodel',

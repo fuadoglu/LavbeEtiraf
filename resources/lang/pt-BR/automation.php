@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'submission_staff' => 'Publicado por meio da redação',
+    'submission_guest' => 'Enviado por um leitor',
+    'submission_ai' => 'Ficção gerada por IA',
+    'submission_unknown' => 'Fonte não confirmada',
     'story_label' => 'História de ficção',
     'question_label' => 'Pergunta para discussão',
     'writer' => 'Modelo de escrita',

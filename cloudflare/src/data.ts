@@ -22,7 +22,15 @@ export type Language = Omit<
 };
 export const languages: Language[] = catalog.languages;
 export const lang = (s: string) => languages.find((l) => l.segment === s);
+// Migration 0025 defaulted historical rows to guest. Only the original
+// submission record can attest a reader channel. Never infer it from a name.
+export const submissionKind = (alias: "stories" | "card" | "s") =>
+    `CASE WHEN ${alias}.origin='ai' THEN 'ai'
+        WHEN ${alias}.origin='staff' OR ${alias}.staff_actor IS NOT NULL THEN 'staff'
+        WHEN ${alias}.origin='guest' AND EXISTS(SELECT 1 FROM ownership o WHERE o.story=${alias}.id) THEN 'guest'
+        ELSE 'unknown' END`;
 export type Story = {
+    submission_kind?: "staff" | "guest" | "ai" | "unknown";
     id: number;
     public_id: string;
     public_updated_at?: string | null;
@@ -62,7 +70,9 @@ export const visible = visibleAs("stories");
 export const iso = (v: string) => v.replace(" ", "T") + "+00:00";
 // Activity belongs to the already ranked, bounded page. Replies, AI comments,
 // pending revisions and future publications must not inflate public card counts.
-export const cardQuery = (pageSql: string) => `SELECT card.*,
+export const cardQuery = (
+    pageSql: string,
+) => `SELECT card.*, ${submissionKind("card")} AS submission_kind,
     (SELECT count(*) FROM reader_comments m WHERE m.story=card.id
         AND m.parent IS NULL AND m.origin!='ai' AND m.status='public'
         AND m.approved=1 AND m.published_at<=?) AS public_comment_count,

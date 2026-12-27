@@ -45,6 +45,10 @@ return [
                 'heading' => 'Düzeltme ve geri çekme',
                 'text' => 'İtirafının yönetim sayfasından düzeltmelerini incelemeye gönderebilir veya itirafını geri çekebilirsin. Düzeltmeler incelenirken daha önce onaylanan metin görünür kalabilir. Başka bir yazıda hata ya da kural ihlali fark edersen ilgili bölümü şikâyet seçeneğiyle bildir.',
             ],
+            [
+                'heading' => 'Kaynak etiketi ne anlama geliyor?',
+                'text' => 'Etiket, yazının Lavbe’ye nasıl ulaştığını gösterir. Yayın ekibi aracılığıyla yayımlanması, yazıyı kimin yazdığını doğrulamaz. Yapay zekâyla oluşturulmuş bir kurgu yayımlarsak bunu ayrıca belirtiriz. Kaynağı doğrulayamadığımızda “Kaynak doğrulanmadı” etiketini kullanırız.',
+            ],
         ],
     ],
 ];

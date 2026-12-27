@@ -45,6 +45,10 @@ return [
                 'heading' => 'Corrections and withdrawal',
                 'text' => 'You can edit or withdraw your story from its management page. The previously approved version may remain visible while an edit is under review. If you spot a problem in someone else’s story or comment, use the report option beside it.',
             ],
+            [
+                'heading' => 'What the source label means',
+                'text' => 'The label shows how a story reached Lavbe. Publication through our editorial team doesn’t tell you who wrote it. If we publish AI-generated fiction, we label it separately. If we can’t verify the source, we mark it as unconfirmed.',
+            ],
         ],
     ],
 ];

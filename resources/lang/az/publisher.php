@@ -45,6 +45,10 @@ return [
                 'heading' => 'Düzəliş və geri götürmə',
                 'text' => 'Öz etirafını idarəetmə səhifəsindən düzəldə və ya geri götürə bilərsən. Düzəliş təsdiqlənənədək əvvəlki açıq versiya görünə bilər. Başqasının yazısında problem görsən, həmin etirafın və ya rəyin yanındakı şikayət seçimi ilə moderatora bildir.',
             ],
+            [
+                'heading' => 'Mənbə qeydi nə deməkdir?',
+                'text' => 'Bu qeyd yazının Lavbe-yə necə daxil olduğunu göstərir. Yazının redaksiya vasitəsilə yayımlanması onu kimin yazdığını təsdiqləmir. Süni intellektlə yaradılmış bədii hekayə yayımlansa, bunu ayrıca qeyd edirik. Mənbəni yoxlaya bilmədikdə onun təsdiqlənmədiyini bildiririk.',
+            ],
         ],
     ],
 ];

@@ -1,7 +1,7 @@
 -- Read-only compatibility view. Only the published revision can provide visible text.
 CREATE VIEW stories AS
 SELECT substr('00000000000000000000' || c.id,-20) AS id,
-       c.public_id, c.author_alias, c.locale, c.status, c.ever_public, c.deleted_at, c.published_at,
+       c.origin, NULL AS staff_actor, c.public_id, c.author_alias, c.locale, c.status, c.ever_public, c.deleted_at, c.published_at,
        c.public_updated_at, c.public_revision_id AS public_revision, c.unique_read_count, c.reviews_open, r.author_display_name, r.response_expectation, r.title, r.body, r.category_key, st.subtopic_key AS subtopic,
        (SELECT COUNT(*) FROM lv_confession_support_reactions sr WHERE sr.confession_id=c.id AND sr.is_active=1) AS active_supports,
        (SELECT COUNT(DISTINCT cm.author_alias) FROM lv_confession_comments cm
@@ -16,6 +16,9 @@ LEFT JOIN lv_confession_subtopics st ON st.confession_id=c.id AND st.revision_id
     AND st.locale=c.locale AND st.category_key=r.category_key
 LEFT JOIN lv_confession_search_documents d ON d.confession_id=c.id AND r.id IS NOT NULL
 WHERE c.public_id IS NOT NULL;
+CREATE VIEW ownership AS
+SELECT substr('00000000000000000000' || confession_id,-20) AS story
+FROM lv_confession_ownerships;
 CREATE VIEW write_revisions AS
 SELECT substr('00000000000000000000' || r.confession_id,-20) AS story,
        r.id AS revision, r.status, r.title, r.body, r.author_display_name

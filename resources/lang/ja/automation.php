@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'submission_staff' => '編集部を通じて掲載',
+    'submission_guest' => '読者からの投稿',
+    'submission_ai' => 'AIが生成したフィクション',
+    'submission_unknown' => '出典未確認',
     'story_label' => '創作ストーリー',
     'question_label' => '話し合いのきっかけ',
     'writer' => '執筆用モデル',

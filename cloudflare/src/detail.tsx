@@ -6,7 +6,13 @@ import { countRead } from "./consent";
 import { Hono, type Context } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 import catalog from "../.generated/catalog.json";
-import { lang, visible, type Bindings, type Language } from "./data";
+import {
+    lang,
+    visible,
+    submissionKind,
+    type Bindings,
+    type Language,
+} from "./data";
 import {
     description,
     detailQueries,
@@ -354,7 +360,9 @@ detail.get("/:locale/confession/:id", async (c) => {
         db = c.env.DB;
     const story = await db
         .prepare(
-            "SELECT * FROM stories WHERE locale=? AND public_id=? AND ((" +
+            "SELECT stories.*, " +
+                submissionKind("stories") +
+                " AS submission_kind FROM stories WHERE locale=? AND public_id=? AND ((" +
                 visible +
                 ") OR (status='deleted' AND ever_public=1))",
         )
@@ -414,6 +422,8 @@ detail.get("/:locale/confession/:id", async (c) => {
     const recommended = await recommend(c, story, l, pool);
     const base = origin + "/" + l.segment,
         canonical = base + "/confession/" + story.public_id;
+    const sourceLabel =
+        l.automation[`submission_${story.submission_kind ?? "unknown"}`];
     const excerpt = description(story.body, catalog.excerpt);
     const title =
         story.title ||
@@ -478,6 +488,19 @@ detail.get("/:locale/confession/:id", async (c) => {
                             {story.author_display_name || story.author_alias}
                         </bdi>
                         <DateLabel l={l} value={story.published_at} />
+                        <span data-nosnippet="">
+                            <a
+                                class="story-submission"
+                                href={base + "/editorial-policy"}
+                                aria-label={
+                                    sourceLabel +
+                                    " · " +
+                                    l.publisher["editorial-policy"].title
+                                }
+                            >
+                                {sourceLabel}
+                            </a>
+                        </span>
                     </div>
                 </div>
             </header>

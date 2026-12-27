@@ -2195,6 +2195,7 @@
       "resources/views/components/story-prose.blade.php",
       "resources/views/components/story-search-meta.blade.php",
       "resources/views/components/story-stats.blade.php",
+      "resources/views/components/story-submission.blade.php",
       "resources/views/components/subtopic-options.blade.php",
       "resources/views/components/subtopic-search-meta.blade.php",
       "resources/views/components/topic-links.blade.php",

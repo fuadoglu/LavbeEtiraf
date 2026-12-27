@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'submission_staff' => 'Publicerad via redaktionen',
+    'submission_guest' => 'Inskickad av en läsare',
+    'submission_ai' => 'AI-genererad fiktion',
+    'submission_unknown' => 'Källan är obekräftad',
     'story_label' => 'Fiktiv berättelse',
     'question_label' => 'Diskussionsfråga',
     'writer' => 'Modell för berättelser',

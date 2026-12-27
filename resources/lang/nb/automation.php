@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'submission_staff' => 'Publisert via redaksjonen',
+    'submission_guest' => 'Sendt inn av en leser',
+    'submission_ai' => 'Fiksjon laget med KI',
+    'submission_unknown' => 'Kilde ikke bekreftet',
     'story_label' => 'Fiktiv fortelling',
     'question_label' => 'Diskusjonsspørsmål',
     'writer' => 'Modell for fortellinger',

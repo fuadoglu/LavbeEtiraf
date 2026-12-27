@@ -38,6 +38,7 @@
                 <div>
                     <bdi>{{ $revision->author_display_name ?: $confession->author_alias }}</bdi>
                     <time datetime="{{ $confession->published_at->toAtomString() }}" lang="{{ $localeRecord['code'] }}">{{ $confession->published_at->locale($localeRecord['code'])->translatedFormat('j F Y') }}</time>
+                    <x-story-submission :origin="$confession->origin" :policy-locale="$localeRecord['segment']" />
                 </div>
             </div>
         </header>

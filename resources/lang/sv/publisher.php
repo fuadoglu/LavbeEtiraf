@@ -45,6 +45,10 @@ return [
                 'heading' => 'Om något behöver ändras',
                 'text' => 'Du kan redigera din bekännelse eller dra tillbaka den. Vi granskar den nya versionen innan den visas för andra. Under tiden kan den tidigare godkända versionen fortfarande vara synlig. Om du upptäcker ett problem i någon annans text kan du anmäla det direkt vid inlägget.',
             ],
+            [
+                'heading' => 'Vad betyder källmärkningen?',
+                'text' => 'Märkningen visar hur berättelsen kom till Lavbe. Att den har publicerats via redaktionen säger inget om vem som skrev den. Om vi publicerar AI-genererad fiktion märker vi den separat. Om vi inte kan bekräfta källan anger vi att den är obekräftad.',
+            ],
         ],
     ],
 ];

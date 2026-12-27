@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { visible, visibleAs } from "../src/data";
+import { submissionKind, visible, visibleAs } from "../src/data";
 import { randomBytes, randomUUID } from "node:crypto";
 import { lab, origin, now } from "./lab";
 import catalog from "../.generated/catalog.json";
@@ -156,21 +156,30 @@ test("read-only Laravel view requires an approved, matching textual BIGINT revis
     const db = new DatabaseSync(":memory:");
     try {
         db.exec(`
-            CREATE TABLE lv_confessions(id TEXT PRIMARY KEY, public_id TEXT, author_alias,locale,status,ever_public,deleted_at,published_at,public_updated_at,public_revision_id TEXT,unique_read_count,reviews_open,category_key);
+            CREATE TABLE lv_confessions(id TEXT PRIMARY KEY, public_id TEXT, author_alias,locale,status,ever_public,deleted_at,published_at,public_updated_at,public_revision_id TEXT,unique_read_count,reviews_open,category_key,origin);
+            CREATE TABLE lv_confession_ownerships(confession_id TEXT);
             CREATE TABLE lv_confession_revisions(id TEXT PRIMARY KEY,confession_id TEXT,status,author_display_name,response_expectation,title,body,category_key);
             CREATE TABLE lv_confession_comments(id,confession_id,public_revision_id,author_alias,origin,status,published_at);
             CREATE TABLE lv_confession_comment_revisions(id,comment_id,status);
             CREATE TABLE lv_confession_support_reactions(confession_id,is_active);
             CREATE TABLE lv_confession_subtopics(confession_id,revision_id,locale,category_key,subtopic_key,content_hash);
             CREATE TABLE lv_confession_search_documents(confession_id,title,body);
-            INSERT INTO lv_confessions(id,public_id,locale,status,ever_public,published_at,public_revision_id,category_key)
-            VALUES('9007199254740993','fixture','en','public',1,'2026-12-15 00:00:00','9007199254740995','family');
+            INSERT INTO lv_confessions(id,public_id,locale,status,ever_public,published_at,public_revision_id,category_key,origin)
+            VALUES('9007199254740993','fixture','en','public',1,'2026-12-15 00:00:00','9007199254740995','family','guest');
             INSERT INTO lv_confession_revisions(id,confession_id,status,title,body,category_key) VALUES
                 ('9007199254740995','9007199254740993','approved','Synthetic title','Approved fixture','family'),
                 ('9007199254740996','9007199254740993','pending','Synthetic title','Pending fixture','family'),
                 ('9007199254740997','9007199254740994','approved','Synthetic title','Another story','family');
         `);
         db.exec(readFileSync("import/public.sql", "utf8"));
+        const source = db.prepare(
+            "SELECT " + submissionKind("stories") + " AS kind FROM stories",
+        );
+        expect(source.get()?.kind).toBe("unknown");
+        db.exec(
+            "INSERT INTO lv_confession_ownerships VALUES('9007199254740993')",
+        );
+        expect(source.get()?.kind).toBe("guest");
         const statements = [
             db.prepare("SELECT body FROM stories WHERE " + visible),
             db.prepare("SELECT body FROM stories s WHERE " + visibleAs("s")),
