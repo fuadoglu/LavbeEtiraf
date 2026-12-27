@@ -176,7 +176,9 @@ try {
         const body = await detail.text();
         if (!hidden)
             assert.ok(
-                body.includes("漢字 한국어") && body.includes(locale.native),
+                body.includes("漢字 한국어") &&
+                    body.includes(locale.native) &&
+                    body.includes('class="story-submission"'),
             );
         for (const url of [
             base,
