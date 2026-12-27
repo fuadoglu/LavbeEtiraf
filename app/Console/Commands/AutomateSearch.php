@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Confession;
 use App\Support\Analytics\JobStatus;
 use App\Support\Lavbe\LocaleRegistry;
+use App\Support\Search\DiscoverReport;
 use App\Support\Search\InspectionBudget;
 use App\Support\Search\InspectionWindows;
 use App\Support\Search\SearchConsoleClient;
@@ -18,7 +19,7 @@ use Throwable;
 
 final class AutomateSearch extends Command
 {
-    protected $signature = 'lavbe:search-automation {task : sitemap, reports or inspect}';
+    protected $signature = 'lavbe:search-automation {task : sitemap, reports, discover or inspect}';
 
     protected $description = 'Run one bounded Search Console work unit on an authorized production site.';
 
@@ -26,6 +27,7 @@ final class AutomateSearch extends Command
     {
         $job = match ($this->argument('task')) {
             'reports' => 'search_console',
+            'discover' => 'search_discover',
             'inspect' => 'search_inspect',
             'sitemap' => 'search_sitemap',
             default => null,
@@ -50,6 +52,7 @@ final class AutomateSearch extends Command
                 'search_sitemap' => $this->submit($client),
                 'search_inspect' => $this->inspect($client, $languages),
                 'search_console' => $this->reports($client, $languages),
+                'search_discover' => app(DiscoverReport::class)->sync(),
             };
             if ($result !== null) {
                 JobStatus::record($job, $result);

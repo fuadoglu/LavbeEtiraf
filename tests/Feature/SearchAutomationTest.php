@@ -41,7 +41,7 @@ final class SearchAutomationTest extends TestCase
     public function test_schedule_is_inert_without_explicit_production_authorization(): void
     {
         $events = collect(app(Schedule::class)->events())->filter(fn ($event) => str_contains($event->command, 'lavbe:search-automation'));
-        $this->assertCount(3, $events);
+        $this->assertCount(4, $events);
         foreach ($events as $event) {
             $this->assertFalse($event->filtersPass($this->app));
             $this->assertTrue($event->withoutOverlapping);

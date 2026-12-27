@@ -3806,6 +3806,61 @@
     "foreign": [],
     "checks": []
   },
+  "growth_discover_daily": {
+    "columns": {
+      "site_key": {
+        "source": "char(64)",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": "utf8mb4_unicode_ci"
+      },
+      "day": {
+        "source": "date",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "clicks": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "impressions": {
+        "source": "bigint(20) unsigned",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      },
+      "fetched_at": {
+        "source": "timestamp",
+        "target": "TEXT",
+        "nullable": false,
+        "default": null,
+        "extra": "",
+        "collation": null
+      }
+    },
+    "keys": {
+      "PRIMARY": {
+        "unique": true,
+        "columns": [
+          "site_key",
+          "day"
+        ]
+      }
+    },
+    "foreign": [],
+    "checks": []
+  },
   "growth_months": {
     "columns": {
       "month": {
