@@ -1,9 +1,44 @@
-import { chromium } from "@playwright/test";
+import { chromium, type Page } from "@playwright/test";
 import { expect, test } from "vitest";
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { lab } from "./lab";
 import { languages } from "../src/data";
+
+// UI-48: the source must clear the entire signature, including any topic chip.
+async function checkMobileSource(page: Page) {
+    const source = page.locator(".story-submission").first();
+    const layout = await source.evaluate((el) => {
+        const header = el.closest("header")!;
+        const box = el.getBoundingClientRect();
+        const bounds = header.getBoundingClientRect();
+        const bottom = Math.max(
+            ...Array.from(
+                header.querySelectorAll(
+                    ".valley-mark, bdi, time, .story-topic",
+                ),
+                (item) => item.getBoundingClientRect().bottom,
+            ),
+        );
+        return {
+            centered:
+                Math.abs(box.left + box.right - bounds.left - bounds.right) < 2,
+            below: box.top >= bottom,
+            visible:
+                box.width > 0 &&
+                box.height > 0 &&
+                el.scrollWidth <= el.clientWidth,
+            target: !el.matches("a") || box.height >= 44,
+        };
+    });
+    expect(layout).toEqual({
+        centered: true,
+        below: true,
+        visible: true,
+        target: true,
+    });
+}
+
 test(
     "Chromium without JS reads the feed, category, subtopic, page 2 and detail in every locale",
     { timeout: 180000 },
@@ -90,6 +125,8 @@ test(
                                 : 12
                         ].body,
                     );
+                    if (!path || path.includes("confession"))
+                        await checkMobileSource(page);
                     expect(await page.locator("article").count()).toBe(
                         path.includes("page=") || path.includes("confession")
                             ? 1
@@ -106,7 +143,10 @@ test(
                     const mobile = width === 320;
                     const trigger = page.locator(".feed-topic-trigger");
                     expect(await trigger.isVisible()).toBe(mobile);
-                    if (mobile) await trigger.click();
+                    if (mobile) {
+                        await checkMobileSource(page);
+                        await trigger.click();
+                    }
                     const panel = page.locator(
                         mobile
                             ? ".feed-topic-picker-mobile"

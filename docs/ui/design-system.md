@@ -143,4 +143,4 @@ Dolu mobil lentdə yığcam başlıqdan sonra mövzu seçimi və sıralama ayrı
 
 ### Etirafın mənbə qeydi
 
-UI-48 üçün kartda müəllif və tarixdən sonra `story-submission` mətni göstərilir. Mətn dar ekranda sətir dəyişir. Etiraf səhifəsində eyni ifadə altıxətli keçiddir. Keçidin əlçatan adı görünən ifadə və həmin dildə redaksiya siyasətinin adından ibarətdir. Mənbə qeydi `data-nosnippet` ilə mətn fraqmentindən kənarda saxlanılır.
+UI-48 üçün kartda müəllif və tarixdən sonra `story-submission` mətni göstərilir. 760 CSS px və daha dar ekranda mənbə qeydi müəllif, tarix və kateqoriyanın altında ayrıca sətirdə ortalanır. Uzun tərcümələr bir neçə sətrə keçə bilir. Etiraf səhifəsində imza və tarix birlikdə ortalanır. Mənbə qeydi bu blokun altında altıxətli keçiddir. Mobil görünüşdə onun toxunma sahəsi ən azı 44 CSS px hündürlükdədir. Keçidin əlçatan adı görünən ifadə və həmin dildə redaksiya siyasətinin adından ibarətdir. Mənbə qeydi `data-nosnippet` ilə mətn fraqmentindən kənarda saxlanılır.
