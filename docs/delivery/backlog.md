@@ -1187,6 +1187,12 @@ Qonaq alt menyuda Haqqımızda, Əlaqə və Redaksiya siyasətini 17 dildə tapa
 
 Lent kartında və etiraf səhifəsində imzanı saxla, mənbə haqqında təsdiqlənən məlumatı ayrıca göstər. Qeyd 17 dilə uyğun olmalı və etiraf səhifəsindən həmin dildə redaksiya siyasətinə keçid verməlidir. Keçmiş qeydlərin müəllifini təxmin etmə.
 
+## LAV-203 · Mobil ekranda mənbə qeydinin yeri
+
+**Issue:** [#417](https://github.com/fuadoglu/LavbeEtiraf/issues/417). **Asılılıq:** LAV-202. **Qəbul:** UI-48, UI-39.
+
+Mobil lentdə mənbə qeydini imza və kateqoriyanın altında ayrıca sətirdə göstər. Fərdi səhifədə imzanı və tarixi birlikdə ortala, redaksiya keçidinin toxunma sahəsini genişləndir. 17 dildə ilkin HTML və geniş ekran görünüşü qorunsun.
+
 ## LAV-200 · Rəy və cavab formalarında 18 yaş tələbi
 
 **Issue:** [#411](https://github.com/fuadoglu/LavbeEtiraf/issues/411). **Asılılıq:** LAV-199. **Qəbul:** UI-47, UI-10, UI-27, CF-04.
