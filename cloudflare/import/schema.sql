@@ -437,6 +437,14 @@ CREATE TABLE "lv_failed_jobs" (
   "failed_at" TEXT NOT NULL,
   PRIMARY KEY("id")
 );
+CREATE TABLE "lv_growth_discover_daily" (
+  "site_key" TEXT NOT NULL,
+  "day" TEXT NOT NULL,
+  "clicks" TEXT NOT NULL CHECK(typeof("clicks") IN ('text','null')) CHECK(substr("clicks",1,1)<>'-'),
+  "impressions" TEXT NOT NULL CHECK(typeof("impressions") IN ('text','null')) CHECK(substr("impressions",1,1)<>'-'),
+  "fetched_at" TEXT NOT NULL,
+  PRIMARY KEY("site_key","day")
+);
 CREATE TABLE "lv_growth_months" (
   "month" TEXT NOT NULL,
   "locale" TEXT NOT NULL,

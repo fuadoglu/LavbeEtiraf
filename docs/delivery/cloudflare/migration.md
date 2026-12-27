@@ -13,14 +13,15 @@ npm run rehearse -- --check
 python3 -B scripts/locks.py
 ```
 
-Birinci əmr 66 Laravel miqrasiyasını müvəqqəti MariaDB-də tətbiq edir, yalnız sxemi çıxarır və DDL-i yoxlayır. İkinci əmr 17 dildə sintetik məlumat üzərində idxal və geri dönüşü icra edir. Üçüncü əmr kodun çağırış yerlərini yoxlayır. Müvəqqəti çıxışlarda yalnız sxem saxlanır.
+Birinci əmr 67 Laravel miqrasiyasını müvəqqəti MariaDB-də tətbiq edir, yalnız sxemi çıxarır və DDL-i yoxlayır. İkinci əmr 17 dildə sintetik məlumat üzərində idxal və geri dönüşü icra edir. Üçüncü əmr kodun çağırış yerlərini yoxlayır. Müvəqqəti çıxışlarda yalnız sxem saxlanır.
 
 ## Məlumat və məhdudiyyətlər
 
-- [Sxem](schema.json) 61 cədvəl, 614 sütun, əsas açarlar daxil 200 açar və indeks, 55 xarici açar əlaqəsi, nullable, mənbə tipləri, default, müqayisə qaydası və yoxlama şərtlərini göstərir. D1 üçün ayrıca import sxemində cədvəllər lv_ prefiksi alır. JSON üçün json_valid, xarici açarlar üçün silmə və yeniləmə davranışı saxlanır.
+- [Sxem](schema.json) 62 cədvəl, 619 sütun, əsas açarlar daxil 201 açar və indeks, 55 xarici açar əlaqəsi, nullable, mənbə tipləri, default, müqayisə qaydası və yoxlama şərtlərini göstərir. D1 üçün ayrıca import sxemində cədvəllər lv_ prefiksi alır. JSON üçün json_valid, xarici açarlar üçün silmə və yeniləmə davranışı saxlanır.
+- Discover üçün Laravel-də saxlanılan gündəlik göstəricilərin ayrıca idxal cədvəli var. Bu, lokal məşq üçündür. Canlı Worker öz mövcud cədvəllərindən istifadə edir.
 - BIGINT və DECIMAL itkisiz mətn kimi oxunur. 9 007 199 254 740 993-dən başlayan ID-lər ilkin dəyərinə uyğun qaytarılır. Tarixlər UTC, mətn UTF-8 formatında daşınır. Eyni görünən birləşik işarələr dəyişdirilmir. Sətirlər açarlara görə sabit ardıcıllıqla alınır. Hər cədvəlin sayı və məzmununun SHA-256 xülasəsi yoxlanır.
 - Sxem tam sətir idxalı üçündür. MariaDB collation, avtomatik artım, sayların mətn kimi sıralanması, sütun uzunluğu və default qiymətlərin tətbiq qaydası yazma imkanı açılmadan ayrıca həll olunmalıdır. Şəxsi sessiyaların ötürülməsinə icazə verilmir. Heyət yenidən daxil olmalı və MFA keçməlidir.
-- [Tranzaksiya xəritəsində](transactions.csv) LAV-187 zamanı 66 tranzaksiya çağırışı, 119 sətir kilidi və 2 keş kilidi var. D1 strategiyası xidmətə və metoda görə göstərilir. Sınaq əmrləri bütün həmin xidmətləri əvəz etmir. Durable Objects və KV tələb edilməyib.
+- [Tranzaksiya xəritəsində](transactions.csv) LAV-201 zamanı 67 tranzaksiya çağırışı, 119 sətir kilidi və 2 keş kilidi var. D1 strategiyası xidmətə və metoda görə göstərilir. Sınaq əmrləri bütün həmin xidmətləri əvəz etmir. Durable Objects və KV tələb edilməyib.
 
 ## Qəbul və qalan risk
 
