@@ -107,3 +107,63 @@ test("UI-48: show the submission channel, never infer legacy authorship from a d
         await mf.dispose();
     }
 });
+
+test("UI-48: later feed pages retain labels, exact pagination and indexing without a lookahead card", async () => {
+    const rows = Array.from({ length: 25 }, (_, i) => ({
+        public_id: randomUUID(),
+        locale: "en",
+        category_key: "family",
+        subtopic: null,
+        status: "public",
+        published_at: now,
+        title: "Sample " + i,
+        body: "Synthetic edition " + i,
+        author_alias: "Fixture " + i,
+    }));
+    const { mf, db } = await lab(rows);
+    try {
+        await db.prepare("UPDATE stories SET origin='staff'").run();
+        const page = async (q: string) => {
+            const response = await mf.dispatchFetch(origin + "/en?" + q);
+            expect(response.status).toBe(200);
+            return parseHTML(await response.text()).document;
+        };
+        const second = await page("page=2");
+        expect(
+            second.querySelectorAll("article .story-submission"),
+        ).toHaveLength(12);
+        expect(
+            second.querySelector('link[rel="next"]')?.getAttribute("href"),
+        ).toBe(origin + "/en?page=3");
+        expect(second.querySelector("meta[name=robots]")).toBeNull();
+        expect(second.querySelector("link[hreflang]")).toBeNull();
+        expect(
+            (await page("page=3")).querySelectorAll(
+                "article .story-submission",
+            ),
+        ).toHaveLength(1);
+        await db.prepare("UPDATE stories SET approved=0 WHERE id=1").run();
+        for (const q of [
+            "page=2",
+            "sort=weekly&page=2",
+            "sort=popular&page=2",
+        ]) {
+            const last = await page(q);
+            expect(
+                last.querySelectorAll("article .story-submission"),
+            ).toHaveLength(12);
+            expect(last.querySelector('link[rel="next"]')).toBeNull();
+            if (q.startsWith("sort"))
+                expect(
+                    last
+                        .querySelector("meta[name=robots]")
+                        ?.getAttribute("content"),
+                ).toContain("noindex");
+        }
+        expect((await mf.dispatchFetch(origin + "/en?page=3")).status).toBe(
+            404,
+        );
+    } finally {
+        await mf.dispose();
+    }
+});
