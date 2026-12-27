@@ -9,6 +9,7 @@ import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import catalog from "../.generated/catalog.json";
 import {
     enabledRuntime,
+    submissionKind,
     visibleAs,
     isHosted,
     isWorkspace,
@@ -990,9 +991,9 @@ async function dashboard(ctx: Screen, q: Fields) {
         "count(checked_at) checked,sum(signal='indexed') indexed_count,max(checked_at) latest";
     const coverageQuery =
         "WITH items AS MATERIALIZED (SELECT s.locale,s.category_key category,s.subtopic sub,s.content_hash,s.folded_title," +
-        "coalesce(s.public_updated_at,s.published_at) updated, CASE WHEN s.origin='ai' THEN 'ai' " +
-        "WHEN s.origin='staff' OR s.staff_actor IS NOT NULL THEN 'staff' " +
-        "WHEN s.origin='guest' AND EXISTS(SELECT 1 FROM ownership o WHERE o.story=s.id) THEN 'guest' ELSE 'unknown' END kind," +
+        "coalesce(s.public_updated_at,s.published_at) updated, " +
+        submissionKind("s") +
+        " kind," +
         "i.checked_at,i.signal FROM stories s LEFT JOIN growth_inspections i ON i.story=s.id AND i.site_key=? " +
         "AND i.visibility_version=s.visibility_version AND i.public_revision_id=coalesce(s.public_revision,0) " +
         "AND i.checked_at=(SELECT max(g.checked_at) FROM growth_inspections g WHERE g.site_key=i.site_key AND g.story=s.id " +

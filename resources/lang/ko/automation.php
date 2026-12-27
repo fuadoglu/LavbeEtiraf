@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'submission_staff' => '편집팀을 통해 게시됨',
+    'submission_guest' => '독자 투고',
+    'submission_ai' => 'AI가 생성한 허구의 이야기',
+    'submission_unknown' => '출처 미확인',
     'story_label' => '창작 이야기',
     'question_label' => '함께 나눌 질문',
     'writer' => '글쓰기 모델',

@@ -45,6 +45,10 @@ return [
                 'heading' => 'Corriger ou retirer une confidence',
                 'text' => 'Sur la page de gestion de votre récit, vous pouvez soumettre une correction à la modération ou retirer votre texte. Pendant la vérification, la version déjà approuvée peut rester visible. Pour attirer l’attention de l’équipe sur un autre récit ou une réponse, choisissez « Signaler » dans le menu du texte.',
             ],
+            [
+                'heading' => 'Que signifie la mention de la source ?',
+                'text' => 'Cette mention indique comment le texte est parvenu à Lavbe. Une publication par l’intermédiaire de la rédaction ne dit pas qui a écrit le texte. Si nous publions une fiction générée par IA, nous le précisons à part. Lorsque nous ne pouvons pas vérifier la source, nous la signalons comme non confirmée.',
+            ],
         ],
     ],
 ];

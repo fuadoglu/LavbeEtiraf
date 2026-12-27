@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'submission_staff' => 'Redaksiya vasitəsilə yayımlanıb',
+    'submission_guest' => 'Oxucu göndərib',
+    'submission_ai' => 'Süni intellektlə yaradılmış bədii hekayə',
+    'submission_unknown' => 'Mənbə təsdiqlənməyib',
     'story_label' => 'Bədii hekayə',
     'question_label' => 'Müzakirə sualı',
     'writer' => 'Etiraf yazan model',

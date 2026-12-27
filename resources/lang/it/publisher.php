@@ -45,6 +45,10 @@ return [
                 'heading' => 'Correzioni e ritiro',
                 'text' => 'Dalla pagina di gestione della tua confessione puoi inviare una correzione da sottoporre a moderazione oppure ritirare il racconto. Durante la revisione, la versione già approvata può rimanere visibile. Se un altro testo ti sembra problematico, scegli «Segnala» nel suo menu.',
             ],
+            [
+                'heading' => 'Che cosa indica la fonte',
+                'text' => 'L’etichetta indica come il testo è arrivato a Lavbe. Il fatto che sia stato pubblicato tramite la redazione non conferma chi lo abbia scritto. Se pubblichiamo storie di fantasia generate con l’IA, le segnaliamo con un’etichetta dedicata. Se non possiamo verificare la fonte, la indichiamo come non confermata.',
+            ],
         ],
     ],
 ];

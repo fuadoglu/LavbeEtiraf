@@ -466,6 +466,14 @@
 .confession-feed .story-meta { justify-content: space-between; gap: .6rem; }
 .story-byline { display: flex; align-items: center; gap: .75rem; min-width: 0; }
 .story-byline > div { min-width: 0; }
+.story-byline .story-submission {
+    display: block;
+    margin-top: .2rem;
+    color: var(--muted);
+    font-size: .8rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
 .story-byline .story-author { display: block; color: var(--text); font-weight: 600; line-height: 1.4; }
 .story-byline time { display: block; margin-top: .08rem; font-size: .79rem; line-height: 1.4; }
 .story-topic {

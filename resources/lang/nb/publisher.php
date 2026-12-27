@@ -45,6 +45,10 @@ return [
                 'heading' => 'Rettelser og tilbaketrekking',
                 'text' => 'Du kan redigere din egen bekjennelse eller trekke den tilbake. Vi vurderer endringene før den nye versjonen blir offentlig. I mellomtiden kan den tidligere godkjente versjonen fortsatt være synlig. Oppdager du et problem i en annens innlegg, kan du melde fra ved innlegget.',
             ],
+            [
+                'heading' => 'Hva forteller kildemerkingen?',
+                'text' => 'Merkingen viser hvordan historien kom til Lavbe. At den er publisert via redaksjonen, sier ikke hvem som skrev den. Hvis vi publiserer fiksjon laget med KI, merker vi den særskilt. Kan vi ikke bekrefte kilden, merker vi den som ubekreftet.',
+            ],
         ],
     ],
 ];

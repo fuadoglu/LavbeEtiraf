@@ -45,6 +45,10 @@ return [
                 'heading' => 'Korjaukset ja ilmoitukset',
                 'text' => 'Voit muokata omaa tunnustustasi tai vetää sen pois julkaisusta. Tarkistamme muutokset ennen uuden version julkaisua. Aiemmin hyväksytty versio voi näkyä muille tarkistuksen aikana. Jos huomaat ongelman toisen kirjoituksessa, voit tehdä ilmoituksen suoraan tekstin kohdalta.',
             ],
+            [
+                'heading' => 'Mitä lähdemerkintä kertoo?',
+                'text' => 'Merkintä kertoo, miten tarina on tullut Lavbeen. Julkaisu toimituksen kautta ei kerro, kuka tekstin on kirjoittanut. Jos julkaisemme tekoälyn luomia fiktiivisiä tarinoita, merkitsemme ne erikseen. Jos emme voi varmistaa lähdettä, merkitsemme sen vahvistamattomaksi.',
+            ],
         ],
     ],
 ];

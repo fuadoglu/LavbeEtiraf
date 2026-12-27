@@ -45,6 +45,10 @@ return [
                 'heading' => 'Corregir o retirar un texto',
                 'text' => 'Desde la página de gestión puedes proponer una corrección de tu confesión para que se revise o retirar la historia. Mientras revisamos los cambios, la versión aprobada anteriormente puede seguir visible. Si detectas un problema en otro texto, usa «Denunciar» en esa publicación.',
             ],
+            [
+                'heading' => 'Qué significa la etiqueta de origen',
+                'text' => 'La etiqueta indica cómo llegó el texto a Lavbe. Que se publique a través de la redacción no confirma quién lo escribió. Si publicamos relatos de ficción generados con IA, los identificamos con una etiqueta propia. Si no podemos verificar la fuente, la marcamos como «Fuente sin confirmar».',
+            ],
         ],
     ],
 ];

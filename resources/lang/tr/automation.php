@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'submission_staff' => 'Yayın ekibi aracılığıyla yayımlandı',
+    'submission_guest' => 'Okur gönderdi',
+    'submission_ai' => 'Yapay zekâyla oluşturulmuş kurgu',
+    'submission_unknown' => 'Kaynak doğrulanmadı',
     'story_label' => 'Kurgu hikâye',
     'question_label' => 'Tartışma sorusu',
     'writer' => 'İtiraf yazma modeli',

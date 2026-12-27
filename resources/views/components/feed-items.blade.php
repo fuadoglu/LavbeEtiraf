@@ -9,6 +9,7 @@
                 <div>
                     <bdi class="story-author">{{ $confession->author_alias }}</bdi>
                     <time datetime="{{ $confession->published_at->toIso8601String() }}" lang="{{ app()->getLocale() }}">{{ $confession->published_at->locale(app()->getLocale())->translatedFormat('j M Y') }}</time>
+                    <x-story-submission :origin="$confession->origin" />
                 </div>
             </div>
             @if($topic && $confession->category_key !== $activeCategory)

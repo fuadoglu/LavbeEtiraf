@@ -72,10 +72,10 @@ class StoryCalendarTest extends TestCase
         foreach (app(LocaleRegistry::class)->all() as ['code' => $locale, 'segment' => $segment]) {
             $story = Confession::factory()->create(['origin' => 'ai', 'locale' => $locale]);
             $path = '/'.$segment.'/confession/'.$story->public_id;
-            $page = $this->get($path)->assertOk()->assertDontSee(__('automation.story_label', [], $locale))
+            $page = $this->get($path)->assertOk()->assertSee(__('automation.submission_ai', [], $locale))
                 ->assertDontSee('Lavbe AI')->assertSee($story->author_alias)->assertDontSee('/fiction');
             $this->get('/'.$segment)->assertOk()->assertSee($story->author_alias)->assertDontSee('/fiction')
-                ->assertDontSee(__('automation.story_label', [], $locale));
+                ->assertSee(__('automation.submission_ai', [], $locale));
             $head = explode('</head>', $page->getContent())[0];
             $this->assertStringNotContainsString('"genre":', $head);
             $this->assertStringNotContainsString('"author":', $head);

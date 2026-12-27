@@ -45,6 +45,10 @@ return [
                 'heading' => 'Je verhaal aanpassen of intrekken',
                 'text' => 'Via de beheerpagina van je verhaal kun je een wijziging ter beoordeling insturen of je verhaal intrekken. Tijdens de beoordeling kan de eerder goedgekeurde versie zichtbaar blijven. Zie je een probleem in een ander verhaal of een reactie? Kies dan ‘Melden’ bij dat bericht.',
             ],
+            [
+                'heading' => 'Wat zegt het bronlabel?',
+                'text' => 'Het label geeft aan hoe het verhaal bij Lavbe terechtkwam. Publicatie via de redactie zegt niets over wie het schreef. Als we met AI gemaakte fictie publiceren, geven we die een apart label. Kunnen we de bron niet verifiëren, dan vermelden we dat die niet bevestigd is.',
+            ],
         ],
     ],
 ];

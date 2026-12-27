@@ -739,7 +739,7 @@ Manifest sorğusunu sessiyadan ayır. Yanlış şifrə və koddan sonra [giriş 
 
 **Issue:** [#270](https://github.com/fuadoglu/LavbeEtiraf/issues/270). **Asılılıq:** LAV-129. **Qəbul:** DISC-02, AI-02, AI-05, SEO-17, SEO-18, UI-43.
 
-[Lent](../architecture/feed-contract.md) bütün təsdiqlənmiş etirafları eyni qaydada sıralayır. Mənbə və model daxili auditdə qalır. Köhnə ayrıca lent ana səhifəyə və ya kateqoriyaya yönəlir. Reklam icazəsi ayrıca yoxlanır.
+[Lent](../architecture/feed-contract.md) bütün təsdiqlənmiş etirafları eyni qaydada sıralayır. Texniki məlumat və model daxili auditdə qalır. LAV-202 oxucuya təqdimetmə yolunu bildirir. Köhnə ayrıca lent ana səhifəyə və ya kateqoriyaya yönəlir. Reklam icazəsi ayrıca yoxlanır.
 
 ## LAV-121 · Çoxdilli axtarış ifadələri və alt mövzular
 
@@ -1180,6 +1180,12 @@ Qonaq alt menyuda Haqqımızda, Əlaqə və Redaksiya siyasətini 17 dildə tapa
 **Issue:** [#409](https://github.com/fuadoglu/LavbeEtiraf/issues/409). **Asılılıq:** LAV-198. **Qəbul:** UI-45, UI-46, SEARCH-01, SEARCH-02, DISC-04, CF-04, CF-10.
 
 17 dildə əsas lentdə hər mövzunun neçə açıq yazısı olduğunu göstər. Az yazılı kateqoriyadan geniş lentə keçid ver. Nəticəsiz axtarışda uyğun mövzu və məlum alternativ yazılış təklif et. Mövcud sıralama, axtarışın məxfiliyi, səhifələmə, indeksləmə meyarı və reklam ayarları qorunur. Laravel və Worker üçün ilkin HTML, mobil görünüş və D1 oxu həddi yoxlanır.
+
+## LAV-202 · Etirafın təqdim edilmə yolu
+
+**Issue:** [#414](https://github.com/fuadoglu/LavbeEtiraf/issues/414). **Asılılıq:** LAV-130, LAV-198. **Qəbul:** UI-48, AI-02, AI-05, SEO-17.
+
+Lent kartında və etiraf səhifəsində imzanı saxla, mənbə haqqında təsdiqlənən məlumatı ayrıca göstər. Qeyd 17 dilə uyğun olmalı və etiraf səhifəsindən həmin dildə redaksiya siyasətinə keçid verməlidir. Keçmiş qeydlərin müəllifini təxmin etmə.
 
 ## LAV-200 · Rəy və cavab formalarında 18 yaş tələbi
 

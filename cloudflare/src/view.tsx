@@ -168,6 +168,9 @@ export async function Byline({
                     <time datetime={time} lang={l.code}>
                         {label}
                     </time>
+                    <span class="story-submission" data-nosnippet="">
+                        {l.automation[`submission_${r.submission_kind ?? "unknown"}`]}
+                    </span>
                 </div>
             </div>
             {topic && cat !== r.category_key && (

@@ -140,3 +140,7 @@ Dolu mobil lentdə yığcam başlıqdan sonra mövzu seçimi və sıralama ayrı
 - Sayğacın adi dəyişməsi hər düymə basılışında elan edilmir. Limit aşılarkən artıq say sahə ilə əlaqələndirilmiş xətada görünür. Həddə qayıdanda sayğac bərpa olunur. Mətnin özü, kursor və redaktorun geri qaytarma tarixçəsi dəyişmir.
 - 390 × 844 ölçüsündə ilkin AZ forması üçün redaktorun yuxarı sərhədi 250 px, göndəriş düyməsininki 1 450 px daxilində qalmalıdır. Böyütmə, açıq bələdçi, əlavə xəta və uzun tərcümə olduqda təbii hündürlük saxlanır. Ad, gözlənti, rəylər və paylaşım qaydaları görünür.
 - Eyni ölçülü üç əməliyyatda dəstəyin fonu tünd, paylaşmanın fonu açıq, şikayət düyməsinin fonu şəffafdır. Müzakirə açıqdırsa “Rəy yaz” keçidi tövsiyələrdən əvvəl eyni səhifədəki yeganə əsas rəy sahəsinə aparır.
+
+### Etirafın mənbə qeydi
+
+UI-48 üçün kartda müəllif və tarixdən sonra `story-submission` mətni göstərilir. Mətn dar ekranda sətir dəyişir. Etiraf səhifəsində eyni ifadə altıxətli keçiddir. Keçidin əlçatan adı görünən ifadə və həmin dildə redaksiya siyasətinin adından ibarətdir. Mənbə qeydi `data-nosnippet` ilə mətn fraqmentindən kənarda saxlanılır.

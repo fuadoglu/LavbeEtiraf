@@ -45,6 +45,10 @@ return [
                 'heading' => 'Einen Fehler korrigieren',
                 'text' => 'Du kannst dein Geständnis bearbeiten oder zurückziehen. Änderungen prüfen wir vor der Veröffentlichung erneut. Während der Prüfung kann die zuvor freigegebene Fassung weiterhin sichtbar sein. Fällt dir in einem fremden Beitrag etwas Problematisches auf, melde es direkt am Text.',
             ],
+            [
+                'heading' => 'Was bedeutet die Quellenangabe?',
+                'text' => 'Die Angabe zeigt, wie der Beitrag zu Lavbe kam. Eine Veröffentlichung über die Redaktion sagt nichts darüber aus, wer den Text geschrieben hat. Falls wir mit KI erstellte Fiktion veröffentlichen, kennzeichnen wir sie gesondert. Können wir die Quelle nicht bestätigen, markieren wir sie als unbestätigt.',
+            ],
         ],
     ],
 ];

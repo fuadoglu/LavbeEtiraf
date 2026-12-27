@@ -24,12 +24,13 @@ final class AutomationFeedTest extends TestCase
                 $seen = collect();
                 foreach ([1, 2, 3] as $page) {
                     $response = $this->get($path.($order === 'new' ? ($page > 1 ? '?page='.$page : '') : '?sort='.$order.($page > 1 ? '&page='.$page : '')))->assertOk()
-                        ->assertDontSee('/fiction')->assertDontSee(__('automation.story_label'));
+                        ->assertDontSee('/fiction');
                     $items = $response->viewData('confessions');
                     $this->assertSame(27, $items->total());
                     $this->assertLessThanOrEqual(12, $items->count());
                     foreach ($items as $story) {
-                        $response->assertSee($story->author_alias)->assertSee($story->public_id);
+                        $response->assertSee($story->author_alias)->assertSee($story->public_id)
+                            ->assertSee(__('automation.submission_'.$story->origin));
                     }
                     $seen = $seen->concat($items->pluck('id'));
                 }

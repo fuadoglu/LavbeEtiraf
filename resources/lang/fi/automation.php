@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'submission_staff' => 'Julkaistu toimituksen kautta',
+    'submission_guest' => 'Lukijan lähettämä',
+    'submission_ai' => 'Tekoälyn luoma fiktiivinen tarina',
+    'submission_unknown' => 'Lähdettä ei ole vahvistettu',
     'story_label' => 'Kuvitteellinen tarina',
     'question_label' => 'Keskustelukysymys',
     'writer' => 'Tarinoiden kirjoitusmalli',
