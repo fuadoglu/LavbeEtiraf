@@ -55,3 +55,46 @@ test('an asynchronous search refreshes the consent form with the result page', a
     assert.deepEqual(searchPage.children, results);
     assert.deepEqual(banner.children, [consentForm]);
 });
+
+test('failed searches keep the form and only retry after another submit', async () => {
+    const origin = 'https://example.test';
+    let submit, requests = 0, native = 0, focused = 0, busy = false;
+    const error = {
+        dataset: { limited: 'wait', expired: 'expired', failure: 'retry' },
+        focus() { focused++; },
+    };
+    const page = {
+        addEventListener(name, fn) { if (name === 'submit') submit = fn; },
+        querySelector: selector => selector === '[data-search-error]' ? error : null,
+        setAttribute() { busy = true; },
+        removeAttribute() { busy = false; },
+    };
+    class HTMLFormElement {
+        method = 'post';
+        action = origin + '/az/search';
+        submit() { native++; }
+    }
+    const document = {
+        documentElement: {}, addEventListener() {}, querySelectorAll: () => [],
+        querySelector: selector => selector === '[data-search-page]' ? page : null,
+    };
+    const form = new HTMLFormElement();
+    let status;
+    vm.runInNewContext(source, {
+        document, navigator: {}, window: {}, location: { origin }, URL, AbortController,
+        HTMLFormElement, FormData: class {},
+        fetch: async () => {
+            requests++;
+            if (!status) throw new Error('offline');
+            return { status, ok: false };
+        },
+    });
+    for (const [code, expected] of [[429, 'wait'], [503, 'retry'], [419, 'expired'], [0, 'retry']]) {
+        const before = requests;
+        status = code;
+        await submit({ target: form, preventDefault() {} });
+        assert.deepEqual([requests, native, busy, focused], [before + 1, 0, false, requests]);
+        assert.equal(error.hidden, false);
+        assert.equal(error.textContent, expected);
+    }
+});
