@@ -1,6 +1,6 @@
 # Shared hosting, əməliyyat və buraxılış
 
-Cari texniki tapıntılar, məsul şəxslər və buraxılışa hazırlıq ardıcıllığı [3 dekabr layihə auditində](project-audit-2026-12-03.md) toplanıb.
+Son sınaqların əhatəsi və ayrıca təsdiq tələb edən işlər [audit qeydində](audit-remediation.md) göstərilir. [3 dekabr layihə auditi](project-audit-2026-12-03.md) həmin tarixdəki vəziyyəti təsvir edir. İctimai Worker üçün [keçid qaydalarını](cloudflare/production.md) da yoxla.
 
 ## Faktiki təsdiq tələb edən qapılar
 
