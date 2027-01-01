@@ -134,6 +134,9 @@
     border: 1px dashed var(--edge);
     background: color-mix(in srgb, var(--gold) var(--wash), var(--surface-raised));
 }
+.recovery-code [data-copy-recovery][hidden] { display: none; }
+.recovery-code [data-copy-recovery] { justify-self: start; max-width: 100%; overflow-wrap: anywhere; }
+.recovery-code [data-copy-status]:empty { margin-block-start: -.6rem; }
 .write-page.submission-result code {
     display: block;
     padding: .7rem;

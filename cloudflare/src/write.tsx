@@ -777,6 +777,7 @@ function receipt(
     alias: string,
     recovery: string,
     marker: string,
+    hasPublicName: boolean,
 ) {
     const t = l.write;
     return render(
@@ -791,18 +792,34 @@ function receipt(
             <h1>{t.write_pending_title}</h1>
             <p>{t.write_pending_body}</p>
             <p class="submission-alias">{alias}</p>
+            <p data-public-signature="">
+                {hasPublicName
+                    ? t.write_signature_named
+                    : t.write_signature_anonymous}
+            </p>
             <p>
                 {t.content_language} ·{" "}
                 <span lang={content.code}>{content.native}</span>
             </p>
-            <a href={"/" + l.segment + "/my/" + publicId}>
-                {t.write_owner_link}
-            </a>
             <div class="recovery-code" aria-labelledby="recovery-heading">
                 <h2 id="recovery-heading">{t.write_recovery_title}</h2>
                 <p>{t.write_recovery_once}</p>
                 <code dir="ltr">{recovery}</code>
+                <button
+                    type="button"
+                    class="button button-secondary"
+                    data-copy-recovery=""
+                    hidden
+                    data-copied={t.write_copied}
+                    data-manual={t.write_copy_manual}
+                >
+                    {t.write_copy_code}
+                </button>
+                <p role="status" data-copy-status=""></p>
             </div>
+            <a href={"/" + l.segment + "/my/" + publicId}>
+                {t.write_owner_link}
+            </a>
         </section>,
         201,
     );
@@ -964,7 +981,16 @@ async function store(
                     ),
             ]);
             device?.commit();
-            return receipt(c, l, content, publicId, alias, recovery, marker);
+            return receipt(
+                c,
+                l,
+                content,
+                publicId,
+                alias,
+                recovery,
+                marker,
+                Boolean(revision.author),
+            );
         } catch (error) {
             if (
                 error instanceof Error &&

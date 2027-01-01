@@ -158,6 +158,15 @@ test("one private pending revision with a separate language, alias, recovery sec
     expect(owner).toMatch(/^\/az\/my\/[\da-f-]{36}$/);
     expect(alias).toMatch(/^Lavbe #[A-F0-9]{8}$/);
     expect(code.length).toBe(43);
+    expect(
+        d.querySelector("[data-public-signature]")?.textContent?.trim(),
+    ).toBe(lang("az")!.write.write_signature_named);
+    expect(html.includes(data.get("author_display_name")!)).toBe(false);
+    expect(
+        d.querySelector("[data-copy-recovery]")?.hasAttribute("hidden"),
+    ).toBe(true);
+    expect(Boolean(d.querySelector(".recovery-code + a"))).toBe(true);
+    expect(html.split(code).length).toBe(2);
     expect(html.includes(data.get("body")!)).toBe(false);
     expect(
         d
@@ -440,6 +449,27 @@ test("mobile writing preserves only opted-in fields across languages and clears 
         expect(saved.subtopic).toBe("mother");
         expect(JSON.stringify(saved)).not.toContain("Synthetic author");
         p.once("dialog", (dialog) => dialog.accept());
+        // Never put the one-time secret on the host clipboard.
+        await p.addInitScript(() => {
+            let attempts = 0;
+            Object.defineProperty(navigator, "clipboard", {
+                value: {
+                    writeText: async (value: string) => {
+                        attempts++;
+                        document.body.dataset.copyAttempts = String(attempts);
+                        if (
+                            attempts > 1 ||
+                            value !==
+                                document
+                                    .querySelector(".recovery-code code")
+                                    ?.textContent?.trim()
+                        ) {
+                            throw new DOMException("Denied", "NotAllowedError");
+                        }
+                    },
+                },
+            });
+        });
         await p.goto(base + "/fr/write");
         expect(await p.inputValue("#content_locale")).toBe("fr");
         expect(await p.inputValue("#body")).toBe(marker);
@@ -459,6 +489,20 @@ test("mobile writing preserves only opted-in fields across languages and clears 
         expect((await result).status()).toBe(201);
         await p.waitForSelector(".recovery-code code");
         await p.waitForLoadState();
+        const labels = lang("fr")!.write;
+        expect((await p.textContent("[data-public-signature]"))?.trim()).toBe(
+            labels.write_signature_anonymous,
+        );
+        expect(await p.getAttribute("body", "data-copy-attempts")).toBeNull();
+        await p.click("[data-copy-recovery]");
+        expect(await p.textContent("[data-copy-status]")).toBe(
+            labels.write_copied,
+        );
+        await p.click("[data-copy-recovery]");
+        expect(await p.textContent("[data-copy-status]")).toBe(
+            labels.write_copy_manual,
+        );
+        expect(await p.getAttribute("body", "data-copy-attempts")).toBe("2");
         expect(await draft()).toBeNull();
         expect(await fits()).toBe(true);
     } finally {
