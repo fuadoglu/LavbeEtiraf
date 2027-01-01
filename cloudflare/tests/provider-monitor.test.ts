@@ -698,6 +698,7 @@ test("SC-02: isolate partial scope coverage and preserve the last import on malf
         42,
         [],
         { rows: "bad" },
+        { error: { code: 500 }, rows: [] },
         { rows: null },
     ].entries()) {
         let n = 0;
@@ -820,6 +821,8 @@ test("SC-02: final 28-day scope, paginated data, weighted metrics, lease and par
             });
         expect(page).toContain("/pt-br(/|$)");
         starts.push(q.startRow);
+        if (mode === "error" && q.startRow)
+            return Response.json({ error: { code: 500 } });
         if (mode === "short" && q.startRow)
             return new Response("PRIVATE", {
                 status: 503,
@@ -835,7 +838,7 @@ test("SC-02: final 28-day scope, paginated data, weighted metrics, lease and par
             );
             return {
                 keys: [day, "MOBILE", country],
-                clicks: mode === "short" ? 1 : 0,
+                clicks: mode === "short" || mode === "error" ? 1 : 0,
                 impressions: 2,
                 position: 1,
             };
@@ -864,8 +867,20 @@ test("SC-02: final 28-day scope, paginated data, weighted metrics, lease and par
     expect(await count()).toMatchObject({ n: 1001, clicks: 0 });
     const success = await job("performance");
     expect(success?.last_success).toBe(runtime(shift).CLOCK);
+    // An HTTP 200 error on page two must not commit the first 1000 changed
+    // rows, discard the last row or mark the previous snapshot as fresh.
+    mode = "error";
+    const cycle = languages.length * 15;
+    await scheduledSearch(runtime(shift + cycle), secret, send);
+    expect(starts.slice(2)).toEqual([0, 1000]);
+    expect(await job("performance")).toMatchObject({
+        state: "partial",
+        last_success: success?.last_success,
+        evidence: success?.evidence,
+    });
+    expect(await count()).toEqual({ n: 1001, clicks: 0 });
     mode = "short";
-    const later = shift + 17 * 15;
+    const later = shift + 2 * cycle;
     await scheduledSearch(runtime(later), secret, send);
     expect(await job("performance")).toMatchObject({
         state: "upstream",
@@ -2046,7 +2061,12 @@ test("SEO-23: independent Pacific Discover window, daily lease, empty and suppre
     expect(await panel(15, languages[0], false)).not.toContain("25.00%");
     const before = await saved();
     payload = "quota";
-    await run(60);
+    const clock = vi.spyOn(Date, "now").mockReturnValue(base + 60 * 60_000);
+    try {
+        await run(60);
+    } finally {
+        clock.mockRestore();
+    }
     expect((await jobs()).find((r) => r.service === "discover")).toMatchObject({
         state: "quota",
         last_success: runtime().CLOCK,
@@ -2104,3 +2124,96 @@ test("SEO-23: independent Pacific Discover window, daily lease, empty and suppre
             .first("n"),
     ).toBe(0);
 });
+
+test.each([
+    { label: "24 hours", after: "86400", delay: 0, minutes: 1440 },
+    { label: "48 hours", after: "172800", delay: 0, minutes: 2880 },
+    {
+        label: "24 hours from a late response",
+        after: "86400",
+        delay: 1000,
+        minutes: 1455,
+    },
+    {
+        label: "an HTTP date between ticks",
+        after: new Date(base + (60 + 2881) * 60_000).toUTCString(),
+        delay: 0,
+        minutes: 2895,
+    },
+])(
+    "SEO-23: Discover respects Retry-After for $label while the Google account check continues",
+    async ({ after, delay, minutes }) => {
+        await prepare();
+        const clock = vi.spyOn(Date, "now");
+        // 08:05 UTC in December is the first scheduled slot of the Pacific day.
+        const start = 60;
+        const due = start + minutes;
+        const calls: string[] = [];
+        const read = () =>
+            site.db
+                .prepare(
+                    "SELECT attempted_at,last_success,state,next_at FROM search_sync WHERE service='discover'",
+                )
+                .first();
+        const run = async (n: number) => {
+            const env = runtime(n);
+            const tick = base + n * 60_000;
+            clock.mockReturnValue(tick);
+            await scheduledSearch(env, secret, async (input, init) => {
+                const url = String(input);
+                if (url.endsWith("/token"))
+                    return Response.json({ access_token: "fixture" });
+                if (url.endsWith("/sites"))
+                    return Response.json({
+                        siteEntry: [
+                            {
+                                siteUrl: host + "/",
+                                permissionLevel: "siteOwner",
+                            },
+                        ],
+                    });
+                if (
+                    !url.endsWith("/searchAnalytics/query") ||
+                    JSON.parse(String(init?.body)).type !== "discover"
+                )
+                    return Response.json({});
+                calls.push(env.CLOCK!);
+                if (calls.length > 1) return Response.json({ rows: [] });
+                clock.mockReturnValue(tick + delay);
+                return new Response(null, {
+                    status: 429,
+                    headers: { "Retry-After": after },
+                });
+            });
+        };
+        try {
+            await run(start);
+            const limited = await read();
+            expect(limited).toMatchObject({
+                attempted_at: runtime(start).CLOCK,
+                state: "quota",
+                last_success: null,
+            });
+            // Prove an early tick actually ran, but did not replace the Discover job.
+            await run(due - 15);
+            expect(
+                await site.db
+                    .prepare(
+                        "SELECT last_success FROM search_sync WHERE service='google'",
+                    )
+                    .first("last_success"),
+            ).toBe(runtime(due - 15).CLOCK);
+            expect(calls).toEqual([runtime(start).CLOCK]);
+            expect(await read()).toEqual(limited);
+            await run(due);
+            expect(calls).toEqual([runtime(start).CLOCK, runtime(due).CLOCK]);
+            expect(await read()).toMatchObject({
+                state: "data",
+                attempted_at: runtime(due).CLOCK,
+                last_success: runtime(due).CLOCK,
+            });
+        } finally {
+            clock.mockRestore();
+        }
+    },
+);

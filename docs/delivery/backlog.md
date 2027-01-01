@@ -1234,3 +1234,9 @@ Mobil lentdə mənbə qeydini imza və kateqoriyanın altında ayrıca sətirdə
 **Issue:** [#413](https://github.com/fuadoglu/LavbeEtiraf/issues/413). **Asılılıq:** LAV-194. **Qəbul:** SEO-23, SEO-10.
 
 Səlahiyyətli Search Console resursunda Google Discover üçün ayrıca 28 günlük hesabat göstər. Yalnız yekun tarix, klik və göstərim məlumatlarını qəbul et. Çatışmayan günləri sıfırla doldurma. Adi axtarış, URL Inspection, GA4 və digər hesabatların məzmununu dəyişmə.
+
+## LAV-209 · Discover gözləmə vaxtını və Search Console hesabatının bütövlüyünü qoru
+
+**Issue:** [#424](https://github.com/fuadoglu/LavbeEtiraf/issues/424). **Asılılıq:** LAV-201. **Qəbul:** SEO-14, SEO-21, SEO-23, CF-08.
+
+Discover provayderin bildirdiyi təkrar sorğu vaxtını 24 saatla məhdudlaşdırmır. Veb hesabatında istənilən səhifənin HTTP 200 cavabında `error` varsa son uğurlu məlumat və vaxt saxlanır. Sınaqlar saxta saat və lokal provayderlə aparılır.

@@ -219,3 +219,9 @@ Yayımdan sonra administrator panelində [Discover göstəricilərini](../search
 2. Miqrasiya yalnız törəmə `terms` indeksini əvəz edir. `searchable_stories` açıq status, təsdiq, silinmə, nəşr vaxtının mövcudluğu və cari versiyanın uyğunluğunu yoxlayır. Tarixi versiyasız qeydlər üçün də lentin qaydası tətbiq edilir. Gələcək tarixli açıq qeydlərin vaxtı çatanda əlavə yazı lazım olmasın deyə dəqiq vaxt həddini sorğu yoxlayır. Dil, hərfi uyğunluq və görünürlük hər nəticədə yenidən yoxlanır.
 3. Eyni sintetik məlumatla gizlətmə, bərpa, geri çəkmə, təkrar nəşr və silinməni sına. `npm run bench:d1` ilə lokal oxunuşları və nəticələrin ardıcıllığını yoxla. Canlı xidmətdə mətnləri və sorğuları jurnala yazma.
 4. Təsdiqli keçiddə yazıları və planlı işləri dayandır, miqrasiyanı tətbiq et və yoxlamalar keçənədək bağlı saxla. Uğursuzluqda yazıları açmadan əvvəl D1 bərpa nöqtəsinə və uyğun Worker versiyasına qayıt. Sonradan yazı qəbul edilibsə əvvəlcə dəyişiklikləri qoruma və təkrar tətbiq planını yoxla.
+
+## LAV-209 · Search Console məlumatının yenilənməsi
+
+Discover üçün növbəti cəhd adi gözləmə, növbəti Sakit okean gününün 08:05 UTC həddi və etibarlı `Retry-After` vaxtından ən gec olanına çatmış ilk planlı icrada edilir. Saniyə ilə verilən müddət cavabın qəbul edildiyi andan hesablanır. HTTP tarixi mütləq vaxtdır. Digər hesabatların qrafiki dəyişmir.
+
+Veb hesabatının hər səhifəsində `error` sahəsi olan HTTP 200 cavabı natamam idxal sayılır. İlk səhifənin sətirləri ayrıca yazılmır. Əvvəlki uğurlu məlumat, göstəricilər və son uğur vaxtı qalır. `{}` və `{"rows":[]}` etibarlı boş səhifələrdir. Yeni icazə və ya miqrasiya tələb edilmir.
