@@ -1169,6 +1169,12 @@ Cihaz siyahısında müsbət tam səhifə nömrəsini yalnız bir dəfə qəbul 
 
 Vurğulama zamanı uyğunluğu indekslə eyni dil qaydasına görə tap. Təhlükəsiz mətni və orijinal simvolları saxla. Mövcud FTS indeksində kiçik nəticəni birbaşa yoxla, böyük siyahıda uyğun dil üzrə tam sayı və sıralamanı qoru. Hədləri ayrıca yoxla.
 
+## LAV-207 · Gizlədilmiş və geri çəkilmiş mətnləri D1 axtarış indeksindən çıxar
+
+**Issue:** [#422](https://github.com/fuadoglu/LavbeEtiraf/issues/422). **Asılılıq:** LAV-186. **Qəbul:** SEARCH-02, CF-02, CF-05.
+
+`0037_public_search.sql` köhnə axtarış indeksini görünürlük qaydasına görə yenidən qurur. Etiraf və ya versiya dəyişəndə gizli, geri çəkilmiş, silinmiş və təsdiqlənməmiş mətnlər üzrə uyğunluqlar çıxarılır. Nəticə sayı və sırası indekssiz sorğu ilə tutuşdurulur.
+
 ## LAV-187 · Audit düzəlişlərinin birgə yoxlanması
 
 **Issue:** [#382](https://github.com/fuadoglu/LavbeEtiraf/issues/382). **Asılılıq:** LAV-180, LAV-181, LAV-182, LAV-183, LAV-184, LAV-185, LAV-186. **Qəbul:** OWN-01, OWN-07, MOD-02, MOD-05, MOD-14, CF-04, CF-06, CF-10, PWA-03, AI-12, SEARCH-01, SEARCH-02.

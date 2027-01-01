@@ -29,6 +29,15 @@ try {
                     "UPDATE stories SET title='sample rare',folded_title='sample rare' WHERE id<=2",
                 )
                 .run();
+        if (size === 100)
+            await db
+                .prepare(
+                    `UPDATE stories SET body='sample needle',folded_body='sample needle',
+                title=iif(id=1,'sample rare needle',title),
+                folded_title=iif(id=1,'sample rare needle',folded_title)
+                WHERE id%2=1 AND id<=27`,
+                )
+                .run();
         // Real writes use a pointer to an approved edition. A legacy snapshot
         // without this pointer underestimates work on broad queries.
         await db
@@ -86,6 +95,50 @@ try {
             assert.ok(time < 3000, name + " elapsed " + time + "ms");
             console.log(size, name, reads, time);
         }
+    }
+    // Fourteen matches used to force a full locale scan even after twelve
+    // were hidden. Compare the indexed path with the literal reference.
+    for (const [hidden, count] of [
+        [1, 13],
+        [2, 12],
+        [12, 2],
+    ] as const) {
+        await db
+            .prepare(
+                "UPDATE stories SET status='hidden',version=version+1 WHERE status='public' AND id%2=1 AND id BETWEEN 5 AND ?",
+            )
+            .bind(3 + 2 * hidden)
+            .run();
+        const fields = { q: "needle", category: "", subtopic: "", page: 1 };
+        const query = (indexed: boolean) =>
+            searchQuery(db, "az", now, fields, indexed).all<{
+                id: number;
+                search_total: number;
+            }>();
+        const result = await query(true);
+        const literal = await query(false);
+        assert.deepEqual(result.results, literal.results);
+        assert.equal(result.results[0]?.search_total, count);
+        assert.equal(result.results[0]?.id, 1);
+        assert.equal(result.meta.rows_written, 0);
+        if (count === 2) {
+            assert.deepEqual(
+                result.results.map((r) => r.id),
+                [1, 3],
+            );
+            assert.ok(
+                result.meta.rows_read <= 40,
+                "hidden reads " + result.meta.rows_read,
+            );
+        }
+        console.log(
+            "after hiding",
+            hidden,
+            "matches",
+            count,
+            "reads",
+            result.meta.rows_read,
+        );
     }
 } finally {
     await mf.dispose();
