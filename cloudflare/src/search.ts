@@ -25,7 +25,8 @@ export function preview(
     let start = -1,
         end = -1,
         pos = 0;
-    for (const { segment, index } of new Intl.Segmenter(code).segment(body)) {
+    const clusters = new Intl.Segmenter(code).segment(body);
+    for (const { segment, index } of clusters) {
         pos += fold(segment, code).length;
         if (pos > offset && start < 0) start = index;
         if (pos >= offset + needle.length) {
@@ -40,12 +41,17 @@ export function preview(
     const space = Math.max(0, limit - Array.from(match).length);
     const a = Math.min(before.length, Math.floor(space / 6)),
         b = Math.min(after.length, space - a);
+    // Keep the code point budgets, but move both cuts inside the window
+    // when a flag, accent or other grapheme crosses the proposed boundary.
+    let left = start - before.slice(before.length - a).join("").length;
+    const first = clusters.containing(left);
+    if (first && first.index < left) left = first.index + first.segment.length;
+    const right = end + after.slice(0, b).join("").length;
+    const last = clusters.containing(right)?.index ?? body.length;
     return {
-        before:
-            (a < before.length ? "…" : "") +
-            before.slice(before.length - a).join(""),
+        before: (left ? "…" : "") + body.slice(left, start),
         match,
-        after: after.slice(0, b).join("") + (b < after.length ? "…" : ""),
+        after: body.slice(end, last) + (last < body.length ? "…" : ""),
     };
 }
 // For a bounded first page, walk the locale index in reverse publication order.

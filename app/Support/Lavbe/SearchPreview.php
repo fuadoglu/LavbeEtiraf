@@ -13,50 +13,57 @@ final class SearchPreview
             return null;
         }
 
-        $range = self::accentInsensitiveRange($body, $query, app()->getLocale());
-        if ($range === null) {
-            return null;
-        }
-        [$start, $end] = $range;
-        $matched = substr($body, $start, $end - $start);
-
-        $before = substr($body, 0, $start);
-        $after = substr($body, $end);
-        $context = max(0, $limit - mb_strlen($matched));
-        $left = min(mb_strlen($before), intdiv($context, 6));
-        $right = min(mb_strlen($after), $context - $left);
-
-        return [
-            'before' => ($left < mb_strlen($before) ? '…' : '').($left === 0 ? '' : mb_substr($before, -$left)),
-            'match' => $matched,
-            'after' => mb_substr($after, 0, $right).($right < mb_strlen($after) ? '…' : ''),
-        ];
-    }
-
-    /** @return array{int, int}|null */
-    private static function accentInsensitiveRange(string $body, string $query, string $locale): ?array
-    {
+        $locale = app()->getLocale();
         $term = self::fold($query, $locale);
         $offset = $term === '' ? false : strpos(self::fold($body, $locale), $term);
         if ($offset === false) {
             return null;
         }
 
-        // Preserve the original spelling and full graphemes in the preview.
-        preg_match_all('/\X/u', $body, $clusters, PREG_OFFSET_CAPTURE);
+        // Map the folded match back to whole graphemes in the original text.
+        preg_match_all('/\X/u', $body, $parts);
+        $clusters = $parts[0];
         $foldedOffset = 0;
         $start = null;
-        foreach ($clusters[0] as [$cluster, $byteOffset]) {
+        foreach ($clusters as $index => $cluster) {
             $foldedOffset += strlen(self::fold($cluster, $locale));
             if ($foldedOffset > $offset) {
-                $start ??= $byteOffset;
+                $start ??= $index;
                 if ($foldedOffset >= $offset + strlen($term)) {
-                    return [$start, $byteOffset + strlen($cluster)];
+                    return self::excerpt($clusters, $start, $index + 1, $limit);
                 }
             }
         }
 
         return null;
+    }
+
+    /**
+     * @param  list<string>  $clusters
+     * @return array{before: string, match: string, after: string}
+     */
+    private static function excerpt(array $clusters, int $start, int $end, int $limit): array
+    {
+        $matched = implode('', array_slice($clusters, $start, $end - $start));
+        $context = max(0, $limit - mb_strlen($matched));
+        $left = min(mb_strlen(implode('', array_slice($clusters, 0, $start))), intdiv($context, 6));
+        $right = $context - $left;
+
+        // Both budgets count code points. Skip a cluster that straddles an edge.
+        $from = $start;
+        while ($from > 0 && ($left -= mb_strlen($clusters[$from - 1])) >= 0) {
+            $from--;
+        }
+        $to = $end;
+        while (isset($clusters[$to]) && ($right -= mb_strlen($clusters[$to])) >= 0) {
+            $to++;
+        }
+
+        return [
+            'before' => ($from > 0 ? '…' : '').implode('', array_slice($clusters, $from, $start - $from)),
+            'match' => $matched,
+            'after' => implode('', array_slice($clusters, $end, $to - $end)).(isset($clusters[$to]) ? '…' : ''),
+        ];
     }
 
     public static function fold(string $value, string $locale): string
