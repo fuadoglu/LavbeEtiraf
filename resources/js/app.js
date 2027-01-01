@@ -739,8 +739,8 @@
                 return;
             }
             resetValidation();
-            const draftStatus = status?.textContent === controls.dataset.saved || failed
-                ? status?.textContent : '';
+            const draftStatus = failed ? controls.dataset.failed
+                : status?.textContent === controls.dataset.saved ? controls.dataset.saved : '';
             sending = true;
             draftForm.setAttribute?.('aria-busy', 'true');
             announce(controls.dataset.sending);

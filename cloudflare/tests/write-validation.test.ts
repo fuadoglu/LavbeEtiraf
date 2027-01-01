@@ -91,6 +91,40 @@ for (const engine of [chromium, webkit]) {
                 expect(
                     await page.locator("[data-draft-status]").textContent(),
                 ).toBe(t.draft_saved);
+
+                // A transient network error must not replace draft feedback on a later validation error.
+                await page.uncheck("[data-draft-opt-in]");
+                await body.fill("   ");
+                await page.evaluate(() => {
+                    const save = Storage.prototype.setItem;
+                    Storage.prototype.setItem = function (key, value) {
+                        if (key.startsWith("lavbe-confession-draft:"))
+                            throw new DOMException(
+                                "Full",
+                                "QuotaExceededError",
+                            );
+                        save.call(this, key, value);
+                    };
+                });
+                await page.click("[data-draft-opt-in]");
+                const status = page.locator("[data-draft-status]");
+                expect(await status.textContent()).toBe(t.draft_failed);
+                await page.route(root + "/az/write", (route) => route.abort(), {
+                    times: 1,
+                });
+                await page.click("#write-editor button[type=submit]");
+                await page.waitForFunction(
+                    (text) =>
+                        document.querySelector("[data-draft-status]")
+                            ?.textContent === text,
+                    t.write_unavailable,
+                );
+                await page.click("#write-editor button[type=submit]");
+                await error.waitFor();
+                expect(await status.textContent()).toBe(t.draft_failed);
+                expect(await error.textContent()).toBe(
+                    t.validation_body_required,
+                );
             } finally {
                 await browser.close();
                 await mf.dispose();
