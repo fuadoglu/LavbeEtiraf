@@ -11,6 +11,7 @@ return [
     'keep_writing' => 'Keep writing',
     'leave_unsaved' => 'Leave without saving',
     'draft_saved' => 'Draft saved',
+    'draft_unavailable' => 'Draft saving is unavailable in this browser. You can still submit your story.',
     'draft_failed' => 'Latest changes weren’t saved. Stay on this page.',
     'sending' => 'Sending…',
     'topic_optional' => 'If you skip the topic, a moderator will choose one.',

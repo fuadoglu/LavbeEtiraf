@@ -11,6 +11,7 @@ return [
     'keep_writing' => 'Continuar escrevendo',
     'leave_unsaved' => 'Sair sem salvar',
     'draft_saved' => 'Rascunho salvo',
+    'draft_unavailable' => 'Não é possível salvar rascunhos neste navegador. Você ainda pode enviar seu texto.',
     'draft_failed' => 'As últimas alterações não foram salvas. Fique nesta página.',
     'sending' => 'Enviando…',
     'topic_optional' => 'Se não escolher um tema, a moderação escolherá por você.',

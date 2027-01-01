@@ -11,6 +11,7 @@ return [
     'keep_writing' => 'Jatka kirjoittamista',
     'leave_unsaved' => 'Poistu tallentamatta',
     'draft_saved' => 'Luonnos tallennettu',
+    'draft_unavailable' => 'Tällä selaimella ei voi tallentaa luonnosta. Voit silti lähettää tekstisi.',
     'draft_failed' => 'Viimeisiä muutoksia ei tallennettu. Pysy tällä sivulla.',
     'sending' => 'Lähetetään…',
     'topic_optional' => 'Jos et valitse aihetta, moderaattori valitsee sen.',
