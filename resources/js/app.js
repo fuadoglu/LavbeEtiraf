@@ -1013,6 +1013,18 @@
     const searchPage = document.querySelector('[data-search-page]');
     if (searchPage) {
         let pendingSearch;
+        const cancelStaleSearch = () => {
+            if (!pendingSearch) return;
+            pendingSearch.abort();
+            pendingSearch = undefined;
+            searchPage.removeAttribute('aria-busy');
+        };
+        // Delegate across result replacements. A text field's deferred change
+        // on blur must not cancel a search already submitted with Enter.
+        searchPage.addEventListener('input', cancelStaleSearch);
+        searchPage.addEventListener('change', event => {
+            if (event.target.matches('select')) cancelStaleSearch();
+        });
         searchPage.addEventListener('submit', async (event) => {
             const form = event.target;
             if (!(form instanceof HTMLFormElement) || form.method !== 'post') return;
