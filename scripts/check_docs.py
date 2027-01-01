@@ -82,6 +82,7 @@ def check_links(root, documents, report):
 
 
 EXPECTED_WORK_IDS.add("LAV-194")
+EXPECTED_WORK_IDS.add("LAV-205")
 
 
 def check_catalog(root, catalog, contract, report):

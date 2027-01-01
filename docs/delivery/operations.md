@@ -134,3 +134,7 @@ Təsdiq edilmiş cədvəli mühit konfiqurasiyasına köçür. `LAVBE_RETAIN_REJ
 - İstehsal konfiqurasiyası və buraxılış qərarı ayrıca yoxlanır. Fiziki iPhone və Android-də quraşdırma, offline ekran, hesabdan çıxış, iki tabda razılığın geri götürülməsi və dil keçidi üzrə nəticələri cihaz modeli, brauzer versiyası, tarix və commit ilə qeyd et. Brauzerdə ölçü sınağı bu yoxlamaları əvəz etmir.
 - Tam 17 dil üçün SEO sınağı bütün lentlər dolanda keçirilir. Məhdud başlanğıcda `python3 scripts/check_seo_release.py https://<host> --allow-empty` yalnız məzmunlu dillərin kəşf olunmasını yoxlayır. Search Console və IndexNow nəticələrini [axtarış qaydaları](search-automation.md) ilə müqayisə et.
 - [AdSense aylıq hesabatı](adsense-reports.md) və [AI xərcləri, dil keyfiyyəti və icazələr](staff-automation.md) ayrıca idarə edilir. Hesabatın gəlməməsi sıfır gəlir və ya sıfır xərc demək deyil. Testlərdə saxta provayder cavabları istifadə edilir.
+
+## LAV-205 · Kilidlənmiş paketlər
+
+PHP tətbiqində egulias/email-validator 4.0.7, league/commonmark 2.13.2 və nette/utils 4.1.7 istifadə olunur. Worker-in yerli sınaq aləti Miniflare ws 8.23.1 tələb etdiyinə görə yalnız bu asılılıq üçün ws 8.23.4 seçilir. Miniflare və Wrangler yenilənəndə bu seçimi yenidən qiymətləndir. Onlar düzəlişli versiyanı birbaşa dəstəkləyəndə məhdudiyyəti götürüb təmiz quraşdırmanı, hər iki npm auditini, Composer auditini və Worker sınaqlarını təkrarla. Audit hədlərini və development paketlərinin əhatəsini saxla.
