@@ -55,6 +55,7 @@ class DocsTests(unittest.TestCase):
         for name in ("docs", "spec"):
             shutil.copytree(ROOT / name, self.root / name)
         for name in (
+            "cloudflare/operations/archive-page.sql", "cloudflare/operations/archive-check.sql",
             "cloudflare/README.md", "cloudflare/src/scheduler.ts", "routes/console.php",
             "cloudflare/release/wrangler.example.json", "cloudflare/bench/d1-budget.ts",
             "scripts/count_unavailable_cases.sql", "cloudflare/scripts/count_unavailable_cases.sql",

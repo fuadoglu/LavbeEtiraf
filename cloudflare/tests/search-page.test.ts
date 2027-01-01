@@ -1,8 +1,8 @@
 import { existsSync } from "node:fs";
-import { chromium } from "@playwright/test";
+import { chromium, webkit, type Browser } from "@playwright/test";
 import { parseHTML } from "linkedom";
 import { describe, expect, test, beforeEach, afterEach } from "vitest";
-import { lab, origin } from "./lab";
+import { insert, lab, origin, values } from "./lab";
 import { languages } from "../src/data";
 import { searchSuggestion } from "../src/search-suggestions";
 import { preview, searchQuery } from "../src/search";
@@ -11,6 +11,8 @@ import previewCases from "../../tests/Fixtures/search-preview.json";
 
 const term = "cafe%_!";
 const size = catalog.size;
+const astral = "\u{20BB7}";
+const fullQuery = astral.repeat(120);
 const row = (i: number) => ({
     locale: "az",
     category_key: "family",
@@ -99,6 +101,14 @@ describe("Private reader search", () => {
             document: parseHTML(await response.text()).document,
         };
     }
+
+    const formFields = (form: Element) =>
+        Object.fromEntries(
+            [...form.querySelectorAll("input")].map((input) => [
+                input.getAttribute("name")!,
+                input.getAttribute("value")!,
+            ]),
+        );
 
     test("every locale offers 12 topics and all 72 subtopics even without JS, and discards query strings", async () => {
         for (const l of catalog.languages) {
@@ -211,6 +221,40 @@ describe("Private reader search", () => {
         expect((await post({ ...request, page: "7" })).status).toBe(404);
     });
 
+    test("POST pagination preserves 120 supplementary characters and rejects 121 privately", async () => {
+        await env.db.batch(
+            Array.from({ length: size + 1 }, (_, i) =>
+                env.db
+                    .prepare(insert)
+                    .bind(...values({ ...row(-100 - i), body: fullQuery })),
+            ),
+        );
+        const first = await post({ q: fullQuery });
+        expect(first.status).toBe(200);
+        expect(first.document.querySelectorAll("article").length).toBe(size);
+        const form = first.document.querySelector(".pagination form")!;
+        expect(form.getAttribute("method")).toBe("post");
+        expect(form.getAttribute("action")).toBe(url);
+        const fields = formFields(form);
+        expect(fields._token === csrf).toBe(true);
+        expect(fields.q).toBe(fullQuery);
+        expect(fields.page).toBe("2");
+        const second = await post(fields);
+        expect(second.status).toBe(200);
+        expect(second.document.querySelectorAll("article").length).toBe(1);
+        expect(second.document.querySelector("mark")?.textContent).toBe(
+            fullQuery,
+        );
+        expect(
+            second.document
+                .querySelector("#feed-search")
+                ?.getAttribute("value"),
+        ).toBe(fullQuery);
+        const denied = await post({ q: fullQuery + astral });
+        expect(denied.status).toBe(422);
+        expect(denied.document.toString()).not.toContain(astral);
+    });
+
     test("a miss offers a public parent and a private, filtered retry without a redirect", async () => {
         const filters = { category: "friends", subtopic: "betrayal" };
         const { document: d } = await post({ q: "DÓSTLUQ", ...filters });
@@ -236,12 +280,7 @@ describe("Private reader search", () => {
         expect(
             form.querySelector(".search-suggestion-retry strong")?.textContent,
         ).toBe("dost");
-        const fields = Object.fromEntries(
-            [...form.querySelectorAll("input")].map((input) => [
-                input.getAttribute("name")!,
-                input.getAttribute("value")!,
-            ]),
-        );
+        const fields = formFields(form);
         expect(fields).toEqual({ _token: csrf, q: "dost", ...filters });
         const { document: retried } = await post(fields);
         expect(retried.querySelector("article h2")?.textContent.trim()).toBe(
@@ -347,12 +386,80 @@ describe("Private reader search", () => {
     });
 });
 
-test("mobile topic narrowing, focus and POST pagination with and without JavaScript", async () => {
-    const chrome =
-        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-    const browser = await chromium.launch({
-        executablePath: existsSync(chrome) ? chrome : undefined,
+const chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const launch = (engine: typeof chromium) =>
+    engine.launch({
+        executablePath:
+            engine === chromium && existsSync(chrome) ? chrome : undefined,
     });
+
+async function searchPage(
+    browser: Browser,
+    base: string,
+    javaScriptEnabled: boolean,
+) {
+    const page = await browser.newPage({
+        viewport: { width: 320, height: 780 },
+        serviceWorkers: "block",
+        javaScriptEnabled,
+    });
+    page.setDefaultTimeout(10000);
+    await page.route("**/*", (route) =>
+        route
+            .request()
+            .url()
+            .startsWith(base + "/")
+            ? route.continue()
+            : route.abort(),
+    );
+    await page.goto(base + "/az/search");
+    return page;
+}
+
+for (const engine of [chromium, webkit]) {
+    test(
+        engine.name() +
+            " validates search by code point with and without JavaScript",
+        async () => {
+            const browser = await launch(engine);
+            const { mf } = await lab();
+            try {
+                const base = (await mf.ready).origin;
+                for (const js of [true, false]) {
+                    const page = await searchPage(browser, base, js);
+                    const input = page.locator("#feed-search");
+                    for (const [query, valid] of [
+                        [astral.repeat(61), true],
+                        [fullQuery, true],
+                        ["a".repeat(119) + astral, true],
+                        [fullQuery + astral, false],
+                        ["a".repeat(121), false],
+                    ] as const) {
+                        // Real text insertion exposes native UTF-16 maxlength truncation.
+                        await input.clear();
+                        await input.focus();
+                        await page.keyboard.insertText(query);
+                        const context = "JS=" + js + ", units=" + query.length;
+                        expect(await input.inputValue(), context).toBe(query);
+                        expect(
+                            await input.evaluate((field: HTMLInputElement) =>
+                                field.checkValidity(),
+                            ),
+                            context,
+                        ).toBe(valid);
+                    }
+                    await page.close();
+                }
+            } finally {
+                await browser.close();
+                await mf.dispose();
+            }
+        },
+    );
+}
+
+test("mobile topic narrowing, focus and POST pagination with and without JavaScript", async () => {
+    const browser = await launch(chromium);
     const { mf } = await lab([
         ranked,
         retryStory,
@@ -362,20 +469,8 @@ test("mobile topic narrowing, focus and POST pagination with and without JavaScr
         const base = (await mf.ready).origin;
         const url = base + "/az/search";
         const open = async (javaScriptEnabled: boolean) => {
-            const page = await browser.newPage({
-                viewport: { width: 320, height: 780 },
-                serviceWorkers: "block",
-                javaScriptEnabled,
-            });
-            page.setDefaultTimeout(10000);
+            const page = await searchPage(browser, base, javaScriptEnabled);
             const requests: string[] = [];
-            const sameOrigin = (requestUrl: string) =>
-                requestUrl.startsWith(base + "/");
-            await page.route("**/*", (route) =>
-                sameOrigin(route.request().url())
-                    ? route.continue()
-                    : route.abort(),
-            );
             page.on("request", (request) => {
                 if (request.method() === "POST") requests.push(request.url());
             });
@@ -386,7 +481,6 @@ test("mobile topic narrowing, focus and POST pagination with and without JavaScr
                 await page.locator(selector).click();
                 expect((await whenSent).status()).toBe(200);
             };
-            await page.goto(url);
             return { page, submit, requests };
         };
         const { page, submit, requests } = await open(true);

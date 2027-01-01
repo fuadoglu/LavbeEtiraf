@@ -1240,3 +1240,21 @@ Səlahiyyətli Search Console resursunda Google Discover üçün ayrıca 28 gün
 **Issue:** [#424](https://github.com/fuadoglu/LavbeEtiraf/issues/424). **Asılılıq:** LAV-201. **Qəbul:** SEO-14, SEO-21, SEO-23, CF-08.
 
 Discover provayderin bildirdiyi təkrar sorğu vaxtını 24 saatla məhdudlaşdırmır. Veb hesabatında istənilən səhifənin HTTP 200 cavabında `error` varsa son uğurlu məlumat və vaxt saxlanır. Sınaqlar saxta saat və lokal provayderlə aparılır.
+
+## LAV-211 · Redaksiya arxivinin D1 oxunuşlarını azalt
+
+**Issue:** [#432](https://github.com/fuadoglu/LavbeEtiraf/issues/432). **Asılılıq:** LAV-167, LAV-207. **Qəbul:** CF-02, CF-10.
+
+[Arxiv oxunuşunda](cloudflare/production.md) son açıq açardan davam et. Cari təsdiq və nəşr vaxtını qoru, sonda say, sıra və versiyaları tutuşdur. Canlı və sintetik göstəriciləri ayrı saxla.
+
+## LAV-210 · Axtarış formasında Unicode həddini qoru
+
+**Issue:** [#431](https://github.com/fuadoglu/LavbeEtiraf/issues/431). **Asılılıq:** LAV-186. **Qəbul:** SEARCH-01, SEARCH-02.
+
+Worker və Blade formalarında 120 kod nöqtəsinə qədər sorğunu itkisiz qəbul et. Chromium və WebKit-də JavaScript ilə və onsuz sərhədləri yoxla.
+
+## LAV-212 · Axtarış önbaxışında qrafemləri qoru
+
+**Issue:** [#433](https://github.com/fuadoglu/LavbeEtiraf/issues/433). **Asılılıq:** LAV-186. **Qəbul:** SEARCH-02.
+
+Worker və Laravel-də önbaxışın hər iki kənarında birləşən işarələri və emojiləri bütöv saxla. Uyğun söz və ilkin yazılış dəyişməsin.
