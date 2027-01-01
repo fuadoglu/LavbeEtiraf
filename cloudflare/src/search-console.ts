@@ -417,9 +417,14 @@ export async function daily(
                     : {}),
             };
             const data = await call<{ rows?: Metric[] }>(url, body);
-            // An empty object is a valid response for an empty result. A JSON
-            // scalar or list must never replace the previous successful import.
-            if (!data || typeof data !== "object" || Array.isArray(data))
+            // {} may end pagination. An error envelope on any page must
+            // abort the import before replacing the last complete snapshot.
+            if (
+                !data ||
+                typeof data !== "object" ||
+                Array.isArray(data) ||
+                "error" in data
+            )
                 throw new ProviderError("partial");
             const batch = data.rows === undefined ? [] : data.rows;
             if (
@@ -666,6 +671,10 @@ async function sync(
             state = err.state;
             attempts = (prior?.attempts || 0) + 1;
             next = retry(now, err, attempts - 1);
+            // Retry-After can exceed the generic one-day cap. Round the
+            // receipt-based deadline up to the precision stored in D1.
+            if (service === "discover" && err.retryAt > epoch(next))
+                next = sqlTime(Math.ceil(err.retryAt / 1000) * 1000);
         }
         if (service === "discover") {
             // 08:05 UTC is on the next Pacific date in both PST and PDT.

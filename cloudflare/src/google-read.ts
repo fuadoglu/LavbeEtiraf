@@ -122,7 +122,7 @@ export async function request<T>(
                 r.status === 403 && !quota
                     ? forbidden(body)
                     : (diagnostic?.code ?? null),
-                // Preserve a representable absolute deadline for Realtime.
+                // Preserve the absolute deadline for Realtime and Discover.
                 // Other callers keep their existing one-day wait cap.
                 retryAt < Date.UTC(9999, 11, 31) ? retryAt : 0,
                 diagnostic?.quotaLimit,
