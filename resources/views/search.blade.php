@@ -15,7 +15,7 @@
         <form method="post" action="{{ route('search', ['locale' => $lavbeLocale['segment']]) }}" class="form-field search-form" role="search" aria-labelledby="search-title">
             @csrf
             <label for="feed-search">{{ __('lavbe.search_label') }}</label>
-            <input id="feed-search" type="search" name="q" value="{{ $query }}" maxlength="{{ config('lavbe.limits.search_query') }}" autocomplete="off" enterkeyhint="search" aria-describedby="search-hint">
+            <input id="feed-search" type="search" name="q" value="{{ $query }}" pattern="{{ '\s*[\s\S]{0,'.config('lavbe.limits.search_query').'}\s*' }}" autocomplete="off" enterkeyhint="search" aria-describedby="search-hint">
             <button class="button button-primary" type="submit"><x-icon name="search" class="icon-small" />{{ __('lavbe.search_submit') }}</button>
             <p class="field-description" id="search-hint">{{ __('lavbe.search_hint') }}</p>
             <x-topic-picker search :categories="$categories" :category="$category" :subtopic="$subtopic ?? null" />
