@@ -59,6 +59,12 @@ Laravel 13, minimum PHP 8.4, Blade, nümunə mühit faylı, Composer lock və My
 
 Composer kilidində yalnız `nesbot/carbon` paketini düzəlişli stabil versiyaya keçir. Paket auditində istisna yaratmadan təmiz quraşdırmanı, tətbiq matrisini və Worker uyğunluğunu yoxla.
 
+## LAV-205 · PHP və Worker asılılıqlarının auditini bərpa et
+
+**Issue:** [#420](https://github.com/fuadoglu/LavbeEtiraf/issues/420). **Asılılıq:** LAV-196. **Qəbul:** BAS-01, BAS-02.
+
+PHP və Worker kilidlərində bildirilmiş paketləri yenilə. Quraşdırmanı, asılılıqların üç ayrı auditini, Laravel testlərini və yerli Worker yığımını yoxla. Sınaq asılılıqları auditdə qalır.
+
 ## LAV-002 · Dizayn sistemi və ekran komponentləri
 
 **Asılılıq:** LAV-000, LAV-001. **Qəbul:** UI-01, UI-04.
