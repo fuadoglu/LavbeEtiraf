@@ -450,10 +450,29 @@ class UiFoundationTest extends TestCase
             ->assertSee('/az/reader-consent', false);
     }
 
+    public function test_search_preserves_supplementary_characters_up_to_the_code_point_limit(): void
+    {
+        $form = $this->get('/az/search')->assertOk()->getContent();
+        $this->assertDoesNotMatchRegularExpression('/<input[^>]*id="feed-search"[^>]*maxlength=/i', $form);
+        foreach ([str_repeat('𠮷', 61), str_repeat('a', 119).'𠮷', str_repeat('𠮷', 120)] as $term) {
+            $this->post('/az/search', ['q' => $term])->assertOk()
+                ->assertSee('name="q" value="'.$term.'"', false)
+                ->assertHeader('Referrer-Policy', 'no-referrer')
+                ->assertHeaderMissing('Location');
+        }
+
+        $this->post('/az/search', ['q' => str_repeat('𠮷', 121)])->assertStatus(422)
+            ->assertHeader('Referrer-Policy', 'no-referrer')
+            ->assertHeaderMissing('Location');
+    }
+
     public function test_search_query_limit_is_configurable_on_the_server(): void
     {
         config(['lavbe.limits.search_query' => 5]);
 
+        $this->get('/en/search')->assertOk()->assertSee('pattern="\s*[\s\S]{0,5}\s*"', false);
+        $this->post('/en/search', ['q' => str_repeat('𠮷', 5)])->assertOk();
+        $this->post('/en/search', ['q' => str_repeat('𠮷', 6)])->assertStatus(422);
         $this->post('/en/search', ['q' => '12345'])->assertOk();
         $this->post('/en/search', ['q' => '123456'])->assertStatus(422);
     }

@@ -263,7 +263,7 @@ function Search({
                     type="search"
                     name="q"
                     value={q}
-                    maxlength={catalog.queryLimit}
+                    pattern={String.raw`\s*[\s\S]{0,${catalog.queryLimit}}\s*`}
                     autocomplete="off"
                     enterkeyhint="search"
                     aria-describedby="search-hint"
