@@ -67,6 +67,13 @@ test("only the current approved edition can reach a public page, sitemap, read o
         // unapproved text while 12 lost the pointer to an approved edition.
         // Revision 2 exists on another story, never on this one.
         await sql("UPDATE stories SET public_revision=2 WHERE id=9");
+        const matches = () =>
+            db
+                .prepare(
+                    "SELECT rowid FROM terms WHERE terms MATCH 'visibility' ORDER BY rowid",
+                )
+                .raw();
+        expect(await matches()).toEqual([[1], [2]]);
         for (let i = 0; i < items.length; i++) {
             const res = await request(path(i));
             expect(res.status).toBe(i < 2 ? 200 : 404);
@@ -127,6 +134,7 @@ test("only the current approved edition can reach a public page, sitemap, read o
         await sql(
             "UPDATE write_revisions SET status='cancelled' WHERE story=1 AND revision=1",
         );
+        expect(await matches()).toEqual([[2]]);
         expect((await request(path(0))).status).toBe(404);
         expect(
             (await (await request("/en/supported")).text()).includes(

@@ -212,3 +212,10 @@ Yayımdan sonra administrator panelində [Discover göstəricilərini](../search
 ## LAV-206 · Açıq oxu üçün hazırlıq
 
 `public-v1` və `readonly-v1` rejimlərində `/ready` lentin görünürlük və kart sorğusunu `LIMIT 0` ilə hazırlayır. Bu yoxlama yazıları oxumadan müəllif, təsdiqlənmiş versiya, sahiblik, rəy və davam asılılıqlarını yoxlayır. Sxem natamamdırsa cavab 503 və `no-store` olur. Sxemin detallarını cavaba yazmaq olmaz. Trafiki açmazdan əvvəl sxemi bərpa et, sonra `/ready`, dil lenti, açıq etiraf və `/sitemap.xml` üçün 200 cavabını ayrıca yoxla.
+
+## LAV-207 · D1 axtarış indeksinin yenilənməsi
+
+1. D1 bərpa nöqtəsini və Worker versiyasını qeyd et. `0036` səviyyəsində dolu sintetik sınaq bazasına `0037_public_search.sql` tətbiq et. Hədəfdə FTS5 `contentless_delete=1`, triqram axtarışı, triggerlər və indeksin tam yenilənməsi üçün vaxt və yazı limitlərini əvvəlcə yoxla. Uyğunluq təsdiqlənməsə keçidi dayandır.
+2. Miqrasiya yalnız törəmə `terms` indeksini əvəz edir. `searchable_stories` açıq status, təsdiq, silinmə, nəşr vaxtının mövcudluğu və cari versiyanın uyğunluğunu yoxlayır. Tarixi versiyasız qeydlər üçün də lentin qaydası tətbiq edilir. Gələcək tarixli açıq qeydlərin vaxtı çatanda əlavə yazı lazım olmasın deyə dəqiq vaxt həddini sorğu yoxlayır. Dil, hərfi uyğunluq və görünürlük hər nəticədə yenidən yoxlanır.
+3. Eyni sintetik məlumatla gizlətmə, bərpa, geri çəkmə, təkrar nəşr və silinməni sına. `npm run bench:d1` ilə lokal oxunuşları və nəticələrin ardıcıllığını yoxla. Canlı xidmətdə mətnləri və sorğuları jurnala yazma.
+4. Təsdiqli keçiddə yazıları və planlı işləri dayandır, miqrasiyanı tətbiq et və yoxlamalar keçənədək bağlı saxla. Uğursuzluqda yazıları açmadan əvvəl D1 bərpa nöqtəsinə və uyğun Worker versiyasına qayıt. Sonradan yazı qəbul edilibsə əvvəlcə dəyişiklikləri qoruma və təkrar tətbiq planını yoxla.
