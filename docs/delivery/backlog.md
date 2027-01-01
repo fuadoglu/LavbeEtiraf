@@ -1127,6 +1127,12 @@ Worker və Laravel-də hədəfi əlçatan olmayan [açıq işləri](../moderatio
 
 Laravel və Worker-də [təkrar göndərişin qaydasını](../architecture/ownership-and-publication.md) tətbiq et. Sintetik 201 cavabını brauzerə çatdırmadan saxla. Yeniləmə, dil dəyişikliyi, paralel cəhd, sahiblik dəyişikliyi və dəyişmiş mətni sına. Bərpa sirrinin təkrarlanmadığını yoxla.
 
+## LAV-204 · Cavabı itmiş qonaq göndərişində cihaz girişini qoru
+
+**Issue:** [#419](https://github.com/fuadoglu/LavbeEtiraf/issues/419). **Asılılıq:** LAV-181. **Qəbul:** OWN-01, OWN-06, CF-06, PWA-03.
+
+İlk 201 cavabını kukilərlə birlikdə itir. Dil dəyişikliyindən sonra dəyişməmiş yazını yenidən yoxla. Cihaz seçimi hər iki cəhddə təsdiqlənibsə, ayrıca yeni sessiya yalnız brauzerə çatmış kuki ilə yazını idarə edə bilir. İmtina və ləğv edilmiş giriş üçün də sınaq apar.
+
 ## LAV-182 · Əsas rəylə birlikdə gizlənən cavablar
 
 **Issue:** [#372](https://github.com/fuadoglu/LavbeEtiraf/issues/372). **Asılılıq:** LAV-146, LAV-171. **Qəbul:** MOD-02, MOD-03, MOD-05, LOC-01.

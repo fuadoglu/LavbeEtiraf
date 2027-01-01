@@ -76,3 +76,9 @@ Müəllif yeni versiyanı yalnız özəl sahiblik təsdiqindən sonra yaradır. 
 - İnteqrasiya testində köhnə moderator formu, eyni revision-a iki approve, approve ilə owner withdraw, approve ilə moderator hide, hide ilə outbox publish, terminal delete ilə köhnə event yarışı MySQL-də yoxlanır. Eyni expected version üzrə yalnız bir qərar keçir; son committed owner withdrawal/hide/delete ictimai oxuda qalibdir. Outbox-ın publish edilməsi üçün xarici HTTP çağırışı DB transaction-dan sonra baş verir.
 
 [Sınaqlar: OWN-01, OWN-02, OWN-03, MOD-01, MOD-02, MOD-03, MOD-04 və OPS-02](../delivery/acceptance.md)
+
+## LAV-204 · İlk cavab itəndə cihaz girişi
+
+Yeni göndərişdə cihaz yaddaşı seçilibsə və brauzerdə əvvəlki cihaz kukisi yoxdursa, Laravel sabit göndəriş heşindən, Worker cari sessiyadan cihaz açarı yaradır. Hər iki halda server yalnız heşi saxlayır. İlk cavab tam itəndə qonaq qaralamanı bərpa edib cihaz seçimini yenidən təsdiqləyir. İlkin sessiya, məzmun, aktiv sahiblik və ilkin cihaz heşi uyğun gələndə cavab eyni kukini yenidən çatdırır. Yeni icazə yazılmır, bərpa sirri təkrarlanmır. Mövcud cihaz kukisi əvəz edilmir.
+
+İlk və ya ikinci cəhddə seçim olmayan, geri alınmış və dəyişdirilmiş icazə üçün kuki yaradılmır. Yeniləmədən əvvəlki Laravel göndərişinin itmiş kukisini yalnız dəyişməmiş ilkin forma açarı ilə yenidən çatdırmaq mümkündür. Saxlanmış köhnə kukilər qüvvədə qalır.

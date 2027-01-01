@@ -176,9 +176,9 @@ class GuestConfessionTest extends TestCase
 
     public function test_remembered_device_lists_only_its_own_confessions_and_device_credential_can_manage_them(): void
     {
-        $this->post('/az/write', $this->payload('submission-key-'.str_repeat('d', 32)) + ['remember_device' => '1'])->assertCreated();
+        $created = $this->post('/az/write', $this->payload('submission-key-'.str_repeat('d', 32)) + ['remember_device' => '1'])->assertCreated();
         $first = Confession::query()->firstOrFail()->load('ownership');
-        $deviceToken = rtrim(strtr(base64_encode(hash_hmac('sha256', 'remembered-device|'.'submission-key-'.str_repeat('d', 32), (string) config('app.key'), true)), '+/', '-_'), '=');
+        $deviceToken = $created->getCookie('lavbe_device')->getValue();
         $this->withCookie('lavbe_device', $deviceToken)->post('/az/write', $this->payload('submission-key-'.str_repeat('e', 32)) + ['remember_device' => '1'])
             ->assertCreated();
         $second = Confession::query()->whereKeyNot($first->id)->firstOrFail()->load('ownership');
@@ -325,6 +325,87 @@ class GuestConfessionTest extends TestCase
         // A valid attempt is never an ownership grant after revocation.
         Confession::query()->sole()->ownership()->update(['session_token_hash' => str_repeat('0', 64)]);
         $this->post('/fr/write', $retry)->assertConflict()->assertDontSee($secret[1]);
+    }
+
+    public function test_remembered_retry_after_a_lost_response_restores_access_in_a_new_session(): void
+    {
+        [$key, $attempt] = $this->attemptForm();
+        $original = $this->payload($key) + ['content_locale' => 'az', 'remember_device' => '1'];
+        $lost = $this->post('/az/write', $original)->assertCreated()->assertCookie('lavbe_device');
+        $story = Confession::query()->sole();
+        $before = $story->ownership->getAttributes();
+
+        // Keep only the session from GET. Neither the body nor the cookie from the 201 arrived.
+        [$fresh] = $this->attemptForm('fr');
+        $this->assertTrue($fresh !== $key);
+        $retry = ['draft_attempt' => $attempt, 'idempotency_key' => $fresh] + $original;
+        $received = $this->post('/fr/write', $retry)->assertOk()->assertViewIs('confessions.duplicate')
+            ->assertDontSee('recovery-code')->assertCookie('lavbe_device');
+        $device = $received->getCookie('lavbe_device');
+        $this->assertTrue($device->isHttpOnly() && $device->getExpiresTime() > time());
+        $this->assertTrue(hash_equals($lost->getCookie('lavbe_device')->getValue(), $device->getValue()));
+        $this->assertDatabaseCount('confessions', 1);
+        $this->assertDatabaseCount('confession_revisions', 1);
+        $this->assertDatabaseCount('confession_ownerships', 1);
+        $this->assertTrue($story->ownership->fresh()->getAttributes() === $before);
+
+        $this->withCookie(config('session.cookie'), str_repeat('b', 40));
+        $this->get('/az/my/'.$story->public_id)->assertNotFound();
+        $this->withCookie('lavbe_device', $device->getValue())->get('/fr/my')->assertOk()->assertSee($story->public_id);
+        $this->get('/az/my/'.$story->public_id)->assertOk()->assertSee($original['body']);
+    }
+
+    public function test_device_retry_needs_both_choices_and_an_unchanged_submission_and_owner(): void
+    {
+        [$key, $attempt] = $this->attemptForm();
+        $original = $this->payload($key);
+        $this->post('/az/write', $original)->assertCreated()->assertCookieMissing('lavbe_device');
+        [$fresh] = $this->attemptForm();
+        $this->post('/az/write', ['idempotency_key' => $fresh, 'draft_attempt' => $attempt, 'remember_device' => '1'] + $original)
+            ->assertOk()->assertCookieMissing('lavbe_device');
+        $this->assertNull(Confession::query()->sole()->ownership->device_token_hash);
+
+        [$key, $attempt] = $this->attemptForm();
+        $original = $this->payload($key) + ['remember_device' => '1'];
+        $lost = $this->post('/az/write', $original)->assertCreated()->assertCookie('lavbe_device');
+        $this->assertSame(1, preg_match('/<code dir="ltr">([A-Za-z0-9_-]{43})<\/code>/', $lost->getContent(), $secret));
+        [$fresh] = $this->attemptForm();
+        $retry = ['idempotency_key' => $fresh, 'draft_attempt' => $attempt] + $this->payload($fresh);
+        $this->post('/az/write', $retry)->assertOk()->assertCookieMissing('lavbe_device');
+        $retry['remember_device'] = '1';
+        $this->post('/az/write', ['body' => 'Changed synthetic body'] + $retry)->assertConflict()->assertCookieMissing('lavbe_device');
+        $this->travel(7)->days();
+        $this->post('/az/write', $retry)->assertConflict()->assertCookieMissing('lavbe_device');
+        $this->travelBack();
+
+        $owner = session()->getId();
+        $this->withCookie(config('session.cookie'), str_repeat('f', 40));
+        $this->post('/az/write', $retry)->assertConflict()->assertCookieMissing('lavbe_device');
+        $this->post('/az/my/recover', ['recovery_code' => $secret[1]])->assertOk();
+        $this->withCookie(config('session.cookie'), $owner);
+        $this->post('/az/write', $retry)->assertConflict()->assertCookieMissing('lavbe_device');
+        $this->assertDatabaseCount('confessions', 2);
+    }
+
+    public function test_same_form_retries_preserve_current_and_legacy_device_cookies_without_rebinding(): void
+    {
+        [$key, $attempt] = $this->attemptForm();
+        $original = $this->payload($key) + ['remember_device' => '1'];
+        $first = $this->post('/az/write', $original)->assertCreated()->getCookie('lavbe_device');
+        $replay = $this->post('/az/write', $original)->assertOk()->getCookie('lavbe_device');
+        $this->assertTrue(hash_equals($first->getValue(), $replay->getValue()));
+
+        $legacy = rtrim(strtr(base64_encode(hash_hmac('sha256', 'remembered-device|'.$key, (string) config('app.key'), true)), '+/', '-_'), '=');
+        $ownership = Confession::query()->sole()->ownership;
+        $ownership->update(['device_token_hash' => hash_hmac('sha256', $legacy, (string) config('app.key'))]);
+        $replay = $this->post('/az/write', $original)->assertOk()->getCookie('lavbe_device');
+        $this->assertTrue(hash_equals($legacy, $replay->getValue()));
+
+        [$fresh] = $this->attemptForm();
+        $this->post('/az/write', ['idempotency_key' => $fresh, 'draft_attempt' => $attempt] + $original)
+            ->assertOk()->assertCookieMissing('lavbe_device');
+        $this->assertTrue($ownership->fresh()->device_token_hash === $ownership->device_token_hash);
+        $this->withCookie('lavbe_device', $first->getValue())->post('/az/write', $original)->assertOk()->assertCookieMissing('lavbe_device');
     }
 
     public function test_retry_arriving_first_is_unique_and_foreign_expired_or_invalid_attempts_cannot_submit(): void

@@ -106,17 +106,27 @@ async function newDeviceToken(c: C, seed: string) {
         .replaceAll("/", "_")
         .slice(0, 43);
 }
+// A tentative cookie must never count as proof of an existing grant.
+export async function stagedDevice(c: C, sessionDigest: string) {
+    const current = read(c, device);
+    const token = current ?? (await newDeviceToken(c, sessionDigest));
+    return {
+        hash: await digest("device:" + token),
+        commit() {
+            if (!current) issue(c, device, token);
+        },
+    };
+}
+
 export function deviceHash(c: C, create: true): Promise<string>;
 export function deviceHash(c: C, create: boolean): Promise<string | undefined>;
 export async function deviceHash(c: C, create: boolean) {
-    let token = read(c, device);
-    if (!token && create)
-        token = issue(
-            c,
-            device,
-            await newDeviceToken(c, await sessionHash(c, true)),
-        );
-    return token ? digest("device:" + token) : undefined;
+    const token = read(c, device);
+    if (token) return digest("device:" + token);
+    if (!create) return;
+    const pending = await stagedDevice(c, await sessionHash(c, true));
+    pending.commit();
+    return pending.hash;
 }
 
 // Only the transaction proving a credential may activate a new session. A failed

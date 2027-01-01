@@ -16,7 +16,7 @@ import {
 import { TopicPicker } from "./search-page";
 import {
     csrfToken,
-    deviceHash,
+    stagedDevice,
     freshToken,
     recoveryHash,
     sessionHash,
@@ -877,32 +877,42 @@ async function store(
         "payload:" + JSON.stringify([content.code, revision]),
     );
     const db = c.env.DB;
+    const device = accepts(f.remember_device)
+        ? await stagedDevice(c, session)
+        : null;
     const previous = async () => {
         const prior = await db
             .prepare(
-                "SELECT payload_fingerprint, story IN (" +
-                    granted +
-                    ") AS owned FROM write_revisions WHERE revision=1 AND submission_key_hash=?",
+                `SELECT r.payload_fingerprint, r.story IN (${granted}) AS owned,
+                    EXISTS (SELECT 1 FROM ownership o JOIN stories s ON s.id=o.story
+                        WHERE o.story=r.story AND o.legacy_owner IS NULL
+                        AND o.credential_version=1 AND o.session_hash=? AND o.device_hash=?
+                        AND s.deleted_at IS NULL AND s.status!='deleted') AS remembered
+                 FROM write_revisions r WHERE r.revision=1 AND r.submission_key_hash=?`,
             )
-            .bind(...(await grants(c)).stories, key)
-            .first<{ payload_fingerprint: string; owned: number }>();
+            .bind(
+                ...(await grants(c)).stories,
+                session,
+                device?.hash ?? null,
+                key,
+            )
+            .first<{
+                payload_fingerprint: string;
+                owned: number;
+                remembered: number;
+            }>();
         if (!prior) return;
-        return message(
-            c,
-            l,
-            prior.owned && prior.payload_fingerprint === fingerprint
-                ? 200
-                : 409,
-            marker,
-        );
+        if (!prior.owned || prior.payload_fingerprint !== fingerprint)
+            return message(c, l, 409, marker);
+        // A lost 201 may have taken the first Set-Cookie with it. Only
+        // deliver that same grant, never create or rotate one on replay.
+        if (prior.remembered) device?.commit();
+        return message(c, l, 200, marker);
     };
     if (attempts.length) {
         const prior = await previous();
         if (prior) return prior;
     }
-    const device = accepts(f.remember_device)
-        ? await deviceHash(c, true)
-        : null;
     const publicId = crypto.randomUUID(),
         recovery = freshToken();
     const recoveryDigest = await recoveryHash(c, recovery);
@@ -946,8 +956,14 @@ async function store(
                     .prepare(
                         "INSERT INTO ownership(story,session_hash,device_hash,recovery_hash) SELECT id,?,?,? FROM stories WHERE public_id=?",
                     )
-                    .bind(session, device, recoveryDigest, publicId),
+                    .bind(
+                        session,
+                        device?.hash ?? null,
+                        recoveryDigest,
+                        publicId,
+                    ),
             ]);
+            device?.commit();
             return receipt(c, l, content, publicId, alias, recovery, marker);
         } catch (error) {
             if (
