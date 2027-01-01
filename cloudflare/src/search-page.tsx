@@ -252,6 +252,7 @@ function Search({
                 data-failure={l.ui.service_unavailable}
                 data-limited={l.guest.write_too_many}
                 data-expired={l.ui.session_expired}
+                data-refresh={l.write.validation_refresh}
                 hidden
             ></p>
             <form

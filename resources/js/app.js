@@ -1058,6 +1058,7 @@
                 // A failed fetch may already count against the shared search limit.
                 if (!request.signal.aborted && error) {
                     error.textContent = status === 429 ? error.dataset.limited
+                        : status === 403 ? error.dataset.refresh
                         : status === 419 ? error.dataset.expired : error.dataset.failure;
                     error.hidden = false;
                     error.focus();

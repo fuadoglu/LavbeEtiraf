@@ -60,7 +60,7 @@ test('failed searches keep the form and only retry after another submit', async 
     const origin = 'https://example.test';
     let submit, requests = 0, native = 0, focused = 0, busy = false;
     const error = {
-        dataset: { limited: 'wait', expired: 'expired', failure: 'retry' },
+        dataset: { limited: 'wait', expired: 'expired', refresh: 'refresh', failure: 'retry' },
         focus() { focused++; },
     };
     const page = {
@@ -89,7 +89,7 @@ test('failed searches keep the form and only retry after another submit', async 
             return { status, ok: false };
         },
     });
-    for (const [code, expected] of [[429, 'wait'], [503, 'retry'], [419, 'expired'], [0, 'retry']]) {
+    for (const [code, expected] of [[429, 'wait'], [503, 'retry'], [419, 'expired'], [403, 'refresh'], [0, 'retry']]) {
         const before = requests;
         status = code;
         await submit({ target: form, preventDefault() {} });
