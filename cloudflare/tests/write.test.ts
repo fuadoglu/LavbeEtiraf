@@ -762,6 +762,49 @@ test("general pages expire local drafts across tabs without losing live editor t
     }
 });
 
+test("only a matching, unchanged device grant can be delivered again", async () => {
+    const first = await start();
+    first.data.set("remember_device", "1");
+    const lost = await first.post();
+    expect(lost.status).toBe(201);
+    const initial = cookies(lost)[device];
+    expect(!!initial).toBe(true);
+    const retry = new URLSearchParams(first.data);
+    retry.set("draft_attempt", first.attempt);
+    retry.set("idempotency_key", (await start()).data.get("idempotency_key")!);
+    const check = async (
+        body: URLSearchParams,
+        status: number,
+        reissued = false,
+    ) => {
+        const response = await first.post(body);
+        expect(response.status).toBe(status);
+        const received = cookies(response)[device];
+        expect(reissued ? received === initial : !received).toBe(true);
+    };
+    await check(retry, 200, true);
+    await check(first.data, 200, true);
+    first.saved[device] = initial;
+    await check(retry, 200);
+    delete first.saved[device];
+    const declined = new URLSearchParams(retry);
+    declined.delete("remember_device");
+    await check(declined, 200);
+    const changed = new URLSearchParams(first.data);
+    changed.set("title", "Different title");
+    await check(changed, 409);
+    changed.set("draft_attempt", first.attempt);
+    await check(changed, 409);
+    await env.db.prepare("UPDATE ownership SET credential_version=2").run();
+    await check(retry, 200);
+    await env.db
+        .prepare("UPDATE ownership SET session_hash=NULL,device_hash=NULL")
+        .run();
+    await check(retry, 409);
+    await check(first.data, 409);
+    expect(await count("stories")).toBe(1);
+});
+
 test("a draft retry shares the original uniqueness constraint but cannot replace owner proof", async () => {
     const first = await start();
     const other = await start();
@@ -792,6 +835,11 @@ test("a draft retry shares the original uniqueness constraint but cannot replace
     expect(duplicate.includes(first.data.get("body")!)).toBe(false);
     for (const name of ["stories", "ownership", "write_revisions"])
         expect(await count(name)).toBe(1);
+    // A retry cannot upgrade an originally session-only submission.
+    retry.set("remember_device", "1");
+    const optedInLater = await first.post(retry);
+    expect(optedInLater.status).toBe(200);
+    expect(device in cookies(optedInLater)).toBe(false);
     retry.set("title", "Synthetic edited title");
     expect((await first.post(retry)).status).toBe(409);
     retry.set("title", first.data.get("title")!);
@@ -815,23 +863,29 @@ test("an opted-in draft survives a lost 201, reload and interface language chang
         const page = await browser.newPage({ serviceWorkers: "block" });
         const statuses: number[] = [];
         let drop = true;
-        await page.route("**/*", async (route) => {
-            if (
-                !route
-                    .request()
-                    .url()
-                    .startsWith(base + "/")
-            )
-                return route.abort();
-            if (route.request().method() !== "POST") return route.continue();
-            const result = await route.fetch({ maxRedirects: 0 });
-            statuses.push(result.status());
-            if (drop) {
-                drop = false;
-                return route.abort();
-            }
-            return route.fulfill({ response: result });
+        page.on("response", (response) => {
+            if (response.request().method() === "POST")
+                statuses.push(response.status());
         });
+        await page.route("**/*", async (route) => {
+            const request = route.request();
+            if (!request.url().startsWith(base + "/")) return route.abort();
+            if (request.method() !== "POST" || !drop) return route.continue();
+            drop = false;
+            // route.fetch() can apply Set-Cookie even if the page never sees
+            // the response. Deliver the request outside the browser cookie jar.
+            const result = await env.mf.dispatchFetch(request.url(), {
+                method: "POST",
+                headers: await request.allHeaders(),
+                body: request.postData(),
+                redirect: "manual",
+            });
+            statuses.push(result.status);
+            await result.body?.cancel();
+            return route.abort();
+        });
+        const remembered = async () =>
+            (await page.context().cookies(base)).find((c) => c.name === device);
         await page.goto(base + "/az/write");
         const raw = await page.inputValue("input[name=idempotency_key]");
         const form = page.locator(".confession-write-form");
@@ -843,9 +897,11 @@ test("an opted-in draft survives a lost 201, reload and interface language chang
         await page.fill("#body", body);
         await page.fill("#title", "Synthetic retry");
         await page.check("[data-draft-opt-in]");
+        await page.check("[name=remember_device]");
         await submit();
         await page.waitForSelector("[data-confession-draft]:not([aria-busy])");
         expect(statuses).toEqual([201]);
+        expect(!!(await remembered())).toBe(false);
         expect(await count("stories")).toBe(1);
         expect(
             await page.evaluate(
@@ -862,6 +918,8 @@ test("an opted-in draft survives a lost 201, reload and interface language chang
         expect(await page.inputValue("#body")).toBe(body);
         expect(await page.inputValue("#content_locale")).toBe("az");
         expect(await page.isChecked("#age_confirmed")).toBe(false);
+        expect(await page.isChecked("[name=remember_device]")).toBe(false);
+        await page.check("[name=remember_device]");
         expect(statuses).toEqual([201]);
         await submit();
         await page.waitForSelector(".submission-result");
@@ -874,6 +932,19 @@ test("an opted-in draft survives a lost 201, reload and interface language chang
         ).toBeNull();
         for (const name of ["stories", "ownership", "write_revisions"])
             expect(await count(name)).toBe(1);
+
+        // A fresh session must be able to manage the story using only the
+        // device cookie actually delivered to Chromium on the retry.
+        const id = await env.db
+            .prepare("SELECT public_id FROM stories")
+            .first<string>("public_id");
+        const owner = base + "/az/my/" + id;
+        const cookie = await remembered();
+        expect((await env.mf.dispatchFetch(owner)).status).toBe(404);
+        const restored = await env.mf.dispatchFetch(owner, {
+            headers: { Cookie: cookie ? device + "=" + cookie.value : "" },
+        });
+        expect(restored.status).toBe(200);
 
         // Editing after another lost response must not silently create a
         // second story. Starting over only prepares a new, unsent form.

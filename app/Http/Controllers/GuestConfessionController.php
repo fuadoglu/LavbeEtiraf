@@ -277,7 +277,7 @@ class GuestConfessionController extends Controller
         }
         $accountOwnerId = $staffSubmission ? $request->user()->id : null;
         $rememberDevice = $accountOwnerId === null && $request->boolean('remember_device');
-        $deviceToken = $rememberDevice ? ($request->cookie('lavbe_device') ?: $this->deviceTokenForSubmission($data['idempotency_key'])) : null;
+        $deviceToken = $rememberDevice ? ($request->cookie('lavbe_device') ?: $this->deviceTokenForSubmission($idempotencyHash)) : null;
         $sessionTokenHash = $this->keyedHash($request->session()->getId());
         $fingerprint = $this->keyedHash(json_encode([
             'locale' => $contentLocale,
@@ -357,12 +357,27 @@ class GuestConfessionController extends Controller
         }
 
         $response = $this->privateView('confessions.duplicate', ['confession' => $confession]);
-        $savedDeviceHash = $confession->ownership?->device_token_hash;
-        if ($deviceToken !== null && is_string($savedDeviceHash) && hash_equals($savedDeviceHash, $this->keyedHash($deviceToken))
-            && $request->cookie('lavbe_device') !== $deviceToken) {
-            $secure = $request->isSecure() || app()->environment('production');
-            $response->headers->setCookie(cookie('lavbe_device', $deviceToken, (int) config('lavbe.cookies.owner_minutes'), '/', null, $secure, true, false, 'strict'));
+        $ownership = $confession->ownership;
+        if ($deviceToken === null || $request->hasCookie('lavbe_device') || ! is_string($ownership->device_token_hash)
+            || (int) $ownership->credential_version !== 1
+            || ! hash_equals((string) $ownership->session_token_hash, $this->keyedHash($request->session()->getId()))) {
+            return $response;
         }
+
+        // A retry can resend only the original device cookie. Never replace a stored grant.
+        if (! hash_equals($ownership->device_token_hash, $this->keyedHash($deviceToken))) {
+            // Older submissions used the raw form key, available only on a same-form retry.
+            $originalKey = $request->input('idempotency_key');
+            if (! hash_equals($idempotencyHash, $this->keyedHash($originalKey))) {
+                return $response;
+            }
+            $deviceToken = $this->deviceTokenForSubmission($originalKey, legacy: true);
+            if (! hash_equals($ownership->device_token_hash, $this->keyedHash($deviceToken))) {
+                return $response;
+            }
+        }
+        $secure = $request->isSecure() || app()->environment('production');
+        $response->headers->setCookie(cookie('lavbe_device', $deviceToken, (int) config('lavbe.cookies.owner_minutes'), '/', null, $secure, true, false, 'strict'));
 
         return $response;
     }
@@ -667,9 +682,12 @@ class GuestConfessionController extends Controller
         return rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
     }
 
-    private function deviceTokenForSubmission(string $idempotencyKey): string
+    private function deviceTokenForSubmission(string $submission, bool $legacy = false): string
     {
-        return rtrim(strtr(base64_encode(hash_hmac('sha256', 'remembered-device|'.$idempotencyKey, (string) config('app.key'), true)), '+/', '-_'), '=');
+        // The signed draft carries the original submission digest across form and locale changes.
+        $scope = $legacy ? 'remembered-device|' : 'remembered-device-v2|';
+
+        return rtrim(strtr(base64_encode(hash_hmac('sha256', $scope.$submission, (string) config('app.key'), true)), '+/', '-_'), '=');
     }
 
     private function deviceTokenForRecovery(string $recoveryCode): string
