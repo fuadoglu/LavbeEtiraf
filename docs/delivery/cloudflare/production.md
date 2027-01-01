@@ -225,3 +225,20 @@ Yayımdan sonra administrator panelində [Discover göstəricilərini](../search
 Discover üçün növbəti cəhd adi gözləmə, növbəti Sakit okean gününün 08:05 UTC həddi və etibarlı `Retry-After` vaxtından ən gec olanına çatmış ilk planlı icrada edilir. Saniyə ilə verilən müddət cavabın qəbul edildiyi andan hesablanır. HTTP tarixi mütləq vaxtdır. Digər hesabatların qrafiki dəyişmir.
 
 Veb hesabatının hər səhifəsində `error` sahəsi olan HTTP 200 cavabı natamam idxal sayılır. İlk səhifənin sətirləri ayrıca yazılmır. Əvvəlki uğurlu məlumat, göstəricilər və son uğur vaxtı qalır. `{}` və `{"rows":[]}` etibarlı boş səhifələrdir. Yeni icazə və ya miqrasiya tələb edilmir.
+
+## LAV-211 · Redaksiya arxivinin oxunuşu
+
+[İş #432](https://github.com/fuadoglu/LavbeEtiraf/issues/432) · CF-02, CF-10. 1 yanvar 2027-ci ildə 20:45 və 20:47 UTC-də 19 səhifəli sorğu 59 793 sətir oxudu. 18:36 və 18:44 UTC-də də eyni forma göründü. Hər iki interval arxivi təkrarlara qarşı yoxlayan xarici redaksiya tapşırığının icrası ilə üst-üstə düşür. Tapşırıqda eyni sütunlar və filtr var. Auditdə D1 API sorğuları Cloudflare MCP vasitəsilə gəlib. Tətbiqin axtarışına, lentinə, cron-a və sxemə dəyişiklik lazım olmadı.
+
+### Oxu qaydası
+
+- Avtomatlaşdırmanın arxiv addımında bu iki SELECT-i parametr bağlayaraq işlət. Tapşırığın saxlanmış mətnini ayrıca yoxla. Worker yayımı kənar tapşırığı yeniləmir.
+- Bütün oxunuşlar üçün bir UTC vaxtı götür (`YYYY-MM-DD HH:MM:SS`). [Səhifə](../../../cloudflare/operations/archive-page.sql) üçün ilk parametr əvvəl boş sətir, növbəti çağırışlarda son açıq ID-dir. İkinci parametr sabit vaxtdır. 100-dən az nəticədə dayan. Dəqiq 100-ün qatında son boş səhifəni də yoxla.
+- `CROSS JOIN` əvvəl mövcud unikal açıq açar indeksində irəliləməyə imkan verir. `searchable_stories` təsdiqlənmiş cari versiyanı yoxlayır. Vaxt sərhədi gələcək nəşrləri kənarda saxlayır.
+- Sonda [nəzarət sorğusuna](../../../cloudflare/operations/archive-check.sql) eyni vaxtı ver. Sayı, sıralanmış ID-ləri, nəşr, görünürlük və alt mövzu versiyalarını tutuşdur. Ayrı oxunuşlar vahid tranzaksiya deyil. Uyğunsuzluq, kəsilmə, xəta və ya irəliləməyən kursor zamanı natamam siyahı ilə işləmə. Yalnız tam yoxlanmış açıq arxivə keç və ya dayan. Mətn, açar və sorğu parametrlərini jurnala çıxarma.
+
+### Yoxlama
+
+`cloudflare/` altında `npm run build` və `npx vitest run tests/archive-read.test.ts --disableConsoleIntercept` işlət. 1 575 sintetik qeyddə əvvəlki OFFSET planı 50 400 sətir, yeni səhifələr 4 725, ayrıca yoxlama 4 725 sətir oxudu. Hər yeni mərhələ üçün hədd qeydlərin sayının dörd qatıdır. Yazma sayı sıfırdır. Test gizlətmə, silinmə, bərpa, geri çəkilmə, təsdiq, vaxt sərhədi və son səhifəni əhatə edir.
+
+Canlıda yalnız aqreqat sınaq aparıldı. 16 səhifə və yekun yoxlama ayrı-ayrılıqda 1 573 qeyd saydı və hər biri 4 721 sətir oxudu. Məzmun çıxarılmadı, yazma olmadı. Bu ölçü planlı icranın nəticəsi deyil. Növbəti tam icrada D1 sorğu qruplarını və tamamlanma statusunu tutuşdur. OFFSET təkrarlanarsa, tapşırığın arxiv addımını bu şablonlarla müqayisə et. Xəta zamanı natamam arxivdən istifadəyə icazə vermə.
