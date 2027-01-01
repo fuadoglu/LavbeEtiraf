@@ -80,6 +80,8 @@ Admin hesabatı heyətin qərar və gözləmə göstəricilərini, açıq şikay
 
 Əsas lentdə mövzu seçərkən oxucu hər kateqoriyada həmin dil və filtr üzrə neçə etiraf oxuya biləcəyini görür. Bu say açıq yazılara əsaslanır. İndeksləmə üçün fərqli mətnlər ayrıca hesablanır. Kateqoriyada bir–dörd yazı varsa, oxucu oradan daha geniş lentə keçə bilir.
 
+Axtarış nəticəsinin önbaxışı uyğun sözün orijinal yazılışını və vurğusunu saxlayır. Mətnin hər iki kənarında yerə sığmayan emoji və ya birləşən işarəli hərf bütöv buraxılır. Kəsilmiş hissəni üç nöqtə göstərir.
+
 Sözlə axtarış nəticəsiz qaldıqda sistem 12 mövzunun və 72 alt mövzunun həmin dildəki adlarını yoxlayır. Yalnız bir kateqoriya uyğun gəlirsə, onun keçidi əvvəl göstərilir. Azərbaycan dilində “aile” üçün “ailə”, “dostluq” üçün “dost” sözünü ayrıca sınamaq olar. Seçim oxucunundur. Təkrar axtarış POST ilə eyni filtrləri göndərir. Sözlər URL-ə yazılmır və ilkin axtarışın uyğunluq qaydası dəyişmir.
 
 Oxucu lenti boş olan dilin ana səhifəsi əlçatan qalır və indeksə təklif edilmir. Məzmun görünən kimi kəşf keçidləri avtomatik yenilənir. Təsdiqlənmiş etirafın bir orijinal dil ünvanı var. Ölkə hesabatı həmin dilin müxtəlif bazarlarda necə tapıldığını göstərir. Hər ölkə üçün süni nüsxə yaradılmır. Təsdiq, reklam uyğunluğu, xarici axtarış motorunun səhifəni tapması, indeksə salması və istifadəçinin klik etməsi ayrı hadisələrdir. Şəxsi səhifələr kəşf mexanizmlərinə daxil edilmir. [İnteqrasiya və ölçmə qaydaları](delivery/search-automation.md) buraxılışdan əvvəl operator tərəfindən yoxlanır.

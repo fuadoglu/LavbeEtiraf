@@ -7,6 +7,7 @@ import { languages } from "../src/data";
 import { searchSuggestion } from "../src/search-suggestions";
 import { preview, searchQuery } from "../src/search";
 import catalog from "../.generated/catalog.json";
+import previewCases from "../../tests/Fixtures/search-preview.json";
 
 const term = "cafe%_!";
 const size = catalog.size;
@@ -554,6 +555,13 @@ test("preview uses locale folding and preserves whole graphemes", () => {
         expect(preview("I", "i", code, 160)).toBeNull();
     }
 });
+
+for (const [name, sample] of Object.entries(previewCases)) {
+    test("preview keeps whole graphemes on both edges: " + name, () => {
+        const { body, query, limit, expected } = sample;
+        expect(preview(body, query, "az", limit)).toEqual(expected);
+    });
+}
 
 test("bounded FTS and unindexed plans agree at the cap and on literal searches", async () => {
     const { mf, db } = await lab(

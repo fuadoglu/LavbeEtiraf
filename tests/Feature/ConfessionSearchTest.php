@@ -6,6 +6,7 @@ use App\Models\Confession;
 use App\Support\Lavbe\SearchPreview;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class ConfessionSearchTest extends TestCase
@@ -28,6 +29,18 @@ class ConfessionSearchTest extends TestCase
                 $this->assertSame($match, SearchPreview::make($body, $term, 160)['match'] ?? null);
             }
         }
+    }
+
+    #[DataProvider('previewCases')]
+    public function test_preview_keeps_whole_graphemes_at_both_edges(string $body, string $query, int $limit, array $expected): void
+    {
+        app()->setLocale('az');
+        $this->assertSame($expected, SearchPreview::make($body, $query, $limit));
+    }
+
+    public static function previewCases(): array
+    {
+        return json_decode(file_get_contents(__DIR__.'/../Fixtures/search-preview.json'), true, flags: JSON_THROW_ON_ERROR);
     }
 
     public function test_search_indexes_literal_fragments_and_tracks_visibility(): void

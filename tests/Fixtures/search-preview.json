@@ -1,0 +1,54 @@
+{
+    "partial flag on the left without reallocating its budget": {
+        "body": "🇦🇿X123456", "query": "x", "limit": 7,
+        "expected": { "before": "…", "match": "X", "after": "12345…" }
+    },
+    "partial flag on the right": {
+        "body": "aX1234🇦🇿", "query": "x", "limit": 7,
+        "expected": { "before": "a", "match": "X", "after": "1234…" }
+    },
+    "partial combining sequence on the left": {
+        "body": "e\u0301aX12345678901", "query": "x", "limit": 13,
+        "expected": { "before": "…a", "match": "X", "after": "1234567890…" }
+    },
+    "partial combining sequence on the right": {
+        "body": "aX1234e\u0301z", "query": "x", "limit": 7,
+        "expected": { "before": "a", "match": "X", "after": "1234…" }
+    },
+    "partial ZWJ sequence on the left": {
+        "body": "👩‍💻X12345678901", "query": "x", "limit": 13,
+        "expected": { "before": "…", "match": "X", "after": "1234567890…" }
+    },
+    "partial ZWJ sequence on the right": {
+        "body": "aX123👩‍💻z", "query": "x", "limit": 7,
+        "expected": { "before": "a", "match": "X", "after": "123…" }
+    },
+    "partial Indic conjunct on the left": {
+        "body": "क्षX123456", "query": "x", "limit": 7,
+        "expected": { "before": "…", "match": "X", "after": "12345…" }
+    },
+    "partial Indic conjunct on the right": {
+        "body": "aX123क्ष", "query": "x", "limit": 7,
+        "expected": { "before": "a", "match": "X", "after": "123…" }
+    },
+    "exact fit on both edges": {
+        "body": "🇦🇿Xabcdefg👩‍💻", "query": "x", "limit": 13,
+        "expected": { "before": "🇦🇿", "match": "X", "after": "abcdefg👩‍💻" }
+    },
+    "match fills the entire budget": {
+        "body": "aFooz", "query": "foo", "limit": 3,
+        "expected": { "before": "…", "match": "Foo", "after": "…" }
+    },
+    "ASCII clipping": {
+        "body": "abcdX123456", "query": "x", "limit": 7,
+        "expected": { "before": "…d", "match": "X", "after": "12345…" }
+    },
+    "no preceding text leaves the entire budget for the right": {
+        "body": "X1234567", "query": "x", "limit": 7,
+        "expected": { "before": "", "match": "X", "after": "123456…" }
+    },
+    "original accented match including its combining mark": {
+        "body": "aCafe\u0301b", "query": "cafe", "limit": 11,
+        "expected": { "before": "a", "match": "Cafe\u0301", "after": "b" }
+    }
+}
