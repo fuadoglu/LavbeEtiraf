@@ -23,6 +23,14 @@
         "body": "aX123👩‍💻z", "query": "x", "limit": 7,
         "expected": { "before": "a", "match": "X", "after": "123…" }
     },
+    "partial Indic conjunct on the left": {
+        "body": "क्षX123456", "query": "x", "limit": 7,
+        "expected": { "before": "…", "match": "X", "after": "12345…" }
+    },
+    "partial Indic conjunct on the right": {
+        "body": "aX123क्ष", "query": "x", "limit": 7,
+        "expected": { "before": "a", "match": "X", "after": "123…" }
+    },
     "exact fit on both edges": {
         "body": "🇦🇿Xabcdefg👩‍💻", "query": "x", "limit": 13,
         "expected": { "before": "🇦🇿", "match": "X", "after": "abcdefg👩‍💻" }

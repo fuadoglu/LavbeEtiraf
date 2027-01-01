@@ -51,7 +51,7 @@ Oxucu qeydiyyatı, istifadəçi girişi və izləmə bildirişləri ləğv edili
 
 ## Tətbiqin lokal qurulması
 
-Lokal quraşdırma PHP 8.4 və ya 8.5, Composer 2, `pdo_mysql`, MySQL 8.0+ və ya MariaDB 10.6+ ilə işləyir. Frontend yığımı üçün Python 3 və uyğun Node.js versiyası lazımdır. Node.js 24 ilə yoxlanıb. Əvvəl lokal MySQL-də boş `lavbe` bazası və məhdud hüquqlu istifadəçi yarat. Yeni checkout-da `.env` faylını nümunədən yarat və tətbiq açarını təyin et. Mövcud mühitdə `.env` faylını və onun açarını qoru.
+Lokal quraşdırma PHP 8.4 və ya 8.5, Composer 2, `pdo_mysql`, MySQL 8.0+ və ya MariaDB 10.6+ ilə işləyir. Axtarış önbaxışında birləşmiş hərfləri Worker ilə eyni qaydada ayırmaq üçün PHP-nin `intl` genişlənməsini aktiv et. Frontend yığımı üçün Python 3 və uyğun Node.js versiyası lazımdır. Node.js 24 ilə yoxlanıb. Əvvəl lokal MySQL-də boş `lavbe` bazası və məhdud hüquqlu istifadəçi yarat. Yeni checkout-da `.env` faylını nümunədən yarat və tətbiq açarını təyin et. Mövcud mühitdə `.env` faylını və onun açarını qoru.
 
 ```bash
 composer install --no-interaction --prefer-dist

@@ -21,8 +21,10 @@ final class SearchPreview
         }
 
         // Map the folded match back to whole graphemes in the original text.
-        preg_match_all('/\X/u', $body, $parts);
-        $clusters = $parts[0];
+        $clusters = grapheme_str_split($body);
+        if ($clusters === false) {
+            return null;
+        }
         $foldedOffset = 0;
         $start = null;
         foreach ($clusters as $index => $cluster) {
