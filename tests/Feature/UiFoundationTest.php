@@ -453,6 +453,8 @@ class UiFoundationTest extends TestCase
     public function test_search_preserves_supplementary_characters_up_to_the_code_point_limit(): void
     {
         $form = $this->get('/az/search')->assertOk()->getContent();
+        $this->assertStringContainsString(__('lavbe.search_limit', ['limit' => config('lavbe.limits.search_query')], 'az'), $form);
+        $this->assertStringContainsString('data-search-limit="120"', $form);
         $this->assertDoesNotMatchRegularExpression('/<input[^>]*id="feed-search"[^>]*maxlength=/i', $form);
         foreach ([str_repeat('𠮷', 61), str_repeat('a', 119).'𠮷', str_repeat('𠮷', 120)] as $term) {
             $this->post('/az/search', ['q' => $term])->assertOk()

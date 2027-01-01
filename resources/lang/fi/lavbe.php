@@ -30,6 +30,7 @@ return [
     'browse_topics' => 'Selaa aiheita',
     'search_label' => 'Hakusana',
     'search_submit' => 'Hae',
+    'search_limit' => 'Enintään :limit merkkiä.',
     'search_hint' => 'Hae otsikoista ja tarinoista esimerkiksi sanoilla ”muutto” tai ”ystävyys”. Voit myös valita pelkän aiheen ja jättää hakukentän tyhjäksi.',
     'search_results' => 'Hakutulokset',
     'search_retry_hint' => 'Kokeile toista aihetta, lyhyempää sanaa tai toista kirjoitusasua.',

@@ -30,6 +30,7 @@ return [
     'browse_topics' => 'Themen entdecken',
     'search_label' => 'Suchbegriff',
     'search_submit' => 'Suchen',
+    'search_limit' => 'Höchstens :limit Zeichen.',
     'search_hint' => 'Suche in Titeln und Texten, etwa nach „Umzug“ oder „Freundschaft“. Du kannst auch einfach ein Thema wählen und das Suchfeld leer lassen.',
     'search_results' => 'Ergebnisse',
     'search_retry_hint' => 'Wähle ein anderes Thema oder versuche es mit einem kürzeren Wort oder einer anderen Schreibweise.',

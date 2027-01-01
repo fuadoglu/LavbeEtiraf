@@ -152,6 +152,12 @@ class DocsTests(unittest.TestCase):
         report, _, _ = verify(self.root)
         self.assertTrue(any("resources/lang/ja/lavbe.php: feed translation keys differ" in error for error in report.errors))
 
+    def test_search_limit_requires_dynamic_value(self):
+        path = self.root / "resources/lang/az/lavbe.php"
+        path.write_text(path.read_text(encoding="utf-8").replace(":limit", "120"), encoding="utf-8")
+        report, _, _ = verify(self.root)
+        self.assertTrue(any("az/lavbe.php: search_limit needs one" in error for error in report.errors))
+
     def test_guest_ui_translation_contract_fails_when_key_is_missing(self):
         path = self.root / "resources/lang/ja/guest.php"
         content = path.read_text(encoding="utf-8")

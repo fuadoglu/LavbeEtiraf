@@ -30,6 +30,7 @@ return [
     'browse_topics' => 'Gå på opdagelse i emnerne',
     'search_label' => 'Søgeord',
     'search_submit' => 'Søg',
+    'search_limit' => 'Højst :limit tegn.',
     'search_hint' => 'Søg i titler og fortællinger, f.eks. efter »flytning« eller »venskab«. Du kan også nøjes med at vælge et emne.',
     'search_results' => 'Resultater',
     'search_retry_hint' => 'Vælg et andet emne, eller prøv et kortere ord eller en anden stavemåde.',
