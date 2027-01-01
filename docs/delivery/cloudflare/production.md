@@ -208,3 +208,7 @@ WHERE typeof(encrypted_details)='text' AND encrypted_details LIKE 'expired:v1:%'
 LAV-201 mövcud Search Console bağlantısından istifadə edir. İctimai Worker-də əvvəlki resurs və yalnız oxu icazəsi qalır. Əlavə açar, Cloudflare trigger-i və D1 miqrasiyası tələb olunmur. İlk uyğun planlı icrada, sonra növbəti Sakit okean günündə 08:05 UTC-dən etibarən bir sorğu edilir. Kvota və daha gec təkrar cəhd vaxtı qorunur. `search_sync` daxilində `discover` işi ayrıca saxlanılır. `search_daily` cədvəlində `discover:` ilə başlayan resurs açarı yalnız bu hesabat üçündür. Sətirlər markerlə eyni D1 paketində və cari icra icazəsi ilə yazılır.
 
 Yayımdan sonra administrator panelində [Discover göstəricilərini](../search-automation.md#google-discover) seçilmiş Search Console resursu və tarixlərlə tutuşdurun. Google hesabat verməyibsə bunu sıfır trafik kimi qeydə almayın. Geri dönüş əvvəlki Worker versiyası ilə mümkündür. Əvvəlki versiya ayrıca açarları oxumur.
+
+## LAV-206 · Açıq oxu üçün hazırlıq
+
+`public-v1` və `readonly-v1` rejimlərində `/ready` lentin görünürlük və kart sorğusunu `LIMIT 0` ilə hazırlayır. Bu yoxlama yazıları oxumadan müəllif, təsdiqlənmiş versiya, sahiblik, rəy və davam asılılıqlarını yoxlayır. Sxem natamamdırsa cavab 503 və `no-store` olur. Sxemin detallarını cavaba yazmaq olmaz. Trafiki açmazdan əvvəl sxemi bərpa et, sonra `/ready`, dil lenti, açıq etiraf və `/sitemap.xml` üçün 200 cavabını ayrıca yoxla.
