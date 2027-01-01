@@ -49,3 +49,9 @@ Canonical HTML səhifələri öz nömrəli URL-sinə işarə edir. Feed fragment
 Lent keçidlərində standart sıra və ilk səhifə yazılmır. GET və HEAD sorğularında `sort=new`, `page=1` və köhnə `?category=…` variantları yalnız dil, kateqoriya, alt mövzu və səhifə yoxlandıqdan sonra bir 301 ilə təmizlənir. UTM qəbul ünvanında qalır. Daxili səhifələmə və canonical onu daşımır. Təkrar və ya massiv şəklində göndərilən naviqasiya açarları 404 alır. `/topic/{category}` dil seçimindən asılı olduğu üçün cavab ümumi keşə yazılmır. Standart sıra ana səhifənin lələk ikonundan istifadə edir. Həftə və məşhur lentin öz ikonları qalır.
 
 Köhnə `/{locale}/fiction` və kateqoriya variantı eyni dildə uyğun ümumi lentə keçir. Onların tarixi səhifə nömrələri ümumi lentdə eyni seçməyə uyğun gəlmir. Fərdi etiraf UUID-ləri və imzalı reklam yoxlaması dəyişmir. Ekvivalenti məlum olmayan ünvanlara kütləvi yönləndirmə yoxdur.
+
+## LAV-208 · Alt mövzu lenti
+
+Laravel və Worker cari dil, kateqoriya və alt mövzu daxilində görünən qeydləri `content_hash` üzrə qruplaşdırır. Hər qrupdan ən kiçik ID-li etiraf seçilir. Həftə süzgəci və populyarlıq sırası bundan sonra tətbiq olunur. Həmin etiraf gizlədilsə, növbəti görünən nüsxə onun yerini tutur.
+
+Səhifənin mövcudluğu, ümumi say, növbəti keçid və standart ünvana yönləndirmə eyni seçimi istifadə edir. 13 etirafdan yalnız 12-si fərqli mətn daşıyırsa, ikinci səhifə həm adi, həm də `sort=new` variantında 404 qaytarır. 13-cü fərqli mətn əlavə ediləndə ikinci səhifə 200, `sort=new` variantı həmin səhifəyə 301 qaytarır. Kateqoriya lenti və fərdi etiraf ünvanları bu qruplaşdırmadan asılı deyil.

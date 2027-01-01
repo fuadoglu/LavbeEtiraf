@@ -753,6 +753,12 @@ Manifest sorğusunu sessiyadan ayır. Yanlış şifrə və koddan sonra [giriş 
 
 17 dil üçün ölkə üzrə axtarış ifadələrini araşdır, menyu adı ilə SEO başlığını ayır. Sabit 12 kateqoriyanı qoruyaraq onların altında avtomatik alt mövzu seçimi, redaktor düzəlişi və ilk açıq yazıdan oxuma keçidi yarat. Yazısız mövzuları da ideya kimi göstər. İndeksləməyə yalnız kifayət qədər fərqli, açıq yazısı olan səhifələri təklif et. Etiraf və axtarış formalarına könüllü alt mövzu seçimi əlavə et. Yazı seçimində moderator düzəlişini, müəllif seçimini və sonra avtomatik uyğunluğu nəzərə al.
 
+## LAV-208 · Alt mövzu lentinin səhifələməsini və yönləndirməsini uyğunlaşdır
+
+**Issue:** [#423](https://github.com/fuadoglu/LavbeEtiraf/issues/423). **Asılılıq:** LAV-121. **Qəbul:** CF-05, SEO-19, DISC-04.
+
+Alt mövzu səhifəsi hər fərqli mətn üçün cari dildə və həmin mövzuda görünən ən kiçik ID-li etirafı seçir. Sıralama, həftə süzgəci, səhifə sayı və standart ünvana keçid həmin seçimə əsaslanır. Kateqoriya lenti dəyişmir.
+
 ## LAV-126 · Yayımlanmış etiraflar və ilk girişdə kuki seçimləri
 
 **Issue:** [#262](https://github.com/fuadoglu/LavbeEtiraf/issues/262). **Asılılıq:** LAV-119, LAV-120. **Qəbul:** MOD-18, UI-42, UI-32, ADV-10, READ-04, SEARCH-01.

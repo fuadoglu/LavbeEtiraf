@@ -188,14 +188,21 @@ app.on(
             path = pathname.slice(language.segment.length + 1);
         const where =
             (cat ? " AND category_key=?" : "") +
-            (sub ? " AND subtopic=?" : "") +
-            (sort === "weekly" ? " AND published_at>=?" : "");
+            (sub ? " AND subtopic=?" : "");
+        const week = sort === "weekly" ? " AND published_at>=?" : "";
         const order =
             sort === "popular"
                 ? " ORDER BY active_supports*?+commenters*? DESC,published_at DESC,id DESC LIMIT ? OFFSET ?"
                 : byNewest;
         const predicates = " WHERE locale=? AND " + visible + where;
-        const scope = " FROM stories" + predicates;
+        // Match Subtopics::stories before filtering the week or sorting.
+        // Imported BIGINT ids are zero-padded, so MIN also preserves their order.
+        const scope = sub
+            ? " FROM stories WHERE id IN (SELECT MIN(id) FROM stories" +
+              predicates +
+              " GROUP BY content_hash)" +
+              week
+            : " FROM stories" + predicates + week;
         const filters = [
             language.code,
             now,
