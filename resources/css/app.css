@@ -324,6 +324,8 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 .language-menu[open] summary { background: var(--hint); }
 .language-current-name { white-space: nowrap; }
 .language-picker { position: absolute; inset-inline-end: max(.75rem, calc((100vw - 72rem) / 2)); top: calc(100% + .3rem); display: grid; gap: .5rem; width: min(21rem, calc(100vw - 1.5rem)); max-height: 65dvh; grid-template-rows: auto auto minmax(0, 1fr); padding: 1rem; border: 1px solid var(--line); border-radius: .9rem; background: var(--surface-raised); box-shadow: var(--shadow); }
+.language-picker:has([data-language-search][hidden]) { grid-template-rows: minmax(0, 1fr); }
+.language-picker > [hidden] { display: none; }
 .language-picker input { width: 100%; padding: .6rem; border: 1px solid var(--edge); border-radius: .5rem; }
 .language-options { overflow-y: auto; overscroll-behavior: contain; padding: .3rem; }
 .language-options button { width: 100%; min-height: 2.8rem; padding: .5rem; text-align: start; cursor: pointer; border-radius: .4rem; }

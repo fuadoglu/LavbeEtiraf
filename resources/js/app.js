@@ -822,6 +822,10 @@
             if (matches.length === 1) matches[0].click();
             else matches[0]?.focus();
         });
+        // Until the Enter handler is ready, expose only explicit locale buttons.
+        for (const label of languageSearch.labels ?? []) label.hidden = false;
+        languageSearch.disabled = false;
+        languageSearch.hidden = false;
     }
 
     const themeButton = document.querySelector('[data-theme-toggle]');

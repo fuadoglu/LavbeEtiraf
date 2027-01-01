@@ -19,8 +19,8 @@
             <form method="post" action="{{ route('locale.select', ['locale' => $lavbeLocale['segment']]) }}" class="language-picker" @if(request()->routeIs('confessions.public')) data-story-switch="{{ __('notebook.switch') }}" @endif>
                 @csrf
                 <input type="hidden" name="return_to" value="{{ request()->getRequestUri() }}">
-                <label for="locale-search">{{ __('navigation.language_search') }}</label>
-                <input id="locale-search" type="search" data-language-search autocomplete="off">
+                <label for="locale-search" hidden>{{ __('navigation.language_search') }}</label>
+                <input id="locale-search" type="search" data-language-search hidden disabled autocomplete="off">
                 <div class="language-options" data-language-options data-nosnippet>
                     @foreach(app(App\Support\Lavbe\LocaleRegistry::class)->all() as $language)
                         <button type="submit" name="locale" value="{{ $language['segment'] }}" lang="{{ $language['code'] }}" dir="{{ $language['dir'] }}" data-language-option data-search="{{ mb_strtolower(implode(' ', app(App\Support\Lavbe\LocaleRegistry::class)->searchableNames($language))) }}" @if(app()->getLocale() === $language['code']) aria-current="true" @endif>

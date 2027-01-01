@@ -319,6 +319,8 @@ class UiFoundationTest extends TestCase
             $html = $this->get($path)->assertOk()->getContent();
             $this->assertSame(1, substr_count($html, 'class="icon-button header-search"'));
             $this->assertStringNotContainsString('class="button button-secondary feed-search"', $html);
+            $this->assertStringContainsString('data-language-search hidden disabled', $html);
+            $this->assertSame(17, substr_count($html, 'data-language-option '));
             $language = strpos($html, 'class="language-menu"');
             $search = strpos($html, 'class="icon-button header-search"');
             $supported = strpos($html, 'class="icon-button header-supported"');
