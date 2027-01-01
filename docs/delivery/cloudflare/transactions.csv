@@ -19,13 +19,13 @@ app/Http/Controllers/GuestConfessionController.php,129,forgetDevice,DB::transact
 app/Http/Controllers/GuestConfessionController.php,140,forgetDevice,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
 app/Http/Controllers/GuestConfessionController.php,160,forgetDevice,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
 app/Http/Controllers/GuestConfessionController.php,315,store,DB::transaction,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
-app/Http/Controllers/GuestConfessionController.php,413,revise,DB::transaction,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
-app/Http/Controllers/GuestConfessionController.php,414,revise,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
-app/Http/Controllers/GuestConfessionController.php,470,ownerTransition,DB::transaction,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
-app/Http/Controllers/GuestConfessionController.php,471,ownerTransition,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
-app/Http/Controllers/GuestConfessionController.php,617,recover,DB::transaction,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
-app/Http/Controllers/GuestConfessionController.php,618,recover,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
-app/Http/Controllers/GuestConfessionController.php,622,recover,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Http/Controllers/GuestConfessionController.php,414,revise,DB::transaction,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Http/Controllers/GuestConfessionController.php,415,revise,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Http/Controllers/GuestConfessionController.php,471,ownerTransition,DB::transaction,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Http/Controllers/GuestConfessionController.php,472,ownerTransition,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Http/Controllers/GuestConfessionController.php,618,recover,DB::transaction,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Http/Controllers/GuestConfessionController.php,619,recover,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
+app/Http/Controllers/GuestConfessionController.php,623,recover,lockForUpdate,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
 app/Http/Controllers/LegacyTransferController.php,57,verify,DB::transaction,"Sahib və credential_version şərti ilə UPDATE. Sirr rotasiyası, digər sessiyaların ləğvi və audit eyni batch",NOT RUN
 app/Http/Controllers/ModerateSubtopicController.php,24,__invoke,DB::transaction,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
 app/Http/Controllers/ModerateSubtopicController.php,25,__invoke,lockForUpdate,"Aktiv rəyçi, cari versiya və status yoxlaması. Versiya, indeks, görünmə və outbox bir batch",NOT RUN
