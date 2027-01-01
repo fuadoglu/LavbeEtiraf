@@ -619,6 +619,7 @@
         clear.addEventListener('click', () => {
             if ((hasText() || privateInput() || knownRevision) && clear.title && !window.confirm(clear.title + '?')) return;
             if ((knownRevision || blocked) && !forget()) return;
+            resetValidation();
             for (const input of [topic, expectation, byline, schedule, characterInput, title]) {
                 if (input) input.value = '';
             }
@@ -679,6 +680,46 @@
             if (optIn.checked) saveDraft();
             else announce('');
         };
+        const validation = new Map();
+        const resetValidation = () => {
+            for (const clearError of validation.values()) clearError();
+        };
+        const showValidation = result => {
+            let first;
+            for (const invalid of result.querySelectorAll('#write-editor [aria-invalid="true"][name]')) {
+                const input = field(invalid.name);
+                const description = invalid.name === 'age_confirmed'
+                    ? 'age-confirmation-error' : invalid.id + '-description';
+                const message = result.getElementById(description)?.textContent;
+                if (!input?.id || !message || validation.has(input)) continue;
+
+                const error = document.createElement('p');
+                error.className = 'field-error';
+                error.id = input.id + '-server-error';
+                error.setAttribute('role', 'alert');
+                error.textContent = message;
+                const group = input.closest('.form-field');
+                if (group) group.append(error);
+                else (input.closest('.age-confirmation') || input).after(error);
+                input.setAttribute('aria-invalid', 'true');
+                input.setAttribute('aria-describedby', [input.getAttribute('aria-describedby'), error.id].filter(Boolean).join(' '));
+                const clearError = () => {
+                    error.remove();
+                    validation.delete(input);
+                    input.removeEventListener('input', clearError);
+                    input.removeEventListener('change', clearError);
+                    const remaining = input.getAttribute('aria-describedby')?.split(/\s+/).filter(id => id !== error.id);
+                    if (remaining?.length) input.setAttribute('aria-describedby', remaining.join(' '));
+                    else input.removeAttribute('aria-describedby');
+                    input.setAttribute('aria-invalid', String(overLimit.has(input)));
+                };
+                validation.set(input, clearError);
+                input.addEventListener('input', clearError);
+                input.addEventListener('change', clearError);
+                first ??= input;
+            }
+            return first;
+        };
         let sending = false;
         draftForm.addEventListener('submit', async event => {
             if (event?.defaultPrevented) return;
@@ -697,6 +738,9 @@
                 event?.preventDefault();
                 return;
             }
+            resetValidation();
+            const draftStatus = status?.textContent === controls.dataset.saved || failed
+                ? status?.textContent : '';
             sending = true;
             draftForm.setAttribute?.('aria-busy', 'true');
             announce(controls.dataset.sending);
@@ -733,14 +777,10 @@
                 }
                 const receipt = result.querySelector('.submission-result[data-clear-confession-draft="guest"]');
                 if (!response.ok || receipt?.dataset.submission !== submission) {
-                    const invalid = result.querySelector('[aria-invalid="true"][name]');
-                    const message = invalid?.closest('.form-field')?.querySelector('.field-description');
-                    const focus = invalid && field(invalid.name);
-                    if (message && focus) {
+                    const focus = showValidation(result);
+                    if (focus) {
                         draftForm.inert = false;
-                        focus.setAttribute('aria-invalid', 'true');
-                        focus.addEventListener('input', () => focus.setAttribute('aria-invalid', 'false'), { once: true });
-                        announce(message.textContent);
+                        announce(draftStatus);
                         focus.focus();
                         return;
                     }
