@@ -448,6 +448,49 @@ test("only production maintenance and the monotonic heartbeat run on cron", asyn
         await db.prepare("SELECT count(*) n FROM job_queue").first("n"),
     ).toBe(0);
 });
+for (const readonly of [false, true]) {
+    test(`OPS-07: check public read dependencies before traffic (readonly=${readonly})`, async () => {
+        const { session, storage } = await sandbox(readonly);
+        const check = async (status: number) => {
+            const response = await session.dispatchFetch(origin + "/ready");
+            expect(response.status).toBe(status);
+            expect(response.headers.get("Cache-Control")).toContain("no-store");
+            expect(await response.json()).toEqual({
+                status: status === 200 ? "ready" : "unavailable",
+            });
+        };
+        try {
+            await check(200);
+            for (const [remove, restore] of [
+                [
+                    "ALTER TABLE stories RENAME COLUMN author_display_name TO missing_author",
+                    "ALTER TABLE stories RENAME COLUMN missing_author TO author_display_name",
+                ],
+                [
+                    "ALTER TABLE reader_continuations RENAME TO missing_continuations",
+                    "ALTER TABLE missing_continuations RENAME TO reader_continuations",
+                ],
+            ] as const) {
+                await storage.prepare(remove).run();
+                await check(503);
+                await storage.prepare(restore).run();
+                await check(200);
+                for (const path of [
+                    "/az",
+                    "/sitemap.xml",
+                    "/az/confession/" + id,
+                ]) {
+                    const response = await session.dispatchFetch(origin + path);
+                    expect(response.status, path).toBe(200);
+                    expect((await response.text()).length).toBeGreaterThan(0);
+                }
+            }
+        } finally {
+            await session.dispose();
+        }
+    });
+}
+
 test("OPS-07: readiness includes the delivery schema even when only retention runs", async () => {
     const { session, storage } = await sandbox();
     const ready = () => session.dispatchFetch(origin + "/ready");

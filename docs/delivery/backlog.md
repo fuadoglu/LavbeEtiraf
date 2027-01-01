@@ -953,6 +953,12 @@ Sahibin ayrıca tapşırığı ilə [boş D1 bazası və dinamik Worker](cloudfl
 
 [İctimai keçid](cloudflare/production.md) üçün ayrıca Worker qur. Əsas məzmunu, sonrakı dəyişiklikləri, tarixçəni və sayğacları qoru. Şəxsi giriş və administrator səlahiyyəti ayrılır. Pulsuz tarifdən kənara çıxma. Köhnə arxivə toxunma.
 
+## LAV-206 · Worker hazırlıq yoxlamasını açıq oxu sxemi ilə uyğunlaşdır
+
+**Issue:** [#421](https://github.com/fuadoglu/LavbeEtiraf/issues/421). **Asılılıq:** LAV-158. **Qəbul:** OPS-07, CF-12.
+
+Worker `/ready` sorğusu lentin görünürlük şərtini və kartların SQL sorğusunu da yoxlayır. Müəllif sütunu və ya davamlar cədvəli çatışmırsa hər iki iş rejimi 503 qaytarır.
+
 ## LAV-159 · Heyət panelində axtarış və gündəlik işlər
 
 **Issue:** [#328](https://github.com/fuadoglu/LavbeEtiraf/issues/328). **Asılılıq:** LAV-158. **Qəbul:** UI-29, UI-35, UI-36, UI-37, UI-38, CF-04, CF-05.

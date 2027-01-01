@@ -1,7 +1,7 @@
 import {raw} from "hono/html";
 import { Hono } from "hono";
 import type { ReaderApp } from "./grants";
-import { lang } from "./data";
+import { cardQuery, lang, visible } from "./data";
 import { epoch } from "./staff-calendar";
 import catalog from "../.generated/catalog.json";
 
@@ -26,10 +26,18 @@ operations.get("/admin", (c) => c.body(null, 404));
 operations.on(["GET", "PUT"], "/storage/*", (c) => c.body(null, 403));
 operations.get("/ready", async (c) => {
     try {
-        // Preparation checks detect incomplete schema even before the first staff login.
+        // Compile the same visibility and card projections as the feed, without reading rows.
+        const now = c.get("now");
+        const cards = cardQuery("SELECT * FROM stories WHERE " + visible);
         await c.env.DB.prepare(
-            "SELECT s.public_revision, s.published_at, s.visibility_version, s.origin, r.subtopic_key, q.attempts, k.tick, a.id, h.site_key, d.day, d.locale, d.home, d.topic, d.subtopic, d.story FROM stories s, write_revisions r, job_queue q, job_clock k, automation_controls a, growth_inspections h, delivery_daily d LIMIT 0",
-        ).all();
+            `SELECT s.public_revision, s.published_at, s.visibility_version, s.origin,
+                r.subtopic_key, q.attempts, k.tick, a.id, h.site_key,
+                d.day, d.locale, d.home, d.topic, d.subtopic, d.story
+             FROM (${cards}) s, write_revisions r, job_queue q, job_clock k,
+                automation_controls a, growth_inspections h, delivery_daily d LIMIT 0`,
+        )
+            .bind(now, now, now)
+            .all();
         const cancellation = await c.env.DB.prepare(
             "SELECT 1 FROM sqlite_master WHERE type='trigger' AND tbl_name='reader_comments' AND name='staff_cancel_hidden_responses'",
         ).first();
