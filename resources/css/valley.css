@@ -73,6 +73,18 @@
 }
 
 @media (max-width: 600px) {
+    /* Reserve four touch targets before sizing the decorative wordmark.
+       Rem-based icon boxes otherwise push the shortcuts off a narrow phone. */
+    .site-header { padding-inline: min(.62rem, 3vw); }
+    .site-header .brand { flex-shrink: 1; min-width: 0; }
+    .site-header .brand-wordmark { max-width: 100%; }
+    .site-header .header-actions .icon-button {
+        width: clamp(44px, 2.75rem, 14vw);
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0;
+    }
+    .header-actions .icon { flex-basis: min(1.25rem, 9vw); height: min(1.25rem, 9vw); }
     .primary-nav {
         align-items: center;
         gap: .75rem;
@@ -98,7 +110,7 @@
     .site-header .primary-nav { gap: .4rem; padding-inline: .55rem; }
     .site-header .primary-nav .nav-link {
         padding-inline: .15rem;
-        overflow-wrap: normal;
+        overflow-wrap: anywhere;
         word-break: normal;
     }
     .site-header .primary-nav .nav-write { flex-direction: column; gap: .18rem; }
