@@ -1086,6 +1086,9 @@
             pendingSearch?.abort();
             const request = new AbortController();
             pendingSearch = request;
+            const error = searchPage.querySelector('[data-search-error]');
+            if (error) error.hidden = true;
+            let status;
             searchPage.setAttribute('aria-busy', 'true');
 
             try {
@@ -1095,6 +1098,7 @@
                     cache: 'no-store',
                     signal: request.signal,
                 });
+                status = response.status;
                 if (!response.ok || response.redirected) throw new Error('Search response unavailable');
                 const nextDocument = new DOMParser().parseFromString(await response.text(), 'text/html');
                 const nextPage = nextDocument.querySelector('[data-search-page]');
@@ -1115,7 +1119,14 @@
                     ?? searchPage.querySelector('#feed-search');
                 result?.focus();
             } catch {
-                if (!request.signal.aborted) HTMLFormElement.prototype.submit.call(form);
+                // A failed fetch may already count against the shared search limit.
+                if (!request.signal.aborted && error) {
+                    error.textContent = status === 429 ? error.dataset.limited
+                        : status === 403 ? error.dataset.refresh
+                        : status === 419 ? error.dataset.expired : error.dataset.failure;
+                    error.hidden = false;
+                    error.focus();
+                }
             } finally {
                 if (pendingSearch === request) {
                     pendingSearch = undefined;
