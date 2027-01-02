@@ -550,7 +550,8 @@ export function Composer({
                             <input
                                 type="checkbox"
                                 data-draft-opt-in=""
-                                aria-describedby="draft-storage-note"
+                                disabled
+                                aria-describedby="draft-storage-unavailable"
                             />
                             <span>{t.draft_save_label}</span>
                         </label>
@@ -558,6 +559,7 @@ export function Composer({
                             class="button button-secondary"
                             type="button"
                             data-draft-clear=""
+                            disabled
                             title={t.draft_clear}
                         >
                             {t.draft_clear_short}
@@ -569,7 +571,14 @@ export function Composer({
                         class="field-description"
                         hidden
                     />
-                    <p id="draft-storage-note" class="field-description">
+                    <p
+                        id="draft-storage-unavailable"
+                        class="field-description"
+                        data-draft-unavailable=""
+                    >
+                        {t.draft_unavailable}
+                    </p>
+                    <p id="draft-storage-note" class="field-description" hidden>
                         {t.draft_storage_note}
                     </p>
                     <p

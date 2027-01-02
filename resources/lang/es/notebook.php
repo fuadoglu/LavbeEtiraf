@@ -11,6 +11,7 @@ return [
     'keep_writing' => 'Seguir escribiendo',
     'leave_unsaved' => 'Salir sin guardar',
     'draft_saved' => 'Borrador guardado',
+    'draft_unavailable' => 'No puedes guardar borradores en este navegador. Sí puedes enviar tu texto.',
     'draft_failed' => 'No se guardaron los últimos cambios. Quédate en esta página.',
     'sending' => 'Enviando…',
     'topic_optional' => 'Si no eliges tema, lo hará el equipo de moderación.',

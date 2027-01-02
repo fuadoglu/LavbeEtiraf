@@ -11,6 +11,7 @@ return [
     'keep_writing' => 'Pisz dalej',
     'leave_unsaved' => 'Wyjdź bez zapisywania',
     'draft_saved' => 'Zapisano szkic',
+    'draft_unavailable' => 'W tej przeglądarce nie można zapisać szkicu. Nadal możesz wysłać tekst.',
     'draft_failed' => 'Nie zapisano ostatnich zmian. Zostań na tej stronie.',
     'sending' => 'Wysyłanie…',
     'topic_optional' => 'Jeśli nie wybierzesz tematu, zrobi to moderator.',

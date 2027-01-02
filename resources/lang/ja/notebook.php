@@ -11,6 +11,7 @@ return [
     'keep_writing' => '書き続ける',
     'leave_unsaved' => '保存せずに移動',
     'draft_saved' => '下書きを保存しました',
+    'draft_unavailable' => 'このブラウザでは下書きを保存できません。投稿はできます。',
     'draft_failed' => '最新の変更を保存できませんでした。このページを閉じないでください。',
     'sending' => '送信中…',
     'topic_optional' => 'トピックを選ばない場合はモデレーターが選びます。',

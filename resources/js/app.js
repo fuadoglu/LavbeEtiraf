@@ -515,10 +515,12 @@
         // reference across reloads. Never persist the form key or a byline.
         let attempt = null;
         let saved;
+        let storageReadable = false;
         const read = () => JSON.parse(localStorage.getItem(draftKey));
         try {
             saved = readCurrentDraft(draftKey);
-        } catch { /* Report storage failure on opt-in. */ }
+            storageReadable = true;
+        } catch { /* Leave the native form usable without draft storage. */ }
         let knownRevision = saved?.revision ?? null;
         let blocked = false;
         if (saved?.version === 2 && saved.expiresAt > Date.now()) {
@@ -596,6 +598,8 @@
                 editor.refresh();
                 return true;
             } catch {
+                // Never imply a new draft exists when the first write failed.
+                if (!knownRevision) optIn.checked = false;
                 return fail();
             }
         };
@@ -766,6 +770,14 @@
                 }
             }
         });
+        if (storageReadable) {
+            const unavailable = controls.querySelector('[data-draft-unavailable]');
+            const note = controls.querySelector('#draft-storage-note');
+            if (unavailable) unavailable.hidden = true;
+            if (note) note.hidden = false;
+            optIn.setAttribute?.('aria-describedby', 'draft-storage-note');
+            optIn.disabled = clear.disabled = false;
+        }
         window.addEventListener?.('pageshow', () => {
             field('draft_attempt')?.remove();
             if (sending) announce('');
@@ -1013,6 +1025,18 @@
     const searchPage = document.querySelector('[data-search-page]');
     if (searchPage) {
         let pendingSearch;
+        const cancelStaleSearch = () => {
+            if (!pendingSearch) return;
+            pendingSearch.abort();
+            pendingSearch = undefined;
+            searchPage.removeAttribute('aria-busy');
+        };
+        // Delegate across result replacements. A text field's deferred change
+        // on blur must not cancel a search already submitted with Enter.
+        searchPage.addEventListener('input', cancelStaleSearch);
+        searchPage.addEventListener('change', event => {
+            if (event.target.matches('select')) cancelStaleSearch();
+        });
         searchPage.addEventListener('submit', async (event) => {
             const form = event.target;
             if (!(form instanceof HTMLFormElement) || form.method !== 'post') return;

@@ -11,6 +11,7 @@ return [
     'keep_writing' => 'Continuer à écrire',
     'leave_unsaved' => 'Quitter sans enregistrer',
     'draft_saved' => 'Brouillon enregistré',
+    'draft_unavailable' => 'Ce navigateur ne peut pas enregistrer ton brouillon. Tu peux quand même envoyer ton texte.',
     'draft_failed' => 'Dernières modifications non enregistrées. Reste sur cette page.',
     'sending' => 'Envoi en cours…',
     'topic_optional' => 'Sans choix de ta part, la modération choisira le thème.',

@@ -11,6 +11,7 @@ return [
     'keep_writing' => 'Fortsätt skriva',
     'leave_unsaved' => 'Lämna utan att spara',
     'draft_saved' => 'Utkast sparat',
+    'draft_unavailable' => 'Du kan inte spara utkast i den här webbläsaren. Du kan ändå skicka in din text.',
     'draft_failed' => 'De senaste ändringarna sparades inte. Stanna på sidan.',
     'sending' => 'Skickar…',
     'topic_optional' => 'Om du inte väljer ett ämne gör en moderator det.',
