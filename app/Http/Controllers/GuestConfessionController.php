@@ -333,6 +333,7 @@ class GuestConfessionController extends Controller
         $response = $this->privateView($request->routeIs('moderation.confessions.store') ? 'moderation.confession-submitted' : 'confessions.submitted', [
             'confession' => $confession,
             'recoveryCode' => $recoveryCode,
+            'hasPublicName' => ! empty($data['author_display_name']),
         ], 201);
         if ($deviceToken !== null && $request->cookie('lavbe_device') !== $deviceToken) {
             $secure = $request->isSecure() || app()->environment('production');

@@ -62,6 +62,8 @@ class GuestConfessionTest extends TestCase
         $this->assertSame('Synthetic title', $story->revisions()->firstOrFail()->title);
         $this->assertSame('Nigar Məmmədova', $story->revisions()->firstOrFail()->author_display_name);
         $response->assertDontSee('Nigar Məmmədova');
+        $this->assertTrue(str_contains($response->getContent(), __('guest.write_signature_named')));
+        $this->assertFalse(str_contains($response->getContent(), __('guest.write_signature_anonymous')));
     }
 
     public function test_public_submission_is_guest_owned_even_with_an_authenticated_session(): void
@@ -241,6 +243,11 @@ class GuestConfessionTest extends TestCase
     {
         $response = $this->post('/az/write', $this->payload());
         $response->assertCreated()->assertSee('Lavbe #');
+        $html = $response->getContent();
+        $this->assertTrue(str_contains($html, __('guest.write_signature_anonymous')));
+        $this->assertFalse(str_contains($html, __('guest.write_signature_named')));
+        $this->assertTrue(str_contains($html, 'data-copy-recovery hidden'));
+        $this->assertTrue(strpos($html, 'data-copy-recovery') < strpos($html, __('guest.write_owner_link')));
         $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
         $ownerSessionId = session()->getId();
 

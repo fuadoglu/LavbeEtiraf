@@ -475,7 +475,30 @@
             sessionStorage.removeItem(pendingDraftKey);
         } catch { /* Preserve a draft if the receipt cannot be matched. */ }
     };
+    const bindRecoveryCopy = (receipt) => {
+        const button = receipt?.querySelector?.('[data-copy-recovery]');
+        if (!button) return;
+        const code = receipt.querySelector('.recovery-code code');
+        const status = receipt.querySelector('[data-copy-status]');
+        if (!code || !status) return;
+        try {
+            if (typeof navigator.clipboard?.writeText !== 'function') return;
+        } catch {
+            return;
+        }
+        button.addEventListener('click', async () => {
+            status.textContent = '';
+            try {
+                await navigator.clipboard.writeText(code.textContent.trim());
+                status.textContent = button.dataset.copied;
+            } catch {
+                status.textContent = button.dataset.manual;
+            }
+        });
+        button.hidden = false;
+    };
     if (draftScope && completedDraft) finishDraft(completedDraft);
+    bindRecoveryCopy(completedDraft);
     if (draftScope && draftForm) {
         const field = name => draftForm.elements.namedItem(name);
         const title = field('title');
@@ -795,6 +818,7 @@
                 document.title = result.title;
                 document.querySelectorAll('a[href="#write-editor"]').forEach(link => link.href = draftForm.action);
                 draftForm.closest('.composer-page').replaceWith(receipt);
+                bindRecoveryCopy(receipt);
                 receipt.tabIndex = -1;
                 receipt.focus();
             } catch {

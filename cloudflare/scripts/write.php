@@ -12,6 +12,7 @@ return (static function (string $locale): array {
             'write_share', 'write_similar', 'write_advice', 'draft_save_label', 'draft_clear',
             'draft_clear_short', 'draft_storage_note', 'draft_conflict', 'draft_retry_new', 'write_age', 'write_rules',
             'write_remember_device', 'write_submit', 'write_pending_title', 'write_pending_body',
+            'write_signature_named', 'write_signature_anonymous', 'write_copy_code', 'write_copied', 'write_copy_manual',
             'write_owner_link', 'write_recovery_title', 'write_recovery_once', 'write_duplicate_title',
             'write_duplicate_body', 'write_conflict_body', 'write_unavailable', 'validation_title_required',
             'validation_body_required', 'validation_title_max', 'validation_body_max', 'validation_age_required',
