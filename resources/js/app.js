@@ -515,10 +515,12 @@
         // reference across reloads. Never persist the form key or a byline.
         let attempt = null;
         let saved;
+        let storageReadable = false;
         const read = () => JSON.parse(localStorage.getItem(draftKey));
         try {
             saved = readCurrentDraft(draftKey);
-        } catch { /* Report storage failure on opt-in. */ }
+            storageReadable = true;
+        } catch { /* Leave the native form usable without draft storage. */ }
         let knownRevision = saved?.revision ?? null;
         let blocked = false;
         if (saved?.version === 2 && saved.expiresAt > Date.now()) {
@@ -596,6 +598,8 @@
                 editor.refresh();
                 return true;
             } catch {
+                // Never imply a new draft exists when the first write failed.
+                if (!knownRevision) optIn.checked = false;
                 return fail();
             }
         };
@@ -766,6 +770,14 @@
                 }
             }
         });
+        if (storageReadable) {
+            const unavailable = controls.querySelector('[data-draft-unavailable]');
+            const note = controls.querySelector('#draft-storage-note');
+            if (unavailable) unavailable.hidden = true;
+            if (note) note.hidden = false;
+            optIn.setAttribute?.('aria-describedby', 'draft-storage-note');
+            optIn.disabled = clear.disabled = false;
+        }
         window.addEventListener?.('pageshow', () => {
             field('draft_attempt')?.remove();
             if (sending) announce('');

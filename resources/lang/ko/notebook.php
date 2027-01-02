@@ -11,6 +11,7 @@ return [
     'keep_writing' => '계속 작성하기',
     'leave_unsaved' => '저장하지 않고 나가기',
     'draft_saved' => '임시 글이 저장되었습니다',
+    'draft_unavailable' => '이 브라우저에서는 임시 저장을 할 수 없어요. 글은 보낼 수 있어요.',
     'draft_failed' => '최근 변경 사항을 저장하지 못했습니다. 이 페이지를 닫지 마세요.',
     'sending' => '전송 중…',
     'topic_optional' => '주제를 선택하지 않으면 운영자가 선택합니다.',

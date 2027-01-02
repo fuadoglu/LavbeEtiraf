@@ -11,6 +11,7 @@ return [
     'keep_writing' => 'Weiterschreiben',
     'leave_unsaved' => 'Ohne Speichern verlassen',
     'draft_saved' => 'Entwurf gespeichert',
+    'draft_unavailable' => 'Hier lässt sich kein Entwurf speichern. Du kannst deinen Text trotzdem absenden.',
     'draft_failed' => 'Letzte Änderungen nicht gespeichert. Bleib auf dieser Seite.',
     'sending' => 'Wird gesendet…',
     'topic_optional' => 'Ohne Auswahl legt die Moderation das Thema fest.',
