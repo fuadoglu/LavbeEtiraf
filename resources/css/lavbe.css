@@ -65,6 +65,19 @@
     border-color: var(--edge);
 }
 
+@media (max-width: 600px) {
+    .site-header .language-picker {
+        grid-template-columns: minmax(0, 1fr);
+        padding: min(1rem, 4vw);
+        gap: min(.65rem, 3vw);
+        overflow-wrap: anywhere;
+        overflow-y: auto;
+    }
+    .site-header .language-picker > label { font-size: min(1.6rem, 8vw); }
+    .language-picker input { min-width: 0; }
+    .language-options button { gap: min(.8rem, 3vw); padding-inline: min(.6rem, 3vw); }
+}
+
 .language-picker input {
     min-block-size: 2.75rem;
     background: var(--surface);
