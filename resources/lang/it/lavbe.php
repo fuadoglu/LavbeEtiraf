@@ -30,6 +30,7 @@ return [
     'browse_topics' => 'Esplora gli argomenti',
     'search_label' => 'Parola chiave',
     'search_submit' => 'Cerca',
+    'search_limit' => 'Massimo :limit caratteri.',
     'search_hint' => 'Cerca nei titoli e nei racconti, ad esempio «trasloco» o «amicizia». Puoi anche scegliere un argomento senza scrivere nulla.',
     'search_results' => 'Risultati',
     'search_retry_hint' => 'Prova un altro argomento, una parola più breve o una grafia diversa.',

@@ -1258,3 +1258,51 @@ Worker və Blade formalarında 120 kod nöqtəsinə qədər sorğunu itkisiz qə
 **Issue:** [#433](https://github.com/fuadoglu/LavbeEtiraf/issues/433). **Asılılıq:** LAV-186. **Qəbul:** SEARCH-02.
 
 Worker və Laravel-də önbaxışın hər iki kənarında birləşən işarələri və emojiləri bütöv saxla. Uyğun söz və ilkin yazılış dəyişməsin.
+
+## LAV-213 · P1 · Qaralama idarələrini yalnız saxlama işləyəndə aktivləşdir
+
+**Issue:** [#437](https://github.com/fuadoglu/LavbeEtiraf/issues/437). **Asılılıq:** LAV-204. **Qəbul:** PWA-03, UI-39.
+
+Skript və yaddaş hazır olmayanda işləməyən seçim və düymə aktiv görünməsin. Mətn itirilməsin, adi göndəriş mümkün qalsın. Saxlama yalnız uğurlu yazıdan sonra təsdiqlənsin. Yeni tab, silmə və yaddaş xətası sınaqdan keçsin.
+
+## LAV-214 · P1 · Gecikmiş axtarış cavabı yeni mətni silməsin
+
+**Issue:** [#438](https://github.com/fuadoglu/LavbeEtiraf/issues/438). **Asılılıq:** LAV-210. **Qəbul:** SEARCH-01, UI-03.
+
+Yeni giriş və ya filtr dəyişikliyi köhnə cavabı etibarsız etsin. Mətn, seçim, kursor və fokus qorunsun. Təkrar axtarış və səhifələmə işləsin.
+
+## LAV-215 · P1 · İri şriftlə dar ekranda oxucu menyusunu əlçatan saxla
+
+**Issue:** [#439](https://github.com/fuadoglu/LavbeEtiraf/issues/439). **Asılılıq:** LAV-151. **Qəbul:** UI-39, UI-03.
+
+17 dildə lent, axtarış, yazı və “Mənim” ekranlarında iri şriftlə üfüqi daşma olmasın. İdarələr və fokus əlçatan qalsın. Standart şrift, gündüz və gecə görünüşü qorunsun.
+
+## LAV-216 · P2 · Yazı xətasını səhv sahənin yanında göstər
+
+**Issue:** [#440](https://github.com/fuadoglu/LavbeEtiraf/issues/440). **Asılılıq:** LAV-204. **Qəbul:** UI-27, UI-03.
+
+Xəta müvafiq sahəyə proqramla bağlansın, sahənin yanında oxunsun və düzəlişdə təmizlənsin. Saxlama statusu və sayğac işləsin, ilkin HTML və skriptsiz forma qorunsun.
+
+## LAV-217 · P2 · Axtarış xətasında ikinci avtomatik POST-u dayandır
+
+**Issue:** [#441](https://github.com/fuadoglu/LavbeEtiraf/issues/441). **Asılılıq:** LAV-210. **Qəbul:** SEARCH-01, SEARCH-02.
+
+Uğursuz sorğu avtomatik təkrarlanmasın. Mətn və filtr saxlanılsın, əlçatan bildiriş olsun, istifadəçi yenidən cəhd edə bilsin. JavaScript olmadan forma işləsin.
+
+## LAV-218 · P2 · Skriptsiz dil seçimində yanlış göndərişi aradan qaldır
+
+**Issue:** [#442](https://github.com/fuadoglu/LavbeEtiraf/issues/442). **Asılılıq:** LAV-151. **Qəbul:** UI-27, LOC-01.
+
+Filtr yalnız davranışı hazır olanda görünsün. 17 dil klaviatura ilə və skriptsiz birbaşa seçilsin. Skriptlə tək nəticə, çox nəticə, boş nəticə və Escape yoxlanılsın.
+
+## LAV-219 · P2 · Axtarışda 120 simvol həddini və aşımı izah et
+
+**Issue:** [#443](https://github.com/fuadoglu/LavbeEtiraf/issues/443). **Asılılıq:** LAV-210. **Qəbul:** SEARCH-01, CFG-02.
+
+17 dildə hədd konfiqurasiyadan göstərilsin. Aşım miqdarı bildirilsin və düzəlişdə silinsin. 120 və 121 Unicode kod nöqtəsi, emoji, kənar boşluqlar, JavaScript ilə və onsuz sınaqdan keçsin.
+
+## LAV-220 · P2 · Təsdiqdə açıq imzanı və bərpa addımını aydınlaşdır
+
+**Issue:** [#444](https://github.com/fuadoglu/LavbeEtiraf/issues/444). **Asılılıq:** LAV-204. **Qəbul:** OWN-01, UI-25.
+
+Adı təkrar göstərmədən dərcdə hansı imzanın görünəcəyini 17 dildə izah et. Bərpa addımı keçiddən əvvəl gəlsin. Kopyalama yalnız açıq əmrlə başlasın, əl ilə köçürmə işləsin. Kod URL, keş, jurnal və ya əlavə yaddaşa çıxmasın.

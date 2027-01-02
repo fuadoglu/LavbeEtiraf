@@ -232,6 +232,10 @@ function Search({
     const action = base + "/search";
     const { q, category, subtopic, page } = fields;
     const labels = l.searchPage;
+    const limitHint = labels.search_limit.replace(
+        ":limit",
+        String(catalog.queryLimit),
+    );
     const total = rows?.[0]?.search_total ?? 0;
     const suggestion =
         q && rows?.length === 0 ? searchSuggestion(l, q) : undefined;
@@ -244,6 +248,17 @@ function Search({
             <header class="page-heading">
                 <h1 id="search-title">{l.search}</h1>
             </header>
+            <p
+                class="field-error"
+                role="alert"
+                tabindex={-1}
+                data-search-error=""
+                data-failure={l.ui.service_unavailable}
+                data-limited={l.guest.write_too_many}
+                data-expired={l.ui.session_expired}
+                data-refresh={l.write.validation_refresh}
+                hidden
+            ></p>
             <form
                 method="post"
                 action={action}
@@ -266,14 +281,23 @@ function Search({
                     pattern={String.raw`\s*[\s\S]{0,${catalog.queryLimit}}\s*`}
                     autocomplete="off"
                     enterkeyhint="search"
-                    aria-describedby="search-hint"
+                    data-search-limit={catalog.queryLimit}
+                    data-over={l.write.excess}
+                    title={limitHint}
+                    aria-describedby="search-hint search-limit-error"
                 />
                 <button class="button button-primary" type="submit">
                     <Icon name="search" cls="icon-small" />
                     {labels.search_submit}
                 </button>
+                <p
+                    class="field-error"
+                    id="search-limit-error"
+                    role="alert"
+                    hidden
+                ></p>
                 <p class="field-description" id="search-hint">
-                    {labels.search_hint}
+                    {limitHint} {labels.search_hint}
                 </p>
                 <TopicPicker
                     l={l}

@@ -23,6 +23,7 @@ function renderMenu(searchValues) {
         querySelector(selector) { return selector === '[data-language-empty]' ? empty : summary; },
     };
     const search = {
+        hidden: true, disabled: true, labels: [{ hidden: true }],
         value: '',
         closest() { return menu; },
         addEventListener(name, callback) { listeners[name] = callback; },
@@ -101,4 +102,10 @@ test('language search accepts keyboards without native Latin marks and dotted ca
         ui.listeners.input();
         assert.deepEqual(ui.options.filter(option => !option.hidden), [ui.options[index]]);
     });
+});
+
+test('a ready filter and its label are enabled together', () => {
+    const { search, listeners } = renderMenu(['Deutsch']);
+    assert.equal(typeof listeners.keydown, 'function');
+    assert.equal(search.hidden || search.disabled || search.labels[0].hidden, false);
 });

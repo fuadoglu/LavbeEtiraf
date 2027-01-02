@@ -11,6 +11,7 @@ return [
     'keep_writing' => 'Fortsett å skrive',
     'leave_unsaved' => 'Forlat uten å lagre',
     'draft_saved' => 'Utkast lagret',
+    'draft_unavailable' => 'Du kan ikke lagre utkast i denne nettleseren. Du kan fortsatt sende inn teksten.',
     'draft_failed' => 'De siste endringene ble ikke lagret. Bli på siden.',
     'sending' => 'Sender…',
     'topic_optional' => 'Hvis du ikke velger et tema, gjør en moderator det.',

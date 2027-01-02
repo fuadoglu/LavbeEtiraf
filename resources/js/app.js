@@ -538,10 +538,12 @@
         // reference across reloads. Never persist the form key or a byline.
         let attempt = null;
         let saved;
+        let storageReadable = false;
         const read = () => JSON.parse(localStorage.getItem(draftKey));
         try {
             saved = readCurrentDraft(draftKey);
-        } catch { /* Report storage failure on opt-in. */ }
+            storageReadable = true;
+        } catch { /* Leave the native form usable without draft storage. */ }
         let knownRevision = saved?.revision ?? null;
         let blocked = false;
         if (saved?.version === 2 && saved.expiresAt > Date.now()) {
@@ -619,6 +621,8 @@
                 editor.refresh();
                 return true;
             } catch {
+                // Never imply a new draft exists when the first write failed.
+                if (!knownRevision) optIn.checked = false;
                 return fail();
             }
         };
@@ -642,6 +646,7 @@
         clear.addEventListener('click', () => {
             if ((hasText() || privateInput() || knownRevision) && clear.title && !window.confirm(clear.title + '?')) return;
             if ((knownRevision || blocked) && !forget()) return;
+            resetValidation();
             for (const input of [topic, expectation, byline, schedule, characterInput, title]) {
                 if (input) input.value = '';
             }
@@ -702,6 +707,46 @@
             if (optIn.checked) saveDraft();
             else announce('');
         };
+        const validation = new Map();
+        const resetValidation = () => {
+            for (const clearError of validation.values()) clearError();
+        };
+        const showValidation = result => {
+            let first;
+            for (const invalid of result.querySelectorAll('#write-editor [aria-invalid="true"][name]')) {
+                const input = field(invalid.name);
+                const description = invalid.name === 'age_confirmed'
+                    ? 'age-confirmation-error' : invalid.id + '-description';
+                const message = result.getElementById(description)?.textContent;
+                if (!input?.id || !message || validation.has(input)) continue;
+
+                const error = document.createElement('p');
+                error.className = 'field-error';
+                error.id = input.id + '-server-error';
+                error.setAttribute('role', 'alert');
+                error.textContent = message;
+                const group = input.closest('.form-field');
+                if (group) group.append(error);
+                else (input.closest('.age-confirmation') || input).after(error);
+                input.setAttribute('aria-invalid', 'true');
+                input.setAttribute('aria-describedby', [input.getAttribute('aria-describedby'), error.id].filter(Boolean).join(' '));
+                const clearError = () => {
+                    error.remove();
+                    validation.delete(input);
+                    input.removeEventListener('input', clearError);
+                    input.removeEventListener('change', clearError);
+                    const remaining = input.getAttribute('aria-describedby')?.split(/\s+/).filter(id => id !== error.id);
+                    if (remaining?.length) input.setAttribute('aria-describedby', remaining.join(' '));
+                    else input.removeAttribute('aria-describedby');
+                    input.setAttribute('aria-invalid', String(overLimit.has(input)));
+                };
+                validation.set(input, clearError);
+                input.addEventListener('input', clearError);
+                input.addEventListener('change', clearError);
+                first ??= input;
+            }
+            return first;
+        };
         let sending = false;
         draftForm.addEventListener('submit', async event => {
             if (event?.defaultPrevented) return;
@@ -720,6 +765,9 @@
                 event?.preventDefault();
                 return;
             }
+            resetValidation();
+            const draftStatus = failed ? controls.dataset.failed
+                : status?.textContent === controls.dataset.saved ? controls.dataset.saved : '';
             sending = true;
             draftForm.setAttribute?.('aria-busy', 'true');
             announce(controls.dataset.sending);
@@ -756,14 +804,10 @@
                 }
                 const receipt = result.querySelector('.submission-result[data-clear-confession-draft="guest"]');
                 if (!response.ok || receipt?.dataset.submission !== submission) {
-                    const invalid = result.querySelector('[aria-invalid="true"][name]');
-                    const message = invalid?.closest('.form-field')?.querySelector('.field-description');
-                    const focus = invalid && field(invalid.name);
-                    if (message && focus) {
+                    const focus = showValidation(result);
+                    if (focus) {
                         draftForm.inert = false;
-                        focus.setAttribute('aria-invalid', 'true');
-                        focus.addEventListener('input', () => focus.setAttribute('aria-invalid', 'false'), { once: true });
-                        announce(message.textContent);
+                        announce(draftStatus);
                         focus.focus();
                         return;
                     }
@@ -790,6 +834,14 @@
                 }
             }
         });
+        if (storageReadable) {
+            const unavailable = controls.querySelector('[data-draft-unavailable]');
+            const note = controls.querySelector('#draft-storage-note');
+            if (unavailable) unavailable.hidden = true;
+            if (note) note.hidden = false;
+            optIn.setAttribute?.('aria-describedby', 'draft-storage-note');
+            optIn.disabled = clear.disabled = false;
+        }
         window.addEventListener?.('pageshow', () => {
             field('draft_attempt')?.remove();
             if (sending) announce('');
@@ -846,6 +898,10 @@
             if (matches.length === 1) matches[0].click();
             else matches[0]?.focus();
         });
+        // Until the Enter handler is ready, expose only explicit locale buttons.
+        for (const label of languageSearch.labels ?? []) label.hidden = false;
+        languageSearch.disabled = false;
+        languageSearch.hidden = false;
     }
 
     const themeButton = document.querySelector('[data-theme-toggle]');
@@ -1034,9 +1090,40 @@
         });
     });
 
+    // Search trims edge whitespace. Keep the native pattern as the no-script guard.
+    const bindSearchLimit = root => {
+        const input = root.querySelector('[data-search-limit]');
+        if (!input) return;
+        const error = root.querySelector('#search-limit-error');
+        const update = event => {
+            if (event?.isComposing) return;
+            const excess = Array.from(input.value.trim()).length - Number(input.dataset.searchLimit);
+            const message = excess > 0 ? input.dataset.over.replace(':count', String(excess)) : '';
+            input.setCustomValidity(message);
+            input.setAttribute('aria-invalid', String(excess > 0));
+            error.hidden = excess <= 0;
+            error.textContent = message;
+        };
+        input.addEventListener('input', update);
+        input.addEventListener('compositionend', update);
+        update();
+    };
+    bindSearchLimit(document);
     const searchPage = document.querySelector('[data-search-page]');
     if (searchPage) {
         let pendingSearch;
+        const cancelStaleSearch = () => {
+            if (!pendingSearch) return;
+            pendingSearch.abort();
+            pendingSearch = undefined;
+            searchPage.removeAttribute('aria-busy');
+        };
+        // Delegate across result replacements. A text field's deferred change
+        // on blur must not cancel a search already submitted with Enter.
+        searchPage.addEventListener('input', cancelStaleSearch);
+        searchPage.addEventListener('change', event => {
+            if (event.target.matches('select')) cancelStaleSearch();
+        });
         searchPage.addEventListener('submit', async (event) => {
             const form = event.target;
             if (!(form instanceof HTMLFormElement) || form.method !== 'post') return;
@@ -1046,6 +1133,9 @@
             pendingSearch?.abort();
             const request = new AbortController();
             pendingSearch = request;
+            const error = searchPage.querySelector('[data-search-error]');
+            if (error) error.hidden = true;
+            let status;
             searchPage.setAttribute('aria-busy', 'true');
 
             try {
@@ -1055,6 +1145,7 @@
                     cache: 'no-store',
                     signal: request.signal,
                 });
+                status = response.status;
                 if (!response.ok || response.redirected) throw new Error('Search response unavailable');
                 const nextDocument = new DOMParser().parseFromString(await response.text(), 'text/html');
                 const nextPage = nextDocument.querySelector('[data-search-page]');
@@ -1063,6 +1154,7 @@
 
                 searchPage.replaceChildren(...nextPage.childNodes);
                 syncTopics = bindTopics(searchPage);
+                bindSearchLimit(searchPage);
                 const currentBanner = document.querySelector('.reader-consent-banner');
                 const nextBanner = nextDocument.querySelector('.reader-consent-banner');
                 if (currentBanner && nextBanner) {
@@ -1075,7 +1167,14 @@
                     ?? searchPage.querySelector('#feed-search');
                 result?.focus();
             } catch {
-                if (!request.signal.aborted) HTMLFormElement.prototype.submit.call(form);
+                // A failed fetch may already count against the shared search limit.
+                if (!request.signal.aborted && error) {
+                    error.textContent = status === 429 ? error.dataset.limited
+                        : status === 403 ? error.dataset.refresh
+                        : status === 419 ? error.dataset.expired : error.dataset.failure;
+                    error.hidden = false;
+                    error.focus();
+                }
             } finally {
                 if (pendingSearch === request) {
                     pendingSearch = undefined;

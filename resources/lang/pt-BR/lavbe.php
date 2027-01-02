@@ -30,6 +30,7 @@ return [
     'browse_topics' => 'Explorar assuntos',
     'search_label' => 'Palavra-chave',
     'search_submit' => 'Buscar',
+    'search_limit' => 'Até :limit caracteres.',
     'search_hint' => 'Busque nos títulos e relatos por termos como “mudança” ou “amizade”. Se preferir, escolha um tema sem digitar nada.',
     'search_results' => 'Resultados',
     'search_retry_hint' => 'Tente outro tema, uma palavra mais curta ou uma grafia diferente.',

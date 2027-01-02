@@ -117,6 +117,14 @@ test("localized composer, category inference, rules, and opt-in draft hooks for 
             form.querySelector("#body-remaining")?.getAttribute("data-max"),
         ).toBe(String(l.write.bodyLimit));
         expect(
+            form.querySelectorAll(
+                "[data-draft-opt-in]:disabled, [data-draft-clear]:disabled",
+            ),
+        ).toHaveLength(2);
+        expect(
+            form.querySelector("[data-draft-unavailable]")?.textContent,
+        ).toBe(l.write.draft_unavailable);
+        expect(
             form.querySelector("[data-draft-opt-in]")?.hasAttribute("checked"),
         ).toBe(false);
         expect(

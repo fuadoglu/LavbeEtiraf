@@ -30,6 +30,7 @@ return [
     'browse_topics' => 'Utforska ämnen',
     'search_label' => 'Sökord',
     'search_submit' => 'Sök',
+    'search_limit' => 'Högst :limit tecken.',
     'search_hint' => 'Sök i rubriker och berättelser, till exempel efter ”flytt” eller ”vänskap”. Du kan också välja ett ämne utan att skriva något.',
     'search_results' => 'Resultat',
     'search_retry_hint' => 'Prova ett annat ämne, ett kortare ord eller en annan stavning.',

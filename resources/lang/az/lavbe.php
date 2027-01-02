@@ -30,6 +30,7 @@ return [
     'browse_topics' => 'Mövzulara bax',
     'search_label' => 'Açar söz',
     'search_submit' => 'Axtar',
+    'search_limit' => 'Ən çox :limit simvol yaza bilərsən.',
     'search_hint' => 'Başlıqda və mətndə «köç» və ya «köhnə dostlar» kimi ifadələri axtar. İstəsən, heç nə yazmadan mövzu seç.',
     'search_results' => 'Nəticələr',
     'search_retry_hint' => 'Başqa mövzu seç, daha qısa söz yaz və ya fərqli yazılışı yoxla.',
