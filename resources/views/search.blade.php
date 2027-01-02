@@ -12,6 +12,9 @@
         <header class="page-heading">
             <h1 id="search-title">{{ __('lavbe.search_title') }}</h1>
         </header>
+        <p class="field-error" role="alert" tabindex="-1" data-search-error
+           data-failure="{{ __('ui.service_unavailable') }}" data-limited="{{ __('guest.write_too_many') }}"
+           data-expired="{{ __('ui.session_expired') }}" data-refresh="{{ __('guest.validation_refresh') }}" hidden></p>
         <form method="post" action="{{ route('search', ['locale' => $lavbeLocale['segment']]) }}" class="form-field search-form" role="search" aria-labelledby="search-title">
             @csrf
             @php($limitHint = __('lavbe.search_limit', ['limit' => config('lavbe.limits.search_query')]))

@@ -155,6 +155,52 @@ for (const engine of [chromium, webkit]) {
                     await input.fill("");
                     expect(await empty.textContent()).toBe("");
                 }
+                await page.setViewportSize({ width: 320, height: 568 });
+                for (const path of [
+                    "/az",
+                    "/de/search",
+                    "/az/write",
+                    "/fr/my",
+                ]) {
+                    await page.goto(root + path);
+                    const result = await page.evaluate(async () => {
+                        document.documentElement.style.fontSize = "200%";
+                        await document.fonts.ready;
+                        const buttons = Array.from(
+                            document.querySelectorAll(
+                                ".header-actions .icon-button",
+                            ),
+                        );
+                        return {
+                            width: document.documentElement.scrollWidth,
+                            usable: buttons.filter((button) => {
+                                const rect = button.getBoundingClientRect();
+                                return (
+                                    rect.width >= 44 &&
+                                    rect.left >= 0 &&
+                                    rect.right <= innerWidth &&
+                                    button.contains(
+                                        document.elementFromPoint(
+                                            rect.x + rect.width / 2,
+                                            rect.y + rect.height / 2,
+                                        ),
+                                    )
+                                );
+                            }).length,
+                        };
+                    });
+                    expect(result, path).toEqual({ width: 320, usable: 4 });
+                    const menu = page.locator(".language-button").first();
+                    await menu.focus();
+                    await page.keyboard.press("Enter");
+                    await page.locator("#locale-search").waitFor();
+                    await page.keyboard.press("Escape");
+                    expect(
+                        await menu.evaluate(
+                            (el) => el === document.activeElement,
+                        ),
+                    ).toBe(true);
+                }
             } finally {
                 await browser.close();
                 await mf.dispose();

@@ -53,11 +53,15 @@ export function LanguageMenu({
                     autocomplete="off"
                 />
                 <input type="hidden" name="return_to" value={returnTo} />
-                <label for="locale-search">{l.nav.language_search}</label>
+                <label for="locale-search" hidden>
+                    {l.nav.language_search}
+                </label>
                 <input
                     id="locale-search"
                     type="search"
                     data-language-search=""
+                    hidden
+                    disabled
                     autocomplete="off"
                 />
                 <div

@@ -16,7 +16,7 @@ EXPECTED_CATEGORIES = tuple(
 )
 EXPECTED_WORK_IDS = {
     f"LAV-{number:03d}"
-    for group in (range(17), range(30, 73), range(77, 86), range(88, 197), range(198, 213))
+    for group in (range(17), range(30, 73), range(77, 86), range(88, 197), range(198, 221))
     for number in group
 }
 LINK = re.compile(r"!?\[[^\]\n]+\]\(([^)\s]+)\)")

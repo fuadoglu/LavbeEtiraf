@@ -248,6 +248,17 @@ function Search({
             <header class="page-heading">
                 <h1 id="search-title">{l.search}</h1>
             </header>
+            <p
+                class="field-error"
+                role="alert"
+                tabindex={-1}
+                data-search-error=""
+                data-failure={l.ui.service_unavailable}
+                data-limited={l.guest.write_too_many}
+                data-expired={l.ui.session_expired}
+                data-refresh={l.write.validation_refresh}
+                hidden
+            ></p>
             <form
                 method="post"
                 action={action}
