@@ -30,6 +30,7 @@ return [
     'browse_topics' => 'Przeglądaj tematy',
     'search_label' => 'Słowo kluczowe',
     'search_submit' => 'Szukaj',
+    'search_limit' => 'Maksymalnie :limit znaków.',
     'search_hint' => 'Szukaj w tytułach i tekstach, wpisując np. „przeprowadzka” lub „przyjaźń”. Możesz też wybrać sam temat i zostawić pole wyszukiwania puste.',
     'search_results' => 'Wyniki',
     'search_retry_hint' => 'Spróbuj wybrać inny temat, wpisać krótsze słowo lub zmienić pisownię.',

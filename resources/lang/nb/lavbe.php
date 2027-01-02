@@ -30,6 +30,7 @@ return [
     'browse_topics' => 'Utforsk temaer',
     'search_label' => 'Søkeord',
     'search_submit' => 'Søk',
+    'search_limit' => 'Maks :limit tegn.',
     'search_hint' => 'Søk i titler og fortellinger, for eksempel etter «flytting» eller «vennskap». Du kan også velge et tema uten å skrive noe.',
     'search_results' => 'Resultater',
     'search_retry_hint' => 'Prøv et annet tema, et kortere ord eller en annen stavemåte.',

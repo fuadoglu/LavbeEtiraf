@@ -30,6 +30,7 @@ return [
     'browse_topics' => 'Konuları keşfet',
     'search_label' => 'Anahtar kelime',
     'search_submit' => 'Ara',
+    'search_limit' => 'En fazla :limit karakter yazabilirsin.',
     'search_hint' => 'Başlıklarda ve itiraf metinlerinde “taşınma” ya da “arkadaşlık” gibi ifadeler ara. İstersen hiçbir şey yazmadan sadece konu seç.',
     'search_results' => 'Sonuçlar',
     'search_retry_hint' => 'Başka bir konu, daha kısa bir sözcük ya da farklı bir yazım dene.',

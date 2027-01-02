@@ -30,6 +30,7 @@ return [
     'browse_topics' => 'Browse topics',
     'search_label' => 'Keyword',
     'search_submit' => 'Search',
+    'search_limit' => 'Up to :limit characters.',
     'search_hint' => 'Search titles and stories for a phrase like “moving away” or “old friends”. You can also choose a topic and leave the search box blank.',
     'search_results' => 'Results',
     'search_retry_hint' => 'Try a different topic, a shorter word or another spelling.',

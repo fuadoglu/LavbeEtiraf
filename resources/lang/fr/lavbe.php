@@ -30,6 +30,7 @@ return [
     'browse_topics' => 'Parcourir les thèmes',
     'search_label' => 'Mot-clé',
     'search_submit' => 'Rechercher',
+    'search_limit' => 'Jusqu’à :limit caractères.',
     'search_hint' => 'Cherche dans les titres et les récits, par exemple « déménagement » ou « amitié ». Tu peux aussi choisir un thème sans rien saisir.',
     'search_results' => 'Résultats',
     'search_retry_hint' => 'Essaie un autre thème, un mot plus court ou une autre orthographe.',

@@ -53,7 +53,10 @@ const url = origin + "/az/search";
 test("each complete label resolves to its own category in every locale", () => {
     for (const language of languages) {
         for (const [key, topic] of Object.entries(language.categories)) {
-            for (const { label } of [topic, ...Object.values(topic.subtopics)]) {
+            for (const { label } of [
+                topic,
+                ...Object.values(topic.subtopics),
+            ]) {
                 expect(
                     searchSuggestion(language, label)?.key,
                     language.code + " " + label,
@@ -129,6 +132,17 @@ describe("Private reader search", () => {
             expect(d.querySelector("#feed-search")?.getAttribute("value")).toBe(
                 "",
             );
+            expect(d.querySelector("#search-hint")?.textContent).toContain(
+                l.searchPage.search_limit.replace(
+                    ":limit",
+                    String(catalog.queryLimit),
+                ),
+            );
+            expect(
+                d
+                    .querySelector("#feed-search")
+                    ?.getAttribute("data-search-limit"),
+            ).toBe(String(catalog.queryLimit));
             expect(d.querySelector("#search-title")?.textContent).toBe(
                 l.search,
             );
@@ -434,6 +448,8 @@ for (const engine of [chromium, webkit]) {
                         ["a".repeat(119) + astral, true],
                         [fullQuery + astral, false],
                         ["a".repeat(121), false],
+                        [fullQuery + astral + astral, false],
+                        ["  " + fullQuery + "  ", true],
                     ] as const) {
                         // Real text insertion exposes native UTF-16 maxlength truncation.
                         await input.clear();
@@ -447,6 +463,20 @@ for (const engine of [chromium, webkit]) {
                             ),
                             context,
                         ).toBe(valid);
+                        const warning = page.locator("#search-limit-error");
+                        if (js && !valid) {
+                            const count =
+                                Array.from(query.trim()).length -
+                                catalog.queryLimit;
+                            expect(await warning.innerText()).toContain(
+                                String(count),
+                            );
+                            expect(
+                                await input.getAttribute("aria-invalid"),
+                            ).toBe("true");
+                        } else {
+                            expect(await warning.isVisible()).toBe(false);
+                        }
                     }
                     await page.close();
                 }

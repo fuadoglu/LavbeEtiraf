@@ -10,7 +10,7 @@ return (static function (string $locale): array {
     ];
     foreach ([
         'lavbe' => [
-            'search_topic_filter', 'search_label', 'search_submit', 'search_hint',
+            'search_topic_filter', 'search_label', 'search_submit', 'search_limit', 'search_hint',
             'search_results', 'search_empty', 'search_retry_hint', 'browse_topics',
             'suggested_topic', 'try_search', 'previous', 'next',
         ],

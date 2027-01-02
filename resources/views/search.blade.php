@@ -17,10 +17,12 @@
            data-expired="{{ __('ui.session_expired') }}" data-refresh="{{ __('guest.validation_refresh') }}" hidden></p>
         <form method="post" action="{{ route('search', ['locale' => $lavbeLocale['segment']]) }}" class="form-field search-form" role="search" aria-labelledby="search-title">
             @csrf
+            @php($limitHint = __('lavbe.search_limit', ['limit' => config('lavbe.limits.search_query')]))
             <label for="feed-search">{{ __('lavbe.search_label') }}</label>
-            <input id="feed-search" type="search" name="q" value="{{ $query }}" pattern="{{ '\s*[\s\S]{0,'.config('lavbe.limits.search_query').'}\s*' }}" autocomplete="off" enterkeyhint="search" aria-describedby="search-hint">
+            <input id="feed-search" type="search" name="q" value="{{ $query }}" pattern="{{ '\s*[\s\S]{0,'.config('lavbe.limits.search_query').'}\s*' }}" autocomplete="off" enterkeyhint="search" data-search-limit="{{ config('lavbe.limits.search_query') }}" data-over="{{ __('notebook.excess') }}" title="{{ $limitHint }}" aria-describedby="search-hint search-limit-error">
             <button class="button button-primary" type="submit"><x-icon name="search" class="icon-small" />{{ __('lavbe.search_submit') }}</button>
-            <p class="field-description" id="search-hint">{{ __('lavbe.search_hint') }}</p>
+            <p class="field-error" id="search-limit-error" role="alert" hidden></p>
+            <p class="field-description" id="search-hint">{{ $limitHint }} {{ __('lavbe.search_hint') }}</p>
             <x-topic-picker search :categories="$categories" :category="$category" :subtopic="$subtopic ?? null" />
         </form>
         @if($results !== null)

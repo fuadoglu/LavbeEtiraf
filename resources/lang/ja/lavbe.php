@@ -30,6 +30,7 @@ return [
     'browse_topics' => 'テーマから探す',
     'search_label' => 'キーワード',
     'search_submit' => '検索',
+    'search_limit' => ':limit文字まで入力できます。',
     'search_hint' => '「引っ越し」や「友情」などの言葉でタイトルと本文を検索できます。何も入力せずにテーマだけを選ぶこともできます。',
     'search_results' => '検索結果',
     'search_retry_hint' => 'テーマを変えるか、短い言葉や別の表記で検索してみてください。',

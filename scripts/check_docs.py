@@ -239,7 +239,7 @@ def check_feed_translations(directory, catalog, report):
         "categories", "all_categories", "category_empty", "feed_empty", "feed_empty_description", "feed_weekly_empty",
         "pagination", "pagination_page", "previous", "next", "search_title", "search_label", "search_submit",
         "search_topic_filter", "browse_topics", "topic_count", "all_confessions", "suggested_topic", "try_search",
-        "search_empty", "search_hint", "search_results", "search_retry_hint", "retry", "refresh",
+        "search_empty", "search_limit", "search_hint", "search_results", "search_retry_hint", "retry", "refresh",
         "untitled_confession", "breadcrumb", "offline_title", "offline_body",
     }
     for locale in catalog["locales"]:
@@ -255,6 +255,8 @@ def check_feed_translations(directory, catalog, report):
             )
             messages = json.loads(result.stdout)
             actual_keys = set(messages)
+            hint = messages.get("search_limit")
+            report.check(isinstance(hint, str) and hint.count(":limit") == 1, f"{path}: search_limit needs one :limit placeholder.")
             report.check(actual_keys == expected_keys, f"{path}: feed translation keys differ; missing {sorted(expected_keys - actual_keys)}, extra {sorted(actual_keys - expected_keys)}.")
             report.check(all(isinstance(value, str) and value.strip() for value in messages.values()), f"{path}: feed translation contains an empty or non-string value.")
         except (OSError, subprocess.CalledProcessError, json.JSONDecodeError) as exc:

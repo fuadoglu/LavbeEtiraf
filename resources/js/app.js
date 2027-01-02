@@ -1066,6 +1066,25 @@
         });
     });
 
+    // Search trims edge whitespace. Keep the native pattern as the no-script guard.
+    const bindSearchLimit = root => {
+        const input = root.querySelector('[data-search-limit]');
+        if (!input) return;
+        const error = root.querySelector('#search-limit-error');
+        const update = event => {
+            if (event?.isComposing) return;
+            const excess = Array.from(input.value.trim()).length - Number(input.dataset.searchLimit);
+            const message = excess > 0 ? input.dataset.over.replace(':count', String(excess)) : '';
+            input.setCustomValidity(message);
+            input.setAttribute('aria-invalid', String(excess > 0));
+            error.hidden = excess <= 0;
+            error.textContent = message;
+        };
+        input.addEventListener('input', update);
+        input.addEventListener('compositionend', update);
+        update();
+    };
+    bindSearchLimit(document);
     const searchPage = document.querySelector('[data-search-page]');
     if (searchPage) {
         let pendingSearch;
@@ -1111,6 +1130,7 @@
 
                 searchPage.replaceChildren(...nextPage.childNodes);
                 syncTopics = bindTopics(searchPage);
+                bindSearchLimit(searchPage);
                 const currentBanner = document.querySelector('.reader-consent-banner');
                 const nextBanner = nextDocument.querySelector('.reader-consent-banner');
                 if (currentBanner && nextBanner) {

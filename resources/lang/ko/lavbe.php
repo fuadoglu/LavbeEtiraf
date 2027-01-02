@@ -30,6 +30,7 @@ return [
     'browse_topics' => '주제 둘러보기',
     'search_label' => '검색어',
     'search_submit' => '검색',
+    'search_limit' => '최대 :limit자까지 입력할 수 있어요.',
     'search_hint' => '‘이사’나 ‘우정’ 같은 말로 제목과 본문을 검색할 수 있어요. 검색어 없이 주제만 골라도 돼요.',
     'search_results' => '검색 결과',
     'search_retry_hint' => '다른 주제를 고르거나 더 짧은 단어나 다른 표기로 검색해 보세요.',
