@@ -62,13 +62,14 @@
             <div class="draft-storage-controls" data-draft-controls data-new-submission="{{ __('guest.draft_retry_new') }}" data-keep="{{ __('notebook.keep_writing') }}" data-exit="{{ __('notebook.leave_unsaved') }}" data-saved="{{ __('notebook.draft_saved') }}" data-failed="{{ __('notebook.draft_failed') }}" data-unavailable="{{ __('guest.write_unavailable') }}" data-sending="{{ __('notebook.sending') }}" data-leave="{{ __('notebook.leave') }}" data-draft-retention-ms="{{ (int) config('pwa.draft_retention_days') * 86400000 }}">
                 <div class="draft-storage-actions">
                     <label class="age-confirmation">
-                        <input type="checkbox" data-draft-opt-in aria-describedby="draft-storage-note">
+                        <input type="checkbox" data-draft-opt-in disabled aria-describedby="draft-storage-unavailable">
                         <span>{{ __('guest.draft_save_label') }}</span>
                     </label>
-                    <button class="button button-secondary" type="button" data-draft-clear title="{{ __('guest.draft_clear') }}">{{ __('guest.draft_clear_short') }}</button>
+                    <button class="button button-secondary" type="button" data-draft-clear disabled title="{{ __('guest.draft_clear') }}">{{ __('guest.draft_clear_short') }}</button>
                 </div>
                 <p data-draft-status role="status" class="field-description" hidden></p>
-                <p id="draft-storage-note" class="field-description">{{ __('guest.draft_storage_note') }}</p>
+                <p id="draft-storage-unavailable" class="field-description" data-draft-unavailable>{{ __('notebook.draft_unavailable') }}</p>
+                <p id="draft-storage-note" class="field-description" hidden>{{ __('guest.draft_storage_note') }}</p>
                 <p class="field-description" data-draft-conflict role="alert" hidden>{{ __('guest.draft_conflict') }}</p>
             </div>
 
