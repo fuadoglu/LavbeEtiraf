@@ -5,15 +5,21 @@ import vm from 'node:vm';
 
 const source = await readFile(new URL('../../resources/js/app.js', import.meta.url), 'utf8');
 
-function setup(initial = {}, scope = 'guest', pageLanguage = 'az', { tab = new Map(), receipt } = {}) {
+function setup(initial = {}, scope = 'guest', pageLanguage = 'az', { tab = new Map(), receipt, denyRead, denyWrite } = {}) {
     const stored = initial instanceof Map ? initial : new Map(Object.entries(initial));
     const storage = {
-        getItem: (key) => stored.get(key) ?? null,
-        setItem: (key, value) => stored.set(key, value),
+        getItem(key) {
+            if (denyRead) throw new Error('blocked');
+            return stored.get(key) ?? null;
+        },
+        setItem(key, value) {
+            if (denyWrite) throw new Error('quota');
+            stored.set(key, value);
+        },
         removeItem: (key) => stored.delete(key),
     };
     const nodes = {};
-    for (const key of ['optIn', 'clear', 'restore', 'conflict', 'body', 'title', 'contentLocale', 'topic', 'subtopic', 'expectation', 'reviews', 'remember', 'form', 'languagePicker']) {
+    for (const key of ['optIn', 'clear', 'status', 'unavailable', 'restore', 'conflict', 'body', 'title', 'contentLocale', 'topic', 'subtopic', 'expectation', 'reviews', 'remember', 'form', 'languagePicker']) {
         nodes[key] = {
             value: '', checked: false, hidden: key === 'restore' || key === 'conflict',
             listeners: {}, addEventListener(name, callback) {
@@ -23,9 +29,11 @@ function setup(initial = {}, scope = 'guest', pageLanguage = 'az', { tab = new M
             dispatchEvent(event) { this.listeners[event.type]?.(event); },
         };
     }
+    nodes.optIn.disabled = nodes.clear.disabled = true;
     nodes.form.querySelector = (selector) => ({
         '[type="checkbox"][name="reviews_open"]': nodes.reviews,
-        '[data-draft-controls]': { dataset: { draftRetentionMs: String(7 * 86400000), leave: 'Confirm' }, querySelector: (name) => ({
+        '[data-draft-controls]': { dataset: { draftRetentionMs: String(7 * 86400000), leave: 'Confirm', failed: 'Not saved' }, querySelector: (name) => ({
+            '[data-draft-unavailable]': nodes.unavailable, '[data-draft-status]': nodes.status,
             '[data-draft-opt-in]': nodes.optIn, '[data-draft-clear]': nodes.clear,
             '[data-draft-restore]': nodes.restore, '[data-draft-conflict]': nodes.conflict,
         })[name] },
@@ -448,4 +456,19 @@ test('only an opted-in guest carries an unresolved submission across language ch
         restored.clear.listeners.click();
         assert.equal(stored.size, 0);
     }
+});
+
+test('only a readable draft store enables the controls, and quota errors keep unsaved text', () => {
+    const blocked = setup({}, 'guest', 'az', { denyRead: true }).nodes;
+    assert.ok(blocked.optIn.disabled && blocked.clear.disabled);
+    assert.equal(blocked.unavailable.hidden, false);
+    const { nodes, stored } = setup({}, 'guest', 'az', { denyWrite: true });
+    assert.ok(!nodes.optIn.disabled && !nodes.clear.disabled && nodes.unavailable.hidden);
+    nodes.body.value = 'Synthetic text';
+    nodes.optIn.checked = true;
+    nodes.optIn.listeners.change();
+    assert.equal(nodes.optIn.checked, false);
+    assert.equal(nodes.status.textContent, 'Not saved');
+    assert.equal(nodes.body.value, 'Synthetic text');
+    assert.equal(stored.size, 0);
 });

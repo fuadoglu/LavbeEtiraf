@@ -11,6 +11,7 @@ return [
     'keep_writing' => 'Skriv videre',
     'leave_unsaved' => 'Forlad uden at gemme',
     'draft_saved' => 'Kladde gemt',
+    'draft_unavailable' => 'Du kan ikke gemme kladder i denne browser. Du kan stadig indsende din tekst.',
     'draft_failed' => 'De seneste ændringer blev ikke gemt. Bliv på siden.',
     'sending' => 'Sender…',
     'topic_optional' => 'Hvis du ikke vælger et emne, gør en moderator det.',
